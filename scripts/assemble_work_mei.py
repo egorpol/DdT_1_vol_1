@@ -204,7 +204,11 @@ def assemble_work(
         mei_file = stage3_dir / f"bsb00023110_{p:05d}_stage3.mei"
         if not mei_file.is_file():
             raise FileNotFoundError(f"Missing Stage 3 MEI: {mei_file}")
-        page_roots.append((p, ET.parse(mei_file).getroot()))
+        page_root = ET.parse(mei_file).getroot()
+        placeholder = page_root.find(f".//{MEI}measure[@type='omr-placeholder']")
+        if placeholder is not None:
+            raise ValueError(f"{mei_file}: unresolved OMR placeholder {placeholder.get(XML_ID) or placeholder.get('n')}")
+        page_roots.append((p, page_root))
 
     opening_meter = _extract_opening_meter(page_roots[0][1])
     opening_clefs = _extract_opening_clefs(page_roots[0][1])

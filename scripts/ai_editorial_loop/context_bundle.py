@@ -248,7 +248,7 @@ def build_page_system_bundles(
 
         for sys_bar_idx, z in enumerate(zones, start=1):
             mid = z.get("measure_id", "")
-            m_el = measures_by_id.get(mid)
+            m_el = measures_by_id.get(mid) if mid else None
             m_state = state_before_measure.get(mid, incoming)
             try:
                 mc = int(m_state["meter"].get("count") or 4)
@@ -301,7 +301,14 @@ def build_page_system_bundles(
                 "system_measure_index": sys_bar_idx,
                 "measure_id": mid,
                 "measure_n": m_n,
-                "omr_dropped": m_el is None,
+                "is_placeholder": m_el is not None and m_el.get("type") == "omr-placeholder",
+                "omr_dropped": z.get("omr_dropped", m_el is None),
+                "omr_merged_source": z.get("omr_merged_source", False),
+                "omr_merged_continuation": z.get("omr_merged_continuation", False),
+                "paired_measure_id": z.get("paired_measure_id"),
+                "alignment_op": z.get("alignment_op"),
+                "raw_measure_id": z.get("raw_measure_id", mid),
+                "raw_measure_n": z.get("raw_measure_n", m_n),
                 "zone_id": z["zone_id"],
                 "facs": f"#{z['zone_id']}",
                 "right_barline": m_el.get("right") if m_el is not None else None,

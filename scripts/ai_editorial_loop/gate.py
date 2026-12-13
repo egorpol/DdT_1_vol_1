@@ -1,7 +1,7 @@
 """Deterministic multi-stage validation gate for closed-loop AI MEI editing.
 
 Runs:
-  1. XML well-formedness & attribute edge-whitespace check (lxml)
+  1. XML well-formedness, attribute edge-whitespace, and unresolved placeholder checks
   2. Official MEI 5.1 CMN RELAX NG check (xmllint --noout --relaxng)
   3. Official MEI 5.1 CMN Schematron (244 rules via saxonche) + immediate LC_NUMERIC=C reset
   4. CAMAT consistency checks (check_mei_files: written durations, meter, IDs, pointers)
@@ -189,6 +189,7 @@ def run_deterministic_gate(
     render_dir: Path | None = None,
     render_prefix: str = "edited",
     render_measures: bool = True,
+    allow_placeholders: bool = False,
 ) -> dict[str, Any]:
     """Run all deterministic editorial checks on an MEI file and return a structured JSON report."""
     ensure_c_locale()
@@ -228,6 +229,24 @@ def run_deterministic_gate(
             "warnings": warnings,
             "stages": stages,
         }
+
+    placeholder_findings = [
+        {
+            "stage": "placeholders",
+            "severity": "warning" if allow_placeholders else "error",
+            "check": "omr_placeholder_pending_stage2" if allow_placeholders else "unresolved_omr_placeholder",
+            "measure_id": m.get(XML_ID, ""),
+            "measure_n": m.get("n", ""),
+            "message": f"Measure {m.get('n', '')} needs transcription from the printed bar.",
+        }
+        for m in etree.parse(str(mei_path)).iter(f"{{{MEI_NS}}}measure")
+        if m.get("type") == "omr-placeholder"
+    ]
+    stages["omr_placeholders"] = {
+        "status": ("warnings" if allow_placeholders else "failed") if placeholder_findings else "passed",
+        "count": len(placeholder_findings),
+    }
+    (warnings if allow_placeholders else blocking_errors).extend(placeholder_findings)
 
     # 2. RELAX NG via xmllint
     rng_res = _run_relaxng(mei_path, schema_path)
@@ -406,7 +425,7 @@ def run_deterministic_gate(
     per_measure: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for item in (*blocking_errors, *warnings):
         xid = item.get("xml_id", "")
-        mid = id_to_mid.get(xid, "")
+        mid = item.get("measure_id") or id_to_mid.get(xid, "")
         mn = item.get("measure_n") or id_to_mn.get(xid, "")
         key = mid or (f"n:{mn}" if mn else "_global")
         per_measure[key].append(item)
@@ -428,11 +447,13 @@ def run_deterministic_gate(
         wanted_ns = {id_to_mn[m] for m in wanted if m in id_to_mn}
         sys_errors = [
             f for f in blocking_errors
-            if id_to_mid.get(f.get("xml_id", "")) in wanted or f.get("measure_n") in wanted_ns
+            if (f.get("measure_id") or id_to_mid.get(f.get("xml_id", ""))) in wanted
+            or f.get("measure_n") in wanted_ns
         ]
         sys_warns = [
             f for f in warnings
-            if id_to_mid.get(f.get("xml_id", "")) in wanted or f.get("measure_n") in wanted_ns
+            if (f.get("measure_id") or id_to_mid.get(f.get("xml_id", ""))) in wanted
+            or f.get("measure_n") in wanted_ns
         ]
         result["system_filter"] = {
             "measure_ids": list(measure_ids),

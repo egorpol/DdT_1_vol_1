@@ -30,13 +30,16 @@ OUT_DIR = ROOT / args.get("out_dir", "validation/runs/pilot_a/stage2")
 MAX_ROUNDS = int(args.get("max_rounds", 3))
 MODEL = args.get("model", "inherit")
 
-OUT_DIR.mkdir(parents=True, exist_ok=True)
-
 manifest = json.loads((STAGE0_DIR / "stage0_manifest.json").read_text(encoding="utf-8"))
 page_rec = next((p for p in manifest["pages"] if int(p["bsb_image_number"]) == PAGE), None)
 if page_rec is None:
     raise RuntimeError(f"Page {PAGE} not found in {STAGE0_DIR / 'stage0_manifest.json'}")
 
+if page_rec.get("alignment_needs_review") is True or page_rec.get("stage2_ready") is False:
+    review = page_rec.get("alignment_review_json") or "the Stage 0 alignment diagnostics"
+    raise RuntimeError(f"Page {PAGE} needs alignment review ({review}). Rerun Stage 0 with --alignment-override.")
+
+OUT_DIR.mkdir(parents=True, exist_ok=True)
 BSB_STEM = page_rec["bsb_stem"]
 CURRENT_MEI = Path(page_rec["stage0_mei"])
 BUNDLES_PATH = Path(page_rec["bundles_json"])
@@ -76,6 +79,9 @@ CRITICAL RULES:
    - First read `facs_system_png` (BSB 1892 print) and `verovio_system_png` (current MEI render) side by side.
    - Then read EVERY individual zoomed `facs_measure_png` in your system at full native scan resolution before finalizing pitches, accidentals, dots, beams, rests, and ties!
 3. Check EVERY measure in your system, EVEN if Stage 0 reports `findings: []`! Raw OMR frequently drops breve rests, drops whole voices, substitutes `<mSpace>` for `<mRest/>`, shifts pitches by a diatonic step, swaps voices, misses ties/accidentals, or hallucinates stray `>` accents (`<artic>`).
+
+4. For is_placeholder=true, transcribe the whole printed bar from its own facsimile crop with replace_measure_dsl. The placeholder rests are scaffolding. omr_dropped marks a bar absent from the raw OMR.
+5. omr_merged_source and omr_merged_continuation identify the two printed bars captured as one raw OMR measure. Use paired_measure_id to find the other bar. When repairing a merged pair, rewrite BOTH bars from their respective crops in the same round, checking their durations and ties across the new barline.
 
 CLEF & STAFF LANDMARKS (double-check every single notehead against these!):
 - Staff 1 (`G2` treble clef):
@@ -160,6 +166,10 @@ def build_round1_prompt(bundle: dict) -> str:
         digest = {
             "measure_n": m["measure_n"],
             "measure_id": m["measure_id"],
+            **{field: m.get(field) for field in (
+                "is_placeholder", "omr_dropped", "omr_merged_source", "omr_merged_continuation",
+                "paired_measure_id", "alignment_op",
+            )},
             "meter": m["meter"],
             "clefs_entering": m["clefs_entering"],
             "right_barline": m["right_barline"],
@@ -202,6 +212,10 @@ def build_retry_prompt(bundle: dict, reasons: list[str], round_num: int) -> str:
         digest = {
             "measure_n": m["measure_n"],
             "measure_id": m["measure_id"],
+            **{field: m.get(field) for field in (
+                "is_placeholder", "omr_dropped", "omr_merged_source", "omr_merged_continuation",
+                "paired_measure_id", "alignment_op",
+            )},
             "dsl_with_ids": m["dsl_with_ids"],
             "layer_fills": m["layer_fills"],
             "stray_artics": m.get("stray_artics", []),
@@ -211,7 +225,8 @@ def build_retry_prompt(bundle: dict, reasons: list[str], round_num: int) -> str:
     lines.append("")
     lines.append(
         "Fix every remaining diagnostic AND fix any visual mismatch you spot between the new Verovio render and the BSB facsimile. "
-        "Emit ops ONLY for measures that still need changes (use edit_mode='none' and ops=[] for measures that are already 100% visually & rhythmically exact). "
+        "Rewrite both bars of any merged pair you repair in this round. For other bars, emit ops only when "
+        "changes are needed (use edit_mode='none' and ops=[] for bars that are visually and rhythmically exact). "
         "Remember: verify every layer sums to 8.0 quarters in 4/2 (or 4.0 in 4/4), zero <space>/<mSpace>, zero stray <artic>."
     )
     return "\n".join(lines)

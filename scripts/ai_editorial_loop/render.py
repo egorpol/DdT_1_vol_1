@@ -122,6 +122,10 @@ def svg_to_png(svg_text: str, out_png: Path, *, width: int = 2000) -> Path:
     return out_png
 
 
+def _has_svg_class(el: ET.Element, cls_name: str) -> bool:
+    return cls_name in (el.get("class") or "").split()
+
+
 def extract_svg_layout_boxes(svg_text: str) -> dict[str, Any]:
     """Extract system and measure bounding boxes in definition-scale units from a Verovio SVG."""
     root = ET.fromstring(svg_text)
@@ -139,18 +143,23 @@ def extract_svg_layout_boxes(svg_text: str) -> dict[str, Any]:
 
     systems_out: list[dict[str, Any]] = []
     search_root = pm if pm is not None else def_svg
-    for sys_idx, sys_el in enumerate(search_root.findall(".//s:g[@class='system']", SVG_NS), start=1):
+    sys_els = [el for el in search_root.findall(".//s:g", SVG_NS) if _has_svg_class(el, "system")]
+    for sys_idx, sys_el in enumerate(sys_els, start=1):
         sys_xs: list[float] = []
         sys_ys: list[float] = []
         measures_out: list[dict[str, Any]] = []
-        for meas_el in sys_el.findall(".//s:g[@class='measure']", SVG_NS):
+        meas_els = [el for el in sys_el.findall(".//s:g", SVG_NS) if _has_svg_class(el, "measure")]
+        for meas_el in meas_els:
             m_xs: list[float] = []
             m_ys: list[float] = []
-            for path in meas_el.findall("./s:g[@class='staff']/s:path", SVG_NS):
-                d = path.get("d", "")
-                for x1, y1, x2, y2 in _PATH_LINE_RE.findall(d):
-                    m_xs.extend((float(x1) + tx, float(x2) + tx))
-                    m_ys.extend((float(y1) + ty, float(y2) + ty))
+            for staff_el in meas_el.findall("./s:g", SVG_NS):
+                if not _has_svg_class(staff_el, "staff"):
+                    continue
+                for path in staff_el.findall("./s:path", SVG_NS):
+                    d = path.get("d", "")
+                    for x1, y1, x2, y2 in _PATH_LINE_RE.findall(d):
+                        m_xs.extend((float(x1) + tx, float(x2) + tx))
+                        m_ys.extend((float(y1) + ty, float(y2) + ty))
             if not m_xs or not m_ys:
                 continue
             sys_xs.extend(m_xs)
@@ -165,28 +174,30 @@ def extract_svg_layout_boxes(svg_text: str) -> dict[str, Any]:
         if not sys_xs or not sys_ys:
             continue
         content_ys: list[float] = [min(sys_ys), max(sys_ys)]
-        for cls_name in ("dir", "tempo", "reh"):
-            for grp in sys_el.findall(f".//s:g[@class='{cls_name}']", SVG_NS):
-                for text_el in grp.findall(".//s:text", SVG_NS):
-                    y_attr = text_el.get("y")
-                    if y_attr is None:
-                        continue
-                    try:
-                        abs_y = float(y_attr) + ty
-                    except ValueError:
-                        continue
-                    sizes: list[float] = []
-                    for node in (text_el, *text_el.findall(".//s:tspan", SVG_NS)):
-                        fs = node.get("font-size")
-                        if fs:
-                            fm = _FONT_SIZE_RE.search(fs)
-                            if fm:
-                                val = float(fm.group(1))
-                                if val > 0:
-                                    sizes.append(val)
-                    fsize = max(sizes) if sizes else 450.0
-                    content_ys.append(abs_y - fsize * 1.15 - 140.0)
-                    content_ys.append(abs_y + fsize * 0.35 + 140.0)
+        for grp in sys_el.findall(".//s:g", SVG_NS):
+            grp_classes = set((grp.get("class") or "").split())
+            if not (grp_classes & {"dir", "tempo", "reh"}):
+                continue
+            for text_el in grp.findall(".//s:text", SVG_NS):
+                y_attr = text_el.get("y")
+                if y_attr is None:
+                    continue
+                try:
+                    abs_y = float(y_attr) + ty
+                except ValueError:
+                    continue
+                sizes: list[float] = []
+                for node in (text_el, *text_el.findall(".//s:tspan", SVG_NS)):
+                    fs = node.get("font-size")
+                    if fs:
+                        fm = _FONT_SIZE_RE.search(fs)
+                        if fm:
+                            val = float(fm.group(1))
+                            if val > 0:
+                                sizes.append(val)
+                fsize = max(sizes) if sizes else 450.0
+                content_ys.append(abs_y - fsize * 1.15 - 140.0)
+                content_ys.append(abs_y + fsize * 0.35 + 140.0)
         systems_out.append({
             "system_index": sys_idx,
             "x1": min(sys_xs),

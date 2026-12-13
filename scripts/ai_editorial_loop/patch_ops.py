@@ -451,6 +451,8 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
         mr_id = alloc.next_id("mrest")
         ET.SubElement(ly, f"{MEI}mRest", {XML_ID: mr_id})
         _cleanup_dangling_controls(root, removed_ids)
+        if measure.get("type") == "omr-placeholder":
+            measure.attrib.pop("type")
         return {"op": op, "measure_id": mid, "staff_n": staff_n, "mrest_id": mr_id}
 
     if op == "set_clef":
@@ -739,6 +741,8 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
         staff.insert(insert_idx, new_layer)
         for ctrl in controls:
             measure.append(ctrl)
+        if measure.get("type") == "omr-placeholder":
+            measure.attrib.pop("type")
         return {
             "op": op,
             "measure_id": mid,
@@ -782,6 +786,8 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
             left=left_val,
             existing_ids=used_ids - removed_ids,
         )
+        if "type" in measure.attrib and measure.get("type") != "omr-placeholder":
+            res.measure.set("type", measure.get("type"))
         for annot in preserved_annots:
             res.measure.append(annot)
         sec.insert(idx, res.measure)

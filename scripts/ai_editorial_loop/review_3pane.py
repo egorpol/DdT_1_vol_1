@@ -89,8 +89,10 @@ def build_3pane_review_html(
             mid = m["measure_id"]
             mn = m["measure_n"]
             s_idx = m["system_measure_index"]
+            bar_id = mid or f"unmapped-s{sys_no}-b{s_idx}"
+            raw_mid = m.get("raw_measure_id", mid)
             facs_m_src = _rel_src(m["crops"].get("facs_measure_png"), out_html)
-            raw_m_src = _rel_src(raw_meas_map.get(mid), out_html)
+            raw_m_src = _rel_src(raw_meas_map.get(raw_mid), out_html)
             ed_m_src = _rel_src(ed_meas_map.get(mid), out_html)
 
             findings = m.get("findings", [])
@@ -107,11 +109,22 @@ def build_3pane_review_html(
             else:
                 findings_badges = '<div class="clean-badge">Gate clean for this bar</div>'
 
-            raw_dsl = raw_dsl_by_measure.get(mid, {})
+            alignment_badges = "".join(
+                f'<span class="sys-badge badge-warn">{label}</span>'
+                for field, label in (
+                    ("is_placeholder", "OMR placeholder"),
+                    ("omr_dropped", "Dropped in OMR"),
+                    ("omr_merged_source", "Merged source"),
+                    ("omr_merged_continuation", "Merged continuation"),
+                )
+                if m.get(field)
+            )
+            raw_dsl = raw_dsl_by_measure.get(raw_mid, {})
             ed_dsl = m.get("dsl", {})
             raw_dsl_txt = "\n".join(
                 f"St.{st}: " + " // ".join(lys) for st, lys in sorted(raw_dsl.items())
             )
+            raw_dsl_txt = raw_dsl_txt or "No raw OMR transcription"
             ed_dsl_txt = "\n".join(
                 f"St.{st}: " + " // ".join(lys) for st, lys in sorted(ed_dsl.items())
             )
@@ -127,10 +140,11 @@ def build_3pane_review_html(
                 ) + "</div>"
 
             bars_html.append(f"""
-            <article class="bar-card" data-bar-id="{html.escape(mid)}" data-measure-n="{html.escape(str(mn))}" data-system="{sys_no}" data-flagged="{has_findings}" data-kb="{has_kb}">
+            <article class="bar-card" data-bar-id="{html.escape(bar_id)}" data-measure-n="{html.escape(str(mn))}" data-system="{sys_no}" data-flagged="{has_findings}" data-kb="{has_kb}">
               <header class="bar-head">
                 <div class="bar-title">
-                  <strong>m. {html.escape(str(mn))}</strong>
+                  <strong>{html.escape(f"m. {mn}" if mn else f"Zone {s_idx}")}</strong>
+                  {alignment_badges}
                   <span class="muted">Sys {sys_no}, T. {s_idx} · <code>{html.escape(mid)}</code> · {html.escape(fills_txt)}</span>
                 </div>
                 <div class="grade-buttons" role="group" aria-label="Grade measure {html.escape(str(mn))}">

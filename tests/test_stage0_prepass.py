@@ -87,6 +87,7 @@ def test_stage0_pilot_a_00025_and_00026_determinism(tmp_path):
     # Verify 00026: inherits 4/2 cut for 1. Versus (mm. 1-5), switches to 4/4 common at m. 6 (2. Versus),
     # and places <sb/> BEFORE the mid-section <scoreDef> so System 2 opens cleanly!
     assert p26["zone_system_count"] == 8
+    assert p26["bars_per_system"] == [5, 12, 7, 7, 6, 5, 4, 4]
     assert p26["inherited_opening_meter"] is True
     assert p26["opening_meter"] == {"count": "4", "unit": "2", "sym": "cut"}
     assert p26["ending_meter"] == {"count": "4", "unit": "4", "sym": "common"}
@@ -98,7 +99,7 @@ def test_stage0_pilot_a_00025_and_00026_determinism(tmp_path):
 
 
 def test_stage0_partial_facs_mismatch_page_00031_still_rebuilds_systems(tmp_path):
-    """Regression: 32 pages with *_facs_zones.mei and 1 dropped bar (e.g. 00031) must still rebuild <sb/>."""
+    """The prefix-zipped facsimile must not hide a missing bar in system 4."""
     manifest = s0.run_stage0_on_pages(
         [31],
         corpus_dir=CORPUS,
@@ -109,7 +110,21 @@ def test_stage0_partial_facs_mismatch_page_00031_still_rebuilds_systems(tmp_path
     p31 = manifest["pages"][0]
     assert p31["zone_mismatch"] is True
     assert p31["facs_systems_aligned"] is True
-    assert p31["unmatched_zone_count"] == 1
+    assert p31["unmatched_zone_count"] == 0
+    assert p31["alignment_status"] == "aligned_dp"
+    assert p31["stage2_ready"] is True
+    assert p31["measure_count"] == 38
+    assert p31["placeholder_count"] == 1
+    zones = [z for system in p31["zone_systems"] for z in system]
+    source, continuation = zones[21:23]
+    assert source["measure_n"] == source["raw_measure_n"] == "22"
+    assert source["omr_merged_source"]
+    assert continuation["measure_n"] == "23"
+    assert continuation["omr_merged_continuation"]
+    assert source["paired_measure_id"] == continuation["measure_id"]
+    measures = ET.parse(p31["stage0_mei"]).findall(f".//{MEI}measure")
+    assert [m.get("facs") for m in measures] == [f"#{z['zone_id']}" for z in zones]
+    assert measures[22].get("type") == "omr-placeholder"
     assert p31["zone_system_count"] == 7
     assert p31["rebuilt_sb_count"] == 6
 

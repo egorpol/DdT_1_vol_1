@@ -22,8 +22,9 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+from ai_editorial_loop.aligner import MERGED_DURATION_RATIO, iter_metered_measures, measure_duration
 from ai_editorial_loop.context_bundle import build_page_system_bundles
-from ai_editorial_loop.dsl import DSLSyntaxError, MEI, XML_ID
+from ai_editorial_loop.dsl import DSLSyntaxError, MEI, XML_ID, mei_measure_to_dsl
 from ai_editorial_loop.gate import run_deterministic_gate
 from ai_editorial_loop.locale_guard import ensure_c_locale
 from ai_editorial_loop.patch_ops import PatchError, apply_patch_file, apply_patch_ops
@@ -32,27 +33,31 @@ from ai_editorial_loop.patch_ops import PatchError, apply_patch_file, apply_patc
 def _scan_residual_artifacts(
     mei_path: Path,
     zone_systems: list[list[dict[str, Any]]],
+    *,
+    stage0_mei: Path | None = None,
+    rewritten_ids: set[str] | None = None,
 ) -> dict[int, list[dict[str, Any]]]:
-    """Detect remaining <space>, <mSpace>, or <artic> elements grouped by system number."""
+    """Group residual notation artifacts and incomplete merged-bar repairs by system."""
     root = ET.parse(mei_path).getroot()
     sec = root.find(f".//{MEI}section")
     if sec is None:
         return {}
 
-    measure_to_sys: dict[str, int] = {}
-    measures = list(sec.findall(f"{MEI}measure"))
-    idx = 0
-    for sys_idx, z_sys in enumerate(zone_systems, start=1):
-        for _ in z_sys:
-            if idx < len(measures):
-                measure_to_sys[measures[idx].get(XML_ID, "")] = sys_idx
-                idx += 1
+    metered = list(iter_metered_measures(root, sec))
+    measures_by_id = {m.get(XML_ID): (m, meter) for m, meter in metered}
+    zones = [(sys_idx, z) for sys_idx, system in enumerate(zone_systems, start=1) for z in system]
+    zone_by_id = {z["measure_id"]: (sys_idx, z) for sys_idx, z in zones if z.get("measure_id")}
+    has_merged_pairs = any(z.get("omr_merged_source") for _, z in zones)
+    baseline = (
+        {m.get(XML_ID): m for m in ET.parse(stage0_mei).iter(f"{MEI}measure")}
+        if has_merged_pairs and stage0_mei is not None and stage0_mei.is_file() else {}
+    )
 
     issues: dict[int, list[dict[str, Any]]] = {}
-    for m in measures:
+    for idx, (m, meter) in enumerate(metered):
         mid = m.get(XML_ID, "")
         mn = m.get("n", "")
-        sys_idx = measure_to_sys.get(mid, 1)
+        sys_idx, zone = zone_by_id.get(mid, zones[idx] if idx < len(zones) else (1, {}))
         spaces = [el.get(XML_ID, "") for el in m.iter() if el.tag in (f"{MEI}space", f"{MEI}mSpace")]
         artics = [el.get(XML_ID, "") for el in m.iter(f"{MEI}artic")]
         if spaces:
@@ -71,8 +76,29 @@ def _scan_residual_artifacts(
                 "ids": artics,
                 "message": f"m.{mn} still contains {len(artics)} <artic> element(s): {artics}",
             })
+        if m.get("type") == "omr-placeholder":
+            issues.setdefault(sys_idx, []).append({
+                "measure_id": mid, "measure_n": mn, "kind": "unresolved_placeholder",
+                "message": f"m.{mn} still needs a transcription from its facsimile crop",
+            })
+        pair_id = zone.get("paired_measure_id")
+        if not pair_id or pair_id not in measures_by_id or measure_duration(m, meter) < MERGED_DURATION_RATIO * meter:
+            continue
+        paired, _ = measures_by_id[pair_id]
+        if zone.get("omr_merged_source"):
+            paired_rewritten = paired.get("type") != "omr-placeholder"
+        else:
+            original = baseline.get(pair_id)
+            paired_rewritten = pair_id in (rewritten_ids or ()) or (
+                original is not None and mei_measure_to_dsl(paired) != mei_measure_to_dsl(original)
+            )
+        if paired_rewritten:
+            issues.setdefault(sys_idx, []).append({
+                "measure_id": mid, "measure_n": mn, "kind": "merged_pair_imbalance",
+                "paired_measure_id": pair_id,
+                "message": f"m.{mn} still spans at least 1.65 bars after its paired m.{paired.get('n')} was rewritten",
+            })
     return issues
-
 
 def _map_warnings_to_systems(
     gate_report: dict[str, Any],
@@ -95,8 +121,8 @@ def _map_warnings_to_systems(
     ]
     for item in all_items:
         mn = str(item.get("measure_n") or "")
-        xid = str(item.get("xml_id") or "")
-        sys_no = mn_to_sys.get(mn) or mid_to_sys.get(xid) or 0
+        xid = str(item.get("measure_id") or item.get("xml_id") or "")
+        sys_no = mid_to_sys.get(xid) or mn_to_sys.get(mn) or 0
         by_sys.setdefault(sys_no, []).append({
             "severity": item.get("severity"),
             "stage": item.get("stage"),
@@ -126,6 +152,10 @@ def main() -> int:
     page_rec = next((p for p in manifest["pages"] if int(p["bsb_image_number"]) == args.page), None)
     if page_rec is None:
         raise SystemExit(f"Page {args.page} not found in {stage0_dir / 'stage0_manifest.json'}")
+
+    if page_rec.get("alignment_needs_review") is True or page_rec.get("stage2_ready") is False:
+        review = page_rec.get("alignment_review_json") or "the Stage 0 alignment diagnostics"
+        raise SystemExit(f"Page {args.page} needs alignment review ({review}). Rerun Stage 0 with --alignment-override.")
 
     bsb_stem = page_rec["bsb_stem"]
     printed_page = int(page_rec["printed_page"])
@@ -204,7 +234,15 @@ def main() -> int:
     bundles_path.write_text(json.dumps(bundles, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     # Step 5: Compute per-system retry reasons.
-    residual_artifacts = _scan_residual_artifacts(out_mei, zone_systems)
+    residual_artifacts = _scan_residual_artifacts(
+        out_mei,
+        zone_systems,
+        stage0_mei=Path(page_rec["stage0_mei"]) if page_rec.get("stage0_mei") else None,
+        rewritten_ids={
+            op["measure_id"] for op in valid_ops
+            if op["op"] in ("replace_measure_dsl", "replace_layer_dsl", "replace_with_mrest")
+        },
+    )
     gate_by_sys = _map_warnings_to_systems(gate_report, bundles)
 
     retry_reasons: dict[str, list[str]] = {}

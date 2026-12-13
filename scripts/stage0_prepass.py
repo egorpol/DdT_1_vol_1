@@ -9,7 +9,8 @@ vision-assisted editing.
 Deterministic transformations:
   1. Parse *_measure_annotations.xml and cluster zones into printed systems by y-band
      overlap (filtering known/geometric spurious header boxes such as 00071 zone 1).
-  2. Strip all raw OMR <sb> and mid-page <pb> elements; insert one opening <pb>
+  2. Align raw measures to printed zones, routing ambiguous pages to alignment review.
+     On aligned pages strip raw <sb>/<pb> elements and insert one opening <pb>
      linked to <surface> and exact zone-system <sb/> breaks (before any system-opening
      mid-section <scoreDef>).
   3. Normalize Staff 2 layer numbers 5–8 -> 1–4.
@@ -37,6 +38,12 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
 
+from ai_editorial_loop.aligner import (
+    DEFAULT_MARGIN_THRESHOLD,
+    align_page,
+    apply_alignment,
+    normalize_facsimile,
+)
 from ai_editorial_loop.context_bundle import build_page_system_bundles, load_kritische_bemerkungen
 from ai_editorial_loop.dsl import MEI, MEI_NS, XML_ID
 from ai_editorial_loop.gate import run_deterministic_gate
@@ -50,7 +57,6 @@ from ai_editorial_loop.render import (
 
 DEFAULT_CORPUS_DIR = ROOT / "01_scheidt_tabulatura_nova_bsb00023110"
 PAGE_OFFSET = 20  # printed_page = bsb_image_number - 20
-CANVAS_PREFIX = "https://api.digitale-sammlungen.de/iiif/presentation/v2/bsb00023110/canvas/"
 
 # Confirmed non-music spurious measure boxes in *_measure_annotations.xml.
 KNOWN_SPURIOUS_ZONES: set[tuple[str, str]] = {
@@ -212,6 +218,9 @@ def preprocess_page_mei(
     out_mei_path: Path,
     incoming_meter: dict[str, Any] | None = None,
     regen_accid_ges: bool = True,
+    alignment_override: dict[str, Any] | None = None,
+    alignment_review_dir: Path | None = None,
+    margin_threshold: float = DEFAULT_MARGIN_THRESHOLD,
 ) -> dict[str, Any]:
     """Run all deterministic Stage 0 transforms on one page MEI and write the cleaned file."""
     ET.register_namespace("", MEI_NS)
@@ -224,93 +233,88 @@ def preprocess_page_mei(
     filtered_zones.extend(geom_filtered)
     total_zones = sum(len(s) for s in zone_systems)
 
-    # 2. Ensure <surface> has IIIF canvas @corresp and <graphic> has mimetype
-    surface = root.find(f".//{MEI}surface")
-    surface_id = ""
-    if surface is not None:
-        surface_id = surface.get(XML_ID, f"surface_{bsb_stem}")
-        surface.set(XML_ID, surface_id)
-        surface.set("n", "1")
-        surface.set("corresp", f"{CANVAS_PREFIX}{page_num}")
-        graphic = surface.find(f"{MEI}graphic")
-        if graphic is not None and not graphic.get("mimetype"):
-            graphic.set("mimetype", "image/jpeg")
-
     sec = root.find(f".//{MEI}section")
     if sec is None:
         raise ValueError(f"Missing <section> in {raw_mei_path}")
 
     raw_sbs = len(sec.findall(f"{MEI}sb"))
     raw_pbs = len(sec.findall(f"{MEI}pb"))
-
-    # Map zone_id -> measure element via @facs
-    measures = sec.findall(f"{MEI}measure")
-    facs_to_measure: dict[str, ET.Element] = {}
-    for m in measures:
-        fid = (m.get("facs") or "").removeprefix("#")
-        if fid:
-            facs_to_measure[fid] = m
-
-    zone_mismatch = len(measures) != total_zones or any(
-        z["zone_id"] not in facs_to_measure for s in zone_systems for z in s
+    raw_measures = sec.findall(f"{MEI}measure")
+    # Inspect the original facsimile before injection and retain raw break anchors for DP.
+    alignment = align_page(
+        root, sec, zone_systems, override=alignment_override, margin_threshold=margin_threshold,
     )
-
-    # Attach measure_id & measure_n onto zone_systems entries
-    for sys_group in zone_systems:
-        for z in sys_group:
-            m = facs_to_measure.get(z["zone_id"])
-            z["measure_id"] = m.get(XML_ID, "") if m is not None else ""
-            z["measure_n"] = m.get("n", "") if m is not None else ""
-
-    # Even on partial-mismatch pages that still carry *_facs_zones.mei (e.g. 1 dropped bar
-    # out of 38 zones on 00031), we can rebuild exact system breaks whenever every system
-    # has at least one @facs-linked measure in strictly increasing document order.
-    measure_doc_pos = {m.get(XML_ID, ""): idx for idx, m in enumerate(measures) if m.get(XML_ID)}
-    system_first_mids = [
-        next((z["measure_id"] for z in s if z.get("measure_id") in measure_doc_pos), None)
-        for s in zone_systems
-    ]
-    facs_systems_aligned = (
-        bool(zone_systems)
-        and all(mid is not None for mid in system_first_mids)
-        and all(
-            measure_doc_pos[system_first_mids[i]] < measure_doc_pos[system_first_mids[i + 1]]
-            for i in range(len(system_first_mids) - 1)
-        )
+    surface_id = normalize_facsimile(
+        root, ET.parse(ann_path).getroot(), zone_systems, bsb_stem, page_num,
     )
-    unmatched_zone_count = sum(1 for s in zone_systems for z in s if not z.get("measure_id"))
+    needs_review = alignment.status == "needs_review"
+    zone_mismatch = (
+        len(raw_measures) != total_zones
+        or [m.get("facs") for m in raw_measures]
+        != [f"#{z['zone_id']}" for system in zone_systems for z in system]
+    )
+    rebuilt_sbs = placeholder_count = 0
+    review_path = None
+    if needs_review:
+        for m in raw_measures:
+            m.attrib.pop("facs", None)
+        for system in zone_systems:
+            for z in system:
+                z.update(
+                    measure_id="", measure_n="", raw_measure_id=None, raw_measure_n=None,
+                    alignment_op=None, omr_dropped=False, omr_merged_source=False,
+                    omr_merged_continuation=False, paired_measure_id=None,
+                )
+        review_dir = alignment_review_dir or out_mei_path.parent / "alignment_review"
+        review_path = (review_dir / f"{bsb_stem}_alignment.json").resolve()
+        review_path.parent.mkdir(parents=True, exist_ok=True)
+        kept_zones = [z for system in zone_systems for z in system]
+        diagnostic = {
+            "bsb_stem": bsb_stem,
+            "reasons": alignment.reasons,
+            "score_margin": alignment.score_margin,
+            "margin_threshold": margin_threshold,
+            "raw_measure_count": len(raw_measures),
+            "zone_count": total_zones,
+            "candidates": [
+                {"score": candidate.score, "steps": [
+                    {
+                        "op": step.op,
+                        "raw_measure_n": raw_measures[step.raw_index].get("n") if step.op != "dropped" else None,
+                        "zone_id": kept_zones[step.zone_index]["zone_id"] if step.op != "phantom" else None,
+                        **({"continuation_zone_id": kept_zones[step.zone_index + 1]["zone_id"]}
+                           if step.op == "merged" else {}),
+                    }
+                    for step in candidate.steps
+                ]}
+                for candidate in alignment.candidates
+            ],
+        }
+        review_path.write_text(json.dumps(diagnostic, indent=2) + "\n", encoding="utf-8")
+    else:
+        placeholder_count = apply_alignment(root, sec, zone_systems, alignment.candidates[0], bsb_stem)
+        for child in list(sec):
+            if child.tag in (f"{MEI}sb", f"{MEI}pb"):
+                sec.remove(child)
 
-    # 3. Strip ALL raw <sb> and <pb> from <section> and rebuild exact <pb> + zone-system <sb/>
-    for ch in list(sec):
-        tag = ch.tag.rsplit("}", 1)[-1]
-        if tag in ("sb", "pb"):
-            sec.remove(ch)
-
-    pb_attrs = {XML_ID: f"pb_{bsb_stem}", "n": "1"}
-    if surface_id:
-        pb_attrs["facs"] = f"#{surface_id}"
-    sec.insert(0, ET.Element(f"{MEI}pb", pb_attrs))
-
-    rebuilt_sbs = 0
-    if facs_systems_aligned:
-        system_start_mids = [mid for mid in system_first_mids[1:] if mid]
-        for idx, start_mid in enumerate(system_start_mids, start=2):
+        sec.insert(0, ET.Element(f"{MEI}pb", {
+            XML_ID: f"pb_{bsb_stem}", "n": "1", "facs": f"#{surface_id}",
+        }))
+        measures_by_id = {m.get(XML_ID): m for m in sec.findall(f"{MEI}measure")}
+        for idx, (previous, system) in enumerate(zip(zone_systems, zone_systems[1:]), start=2):
             children = list(sec)
-            target_pos = next(
-                (i for i, el in enumerate(children) if el.tag == f"{MEI}measure" and el.get(XML_ID) == start_mid),
-                None,
-            )
-            if target_pos is None:
-                continue
-            # If a mid-section <scoreDef> immediately precedes the first measure of a new system
-            # (e.g., 2. Versus on 00026 or 3. Versus on 00027), place <sb/> BEFORE that <scoreDef>
-            # so the new meter signature opens the new system instead of printing a cautionary sig
-            # at the end of the previous system.
-            if target_pos > 0 and children[target_pos - 1].tag == f"{MEI}scoreDef":
-                target_pos -= 1
-            sb_el = ET.Element(f"{MEI}sb", {XML_ID: f"sb_{bsb_stem}_s{idx:02d}"})
-            sec.insert(target_pos, sb_el)
+            end = children.index(measures_by_id[system[0]["measure_id"]])
+            start = children.index(measures_by_id[previous[-1]["measure_id"]]) + 1
+            # A scoreDef can be separated from the measure by another section element.
+            target_pos = next((i for i in range(start, end) if children[i].tag == f"{MEI}scoreDef"), end)
+            sec.insert(target_pos, ET.Element(f"{MEI}sb", {XML_ID: f"sb_{bsb_stem}_s{idx:02d}"}))
             rebuilt_sbs += 1
+
+    measures = sec.findall(f"{MEI}measure")
+    best = alignment.candidates[0] if alignment.candidates else None
+    operation_counts = {
+        op: sum(step.op == op for step in best.steps) for op in ("match", "merged", "dropped", "phantom")
+    } if best else {}
 
     # 4. Normalize Staff 2 layers 5–8 -> 1–4 (generalized: any staff whose numeric layers are all >= 5)
     normalized_layers = 0
@@ -393,8 +397,24 @@ def preprocess_page_mei(
         "measure_count": len(measures),
         "zone_count": total_zones,
         "zone_mismatch": zone_mismatch,
-        "facs_systems_aligned": facs_systems_aligned,
-        "unmatched_zone_count": unmatched_zone_count,
+        "facs_systems_aligned": not needs_review,
+        "unmatched_zone_count": total_zones if needs_review else 0,
+        "alignment_status": alignment.status,
+        "alignment_needs_review": needs_review,
+        "stage2_ready": not needs_review,
+        "placeholder_count": placeholder_count,
+        "alignment_summary": {
+            "raw_measure_count": len(raw_measures),
+            "zone_count": total_zones,
+            "delta": len(raw_measures) - total_zones,
+            "best_score": best.score if best else None,
+            "second_best_score": alignment.candidates[1].score if len(alignment.candidates) == 2 else None,
+            "score_margin": alignment.score_margin,
+            "margin_threshold": margin_threshold,
+            "operation_counts": operation_counts,
+            "reasons": list(alignment.reasons),
+        },
+        **({"alignment_review_json": str(review_path)} if review_path else {}),
         "filtered_zones": filtered_zones,
         "raw_sb_count": raw_sbs,
         "raw_pb_count": raw_pbs,
@@ -427,6 +447,8 @@ def run_stage0_on_pages(
     initial_meter: dict[str, Any] | None = None,
     render_crops: bool = True,
     run_gate: bool = True,
+    alignment_overrides: dict[str, Any] | None = None,
+    margin_threshold: float = DEFAULT_MARGIN_THRESHOLD,
 ) -> dict[str, Any]:
     """Run Stage 0 deterministic pre-pass across a sequence of BSB image numbers."""
     ensure_c_locale()
@@ -462,6 +484,9 @@ def run_stage0_on_pages(
             page_num=page_num,
             out_mei_path=out_mei,
             incoming_meter=effective_incoming,
+            alignment_override=(alignment_overrides or {}).get(stem),
+            alignment_review_dir=out_dir / "alignment_review",
+            margin_threshold=margin_threshold,
         )
         carry_meter = info["outgoing_meter_for_next_page"]
         prev_page_num = page_num
@@ -477,8 +502,12 @@ def run_stage0_on_pages(
                     out_dir / "crops" / "facs" / stem,
                     prefix=f"{stem}_facs",
                 )
-            sys_mids = [[z["measure_id"] for z in s if z.get("measure_id")] for s in info["zone_systems"]]
             if info["facs_systems_aligned"]:
+                sys_mids = [
+                    [z["raw_measure_id"] for z in system
+                     if z["raw_measure_id"] and not z["omr_merged_continuation"]]
+                    for system in info["zone_systems"]
+                ]
                 raw_crops = render_raw_omr_system_strips(
                     raw_mei,
                     sys_mids,
@@ -498,6 +527,7 @@ def run_stage0_on_pages(
             gate_report = run_deterministic_gate(
                 out_mei,
                 page_mode=True,
+                allow_placeholders=True,
                 expected_pages=1 if info["facs_systems_aligned"] else None,
                 expected_systems=info["zone_system_count"] if info["facs_systems_aligned"] else None,
                 render_dir=None,  # Already rendered stage0_crops above.
@@ -555,7 +585,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--initial-meter", default=None, help="Optional initial meter override, e.g. '4/2:cut'")
     parser.add_argument("--skip-renders", action="store_true", help="Skip BSB/Verovio PNG cropping")
     parser.add_argument("--skip-gate", action="store_true", help="Skip Stage 0 deterministic gate baseline")
+    parser.add_argument("--alignment-override", type=Path, help="JSON with explicit page alignments keyed by BSB stem")
     args = parser.parse_args(argv)
+
+    overrides = None
+    if args.alignment_override is not None:
+        overrides = json.loads(args.alignment_override.read_text(encoding="utf-8"))
+        if not isinstance(overrides, dict) or any(not isinstance(page, dict) for page in overrides.values()):
+            parser.error("--alignment-override requires a JSON object of page alignment objects")
 
     pages = parse_page_spec(args.pages)
     manifest = run_stage0_on_pages(
@@ -565,6 +602,7 @@ def main(argv: list[str] | None = None) -> int:
         initial_meter=parse_meter_spec(args.initial_meter),
         render_crops=not args.skip_renders,
         run_gate=not args.skip_gate,
+        alignment_overrides=overrides,
     )
     print(
         f"Stage 0 complete: {manifest['page_count']} pages, "
@@ -581,7 +619,7 @@ def main(argv: list[str] | None = None) -> int:
             f"  {p['bsb_stem']} (p.{p['printed_page']}): {p['measure_count']}m / "
             f"{p['zone_system_count']}sys (raw_sb={p['raw_sb_count']}->{p['rebuilt_sb_count']}) "
             f"meter={p['opening_meter']['count']}/{p['opening_meter']['unit']}:{p['opening_meter'].get('sym')} "
-            f"norm_layers={p['normalized_layers']} {v_str} {g_str}"
+            f"norm_layers={p['normalized_layers']} {p['alignment_status']} {v_str} {g_str}"
         )
     return 0
 
