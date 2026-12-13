@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Assemble the static web viewer for GitHub Pages.
+
+Copies site/ (viewer + keyboard/organ MIDI player) and the assembled MEI files
+listed in validation/editorial-works.json into OUT, and writes OUT/works.json.
+Facsimile pages stay on the BSB IIIF server. OUT is emptied first.
+
+Standard library only.
+
+Usage: python scripts/build_site.py [OUT]    (default: _site)
+Preview: python -m http.server -d _site, then open http://localhost:8000/
+"""
+from __future__ import annotations
+
+import json
+import shutil
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MEI = "{http://www.music-encoding.org/ns/mei}"
+SITE_FILES = [
+    "index.html",
+    "viewer.css",
+    "viewer.js",
+    "player.js",
+    "sound-choice.js",
+    "tempo-map.js",
+]
+WORK_LIST = "validation/editorial-works.json"
+PINNED_GM_PROGRAMS = {0, 6, 19}
+ROLE_LABELS = {
+    "organ_upper": "Upper staff (R.H.)",
+    "organ_lower": "Lower staff (L.H.)",
+    "keyboard_upper": "Upper staff (R.H.)",
+    "keyboard_lower": "Lower staff (L.H.)",
+}
+DEFAULT_KEYBOARD_PARTS = [
+    {"role": "organ_upper", "label": "Upper staff (R.H.)", "channel": 0, "program": 19},
+    {"role": "organ_lower", "label": "Lower staff (L.H.)", "channel": 1, "program": 19},
+]
+
+
+def extract_work_parts(mei_path: Path, staff_roles: dict[str, str] | None = None) -> list[dict]:
+    """Derive viewer MIDI parts directly from opening <scoreDef> <instrDef> elements.
+
+    Guarantees works.json channel/program declarations match Verovio's renderToMIDI()
+    so site/player.js never rejects a work with 'MIDI program differs on channel N'.
+    """
+    root = ET.parse(mei_path).getroot()
+    opening = root.find(f".//{MEI}music//{MEI}scoreDef")
+    if opening is None:
+        return [dict(p) for p in DEFAULT_KEYBOARD_PARTS]
+    parents = {child: parent for parent in opening.iter() for child in parent}
+    roles = staff_roles or {"1": "organ_upper", "2": "organ_lower"}
+
+    parts_by_channel: dict[int, dict] = {}
+    for sdef in opening.iter(f"{MEI}staffDef"):
+        sn = sdef.get("n") or ""
+        instr = sdef.find(f"{MEI}instrDef")
+        if instr is None:
+            parent = parents.get(sdef)
+            if parent is not None:
+                instr = parent.find(f"{MEI}instrDef")
+        channel = int(instr.get("midi.channel", "0")) if instr is not None else 0
+        program = int(instr.get("midi.instrnum", "0")) if instr is not None else 0
+        if program not in PINNED_GM_PROGRAMS:
+            raise SystemExit(
+                f"{mei_path.name}, staff {sn}: midi.instrnum={program} is not in pinned viewer samples {sorted(PINNED_GM_PROGRAMS)}"
+            )
+        role = roles.get(sn, f"staff_{sn}")
+        label_el = sdef.find(f"{MEI}label")
+        label_text = " ".join("".join(label_el.itertext()).split()).removesuffix(".") if label_el is not None else ""
+        if channel not in parts_by_channel:
+            parts_by_channel[channel] = {
+                "role": role,
+                "label": label_text or ROLE_LABELS.get(role, f"Staff {sn}"),
+                "channel": channel,
+                "program": program,
+            }
+        else:
+            if parts_by_channel[channel]["program"] != program:
+                raise SystemExit(
+                    f"{mei_path.name}, staff {sn}: conflicting midi.instrnum={program} on channel {channel}"
+                )
+            # Multiple staves share one MIDI channel (e.g., default channel 0 without per-staff <instrDef>).
+            parts_by_channel[channel]["label"] = "Organ / Keyboard"
+    return [parts_by_channel[ch] for ch in sorted(parts_by_channel)] or [dict(p) for p in DEFAULT_KEYBOARD_PARTS]
+
+# Works catalogued for this edition (Pilot A first; expand as further works enter production).
+WORKS = [
+    {
+        "key": "part1_01_wir_glaeuben_all",
+        "id": "part1_01",
+        "label": "Part I, No. 1",
+        "composer": "Samuel Scheidt",
+        "title": "Cantio Sacra: Wir gläuben all' an einen Gott",
+        "catalogue": "SSWV 102",
+        "pages": {"from": "5", "to": "10"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
+]
+
+
+def copy(source: Path, out: Path, target: str) -> None:
+    destination = out / target
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, destination)
+    print(f"{source.relative_to(ROOT)} -> {target}")
+
+
+def build(out: Path) -> dict:
+    for name in SITE_FILES:
+        copy(ROOT / "site" / name, out, name)
+
+    listed = {
+        w["key"]: w
+        for w in json.loads((ROOT / WORK_LIST).read_text(encoding="utf-8"))["works"]
+    }
+    unknown = set(listed) - {w["key"] for w in WORKS}
+    if unknown:
+        raise SystemExit(f"{WORK_LIST}: {', '.join(sorted(unknown))} not in build_site.WORKS")
+    works = []
+    for entry in WORKS:
+        work = {**entry, "status": "pending"}
+        if entry["key"] in listed:
+            item = listed[entry["key"]]
+            if item["printed_page_range"] != entry["pages"]:
+                raise SystemExit(
+                    f"{WORK_LIST}: {entry['key']} pages {item['printed_page_range']}, not {entry['pages']}"
+                )
+            source = ROOT / item["file"]
+            target = f"mei/{source.name}"
+            copy(source, out, target)
+            work.update({
+                "catalogue": item.get("catalogue", entry.get("catalogue")),
+                "status": item["editorial_status"],
+                "mei": target,
+                "source": item["file"],
+                "report": item["file"].removesuffix(".mei") + "_consistency_report.csv",
+                "parts": extract_work_parts(source, item.get("staff_roles")),
+            })
+        works.append(work)
+
+    index = {"works": works}
+    (out / "works.json").write_text(json.dumps(index, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"works.json: {len(works)} works, {sum('mei' in w for w in works)} with MEI")
+    return index
+
+
+def main() -> int:
+    out = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "_site").resolve()
+    # OUT is emptied: inside the repository only _site may be used.
+    if ROOT.is_relative_to(out) or (out.is_relative_to(ROOT) and not out.is_relative_to(ROOT / "_site")):
+        print(f"refusing to empty {out}", file=sys.stderr)
+        return 1
+    if out.exists():
+        shutil.rmtree(out)
+    build(out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

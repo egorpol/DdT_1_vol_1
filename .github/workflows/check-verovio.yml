@@ -1,0 +1,94 @@
+# Weekly check for newer Verovio releases across live CAMAT corpus editions.
+name: Check Verovio
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: check-verovio
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Check Verovio across live CAMAT corpus editions
+        id: check
+        run: |
+          set +e
+          python3 scripts/update_verovio.py --check --check-github --json > verovio-status.json
+          code=$?
+          set -e
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          cat verovio-status.json
+          if [ "$code" -ne 0 ] && [ "$code" -ne 2 ]; then
+            exit "$code"
+          fi
+      - name: Sync Verovio update issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CHECK_EXIT: ${{ steps.check.outputs.exit_code }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+
+          data = json.loads(open("verovio-status.json", encoding="utf-8").read())
+          rel = data["release"]
+          repos = data["repos"]
+          outdated = [r for r in repos if not r["up_to_date"]]
+
+          existing = json.loads(subprocess.check_output(
+              ["gh", "issue", "list", "--state", "open", "--search",
+               '"Verovio update available:" in:title', "--json", "number,title"],
+              text=True,
+          ))
+
+          summary_lines = [
+              f"### Latest Verovio: `{rel['version']}`",
+              f"- npm: `{rel['npm_version']}` · PyPI: `{rel['pypi_version'] or 'unavailable'}`",
+              f"- SRI: `{rel['sri']}`",
+              "",
+              "| Corpus | Viewer | Requirements | Status |",
+              "|---|---|---|---|",
+          ]
+          for r in repos:
+              st = "up to date" if r["up_to_date"] else "; ".join(r["reasons"])
+              summary_lines.append(
+                  f"| `{r['name']}` | `{r['viewer_version'] or '—'}` | `{r['requirements_version'] or '—'}` | {st} |"
+              )
+          summary_md = "\n".join(summary_lines)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write(summary_md + "\n")
+
+          if not outdated:
+              for iss in existing:
+                  subprocess.run(
+                      ["gh", "issue", "close", str(iss["number"]), "--comment",
+                       f"All tracked CAMAT corpus editions are now on Verovio `{rel['version']}`."],
+                      check=True,
+                  )
+          else:
+              title = f"Verovio update available: {rel['version']}"
+              body = (
+                  summary_md
+                  + "\n\n### Upgrade & test locally across all CAMAT corpora\n"
+                  + "```bash\n"
+                  + "python3 scripts/update_verovio.py --all-corpora --apply --install-venv --test\n"
+                  + "```\n"
+              )
+              if existing:
+                  num = str(existing[0]["number"])
+                  subprocess.run(["gh", "issue", "edit", num, "--title", title, "--body", body], check=True)
+              else:
+                  subprocess.run(["gh", "issue", "create", "--title", title, "--body", body], check=True)
+          PY

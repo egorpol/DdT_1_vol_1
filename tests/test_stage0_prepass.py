@@ -1,0 +1,118 @@
+"""Tests for Stage 0 deterministic pre-pass (layout, layers, meters, 00071 filter, Verovio)."""
+from __future__ import annotations
+
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+
+import stage0_prepass as s0
+from ai_editorial_loop.dsl import MEI, XML_ID
+from ai_editorial_loop.render import render_mei_to_svg_pages
+
+CORPUS = ROOT / "01_scheidt_tabulatura_nova_bsb00023110"
+
+
+def test_parse_page_spec_and_meter_spec():
+    assert s0.parse_page_spec("25-30") == [25, 26, 27, 28, 29, 30]
+    assert s0.parse_page_spec("30, 25-26, 25") == [25, 26, 30]
+    with pytest.raises(ValueError):
+        s0.parse_page_spec("30-25")
+    assert s0.parse_meter_spec("4/2:cut") == {"count": "4", "unit": "2", "sym": "cut"}
+    assert s0.parse_meter_spec("4/4:common") == {"count": "4", "unit": "4", "sym": "common"}
+    assert s0.parse_meter_spec(None) is None
+
+
+def test_00071_spurious_header_box_is_filtered():
+    ann71 = CORPUS / "bsb00023110_00071_measure_annotations.xml"
+    zones, filtered = s0.load_annotation_zones(ann71, "bsb00023110_00071")
+    assert any(z["zone_id"] == "zone_a6a4044aa6c7469483" for z in filtered)
+    assert all(z["zone_id"] != "zone_a6a4044aa6c7469483" for z in zones)
+
+    # Also test geometric header-box fallback with an unknown stem!
+    zones_unknown, filtered_unknown = s0.load_annotation_zones(ann71, "bsb00023110_99999")
+    assert filtered_unknown == []
+    systems, geom_filtered = s0.cluster_zones_into_systems(zones_unknown, filter_geometric_header=True)
+    assert len(geom_filtered) == 1
+    assert geom_filtered[0]["zone_id"] == "zone_a6a4044aa6c7469483"
+    assert len(systems) == 7
+
+
+def test_stage0_pilot_a_00025_and_00026_determinism(tmp_path):
+    manifest = s0.run_stage0_on_pages(
+        [25, 26],
+        corpus_dir=CORPUS,
+        out_dir=tmp_path / "stage0",
+        render_crops=False,
+        run_gate=False,
+    )
+    assert manifest["page_count"] == 2
+    assert manifest["total_measures"] == 84
+    assert manifest["total_zone_systems"] == 15
+    assert manifest["mismatch_pages"] == []
+
+    p25, p26 = manifest["pages"]
+    assert p25["zone_system_count"] == 7
+    assert p25["bars_per_system"] == [6, 4, 5, 5, 5, 4, 5]
+    assert p25["rebuilt_sb_count"] == 6
+    assert p25["opening_meter"] == {"count": "4", "unit": "2", "sym": "cut"}
+
+    # Verify 00025 Stage 0 XML structure
+    r25 = ET.parse(p25["stage0_mei"]).getroot()
+    sec25 = r25.find(f".//{MEI}section")
+    assert len(sec25.findall(f"{MEI}pb")) == 1
+    assert len(sec25.findall(f"{MEI}sb")) == 6
+    # Zero Staff 2 layers >= 5 remain
+    s2_layers = {
+        ly.get("n")
+        for st in r25.findall(f".//{MEI}staff[@n='2']")
+        for ly in st.findall(f"{MEI}layer")
+    }
+    assert s2_layers <= {"1", "2", "3", "4"}
+    # Zero @ppq or @dur.ppq remain, zero form="sym" on meterSig
+    assert all("ppq" not in el.attrib and "dur.ppq" not in el.attrib for el in r25.iter())
+    for ms in r25.findall(f".//{MEI}meterSig"):
+        assert ms.get("form") is None
+        assert (ms.get("count"), ms.get("unit"), ms.get("sym")) == ("4", "2", "cut")
+    # Verify Verovio renders 1 page / 7 systems cleanly under LC_NUMERIC=C
+    svgs, _, _ = render_mei_to_svg_pages(Path(p25["stage0_mei"]))
+    assert len(svgs) == 1
+    assert svgs[0].count('class="system"') == 7
+
+    # Verify 00026: inherits 4/2 cut for 1. Versus (mm. 1-5), switches to 4/4 common at m. 6 (2. Versus),
+    # and places <sb/> BEFORE the mid-section <scoreDef> so System 2 opens cleanly!
+    assert p26["zone_system_count"] == 8
+    assert p26["inherited_opening_meter"] is True
+    assert p26["opening_meter"] == {"count": "4", "unit": "2", "sym": "cut"}
+    assert p26["ending_meter"] == {"count": "4", "unit": "4", "sym": "common"}
+    r26 = ET.parse(p26["stage0_mei"]).getroot()
+    sec26 = list(r26.find(f".//{MEI}section"))
+    sd_idx = next(i for i, el in enumerate(sec26) if el.tag == f"{MEI}scoreDef")
+    assert sec26[sd_idx - 1].tag == f"{MEI}sb"
+    assert sec26[sd_idx + 1].tag == f"{MEI}measure" and sec26[sd_idx + 1].get("n") == "6"
+
+
+def test_stage0_partial_facs_mismatch_page_00031_still_rebuilds_systems(tmp_path):
+    """Regression: 32 pages with *_facs_zones.mei and 1 dropped bar (e.g. 00031) must still rebuild <sb/>."""
+    manifest = s0.run_stage0_on_pages(
+        [31],
+        corpus_dir=CORPUS,
+        out_dir=tmp_path / "stage0_31",
+        render_crops=False,
+        run_gate=False,
+    )
+    p31 = manifest["pages"][0]
+    assert p31["zone_mismatch"] is True
+    assert p31["facs_systems_aligned"] is True
+    assert p31["unmatched_zone_count"] == 1
+    assert p31["zone_system_count"] == 7
+    assert p31["rebuilt_sb_count"] == 6
+
+    svgs, _, _ = render_mei_to_svg_pages(Path(p31["stage0_mei"]))
+    assert len(svgs) == 1
+    assert svgs[0].count('class="system"') == 7

@@ -1,0 +1,59 @@
+# Runs tests/ and the review-mode validation gate with the pinned
+# requirements.txt. Review mode exits 0 on "needs-review" findings and fails on
+# schema or Schematron errors, skipped required checks and DdT rule errors.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    env:
+      LC_NUMERIC: C
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libxml2-utils librsvg2-bin
+      - run: python -m pip install -r requirements.txt
+      - name: Tests
+        run: python -m pytest -p no:cacheprovider -q tests
+      - name: Review gate (when assembled works exist)
+        run: |
+          python - <<'PY'
+          import json, os, subprocess, sys
+          works = json.loads(open("validation/editorial-works.json", encoding="utf-8").read())["works"]
+          if not works:
+              print("No assembled works in validation/editorial-works.json yet; skipping corpus review gate.")
+              sys.exit(0)
+          out = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "review-gate")
+          cmd = [
+              sys.executable, "scripts/validate_corpus.py",
+              "--manifest", "validation/editorial-works.json",
+              "--mode", "review",
+              "--output-dir", out,
+          ]
+          raise SystemExit(subprocess.call(cmd))
+          PY
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && always() }}
+        with:
+          name: review-gate
+          path: ${{ runner.temp }}/review-gate
+          if-no-files-found: ignore

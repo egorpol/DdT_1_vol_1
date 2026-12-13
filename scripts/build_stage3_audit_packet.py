@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Generate Stage 3 adversarial visual audit markdown packets from Stage 2 reports."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+
+def build_audit_packet(page: int, stage2_dir: Path, stage3_dir: Path) -> Path:
+    stem = f"bsb00023110_{page:05d}"
+    rep = json.loads((stage2_dir / f"{stem}_stage2_report.json").read_text(encoding="utf-8"))
+    final_sum = rep["final_summary"]
+    bundles = json.loads(Path(final_sum["bundles_json"]).read_text(encoding="utf-8"))
+
+    edit_modes: dict[str, str] = {}
+    for r in range(1, int(rep["rounds_executed"]) + 1):
+        ef = stage2_dir / f"{stem}_iter{r}_edits.json"
+        if ef.is_file():
+            ed = json.loads(ef.read_text(encoding="utf-8"))
+            for sys_val in ed.values():
+                for m in (sys_val or {}).get("measures", []):
+                    edit_modes[m["measure_id"]] = m.get("edit_mode", "?")
+
+    n_bars = sum(b["measure_count"] for b in bundles)
+    lines = [
+        f"# Stage 3 Adversarial Visual Audit Packet — {stem} (p. {page - 20}, {len(bundles)} systems, {n_bars} measures)",
+        "",
+    ]
+    for b in bundles:
+        lines.append(f"## System {b['system']} ({b['measure_count']} measures)")
+        lines.append(f"- BSB Facsimile System PNG: `{b['crops'].get('facs_system_png')}`")
+        lines.append(f"- Stage-2 Verovio System PNG: `{b['crops'].get('verovio_system_png')}`")
+        lines.append(f"- Incoming State: `{json.dumps(b['incoming_state'], ensure_ascii=False)}`")
+        if b.get("kritische_bemerkungen"):
+            lines.append(f"- Kritische Bemerkungen: `{json.dumps(b['kritische_bemerkungen'], ensure_ascii=False)}`")
+        lines.append("")
+        for m in b["measures"]:
+            mid = m["measure_id"]
+            em = edit_modes.get(mid, "?")
+            rb = f", right={m['right_barline']}" if m.get("right_barline") else ""
+            lines.append(f"### m.{m['measure_n']} (`{mid}`, stage2_edit_mode=`{em}`{rb})")
+            lines.append(f"- Zoomed BSB PNG: `{m['crops'].get('facs_measure_png')}`")
+            lines.append(f"- Zoomed Stage-2 Verovio PNG: `{m['crops'].get('verovio_measure_png')}`")
+            for st_n in sorted(m.get("dsl", {})):
+                lines.append(f"- Staff {st_n} DSL: `{' // '.join(m['dsl'][st_n])}`")
+            if m.get("findings"):
+                lines.append(f"- Gate findings: `{json.dumps(m['findings'], ensure_ascii=False)}`")
+            lines.append("")
+
+    stage3_dir.mkdir(parents=True, exist_ok=True)
+    out = stage3_dir / f"stage3_audit_packet_{page:05d}.md"
+    out.write_text("\n".join(lines), encoding="utf-8")
+    return out
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--pages", nargs="+", type=int, required=True)
+    ap.add_argument("--stage2-dir", type=Path, default=Path("validation/runs/pilot_a/stage2"))
+    ap.add_argument("--stage3-dir", type=Path, default=Path("validation/runs/pilot_a/stage3"))
+    args = ap.parse_args()
+    for p in args.pages:
+        out = build_audit_packet(p, args.stage2_dir, args.stage3_dir)
+        print(f"Wrote {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

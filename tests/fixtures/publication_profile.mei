@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-model href="https://music-encoding.org/schema/5.1/mei-CMN.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>
+<?xml-model href="https://music-encoding.org/schema/5.1/mei-CMN.rng" type="application/xml" schematypens="http://purl.oclc.org/dsdl/schematron"?>
+<mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.1+CMN">
+   <meiHead xml:lang="en">
+      <altId type="repository-stem">part1_01_wir_glaeuben_all</altId>
+      <fileDesc>
+         <titleStmt>
+            <title>1. Cantio Sacra: Wir gläuben all' an einen Gott (fixture)</title>
+            <composer>
+               <persName auth="GND" auth.uri="https://d-nb.info/gnd/118754394" codedval="118754394">Samuel Scheidt</persName>
+            </composer>
+            <respStmt xml:id="resp.camat">
+               <resp>MEI encoding and work-level assembly</resp>
+               <corpName>CAMAT</corpName>
+            </respStmt>
+            <respStmt xml:id="resp.editor">
+               <resp>OMR correction and editorial review</resp>
+               <persName>Fixture Editor</persName>
+            </respStmt>
+         </titleStmt>
+         <editionStmt>
+            <edition n="0.1.0">Working digital edition</edition>
+         </editionStmt>
+         <pubStmt>
+            <publisher>CAMAT Corpus Editions</publisher>
+            <date isodate="2026-12-12">2026-12-12</date>
+            <identifier type="URI">https://github.com/egorpol/DdT_1_vol_1/blob/main/01_scheidt_tabulatura_nova_final/part1_01_wir_glaeuben_all_corr.mei</identifier>
+            <availability>
+               <useRestrict>MEI data released under <ref target="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</ref>.</useRestrict>
+            </availability>
+         </pubStmt>
+         <sourceDesc>
+            <source xml:id="src.ddt1892" type="printed-edition">
+               <bibl>
+                  <title>Samuel Scheidts Tabulatura Nova</title>
+                  <title type="series">Denkmäler deutscher Tonkunst, first series, vol. 1</title>
+                  <composer>Samuel Scheidt</composer>
+                  <editor>
+                     <persName auth="GND" auth.uri="https://d-nb.info/gnd/117466506" codedval="117466506">Max Seiffert</persName>
+                  </editor>
+                  <imprint>
+                     <pubPlace>Leipzig</pubPlace>
+                     <publisher>Breitkopf &amp; Härtel</publisher>
+                     <date isodate="1892">1892</date>
+                  </imprint>
+                  <identifier type="URN">urn:nbn:de:bvb:12-bsb00023110-0</identifier>
+                  <physLoc>
+                     <repository>Bayerische Staatsbibliothek, München</repository>
+                     <identifier type="shelfmark">2 Mus.pr. 3951-1</identifier>
+                  </physLoc>
+                  <ref type="digital-facsimile" target="https://www.digitale-sammlungen.de/en/view/bsb00023110">BSB digital facsimile</ref>
+                  <biblScope unit="page" from="5" to="6">pp. 5–6</biblScope>
+                  <availability>
+                     <useRestrict>Digital facsimile supplied by the Bayerische Staatsbibliothek under <ref target="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</ref>.</useRestrict>
+                  </availability>
+               </bibl>
+            </source>
+         </sourceDesc>
+      </fileDesc>
+      <encodingDesc>
+         <editorialDecl>
+            <p>Synthetic fixture for DdT 1 vol. 1 validation tests. Not a published score.</p>
+         </editorialDecl>
+         <projectDesc>
+            <p>This edition was prepared by CAMAT Corpus Editions as part of a DFG-funded corpus for music-analysis technologies (grant PF 669/18-1).</p>
+         </projectDesc>
+      </encodingDesc>
+      <workList>
+         <work xml:id="work.part1_01_wir_glaeuben_all">
+            <identifier type="SSWV">SSWV 102</identifier>
+            <title>1. Cantio Sacra: Wir gläuben all' an einen Gott (fixture)</title>
+            <composer>
+               <persName auth="GND" auth.uri="https://d-nb.info/gnd/118754394" codedval="118754394">Samuel Scheidt</persName>
+            </composer>
+            <perfMedium>
+               <perfResList>
+                  <perfRes>organ / keyboard</perfRes>
+               </perfResList>
+            </perfMedium>
+         </work>
+      </workList>
+      <revisionDesc>
+         <change isodate="2026-12-12" resp="#resp.camat">
+            <changeDesc>
+               <p>Created synthetic publication-profile fixture for DdT 1 vol. 1 validation tests.</p>
+            </changeDesc>
+         </change>
+      </revisionDesc>
+   </meiHead>
+   <music>
+      <facsimile>
+         <surface xml:id="surface1" n="1" corresp="https://api.digitale-sammlungen.de/iiif/presentation/v2/bsb00023110/canvas/25" ulx="0" uly="0" lrx="1000" lry="1000">
+            <graphic xml:id="graphic1" target="https://api.digitale-sammlungen.de/iiif/image/v2/bsb00023110_00025/full/1000,/0/default.jpg" width="1000" height="1000" mimetype="image/jpeg"/>
+            <zone xml:id="zone1" type="measure" ulx="10" uly="10" lrx="300" lry="400" n="1"/>
+            <zone xml:id="zone2" type="measure" ulx="300" uly="10" lrx="600" lry="400" n="2"/>
+         </surface>
+         <surface xml:id="surface2" n="2" corresp="https://api.digitale-sammlungen.de/iiif/presentation/v2/bsb00023110/canvas/26" ulx="0" uly="0" lrx="1000" lry="1000">
+            <graphic xml:id="graphic2" target="https://api.digitale-sammlungen.de/iiif/image/v2/bsb00023110_00026/full/1000,/0/default.jpg" width="1000" height="1000" mimetype="image/jpeg"/>
+            <zone xml:id="zone3" type="measure" ulx="10" uly="10" lrx="400" lry="400" n="3"/>
+         </surface>
+      </facsimile>
+      <body>
+         <mdiv xml:id="mdiv1" decls="#work.part1_01_wir_glaeuben_all">
+            <score>
+               <scoreDef xml:id="scoredef1">
+                  <staffGrp symbol="brace">
+                     <staffDef xml:id="staffdef1" n="1" lines="5" clef.shape="G" clef.line="2">
+                        <instrDef xml:id="instr1" midi.channel="0" midi.instrnum="19"/>
+                        <keySig xml:id="ks1" sig="0"/>
+                        <meterSig xml:id="ms1" count="4" unit="2" sym="cut"/>
+                     </staffDef>
+                     <staffDef xml:id="staffdef2" n="2" lines="5" clef.shape="F" clef.line="4">
+                        <instrDef xml:id="instr2" midi.channel="1" midi.instrnum="19"/>
+                        <keySig xml:id="ks2" sig="0"/>
+                        <meterSig xml:id="ms2" count="4" unit="2" sym="cut"/>
+                     </staffDef>
+                  </staffGrp>
+               </scoreDef>
+               <section xml:id="section1">
+                  <pb xml:id="pb1" n="1" facs="#surface1"/>
+                  <measure xml:id="m1" n="1" facs="#zone1">
+                     <staff xml:id="m1s1" n="1">
+                        <layer xml:id="m1s1l1" n="1">
+                           <rest xml:id="r1" dur="breve"/>
+                        </layer>
+                        <layer xml:id="m1s1l2" n="2">
+                           <note xml:id="n1" pname="a" oct="3" dur="1"/>
+                           <note xml:id="n2" pname="d" oct="4" dur="2"/>
+                           <note xml:id="n3" pname="c" oct="4" dur="2">
+                              <accid xml:id="a1" accid="s"/>
+                           </note>
+                        </layer>
+                     </staff>
+                     <staff xml:id="m1s2" n="2">
+                        <layer xml:id="m1s2l1" n="1">
+                           <mRest xml:id="mr1"/>
+                        </layer>
+                     </staff>
+                     <annot xml:id="annot1" type="editorial" label="encoding-note" plist="#n1" resp="#resp.editor">Synthetic encoding note for tests.</annot>
+                  </measure>
+                  <measure xml:id="m2" n="2" facs="#zone2">
+                     <staff xml:id="m2s1" n="1">
+                        <layer xml:id="m2s1l1" n="1">
+                           <note xml:id="n4" pname="d" oct="4" dur="breve"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="m2s2" n="2">
+                        <layer xml:id="m2s2l1" n="1">
+                           <note xml:id="n5" pname="d" oct="3" dur="breve"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <pb xml:id="pb2" n="2" facs="#surface2"/>
+                  <measure xml:id="m3" n="3" facs="#zone3" right="end">
+                     <staff xml:id="m3s1" n="1">
+                        <layer xml:id="m3s1l1" n="1">
+                           <note xml:id="n6" pname="d" oct="4" dur="breve"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="m3s2" n="2">
+                        <layer xml:id="m3s2l1" n="1">
+                           <note xml:id="n7" pname="d" oct="3" dur="breve"/>
+                        </layer>
+                     </staff>
+                  </measure>
+               </section>
+            </score>
+         </mdiv>
+      </body>
+   </music>
+</mei>

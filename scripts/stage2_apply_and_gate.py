@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+"""Transactional per-system patch applicator, deterministic gate, and re-bundler for Stage 2/3 rounds.
+
+Validates each system's patch batch independently (so one bad op/DSL never blocks
+sibling systems), merges all valid ops in system order so cross-system ties reconcile
+in a single pass, runs the full deterministic gate + LC_NUMERIC=C Verovio render,
+rebuilds updated system bundles, and reports which systems require another round.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from typing import Any
+
+os.environ.setdefault("MPLCONFIGDIR", "/tmp/mplconfig")
+
+SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+from ai_editorial_loop.context_bundle import build_page_system_bundles
+from ai_editorial_loop.dsl import DSLSyntaxError, MEI, XML_ID
+from ai_editorial_loop.gate import run_deterministic_gate
+from ai_editorial_loop.locale_guard import ensure_c_locale
+from ai_editorial_loop.patch_ops import PatchError, apply_patch_file, apply_patch_ops
+
+
+def _scan_residual_artifacts(
+    mei_path: Path,
+    zone_systems: list[list[dict[str, Any]]],
+) -> dict[int, list[dict[str, Any]]]:
+    """Detect remaining <space>, <mSpace>, or <artic> elements grouped by system number."""
+    root = ET.parse(mei_path).getroot()
+    sec = root.find(f".//{MEI}section")
+    if sec is None:
+        return {}
+
+    measure_to_sys: dict[str, int] = {}
+    measures = list(sec.findall(f"{MEI}measure"))
+    idx = 0
+    for sys_idx, z_sys in enumerate(zone_systems, start=1):
+        for _ in z_sys:
+            if idx < len(measures):
+                measure_to_sys[measures[idx].get(XML_ID, "")] = sys_idx
+                idx += 1
+
+    issues: dict[int, list[dict[str, Any]]] = {}
+    for m in measures:
+        mid = m.get(XML_ID, "")
+        mn = m.get("n", "")
+        sys_idx = measure_to_sys.get(mid, 1)
+        spaces = [el.get(XML_ID, "") for el in m.iter() if el.tag in (f"{MEI}space", f"{MEI}mSpace")]
+        artics = [el.get(XML_ID, "") for el in m.iter(f"{MEI}artic")]
+        if spaces:
+            issues.setdefault(sys_idx, []).append({
+                "measure_id": mid,
+                "measure_n": mn,
+                "kind": "residual_space",
+                "ids": spaces,
+                "message": f"m.{mn} still contains {len(spaces)} <space>/<mSpace> element(s): {spaces}",
+            })
+        if artics:
+            issues.setdefault(sys_idx, []).append({
+                "measure_id": mid,
+                "measure_n": mn,
+                "kind": "residual_artic",
+                "ids": artics,
+                "message": f"m.{mn} still contains {len(artics)} <artic> element(s): {artics}",
+            })
+    return issues
+
+
+def _map_warnings_to_systems(
+    gate_report: dict[str, Any],
+    bundles: list[dict[str, Any]],
+) -> dict[int, list[dict[str, Any]]]:
+    """Map CAMAT consistency, musical_lint, and blocking errors back to 1-based system numbers."""
+    mn_to_sys: dict[str, int] = {}
+    mid_to_sys: dict[str, int] = {}
+    for b in bundles:
+        sys_no = int(b["system"])
+        for m in b["measures"]:
+            mn_to_sys[str(m["measure_n"])] = sys_no
+            mid_to_sys[str(m["measure_id"])] = sys_no
+
+    by_sys: dict[int, list[dict[str, Any]]] = {}
+    all_items = list(gate_report.get("blocking_errors", [])) + [
+        w
+        for w in gate_report.get("warnings", [])
+        if w.get("stage") in ("camat_consistency", "musical_lint", "accid_ges")
+    ]
+    for item in all_items:
+        mn = str(item.get("measure_n") or "")
+        xid = str(item.get("xml_id") or "")
+        sys_no = mn_to_sys.get(mn) or mid_to_sys.get(xid) or 0
+        by_sys.setdefault(sys_no, []).append({
+            "severity": item.get("severity"),
+            "stage": item.get("stage"),
+            "check": item.get("check"),
+            "measure_n": mn,
+            "staff_n": item.get("staff_n", ""),
+            "layer_n": item.get("layer_n", ""),
+            "message": item.get("message", ""),
+        })
+    return by_sys
+
+
+def main() -> int:
+    ensure_c_locale()
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--page", type=int, required=True, help="BSB image number (e.g. 25)")
+    ap.add_argument("--stage0-dir", required=True, help="Stage 0 directory with stage0_manifest.json")
+    ap.add_argument("--base-mei", required=True, help="Input MEI before applying this round's edits")
+    ap.add_argument("--system-edits-json", required=True, help="JSON mapping system number -> agent result dict")
+    ap.add_argument("--out-mei", required=True, help="Output MEI path")
+    ap.add_argument("--out-dir", required=True, help="Directory for renders, gate JSON, bundles, and summary")
+    ap.add_argument("--round-label", default="iter1", help="Label for output artifacts (e.g. iter1, iter2)")
+    args = ap.parse_args()
+
+    stage0_dir = Path(args.stage0_dir).resolve()
+    manifest = json.loads((stage0_dir / "stage0_manifest.json").read_text(encoding="utf-8"))
+    page_rec = next((p for p in manifest["pages"] if int(p["bsb_image_number"]) == args.page), None)
+    if page_rec is None:
+        raise SystemExit(f"Page {args.page} not found in {stage0_dir / 'stage0_manifest.json'}")
+
+    bsb_stem = page_rec["bsb_stem"]
+    printed_page = int(page_rec["printed_page"])
+    zone_systems = page_rec["zone_systems"]
+    facs_crops = page_rec.get("facs_crops")
+
+    base_mei = Path(args.base_mei).resolve()
+    out_mei = Path(args.out_mei).resolve()
+    out_dir = Path(args.out_dir).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    render_dir = out_dir / f"crops_{args.round_label}"
+
+    system_edits_raw = json.loads(Path(args.system_edits_json).read_text(encoding="utf-8"))
+    base_root = ET.fromstring(base_mei.read_text(encoding="utf-8").encode("utf-8"))
+
+    # Step 1: Validate each system's op batch independently so one bad system doesn't break others.
+    patch_errors: dict[int, str] = {}
+    valid_ops: list[dict[str, Any]] = []
+    ops_per_system: dict[int, int] = {}
+    low_conf_systems: set[int] = set()
+
+    for sys_key in sorted(system_edits_raw.keys(), key=lambda k: int(k)):
+        sys_no = int(sys_key)
+        payload = system_edits_raw[sys_key] or {}
+        sys_ops: list[dict[str, Any]] = []
+        for m in payload.get("measures", []):
+            if m.get("confidence") == "low":
+                low_conf_systems.add(sys_no)
+            for op in m.get("ops", []):
+                if isinstance(op, dict) and op.get("op"):
+                    sys_ops.append(op)
+        ops_per_system[sys_no] = len(sys_ops)
+        if not sys_ops:
+            continue
+        try:
+            apply_patch_ops(base_root, sys_ops)
+        except (PatchError, DSLSyntaxError, ValueError, KeyError) as exc:
+            patch_errors[sys_no] = f"{type(exc).__name__}: {exc}"
+            continue
+        valid_ops.extend(sys_ops)
+
+    # Step 2: Apply all valid ops in one batch so cross-system ties reconcile automatically.
+    apply_summary = apply_patch_file(
+        base_mei,
+        valid_ops,
+        mei_out=out_mei,
+        strip_ppq=True,
+        regen_accid_ges=True,
+    )
+
+    # Step 3: Run deterministic gate + render updated Verovio PNG system/measure crops.
+    gate_report = run_deterministic_gate(
+        out_mei,
+        page_mode=True,
+        expected_pages=1,
+        expected_systems=len(zone_systems),
+        render_dir=render_dir,
+        render_prefix=f"{bsb_stem}_{args.round_label}",
+        fix_accid_ges=False,
+    )
+    gate_path = out_dir / f"{bsb_stem}_{args.round_label}_gate.json"
+    gate_path.write_text(json.dumps(gate_report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    # Step 4: Rebuild per-system bundles with fresh Verovio crops and fresh gate diagnostics.
+    verovio_crops = gate_report.get("verovio")
+    bundles = build_page_system_bundles(
+        out_mei,
+        printed_page=printed_page,
+        bsb_stem=bsb_stem,
+        zone_systems=zone_systems,
+        facs_crops=facs_crops,
+        verovio_crops=verovio_crops,
+        gate_report=gate_report,
+    )
+    bundles_path = out_dir / f"{bsb_stem}_{args.round_label}_bundles.json"
+    bundles_path.write_text(json.dumps(bundles, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    # Step 5: Compute per-system retry reasons.
+    residual_artifacts = _scan_residual_artifacts(out_mei, zone_systems)
+    gate_by_sys = _map_warnings_to_systems(gate_report, bundles)
+
+    retry_reasons: dict[str, list[str]] = {}
+    for sys_no in range(1, len(zone_systems) + 1):
+        reasons: list[str] = []
+        if sys_no in patch_errors:
+            reasons.append(f"PATCH_ERROR: {patch_errors[sys_no]}")
+        for item in gate_by_sys.get(sys_no, []):
+            reasons.append(
+                f"{item['stage']}/{item['check']} m.{item['measure_n']} "
+                f"st.{item['staff_n']} l.{item['layer_n']}: {item['message']}"
+            )
+        for art in residual_artifacts.get(sys_no, []):
+            reasons.append(f"{art['kind']}: {art['message']}")
+        if sys_no in low_conf_systems:
+            reasons.append("agent_low_confidence: at least one measure marked confidence=low")
+        if reasons:
+            retry_reasons[str(sys_no)] = reasons
+
+    # Also catch page-level blocking errors (sys_no == 0).
+    page_blocking = [
+        f"{item['stage']}/{item['check']}: {item['message']}"
+        for item in gate_by_sys.get(0, [])
+        if item.get("severity") == "error"
+    ]
+
+    camat_warnings = [w for w in gate_report.get("warnings", []) if w.get("stage") == "camat_consistency"]
+    lint_warnings = [w for w in gate_report.get("warnings", []) if w.get("stage") == "musical_lint"]
+
+    summary = {
+        "bsb_stem": bsb_stem,
+        "round_label": args.round_label,
+        "out_mei": str(out_mei),
+        "gate_json": str(gate_path),
+        "bundles_json": str(bundles_path),
+        "ops_applied": apply_summary["ops_applied"],
+        "ops_per_system": {str(k): v for k, v in ops_per_system.items()},
+        "patch_errors": {str(k): v for k, v in patch_errors.items()},
+        "accid_ges": apply_summary["accid_ges"],
+        "gate_passed": gate_report["passed"],
+        "blocking_error_count": gate_report["blocking_error_count"],
+        "camat_warning_count": len(camat_warnings),
+        "musical_lint_warning_count": len(lint_warnings),
+        "residual_space_systems": [
+            s for s, items in residual_artifacts.items() if any(i["kind"] == "residual_space" for i in items)
+        ],
+        "residual_artic_systems": [
+            s for s, items in residual_artifacts.items() if any(i["kind"] == "residual_artic" for i in items)
+        ],
+        "page_blocking_errors": page_blocking,
+        "systems_needing_retry": sorted(int(k) for k in retry_reasons.keys()),
+        "retry_reasons": retry_reasons,
+    }
+    summary_path = out_dir / f"{bsb_stem}_{args.round_label}_summary.json"
+    summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

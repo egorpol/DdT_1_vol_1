@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Samuel Scheidt, Tabulatura Nova (DdT 1, Vol. 1)</title>
+  <meta name="description" content="Samuel Scheidt's Tabulatura Nova after Denkmäler deutscher Tonkunst, first series, vol. 1 (ed. Max Seiffert, 1892): MEI edition rendered with Verovio beside the Bayerische Staatsbibliothek facsimile.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="viewer.css">
+  <script type="module" src="viewer.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <h1>Samuel Scheidt, <i>Tabulatura Nova</i></h1>
+    <p>MEI edition after Denkmäler deutscher Tonkunst (DdT), first series, vol. 1 (ed. Max Seiffert, 1892) · <span id="edition">…</span> · <a href="https://github.com/egorpol/DdT_1_vol_1">Source files on GitHub</a></p>
+  </header>
+
+  <nav class="toolbar" aria-label="Score navigation">
+    <label class="work-select">
+      <span class="visually-hidden">Work</span>
+      <select id="work" disabled><option>Loading…</option></select>
+    </label>
+    <div class="pager">
+      <button type="button" id="prev" aria-label="Previous page">‹</button>
+      <span id="page-label">–</span>
+      <button type="button" id="next" aria-label="Next page">›</button>
+    </div>
+    <fieldset class="settings">
+      <legend class="visually-hidden">Settings</legend>
+      <label><input type="checkbox" id="playback"> Playback</label>
+      <label><input type="checkbox" id="mark-notes"> Mark all notes</label>
+      <label><input type="checkbox" id="measure-boxes"> Measure boxes</label>
+    </fieldset>
+    <div id="player" hidden class="player" role="group" aria-label="MIDI playback" data-state="idle" data-position="0" data-bpm="" data-muted="[]" data-midi-renders="0" data-follow="false" data-measure="" data-work="" data-section="" data-tempo-source="single" data-volumes="{}" data-gains="{}" data-sounds="{}" data-sound-loading="[]">
+      <button type="button" id="play" disabled>Play</button>
+      <button type="button" id="stop" disabled>Stop</button>
+      <output id="player-position" aria-label="Playback measure">–</output>
+      <span class="tempo"><label for="tempo">Tempo</label> <input id="tempo" type="range" min="25" max="200" value="100" step="1"> <span class="tempo-number"><input id="tempo-number" type="number" min="25" max="200" step="1" value="100" aria-label="Tempo % (type a value)"> %</span></span>
+      <span id="tempo-base">100 % = encoded tempo</span>
+      <label id="repeats-label" hidden title="Play each repeated strain twice, as printed"><input type="checkbox" id="repeats" checked> Repeats</label>
+      <details class="parts-menu" name="player-menu">
+        <summary>Parts</summary>
+        <div class="parts-panel">
+          <div id="parts-list"></div>
+          <button type="button" id="all-parts">All on</button>
+          <p>GM keyboard samples (Church organ 1.7 MB, Harpsichord 1.4 MB, Piano 1.7 MB), not period instruments; every sample stops after 3.13 s, so very long notes (such as breves) end early. Play, Tempo and guide changes take effect about 0.3 s late because notes are scheduled ahead for smooth page turns. Sounds are downloaded from jsDelivr only when you press Play or authorize a sound change.</p>
+        </div>
+      </details>
+      <details class="tempo-menu" name="player-menu">
+        <summary>Tempo guide</summary>
+        <div class="parts-panel tempo-panel">
+          <p class="guide-label">Tempo guide: playback suggestions, not the edition's reading.</p>
+          <p>Each section in % of ♩ = 120; Tempo scales them all.</p>
+          <p id="guide-disabled" hidden>The MIDI has its own tempo changes; the encoded tempo takes precedence.</p>
+          <div id="tempo-sections"></div>
+          <button type="button" id="copy-tempo">Copy my tempo changes</button>
+          <textarea id="tempo-copy" aria-label="Tempo changes CSV" readonly hidden></textarea>
+        </div>
+      </details>
+    </div>
+    <output id="status" aria-live="polite">Hover a measure or a symbol to see its measure number and xml:id.</output>
+  </nav>
+
+  <section class="work-info" aria-label="Work">
+    <h2 id="work-title">–</h2>
+    <p id="work-meta"></p>
+  </section>
+
+  <main class="panes">
+    <section class="pane" aria-label="Score">
+      <div id="score" class="paper score"><p class="message">Loading Verovio…</p></div>
+      <section class="notes" aria-labelledby="notes-heading">
+        <h2 id="notes-heading">Editorial notes</h2>
+        <ol id="annots"></ol>
+      </section>
+    </section>
+
+    <section class="pane facs" id="facs" aria-label="Facsimile">
+      <div class="paper facs-page">
+        <img id="facs-image" alt="">
+        <svg id="zones" class="zones" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </div>
+      <p class="facs-meta"><span id="facs-label"></span> <a id="facs-full" href="#" target="_blank" rel="noopener">Full-size image</a></p>
+      <p class="facs-credit">Facsimile: <a href="https://www.digitale-sammlungen.de/en/view/bsb00023110">Bayerische Staatsbibliothek, bsb00023110</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, loaded from the BSB IIIF server.</p>
+      <p id="facs-error" class="error" hidden></p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Encoding: CC BY 4.0. Viewer: MIT (<a href="https://github.com/egorpol/DdT_1_vol_1/blob/main/LICENSE.md">licenses</a>). Facsimile pages: Bayerische Staatsbibliothek, CC BY-NC-SA 4.0. Rendered in your browser with <a href="https://www.verovio.org/">Verovio</a> <span id="verovio-version"></span>. Playback with <a href="https://github.com/Tonejs/Tone.js">Tone.js</a>, <a href="https://github.com/Tonejs/Midi">@tonejs/midi</a> and <a href="https://github.com/danigb/smplr">smplr</a> (MIT); sounds: FluidR3_GM by Frank Wen (<a href="https://github.com/musescore/MuseScore/blob/main/share/sound/FluidR3Mono_License.md">MIT</a>), rendered as <a href="https://github.com/gleitz/midi-js-soundfonts">midi-js-soundfonts</a> by Benjamin Gleitzman (<a href="https://creativecommons.org/licenses/by/3.0/us/">CC BY 3.0</a>), loaded from jsDelivr when you press Play. Links: <code>#part1_01/1</code> opens SSWV 102 at measure 1; arrow keys turn pages; Space plays and pauses while Playback is on.</p>
+  </footer>
+</body>
+</html>
