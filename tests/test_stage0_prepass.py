@@ -131,3 +131,22 @@ def test_stage0_partial_facs_mismatch_page_00031_still_rebuilds_systems(tmp_path
     svgs, _, _ = render_mei_to_svg_pages(Path(p31["stage0_mei"]))
     assert len(svgs) == 1
     assert svgs[0].count('class="system"') == 7
+
+
+def test_stage0_initial_meter_override_and_mid_keysig_stripping(tmp_path):
+    """--initial-meter overrides misread opening sym='common' on 00031 and strips bogus mid-section keySigs on 00034-35."""
+    manifest = s0.run_stage0_on_pages(
+        [31, 34, 35],
+        corpus_dir=CORPUS,
+        out_dir=tmp_path / "stage0_override",
+        initial_meter={"count": "4", "unit": "2", "sym": "cut"},
+        render_crops=False,
+        run_gate=False,
+    )
+    by_page = {p["bsb_image_number"]: p for p in manifest["pages"]}
+    assert by_page[31]["opening_meter"] == {"count": "4", "unit": "2", "sym": "cut"}
+    assert by_page[34]["stripped_mid_keysigs"] == 1
+    assert by_page[35]["stripped_mid_keysigs"] == 2
+    for n in (34, 35):
+        sec = ET.parse(by_page[n]["stage0_mei"]).find(f".//{MEI}section")
+        assert sec.findall(f"{MEI}scoreDef") == []

@@ -20,6 +20,7 @@ from .dsl import (
     _IdAllocator,
     compile_layer_dsl,
     compile_measure_dsl,
+    sync_staff_midbar_clefs,
 )
 
 VALID_CLEF_SHAPES = {"G", "F", "C"}
@@ -495,6 +496,7 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
             by_id=by_id,
             parents=parents,
         )
+        sync_staff_midbar_clefs(staff, used_ids)
         return {"op": op, "target": "measure", "clef_id": cid, "measure_id": mid, "staff_n": staff_n}
 
     if op == "move_note_layer":
@@ -739,6 +741,7 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
             existing_ids=used_ids - removed_ids,
         )
         staff.insert(insert_idx, new_layer)
+        sync_staff_midbar_clefs(staff, used_ids)
         for ctrl in controls:
             measure.append(ctrl)
         if measure.get("type") == "omr-placeholder":

@@ -100,6 +100,16 @@ WORKS = [
         "pages": {"from": "5", "to": "10"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part1_02_io_son_ferito",
+        "id": "part1_02",
+        "label": "Part I, No. 2",
+        "composer": "Samuel Scheidt",
+        "title": "Fantasia super: Io son ferito lasso (Fuga quadruplici)",
+        "catalogue": "SSWV 103",
+        "pages": {"from": "11", "to": "15"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 

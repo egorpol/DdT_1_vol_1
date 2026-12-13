@@ -24,6 +24,7 @@ def module(name):
 def build_test_corpus(tmp_path: Path) -> tuple[Path, dict]:
     test_root = tmp_path / 'corpus'
     manifest = json.loads((ROOT / 'validation/works.json').read_text(encoding='utf-8'))
+    manifest['works'] = [manifest['works'][0]]
     manifest['works'][0]['printed_page_range'] = {'from': '5', 'to': '6'}
     mei_rel = manifest['works'][0]['file']
     for name in ('validation/profile.json', 'validation/rules.py', 'schemas/mei-CMN-5.1.rng'):

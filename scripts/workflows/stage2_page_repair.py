@@ -83,15 +83,22 @@ CRITICAL RULES:
 4. For is_placeholder=true, transcribe the whole printed bar from its own facsimile crop with replace_measure_dsl. The placeholder rests are scaffolding. omr_dropped marks a bar absent from the raw OMR.
 5. omr_merged_source and omr_merged_continuation identify the two printed bars captured as one raw OMR measure. Use paired_measure_id to find the other bar. When repairing a merged pair, rewrite BOTH bars from their respective crops in the same round, checking their durations and ties across the new barline.
 
-CLEF & STAFF LANDMARKS (double-check every single notehead against these!):
-- Staff 1 (`G2` treble clef):
+CLEF & STAFF LANDMARKS (double-check every single notehead against the ACTIVE clef!):
+- `G2` (treble clef):
   lines bottom-to-top = e4, g4, b4, d5, f5; spaces = f4, a4, c5, e5.
   Below staff: space = d4, 1st ledger line = c4, space below 1st ledger = b3, 2nd ledger line = a3, space below 2nd ledger = g3.
   Above staff: space = g5, 1st ledger line = a5.
-- Staff 2 (`F4` bass clef):
+- `F4` (bass clef):
   lines bottom-to-top = g2, b2, d3, f3, a3; spaces = a2, c3, e3, g3.
   Above staff: space = b3, 1st ledger line = c4, space above 1st ledger = d4, 2nd ledger line = e4.
   Below staff: space = f2, 1st ledger line = e2, space below 1st ledger = d2, 2nd ledger line = c2.
+- `C3` (alto clef — middle line = c4! Very common on Staff 2 in Scheidt's Fantasias/Fugues):
+  lines bottom-to-top = f3, a3, c4, e4, g4; spaces = g3, b3, d4, f4.
+  Above staff: space = a4, 1st ledger line = b4, space above 1st ledger = c5.
+  Below staff: space = e3, 1st ledger line = d3, space below 1st ledger = c3, 2nd ledger line = b2, space below 2nd ledger = a2.
+- `C4` (tenor clef — 4th line = c4):
+  lines bottom-to-top = d3, f3, a3, c4, e4; spaces = e3, g3, b3, d4.
+  Above staff: space = f4, 1st ledger line = g4. Below staff: space = c3, 1st ledger line = b2.
 
 METER & VOICE-LEADING CONVENTIONS (DdT 1892 faithful edition):
 - In cut time `¢` (`4/2`), EVERY active layer MUST sum to EXACTLY 8.0 quarter-notes:
@@ -99,10 +106,10 @@ METER & VOICE-LEADING CONVENTIONS (DdT 1892 faithful edition):
 - In common time `C` (`4/4`), EVERY active layer MUST sum to EXACTLY 4.0 quarter-notes (watch 16th/32nd-note subdivisions carefully: four 16ths = 1 quarter, eight 32nds = 1 quarter, `8.` + `16` = 1 quarter, `4.` + `8` = 2 quarters).
 - Full-measure silence: ALWAYS encode `"mRest"` (NOT `"r:breve"`, NOT `"mSpace"`, and NEVER `"r:1"` for a full `4/2` bar!) — both for whole-staff silence AND for a single silent polyphonic voice whose sibling voice plays on the same staff. If the facsimile prints TWO stacked whole-bar rests on one silent staff (e.g., Tenor and Bass both explicitly resting), encode `["mRest", "mRest"]`!
 - Half-bar whole rests in `4/2` (covering beats 1–4 or beats 5–8): encode semantically as `"r:1"` (4 quarters).
-- Voice count matches the facsimile per Versus (NEVER invent phantom silent voices that are not printed!): e.g., 1. Versus & 4. Versus are 4-voice (Staff 1 L1=Soprano stems UP, L2=Alto stems DOWN; Staff 2 L1=Tenor stems UP, L2=Bass stems DOWN), 2. Versus is a 2-voice bicinium (1 layer per staff, plus cadence chord at Versus end), and 3. Versus is 3-voice (1 layer on Staff 1, 2 layers on Staff 2). Do NOT use `<space>` or `<mSpace>` elements anywhere! If an active voice enters mid-bar, pad its opening with explicit printed rests (`r:2`, `r:4`, etc.) matching the facsimile.
-- Barlines: check the right barline at every Versus ending (e.g. `"right": "dbl"` or `"right": "end"`) and include `"right"` in `replace_measure_dsl` whenever Stage 0 missed or misread a double/final barline!
+- Voice count matches the facsimile in each passage/Versus (NEVER invent phantom silent voices that are not printed!): e.g., 4-voice fugues/Versus have Staff 1 L1=Soprano stems UP, L2=Alto stems DOWN; Staff 2 L1=Tenor stems UP, L2=Bass stems DOWN; 2-voice bicinia use 1 layer per staff; 3-voice passages use 1+2 or 2+1 layers matching the print. Do NOT use `<space>` or `<mSpace>` elements anywhere! If an active voice enters mid-bar, pad its opening with explicit printed rests (`r:2`, `r:4`, etc.) matching the facsimile.
+- Barlines: check the right barline at every section/Versus/work ending (e.g. `"right": "dbl"` or `"right": "end"`) and include `"right"` in `replace_measure_dsl` whenever Stage 0 missed or misread a double/final barline!
 - Cross-staff engraving (diplomatic fidelity): When a low Alto passage (Staff 1 Layer 2) is printed on the lower/bass staff, keep it in Staff 1 Layer 2 for 4-voice continuity and tag those notes with `@s2:up` (and any cross-staff rest with `@s2`), e.g. `[g3:8@s2:up f3:8@s2:up] g3:4@s2:up` — and if Tenor simultaneously shares that beat on Staff 2 Layer 1, tag those Tenor notes `:down` to prevent stem collisions! Similarly, if high Tenor (Staff 2 Layer 1) is printed on the upper/treble staff, tag it `@s1:down`.
-- Mid-measure clef changes (very common in `2. Versus` / `3. Versus` on Staff 2 switching `F4` ↔ `G2`): preserve and verify every printed mid-measure clef using `clef(G2)` / `clef(F4)` inside the layer DSL at the exact beat where the clef appears, and read all subsequent pitches on that staff in the NEW clef! Check `incoming_state.clefs` carefully at the start of every system.
+- Mid-measure clef changes (e.g., Staff 2 switching `F4` ↔ `C3` or `F4` ↔ `G2`): preserve and verify every printed mid-measure clef using `clef(C3)` / `clef(F4)` / `clef(G2)` / `clef(C4)` inside Layer 1 of that staff at the exact beat where the clef appears (do NOT duplicate it into Layer 2), and read all subsequent pitches on BOTH layers of that staff in the NEW clef! Check `incoming_state.clefs` carefully at the start of every system.
 - Kritische Bemerkungen: ALWAYS encode Max Seiffert's printed 1892 DdT score faithfully; NEVER silently alter pitches/rhythms to the 1624 variant mentioned in a *Kritische Bemerkung*!
 - Accidentals: Include `#`, `b`, or `n` in DSL ONLY when an accidental glyph is visibly printed right before that note in the facsimile. Unprinted bar-carried accidentals are computed automatically into `@accid.ges` by the gate.
 - Beams: Beam notes with `[ ... ]` matching the printed beam groupings in the facsimile (e.g., `[b3:8 a3:8]`, `[d4:8 c4:8 bb3:8]`). Unbeamed flagged eighths stay outside brackets (e.g., `r:8 f3:8 [g3:8 a3:8]` or `e3:8 d3:8`).

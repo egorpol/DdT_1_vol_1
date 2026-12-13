@@ -217,6 +217,7 @@ def preprocess_page_mei(
     page_num: int,
     out_mei_path: Path,
     incoming_meter: dict[str, Any] | None = None,
+    force_initial_meter: bool = False,
     regen_accid_ges: bool = True,
     alignment_override: dict[str, Any] | None = None,
     alignment_review_dir: Path | None = None,
@@ -338,6 +339,27 @@ def preprocess_page_mei(
                     sg.remove(lbl)
                     stripped_generic_labels += 1
 
+    # 4c. Strip only orphaned <clef sameas="..."/> stubs whose target xml:id is missing
+    # (valid sameas clefs are required by Verovio to apply mid-bar clef changes to sibling layers)
+    all_doc_ids = {el.get(XML_ID) for el in root.iter() if el.get(XML_ID)}
+    stripped_sameas_clefs = 0
+    for parent in root.iter():
+        for ch in list(parent):
+            if ch.tag == f"{MEI}clef" and ch.get("sameas") and not ch.get("shape"):
+                target = ch.get("sameas", "").lstrip("#")
+                if target not in all_doc_ids:
+                    parent.remove(ch)
+                    stripped_sameas_clefs += 1
+
+    # 4d. Strip OMR-hallucinated mid-section keySig-only <scoreDef> (accidental-after-clef misreads with no meter/staffDef)
+    stripped_mid_keysigs = 0
+    for ch in list(sec):
+        if ch.tag == f"{MEI}scoreDef":
+            kids = list(ch)
+            if kids and all(k.tag == f"{MEI}keySig" for k in kids):
+                sec.remove(ch)
+                stripped_mid_keysigs += 1
+
     # 5. Normalize opening & mid-section meterSigs + propagate incoming meter on continuation pages
     top_sd = root.find(f".//{MEI}score/{MEI}scoreDef")
     opening_meter: dict[str, Any] = {"count": "4", "unit": "4", "sym": None}
@@ -347,7 +369,7 @@ def preprocess_page_mei(
         if top_ms_list:
             # Check if OMR detected an explicit printed symbol (cut / common).
             has_printed_sym = any(ms.get("sym") in ("cut", "common") for ms in top_ms_list)
-            if not has_printed_sym and incoming_meter is not None:
+            if incoming_meter is not None and (force_initial_meter or not has_printed_sym):
                 inherited_meter = True
                 for ms in top_ms_list:
                     _set_meter_sig(ms, incoming_meter["count"], incoming_meter["unit"], incoming_meter.get("sym"))
@@ -428,6 +450,8 @@ def preprocess_page_mei(
         "ending_meter": active_meter,
         "outgoing_meter_for_next_page": outgoing_meter,
         "stripped_metcon": stripped_metcon,
+        "stripped_sameas_clefs": stripped_sameas_clefs,
+        "stripped_mid_keysigs": stripped_mid_keysigs,
         "stripped_ppq_attrs": stripped_ppq,
         "trimmed_edge_whitespace": trimmed_ws,
         "accid_ges": {
@@ -475,6 +499,7 @@ def run_stage0_on_pages(
 
         # Only propagate meter across consecutive pages.
         effective_incoming = carry_meter if (prev_page_num is None or page_num == prev_page_num + 1) else None
+        force_first = initial_meter is not None and prev_page_num is None
         out_mei = out_dir / "mei" / f"{stem}_stage0.mei"
 
         info = preprocess_page_mei(
@@ -484,6 +509,7 @@ def run_stage0_on_pages(
             page_num=page_num,
             out_mei_path=out_mei,
             incoming_meter=effective_incoming,
+            force_initial_meter=force_first,
             alignment_override=(alignment_overrides or {}).get(stem),
             alignment_review_dir=out_dir / "alignment_review",
             margin_threshold=margin_threshold,

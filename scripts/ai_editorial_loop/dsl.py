@@ -666,6 +666,101 @@ def compile_layer_dsl(
     return layer_el, controls, open_ties_out, open_ties_in, dur_q
 
 
+def _xml_event_quarters(el: ET.Element) -> Fraction:
+    """Compute duration in quarter-notes of a direct child inside an MEI <layer>."""
+    tag = el.tag.rsplit("}", 1)[-1]
+    if tag in ("note", "rest", "space", "chord"):
+        dur_val = VALID_DURS.get(el.get("dur") or "")
+        if dur_val is None:
+            return Fraction(0)
+        dots_s = el.get("dots") or ""
+        dots_n = int(dots_s) if dots_s.isdigit() else 0
+        mult = Fraction(2) - Fraction(1, 2**dots_n)
+        return dur_val * mult
+    if tag == "beam":
+        return sum((_xml_event_quarters(ch) for ch in el), Fraction(0))
+    if tag == "tuplet":
+        num = int(el.get("num") or "3")
+        numbase = int(el.get("numbase") or "2")
+        inner = sum((_xml_event_quarters(ch) for ch in el), Fraction(0))
+        return inner * Fraction(numbase, num) if num else inner
+    return Fraction(0)
+
+
+def sync_staff_midbar_clefs(staff_el: ET.Element, used_ids: set[str]) -> int:
+    """Mirror mid-bar primary <clef> elements across sibling layers via @sameas.
+
+    Verovio scopes an inline <clef> inside <layer n="1"> to that layer only for the
+    remainder of the measure unless sibling layers carry <clef sameas="#primary_id"/>
+    at the same onset (which renders zero duplicate clef glyphs while switching clef
+    interpretation for all subsequent notes in the sibling layer).
+    """
+    layers = staff_el.findall(f"{MEI}layer")
+    if len(layers) <= 1:
+        return 0
+
+    # Remove stale sameas-only clefs first so repeated calls stay idempotent.
+    for ly in layers:
+        for ch in list(ly):
+            if ch.tag == f"{MEI}clef" and ch.get("sameas") and not ch.get("shape"):
+                ly.remove(ch)
+
+    primary_clefs: list[tuple[Fraction, str, ET.Element]] = []
+    for ly in layers:
+        pos = Fraction(0)
+        for ch in ly:
+            if ch.tag == f"{MEI}clef" and ch.get("shape") and ch.get("line"):
+                cid = ch.get(XML_ID)
+                if cid:
+                    primary_clefs.append((pos, cid, ly))
+            else:
+                pos += _xml_event_quarters(ch)
+
+    if not primary_clefs:
+        return 0
+
+    inserted = 0
+    for onset, cid, src_ly in primary_clefs:
+        for other_ly in layers:
+            if other_ly is src_ly:
+                continue
+            children = list(other_ly)
+            # Skip full-bar rest/space layers with no pitched content.
+            if all(ch.tag in (f"{MEI}mRest", f"{MEI}mSpace") for ch in children):
+                continue
+            # Find the first child boundary at or after `onset`.
+            pos = Fraction(0)
+            target_idx: int | None = None
+            for idx, ch in enumerate(children):
+                if pos >= onset:
+                    target_idx = idx
+                    break
+                pos += _xml_event_quarters(ch)
+            if target_idx is None:
+                continue
+            # Only insert if there is at least one musical event at/after target_idx
+            # and no clef already sits at target_idx.
+            tail = children[target_idx:]
+            if not any(
+                el.tag in (f"{MEI}note", f"{MEI}chord")
+                for sub in tail
+                for el in sub.iter()
+            ):
+                continue
+            if tail[0].tag == f"{MEI}clef":
+                continue
+            ly_n = other_ly.get("n") or "x"
+            cand = f"{cid}_sameas_l{ly_n}"
+            suffix = 2
+            while cand in used_ids:
+                cand = f"{cid}_sameas_l{ly_n}_{suffix}"
+                suffix += 1
+            used_ids.add(cand)
+            other_ly.insert(target_idx, ET.Element(f"{MEI}clef", {XML_ID: cand, "sameas": f"#{cid}"}))
+            inserted += 1
+    return inserted
+
+
 def compile_measure_dsl(
     staff_dsl: dict[str, str | list[str]],
     *,
@@ -716,6 +811,7 @@ def compile_measure_dsl(
             all_open_out.extend(open_out)
             all_open_in.extend(open_in)
             layer_durs[(str(staff_n), str(layer_idx))] = dur_q
+        sync_staff_midbar_clefs(staff_el, used)
 
     for ctrl in all_controls:
         measure_el.append(ctrl)
@@ -778,6 +874,8 @@ def _serialize_container(
             )
             out.append(f"tuplet({num}:{numbase})[" + " ".join(inner) + "]")
         elif tag == "clef":
+            if not child.get("shape") and child.get("sameas"):
+                continue
             out.append(f"clef({child.get('shape', '?')}{child.get('line', '?')}){id_tag}")
         elif tag in ("mRest", "mSpace"):
             out.append(f"{tag}{fm}{id_tag}")

@@ -440,3 +440,42 @@ def test_add_and_remove_slur_ops_valid_rng():
     patched2, log2 = apply_patch_ops(patched, [{"op": "remove_slur", "slur_id": slur_id}])
     assert log2[0]["removed"] == [slur_id]
     assert patched2.find(f".//{MEI}slur") is None
+
+
+def test_midbar_clef_syncs_sameas_to_sibling_layer_and_roundtrips_cleanly():
+    """Mid-bar clef in Layer 1 mirrors <clef sameas="#..."/> into Layer 2 at the same beat onset."""
+    res = compile_measure_dsl(
+        {
+            "1": ["mRest"],
+            "2": ["e4:4 d4:2 c#4:4 clef(F4) d4:2 a3:2", "a3:1 d3:2 d3:2"],
+        },
+        measure_id="m_clef_sync",
+        measure_n="28",
+    )
+    mei = _wrap_measures_in_mei(res.measure)
+    doc = etree.fromstring(ET.tostring(mei, encoding="unicode").encode("utf-8"))
+    assert RNG.validate(doc), str(RNG.error_log)
+
+    st2 = res.measure.find(f"{MEI}staff[@n='2']")
+    l1, l2 = st2.findall(f"{MEI}layer")
+    c1 = l1.find(f"{MEI}clef")
+    c2 = l2.find(f"{MEI}clef")
+    assert c1 is not None and c1.get("shape") == "F" and c1.get("line") == "4"
+    assert c2 is not None and c2.get("sameas") == f"#{c1.get(XML_ID)}" and c2.get("shape") is None
+    # Clef must sit directly between a3:1 and the first d3:2
+    assert list(l2).index(c2) == 1
+
+    # Reverse DSL serialization skips sameas-only clefs (no clef(??) artifacts).
+    rev = mei_measure_to_dsl(res.measure)
+    assert "clef(F4)" in rev["2"][0]
+    assert "clef(" not in rev["2"][1]
+
+    # replace_layer_dsl on Layer 2 preserves the mirrored sameas clef automatically.
+    patched, _ = apply_patch_ops(
+        mei,
+        [{"op": "replace_layer_dsl", "measure_id": "m_clef_sync", "staff_n": "2", "layer_n": "2", "dsl": "a3:1 d3:2:down e3:2:down"}],
+    )
+    l2_after = patched.find(f".//{MEI}staff[@n='2']/{MEI}layer[@n='2']")
+    c2_after = l2_after.find(f"{MEI}clef")
+    assert c2_after is not None and c2_after.get("sameas") == f"#{c1.get(XML_ID)}"
+    assert list(l2_after).index(c2_after) == 1
