@@ -104,6 +104,7 @@ METER & VOICE-LEADING CONVENTIONS (DdT 1892 faithful edition):
 - In cut time `¢` (`4/2`), EVERY active layer MUST sum to EXACTLY 8.0 quarter-notes:
   `breve`=8, `1`=4, `2.`=3, `2`=2, `4.`=1.5, `4`=1, `8.`=0.75, `8`=0.5, `16`=0.25, `32`=0.125.
 - In common time `C` (`4/4`), EVERY active layer MUST sum to EXACTLY 4.0 quarter-notes (watch 16th/32nd-note subdivisions carefully: four 16ths = 1 quarter, eight 32nds = 1 quarter, `8.` + `16` = 1 quarter, `4.` + `8` = 2 quarters).
+- In triple proportion `¢3` (`6/4`, e.g., *Passamezzo* 12. Variatio), EVERY active layer MUST sum to EXACTLY 6.0 quarter-notes (`1.`=6, `1`=4, `2.`=3, `2`=2, `4.`=1.5, `4`=1, `8`=0.5; typically two compound dotted-half beats of 3 quarters each).
 - Full-measure silence: ALWAYS encode `"mRest"` (NOT `"r:breve"`, NOT `"mSpace"`, and NEVER `"r:1"` for a full `4/2` bar!) — both for whole-staff silence AND for a single silent polyphonic voice whose sibling voice plays on the same staff. If the facsimile prints TWO stacked whole-bar rests on one silent staff (e.g., Tenor and Bass both explicitly resting), encode `["mRest", "mRest"]`!
 - Half-bar whole rests in `4/2` (covering beats 1–4 or beats 5–8): encode semantically as `"r:1"` (4 quarters).
 - Voice count matches the facsimile in each passage/Versus (NEVER invent phantom silent voices that are not printed!): e.g., 4-voice fugues/Versus have Staff 1 L1=Soprano stems UP, L2=Alto stems DOWN; Staff 2 L1=Tenor stems UP, L2=Bass stems DOWN; 2-voice bicinia use 1 layer per staff; 3-voice passages use 1+2 or 2+1 layers matching the print. Do NOT use `<space>` or `<mSpace>` elements anywhere! If an active voice enters mid-bar, pad its opening with explicit printed rests (`r:2`, `r:4`, etc.) matching the facsimile.
@@ -151,7 +152,7 @@ DSL TOKEN SYNTAX QUICK REFERENCE:
 - Mid-bar clef: `clef(G2)`, `clef(F4)`, `clef(C3)`, `clef(C4)`
 
 DOUBLE-CHECK ARITHMETIC BEFORE CALLING `finish`:
-Before emitting any `replace_measure_dsl` or `replace_layer_dsl`, mentally sum the quarter-note duration of EVERY layer in EVERY measure and confirm each equals 8.0 (in `4/2`) or 4.0 (in `4/4`)!
+Before emitting any `replace_measure_dsl` or `replace_layer_dsl`, mentally sum the quarter-note duration of EVERY layer in EVERY measure and confirm each equals 8.0 (in `4/2`), 4.0 (in `4/4`), or 6.0 (in `6/4`)!
 """
 
 
@@ -238,7 +239,7 @@ def build_retry_prompt(bundle: dict, reasons: list[str], round_num: int) -> str:
         "Fix every remaining diagnostic AND fix any visual mismatch you spot between the new Verovio render and the BSB facsimile. "
         "Rewrite both bars of any merged pair you repair in this round. For other bars, emit ops only when "
         "changes are needed (use edit_mode='none' and ops=[] for bars that are visually and rhythmically exact). "
-        "Remember: verify every layer sums to 8.0 quarters in 4/2 (or 4.0 in 4/4), zero <space>/<mSpace>, zero stray <artic>."
+        "Remember: verify every layer sums to 8.0 quarters in 4/2, 4.0 in 4/4, or 6.0 in 6/4, zero <space>/<mSpace>, zero stray <artic>."
     )
     return "\n".join(lines)
 

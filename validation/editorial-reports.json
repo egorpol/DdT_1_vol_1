@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "completed_utc": "2026-12-14T13:10:12.697109+00:00",
+  "completed_utc": "2026-12-14T15:13:02.677876+00:00",
   "purpose": "Shared editorial findings for all assembled works; not publication sign-off.",
   "camat": {
     "module_version": "0.2.12",
@@ -23,7 +23,7 @@
     "sha256": "f6440d5eb59c3e903f2a7a64ea26518646186f8449b86096106846a269eb354b"
   },
   "sources": {
-    "validation/editorial-works.json": "b2fc43caaa3e930d107aa66fa606f971f8149c2b183dccad44ff772c46f968fb",
+    "validation/editorial-works.json": "2f39b7106ec15962a5d4731bfe7d4286e7932f9f088d9c38b663992b291a6d04",
     "validation/profile.json": "a9b6fa970a976aa07f99f4638b0785b62db57c56ea2613b1bbcc3e9fda9dd9ac",
     "validation/rules.py": "2b6b60415461051b4bfe2cd0d4e91e164a29e0c5772bb9e5c31736a8dac5725b",
     "scripts/validate_corpus.py": "151b201587b8c34a26eee0ed5309788cd1a66cd675f106219f8f2604e271bac0",
@@ -365,6 +365,77 @@
           "required": true,
           "status": "passed",
           "findings_count": 7
+        },
+        "resources": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "image_network": {
+          "requested": false,
+          "required": false,
+          "status": "skipped",
+          "reason": "Not requested."
+        },
+        "verovio": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "camat_parse": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "input_hashes": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        }
+      }
+    },
+    {
+      "work_key": "part1_06_passamezzo",
+      "input_file": "01_scheidt_tabulatura_nova_final/part1_06_passamezzo_corr.mei",
+      "input_sha256": "2a9ebe91bd4421f41d5fc83cce4011b8a802e6591546f3669886cb3156af32f6",
+      "report_file": "01_scheidt_tabulatura_nova_final/part1_06_passamezzo_corr_consistency_report.csv",
+      "report_sha256": "7ca623e472cc97b391126918ff7028f373fbb7b0da39723c90bf25424cadfad4",
+      "completion_status": "completed",
+      "mei_conformance": "passed",
+      "consumer_diagnostics": "passed",
+      "ddt_publication_acceptance": "needs-review",
+      "input_unchanged": true,
+      "findings": {
+        "warning": 20
+      },
+      "checks": {
+        "xml_references": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "musical_diagnostics": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 8
+        },
+        "relaxng": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "schematron": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 11
         },
         "resources": {
           "requested": true,

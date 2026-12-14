@@ -140,6 +140,16 @@ WORKS = [
         "pages": {"from": "33", "to": "39"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part1_06_passamezzo",
+        "id": "part1_06",
+        "label": "Part I, No. 6",
+        "composer": "Samuel Scheidt",
+        "title": "Passamezzo",
+        "catalogue": "SSWV 107",
+        "pages": {"from": "40", "to": "50"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 
