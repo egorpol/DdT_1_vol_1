@@ -6,6 +6,8 @@
   - Cut time (`¢` with breve measures) uses `<meterSig count="4" unit="2" sym="cut"/>` (never `form="sym"`).
   - Common time (`C`) uses `<meterSig count="4" unit="4" sym="common"/>`.
   - Staff 2 layers are normalized from OMR `5–8` to `1–4`.
-  - Full-measure silent voices (whether whole-staff or polyphonic layers) use `<mRest/>` so Verovio centers them automatically, preserving stacked 2-voice `<mRest/>` layers when printed; half-bar whole rests in `4/2` remain semantic onset-aligned `<rest dur="1"/>` without visual `@ho` offsets.
+  - Full-measure silent voices (whether whole-staff or polyphonic layers) use `<mRest/>` so Verovio centers them automatically, preserving stacked 2-voice `<mRest/>` layers when printed (`loc="8"` / `loc="2"` so both sit inside the staff).
+  - Rest placement (`scripts/fix_rest_placements.py`): polyphonic `<rest>` / `<mRest/>` elements receive clef-independent `@loc` values via collision-checked Verovio SVG geometry (preserving hand-authored `@ploc`/`@oloc` and cross-staff `@staff` rests); half-bar rests (`<rest dur="1"/>` in `4/2` and `<rest dur="2"/>` in `4/4`) receive visual `@ho` horizontal centering when another voice moves inside that half-bar, matching Breitkopf & Härtel's 1892 engraving without altering rhythmic onsets.
   - Cross-staff passages printed on the opposite staff (e.g., low Alto engraved on the bass staff) are encoded diplomatically with MEI `@staff` and `@stem.dir` while preserving 4-voice layer structure.
+  - Unprinted diplomatic rests are encoded as `<space/>` accompanied by `<annot type="editorial" label="encoding-note">`.
 - **Responsibility:** AI-assisted OMR repair and human verification are tracked separately in `<respStmt>` and `<revisionDesc>`.
