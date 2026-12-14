@@ -146,7 +146,7 @@ DSL TOKEN SYNTAX QUICK REFERENCE:
   Valid `<dur>`: `long`, `breve`, `1`, `2`, `4`, `8`, `16`, `32`, `64`.
 - Rest: `r:<dur>[.|..][@s1|@s2][@fermata]` or `mRest[@fermata]`
 - Beam: `[c4:8 d4:8 e4:8 f4:8]`
-- Tuplet: `[tuplet(3:2)[a4:8 bb4:8 c5:8]]` (beamed triplet = 1 quarter) or `[tuplet(6:4)[d5:16 c5:16 d5:16 c5:16 b4:16 c5:16]]` (beamed sextuplet = 1 quarter). When a bar prints `3` on beat 1 and continues in triplets/sextuplets for all 4 beats, encode EVERY beat's group with `tuplet(3:2)` or `tuplet(6:4)` so the bar sums to exact 4.0 quarters!
+- Tuplet: `[tuplet(3:2)[a4:8 bb4:8 c5:8]]` (beamed triplet = 1 quarter), `[tuplet(6:4)[d5:16 c5:16 d5:16 c5:16 b4:16 c5:16]]` (beamed sextuplet = 1 quarter), or unbeamed sesquialtera/quarter-note triplets where each half-bar (= 2.0 quarters) holds 3 triplet quarters: `tuplet(3:2)[r:4 c4:4 d4:4]`, `tuplet(3:2)[a4:2 d4:4]`, or a single dotted half occupying a triplet half-bar `tuplet(3:2)[d3:2.]` (note: a resting half-bar uses normal `r:2`, while a sounding dotted half against triplets uses `tuplet(3:2)[d3:2.]` so the bar sums to exact 4.0 quarters). When a bar prints `3` on beat 1 and continues in triplets/sextuplets, encode EVERY triplet group with `tuplet(3:2)` or `tuplet(6:4)` so the bar sums to exact 4.0 quarters!
 - Chord: `(d4 f#4):2`
 - Mid-bar clef: `clef(G2)`, `clef(F4)`, `clef(C3)`, `clef(C4)`
 

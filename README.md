@@ -14,7 +14,7 @@ View it in the browser (with synchronized BSB facsimile and keyboard/organ MIDI 
 | Encoding            | MEI 5.1, Common Music Notation customization (`5.1+CMN`)                                                     |
 | Editorial unit      | One MEI file per complete work                                                                               |
 | Facsimile alignment | IIIF-linked surfaces with measure-level zones                                                                |
-| Current state       | 3 works in *Erster Theil* assembled and AI-audited (`SSWV 102`, `SSWV 103`, `SSWV 104`); remaining works pending |
+| Current state       | 4 of 46 numbered works (`57` SSWV works total) assembled in *Erster Theil*: `SSWV 102` human-verified (`corrected`); `SSWV 103`, `SSWV 104`, & `SSWV 105` AI-audited and under human review |
 
 ## Source edition
 
@@ -36,22 +36,83 @@ Printed page = BSB image number − 20 (image `00025` is printed p. 5; front mat
 
 ## Corpus contents
 
-The status describes the complete work-level file, not the presence or edit history of its individual source pages.
+Complete overview of all works in DdT Band 1 (*Samuel Scheidts Tabulatura Nova*, Parts I–III: 46 numbered items comprising `57` works, `SSWV 102–158`, transcribed from Max Seiffert's 1892 *Register* on BSB images `00019–00020`). The status describes the complete work-level file, not the presence or edit history of its individual source pages.
 
-| Work         | Title                                                            | Catalogue | Printed pages | BSB images    | Measures | MEI stem                       | Status                           |
-| ------------ | ---------------------------------------------------------------- | --------- | ------------: | ------------: | -------: | ------------------------------ | -------------------------------- |
-| Part I, No. 1 | *1. Cantio Sacra: Wir gläuben all' an einen Gott*               | SSWV 102  |          5–10 | `00025–00030` |      248 | `part1_01_wir_glaeuben_all`    | `ai-audited-pending-human-review` |
-| Part I, No. 2 | *2. Fantasia super: Io son ferito lasso (Fuga quadruplici)*     | SSWV 103  |         11–15 | `00031–00035` |      165 | `part1_02_io_son_ferito`       | `ai-audited-pending-human-review` |
-| Part I, No. 3 | *3. Cantio Sacra: Vater unser im Himmelreich*                   | SSWV 104  |         16–24 | `00036–00044` |      329 | `part1_03_vater_unser`         | `ai-audited-pending-human-review` |
+### *Erster Theil* (Part I)
+
+Preceded by Scheidt's *Vorreden* (pp. 3–4, BSB `00023–00024`) and followed by *N.B. Über die »Imitatio Violistica«* (p. 84, BSB `00104`).
+
+| Work           | Title                                                            | Catalogue     | Printed pages | BSB images    | Measures | MEI stem                    | Status                            |
+| -------------- | ---------------------------------------------------------------- | ------------- | ------------: | ------------: | -------: | --------------------------- | --------------------------------- |
+| Part I, No. 1  | *1. Cantio Sacra: Wir gläuben all' an einen Gott* (4 Verse)      | SSWV 102      |          5–10 | `00025–00030` |      248 | `part1_01_wir_glaeuben_all` | `corrected`                       |
+| Part I, No. 2  | *2. Fantasia super: Io son ferito lasso (Fuga quadruplici)*      | SSWV 103      |         11–15 | `00031–00035` |      165 | `part1_02_io_son_ferito`    | `ai-audited-pending-human-review` |
+| Part I, No. 3  | *3. Cantio Sacra: Vater unser im Himmelreich* (9 Verse)          | SSWV 104      |         16–24 | `00036–00044` |      329 | `part1_03_vater_unser`      | `ai-audited-pending-human-review` |
+| Part I, No. 4  | *4. Fantasia super: Ut, Re, Mi, Fa, Sol, La*                     | SSWV 105      |         25–32 | `00045–00052` |      383 | `part1_04_ut_re_mi_fa_sol_la` | `ai-audited-pending-human-review` |
+| Part I, No. 5  | *5. Cantio Sacra: Warum betrübst du dich, mein Herz* (12 Verse)  | SSWV 106      |         33–39 | `00053–00059` |        — | —                           | `pending`                         |
+| Part I, No. 6  | *6. Passamezzo* (12 Variationen)                                 | SSWV 107      |         40–50 | `00060–00070` |        — | —                           | `pending`                         |
+| Part I, No. 7  | *7. Cantio Belgica: Wehe, Windgen, wehe* (12 Variationen)        | SSWV 108      |         51–55 | `00071–00075` |        — | —                           | `pending`                         |
+| Part I, No. 8  | *8. Courante*                                                    | SSWV 109      |            56 | `00076`       |        — | —                           | `pending`                         |
+| Part I, No. 9  | *9. Courante*                                                    | SSWV 110      |         57–58 | `00077–00078` |        — | —                           | `pending`                         |
+| Part I, No. 10 | *10. Cantio Belgica: Ach du feiner Reiter* (7 Variationen)       | SSWV 111      |         59–64 | `00079–00084` |        — | —                           | `pending`                         |
+| Part I, No. 11 | *11. Cantio Gallica: Est ce Mars* (10 Variationen)               | SSWV 112      |         65–70 | `00085–00090` |        — | —                           | `pending`                         |
+| Part I, No. 12 | *12. Psalmus: Da Jesus an dem Kreuze stund* (6 Verse)            | SSWV 113      |         71–73 | `00091–00093` |        — | —                           | `pending`                         |
+| Part I, No. 13 | *13. Fantasia super: Ich ruf' zu dir, Herr Jesu Christ*          | SSWV 114      |         74–77 | `00094–00097` |        — | —                           | `pending`                         |
+| Part I, No. 14 | *14. Canones aliquot (Zwölf Kanons)*                             | SSWV 115–126  |         78–83 | `00098–00103` |        — | —                           | `pending`                         |
+
+### *Zweiter Theil* (Part II)
+
+Preceded by *Pars Secunda Tabulaturae* title, *Dedicatio*, and *Vorrede* (pp. 85–88, BSB `00105–00108`).
+
+| Work            | Title                                                                                   | Catalogue | Printed pages | BSB images    | Measures | MEI stem | Status    |
+| --------------- | --------------------------------------------------------------------------------------- | --------- | ------------: | ------------: | -------: | -------- | --------- |
+| Part II, No. 1  | *1. Fuga Contraria*                                                                     | SSWV 127  |         89–94 | `00109–00114` |        — | —        | `pending` |
+| Part II, No. 2  | *2. Echo ad manuale duplex, forte et lene* (incl. *Echo alio modo*, p. 97)              | SSWV 128  |         95–98 | `00115–00118` |        — | —        | `pending` |
+| Part II, No. 3  | *3. Fuga*                                                                               | SSWV 129  |        99–103 | `00119–00123` |        — | —        | `pending` |
+| Part II, No. 4  | *4. Cantio Sacra: Herzlich lieb hab' ich dich, o Herr!* (2 Verse)                       | SSWV 130  |       104–107 | `00124–00127` |        — | —        | `pending` |
+| Part II, No. 5  | *5. Cantio Sacra: Christ lag in Todesbanden* (5 Verse)                                  | SSWV 131  |       108–114 | `00128–00134` |        — | —        | `pending` |
+| Part II, No. 6  | *6. Fantasia*                                                                           | SSWV 132  |       115–119 | `00135–00139` |        — | —        | `pending` |
+| Part II, No. 7  | *7. Hymnus: Christe, qui lux es et dies* (9 Verse)                                      | SSWV 133  |       120–125 | `00140–00145` |        — | —        | `pending` |
+| Part II, No. 8  | *8. Cantilena Anglica Fortunae* (5 Variationen)                                         | SSWV 134  |       126–128 | `00146–00148` |        — | —        | `pending` |
+| Part II, No. 9  | *9. Psalmus in die Nativitatis Christi: Gelobet seist du, Jesu Christ* (8 Verse)        | SSWV 135  |       129–134 | `00149–00154` |        — | —        | `pending` |
+| Part II, No. 10 | *10. Allemande (Soll es sein)* (10 Variationen)                                         | SSWV 136  |       135–141 | `00155–00161` |        — | —        | `pending` |
+| Part II, No. 11 | *11. Allemande: Also geht's, also steht's* (7 Variationen)                              | SSWV 137  |       142–146 | `00162–00166` |        — | —        | `pending` |
+| Part II, No. 12 | *12. Toccata super: In te, Domine, speravi*                                             | SSWV 138  |       147–151 | `00167–00171` |        — | —        | `pending` |
+
+### *Dritter Theil* (Part III)
+
+Preceded by *III. et Ultima Pars Tabulaturae* title and *Vorreden* (pp. 153–156, BSB `00173–00176`) and followed by *An die Organisten* / *Angaben über Spielweise und Registrirung der Orgelstücke* (pp. 223–224, BSB `00243–00244`).
+
+| Work             | Title                                                                                       | Catalogue | Printed pages | BSB images    | Measures | MEI stem | Status    |
+| ---------------- | ------------------------------------------------------------------------------------------- | --------- | ------------: | ------------: | -------: | -------- | --------- |
+| Part III, No. 1  | *1. Kyrie dominicale 4. Toni*                                                               | SSWV 139  |       157–161 | `00177–00181` |        — | —        | `pending` |
+| Part III, No. 2  | *2. Magnificat 1. Toni*                                                                     | SSWV 140  |       162–164 | `00182–00184` |        — | —        | `pending` |
+| Part III, No. 3  | *3. Magnificat 2. Toni*                                                                     | SSWV 141  |       165–167 | `00185–00187` |        — | —        | `pending` |
+| Part III, No. 4  | *4. Magnificat 3. Toni*                                                                     | SSWV 142  |       168–171 | `00188–00191` |        — | —        | `pending` |
+| Part III, No. 5  | *5. Magnificat 4. Toni*                                                                     | SSWV 143  |       172–174 | `00192–00194` |        — | —        | `pending` |
+| Part III, No. 6  | *6. Magnificat 5. Toni*                                                                     | SSWV 144  |       175–177 | `00195–00197` |        — | —        | `pending` |
+| Part III, No. 7  | *7. Magnificat 6. Toni*                                                                     | SSWV 145  |       178–180 | `00198–00200` |        — | —        | `pending` |
+| Part III, No. 8  | *8. Magnificat 7. Toni*                                                                     | SSWV 146  |       181–183 | `00201–00203` |        — | —        | `pending` |
+| Part III, No. 9  | *9. Magnificat 8. Toni*                                                                     | SSWV 147  |       184–187 | `00204–00207` |        — | —        | `pending` |
+| Part III, No. 10 | *10. Magnificat 9. Toni*                                                                    | SSWV 148  |       188–190 | `00208–00210` |        — | —        | `pending` |
+| Part III, No. 11 | *11. Hymnus de adventu Domini: Veni redemptor gentium* (5 Verse)                            | SSWV 149  |       191–193 | `00211–00213` |        — | —        | `pending` |
+| Part III, No. 12 | *12. Hymnus de nativitate Christi: A solis ortus cardine* (5 Verse)                         | SSWV 150  |       194–197 | `00214–00217` |        — | —        | `pending` |
+| Part III, No. 13 | *13. Hymnus Tempore Quadragesimali: Christe, qui lux es et dies* (7 Verse)                  | SSWV 151  |       198–201 | `00218–00221` |        — | —        | `pending` |
+| Part III, No. 14 | *14. Hymnus de resurrectione Christi: Vita Sanctorum, Decus Angelorum* (5 Verse)            | SSWV 152  |       202–206 | `00222–00226` |        — | —        | `pending` |
+| Part III, No. 15 | *15. Hymnus de sancto Spiritu: Veni Creator Spiritus* (3 Verse)                             | SSWV 153  |       207–209 | `00227–00229` |        — | —        | `pending` |
+| Part III, No. 16 | *16. Hymnus de sancta Trinitate: O Lux beata Trinitas* (7 Verse)                            | SSWV 154  |       210–214 | `00230–00234` |        — | —        | `pending` |
+| Part III, No. 17 | *17. Credo in unum Deum*                                                                    | SSWV 155  |       215–216 | `00235–00236` |        — | —        | `pending` |
+| Part III, No. 18 | *18. Psalmus sub Communione: Jesus Christus unser Heiland* (6 Verse)                        | SSWV 156  |       217–221 | `00237–00241` |        — | —        | `pending` |
+| Part III, No. 19 | *19. Modus ludendi pleno Organo pedaliter*                                                  | SSWV 157  |           222 | `00242`       |        — | —        | `pending` |
+| Part III, No. 20 | *20. Modus pleno Organo pedaliter: Benedicamus*                                             | SSWV 158  |           223 | `00243`       |        — | —        | `pending` |
 
 Status terms are used as follows:
 
 - `pending`: no complete work-level MEI has been assembled.
-- `ai-audited-pending-human-review`: assembled work-level MEI verified through Stage 2 vision editing, Stage 3 independent visual audit, deterministic MEI/CAMAT/Verovio gates, and rest-placement optimization; human proofreading/grading is in progress (`SSWV 102` human-graded `240/248` Pass / `8` Minor / `0` Major prior to the rest-placement pass; `SSWV 103` and `SSWV 104` under human review).
-- `corrected`: human review against DdT 1892 and consistency checks are complete.
+- `ai-audited-pending-human-review`: assembled work-level MEI verified through Stage 2 vision editing, Stage 3 independent visual audit, deterministic MEI/CAMAT/Verovio gates, and rest-placement optimization; human score and MIDI proofreading is in progress.
+- `corrected`: human score proofreading and MIDI playback review against DdT 1892 and consistency checks are complete (`SSWV 102` verified by Egor Polyakov).
 - `finalized`: metadata, editorial review, validation, and publication naming are complete.
 
-The work lists in [`validation/`](validation/README.md) record the same terms in `editorial_status`. Remaining works in *Erster*, *Zweiter*, and *Dritter Theil* (211 annotated source pages in total) will be added to this table as they are assembled.
+The work lists in [`validation/`](validation/README.md) record the same terms in `editorial_status`.
 
 ## Repository contents
 

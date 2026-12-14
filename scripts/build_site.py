@@ -120,6 +120,16 @@ WORKS = [
         "pages": {"from": "16", "to": "24"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part1_04_ut_re_mi_fa_sol_la",
+        "id": "part1_04",
+        "label": "Part I, No. 4",
+        "composer": "Samuel Scheidt",
+        "title": "Fantasia super: Ut, Re, Mi, Fa, Sol, La",
+        "catalogue": "SSWV 105",
+        "pages": {"from": "25", "to": "32"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 

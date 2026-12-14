@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "scope": "Part I assembled works in progress (SSWV 102 pp. 5–10; SSWV 103 pp. 11–15; SSWV 104 pp. 16–24); this list does not declare the directory release-ready.",
+  "scope": "Part I assembled works in progress (SSWV 102 pp. 5–10 corrected; SSWV 103 pp. 11–15, SSWV 104 pp. 16–24, and SSWV 105 pp. 25–32 AI-audited); this list does not declare the directory release-ready.",
   "release_version": null,
   "release_date": null,
   "immutable_git_ref": null,
@@ -14,8 +14,19 @@
       "printed_page_range": {"from": "5", "to": "10"},
       "primary_canvas_prefix": "https://api.digitale-sammlungen.de/iiif/presentation/v2/bsb00023110/canvas/",
       "staff_roles": {"1": "organ_upper", "2": "organ_lower"},
-      "editorial_status": "ai-audited-pending-human-review",
-      "review": null,
+      "editorial_status": "corrected",
+      "review": {
+        "reviewer": "Egor Polyakov",
+        "date": "2026-12-14",
+        "input_sha256": "e54be334aaef7476e081f611c74d7d460eaafd19e05637772ea7437d71350143",
+        "checks": {
+          "musical_comparison": true,
+          "source_metadata": true,
+          "staff_roles": true,
+          "annotations": true
+        },
+        "notes": "Score proofread and verified via MIDI playback against DdT 1892 with no issues."
+      },
       "annotation_reviews": {}
     },
     {
@@ -38,6 +49,19 @@
       "catalogue": "SSWV 104",
       "consulted_sources": ["src.ddt1892"],
       "printed_page_range": {"from": "16", "to": "24"},
+      "primary_canvas_prefix": "https://api.digitale-sammlungen.de/iiif/presentation/v2/bsb00023110/canvas/",
+      "staff_roles": {"1": "organ_upper", "2": "organ_lower"},
+      "editorial_status": "ai-audited-pending-human-review",
+      "review": null,
+      "annotation_reviews": {}
+    },
+    {
+      "key": "part1_04_ut_re_mi_fa_sol_la",
+      "file": "01_scheidt_tabulatura_nova_final/part1_04_ut_re_mi_fa_sol_la_corr.mei",
+      "final_file": "01_scheidt_tabulatura_nova_final/part1_04_ut_re_mi_fa_sol_la.mei",
+      "catalogue": "SSWV 105",
+      "consulted_sources": ["src.ddt1892"],
+      "printed_page_range": {"from": "25", "to": "32"},
       "primary_canvas_prefix": "https://api.digitale-sammlungen.de/iiif/presentation/v2/bsb00023110/canvas/",
       "staff_roles": {"1": "organ_upper", "2": "organ_lower"},
       "editorial_status": "ai-audited-pending-human-review",

@@ -171,3 +171,30 @@ def test_stage0_midpage_meter_override_propagates_to_next_page(tmp_path):
     assert p37["inherited_opening_meter"] is True
     assert p37["opening_meter"] == {"count": "4", "unit": "2", "sym": "cut"}
     assert p37["ending_meter"] == {"count": "4", "unit": "4", "sym": "common"}
+
+
+def test_00046_split_measure_zone_merges_and_aligns_dp(tmp_path):
+    """BSB split zone on p. 26 Sys 6 m. 4 merges cleanly so 00046 aligns 44 raw -> 45 zones via DP."""
+    ann46 = CORPUS / "bsb00023110_00046_measure_annotations.xml"
+    zones, filtered = s0.load_annotation_zones(ann46, "bsb00023110_00046")
+    assert len(zones) == 45
+    assert any(z["zone_id"] == "zone_7382aa8473b5427689" for z in filtered)
+    merged = next(z for z in zones if z["zone_id"] == "zone_485bff1825ee46838b")
+    assert (merged["ulx"], merged["lrx"]) == (2137, 2816)
+
+    manifest = s0.run_stage0_on_pages(
+        [46],
+        corpus_dir=CORPUS,
+        out_dir=tmp_path / "stage0_46",
+        initial_meter={"count": "4", "unit": "4", "sym": "common"},
+        render_crops=False,
+        run_gate=False,
+    )
+    p46 = manifest["pages"][0]
+    assert p46["alignment_status"] == "aligned_dp"
+    assert p46["stage2_ready"] is True
+    assert p46["bars_per_system"] == [7, 7, 4, 4, 4, 4, 5, 10]
+    assert p46["placeholder_count"] == 1
+    sys5 = p46["zone_systems"][4]
+    assert sys5[2]["omr_merged_source"] is True
+    assert sys5[3]["omr_merged_continuation"] is True

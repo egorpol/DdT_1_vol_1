@@ -63,6 +63,13 @@ KNOWN_SPURIOUS_ZONES: set[tuple[str, str]] = {
     ("bsb00023110_00071", "zone_a6a4044aa6c7469483"),
 }
 
+# Confirmed falsely split measure boxes in *_measure_annotations.xml (e.g., split
+# at a mid-bar clef), merged into the left zone's ID with their union bbox.
+KNOWN_SPLIT_ZONES: dict[str, list[tuple[str, str]]] = {
+    # p. 26 Sys 6 m. 4 (e5:1): BSB detector split one bar at mid-bar C3 clef (370+383 -> 679 px).
+    "bsb00023110_00046": [("zone_485bff1825ee46838b", "zone_7382aa8473b5427689")],
+}
+
 
 def parse_page_spec(spec: str) -> list[int]:
     """Parse page lists/ranges such as '25-30', '25,26,71', or '25-27,30'."""
@@ -134,9 +141,25 @@ def load_annotation_zones(ann_path: Path, bsb_stem: str) -> tuple[list[dict[str,
 
     kept: list[dict[str, Any]] = []
     filtered: list[dict[str, Any]] = []
+    split_pairs = KNOWN_SPLIT_ZONES.get(bsb_stem, [])
+    merge_into: dict[str, str] = {right_id: left_id for left_id, right_id in split_pairs}
+    by_id = {z["zone_id"]: z for z in raw_zones}
+    for left_id, right_id in split_pairs:
+        if left_id in by_id and right_id in by_id:
+            lz, rz = by_id[left_id], by_id[right_id]
+            lz["ulx"] = min(lz["ulx"], rz["ulx"])
+            lz["uly"] = min(lz["uly"], rz["uly"])
+            lz["lrx"] = max(lz["lrx"], rz["lrx"])
+            lz["lry"] = max(lz["lry"], rz["lry"])
+            lz["width"] = lz["lrx"] - lz["ulx"]
+            lz["height"] = lz["lry"] - lz["uly"]
+
     for z in raw_zones:
         if (bsb_stem, z["zone_id"]) in KNOWN_SPURIOUS_ZONES:
             filtered.append({**z, "reason": "known_spurious_header_box"})
+            continue
+        if z["zone_id"] in merge_into and merge_into[z["zone_id"]] in by_id:
+            filtered.append({**z, "reason": f"known_split_zone_merged_into:{merge_into[z['zone_id']]}"})
             continue
         kept.append(z)
     return kept, filtered
