@@ -8,6 +8,7 @@ Currently assembled works (*Erster Theil*):
 - [`part1_02_io_son_ferito_corr.mei`](part1_02_io_son_ferito_corr.mei) — *2. Fantasia super: Io son ferito lasso (Fuga quadruplici)* (SSWV 103, DdT pp. 11–15, BSB images `00031–00035`, 165 measures, `ai-audited-pending-human-review`) and [`part1_02_io_son_ferito_corr_consistency_report.csv`](part1_02_io_son_ferito_corr_consistency_report.csv)
 - [`part1_03_vater_unser_corr.mei`](part1_03_vater_unser_corr.mei) — *3. Cantio Sacra: Vater unser im Himmelreich* (SSWV 104, DdT pp. 16–24, BSB images `00036–00044`, 329 measures, `ai-audited-pending-human-review`) and [`part1_03_vater_unser_corr_consistency_report.csv`](part1_03_vater_unser_corr_consistency_report.csv)
 - [`part1_04_ut_re_mi_fa_sol_la_corr.mei`](part1_04_ut_re_mi_fa_sol_la_corr.mei) — *4. Fantasia super: Ut, Re, Mi, Fa, Sol, La* (SSWV 105, DdT pp. 25–32, BSB images `00045–00052`, 383 measures, `ai-audited-pending-human-review`) and [`part1_04_ut_re_mi_fa_sol_la_corr_consistency_report.csv`](part1_04_ut_re_mi_fa_sol_la_corr_consistency_report.csv)
+- [`part1_05_warum_betruebst_du_dich_corr.mei`](part1_05_warum_betruebst_du_dich_corr.mei) — *5. Cantio Sacra: Warum betrübst du dich, mein Herz* (SSWV 106, DdT pp. 33–39, BSB images `00053–00059`, 277 measures, 12 *Versus*, `ai-audited-pending-human-review`) and [`part1_05_warum_betruebst_du_dich_corr_consistency_report.csv`](part1_05_warum_betruebst_du_dich_corr_consistency_report.csv)
 
 Refresh all consistency reports and provenance (`validation/editorial-reports.json`) together with:
 

@@ -257,6 +257,7 @@ def preprocess_page_mei(
     incoming_meter: dict[str, Any] | None = None,
     force_initial_meter: bool = False,
     meter_overrides: dict[str, dict[str, Any]] | None = None,
+    key_sig: str | None = None,
     regen_accid_ges: bool = True,
     alignment_override: dict[str, Any] | None = None,
     alignment_review_dir: Path | None = None,
@@ -399,8 +400,28 @@ def preprocess_page_mei(
                 sec.remove(ch)
                 stripped_mid_keysigs += 1
 
-    # 5. Normalize opening & mid-section meterSigs + propagate incoming meter on continuation pages
+    # 4e. Strip OMR-hallucinated <hairpin> elements (Scheidt 1624 / DdT 1892 has no crescendo/decrescendo hairpins)
+    stripped_hairpins = 0
+    for m in measures:
+        for hp in list(m.findall(f"{MEI}hairpin")):
+            m.remove(hp)
+            stripped_hairpins += 1
+
+    # 5. Normalize opening & mid-section meterSigs + keySig + propagate incoming meter on continuation pages
     top_sd = root.find(f".//{MEI}score/{MEI}scoreDef")
+    opening_key_sig = "0"
+    if top_sd is not None:
+        top_ks_list = top_sd.findall(f".//{MEI}keySig")
+        if key_sig is not None:
+            if top_ks_list:
+                for ks in top_ks_list:
+                    ks.set("sig", key_sig)
+            else:
+                for sdef in top_sd.findall(f".//{MEI}staffDef"):
+                    ET.SubElement(sdef, f"{MEI}keySig", {XML_ID: f"ks_{bsb_stem}_s{sdef.get('n', '1')}", "sig": key_sig})
+            opening_key_sig = key_sig
+        elif top_ks_list:
+            opening_key_sig = top_ks_list[0].get("sig") or "0"
     opening_meter: dict[str, Any] = {"count": "4", "unit": "4", "sym": None}
     inherited_meter = False
     first_meas_n = measures[0].get("n") if measures else "1"
@@ -522,6 +543,7 @@ def preprocess_page_mei(
         "bars_per_system": [len(s) for s in zone_systems],
         "zone_systems": zone_systems,
         "normalized_layers": normalized_layers,
+        "opening_key_sig": opening_key_sig,
         "opening_meter": opening_meter,
         "inherited_opening_meter": inherited_meter,
         "ending_meter": active_meter,
@@ -529,6 +551,7 @@ def preprocess_page_mei(
         "stripped_metcon": stripped_metcon,
         "stripped_sameas_clefs": stripped_sameas_clefs,
         "stripped_mid_keysigs": stripped_mid_keysigs,
+        "stripped_hairpins": stripped_hairpins,
         "stripped_ppq_attrs": stripped_ppq,
         "trimmed_edge_whitespace": trimmed_ws,
         "accid_ges": {
@@ -547,6 +570,7 @@ def run_stage0_on_pages(
     out_dir: Path,
     initial_meter: dict[str, Any] | None = None,
     meter_overrides: dict[int, dict[str, dict[str, Any]]] | None = None,
+    key_sig: str | None = None,
     render_crops: bool = True,
     run_gate: bool = True,
     alignment_overrides: dict[str, Any] | None = None,
@@ -589,6 +613,7 @@ def run_stage0_on_pages(
             incoming_meter=effective_incoming,
             force_initial_meter=force_first,
             meter_overrides=(meter_overrides or {}).get(page_num),
+            key_sig=key_sig,
             alignment_override=(alignment_overrides or {}).get(stem),
             alignment_review_dir=out_dir / "alignment_review",
             margin_threshold=margin_threshold,
@@ -688,6 +713,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--corpus-dir", type=Path, default=DEFAULT_CORPUS_DIR)
     parser.add_argument("--out", type=Path, default=ROOT / "validation/runs/pilot_a/stage0")
     parser.add_argument("--initial-meter", default=None, help="Optional initial meter override, e.g. '4/2:cut'")
+    parser.add_argument("--key-sig", default=None, help="Optional opening key signature override for all pages, e.g. '1f'")
     parser.add_argument(
         "--meter-override",
         action="append",
@@ -712,6 +738,7 @@ def main(argv: list[str] | None = None) -> int:
         out_dir=args.out,
         initial_meter=parse_meter_spec(args.initial_meter),
         meter_overrides=parse_meter_overrides(args.meter_override),
+        key_sig=args.key_sig,
         render_crops=not args.skip_renders,
         run_gate=not args.skip_gate,
         alignment_overrides=overrides,

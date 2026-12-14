@@ -130,6 +130,16 @@ WORKS = [
         "pages": {"from": "25", "to": "32"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part1_05_warum_betruebst_du_dich",
+        "id": "part1_05",
+        "label": "Part I, No. 5",
+        "composer": "Samuel Scheidt",
+        "title": "Cantio Sacra: Warum betrübst du dich, mein Herz",
+        "catalogue": "SSWV 106",
+        "pages": {"from": "33", "to": "39"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 

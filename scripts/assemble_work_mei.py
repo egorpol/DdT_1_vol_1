@@ -116,6 +116,17 @@ def _extract_opening_meter(first_root: ET.Element) -> dict[str, str]:
     return attrs
 
 
+def _extract_opening_key_sig(first_root: ET.Element) -> str:
+    top_sd = first_root.find(f".//{MEI}score/{MEI}scoreDef")
+    if top_sd is not None:
+        ks = top_sd.find(f".//{MEI}keySig")
+        if ks is not None and ks.get("sig") is not None:
+            return ks.get("sig", "0")
+        if top_sd.get("keysig"):
+            return top_sd.get("keysig", "0")
+    return "0"
+
+
 def _extract_opening_clefs(first_root: ET.Element) -> dict[str, tuple[str, str]]:
     clefs = {"1": ("G", "2"), "2": ("F", "4")}
     top_sd = first_root.find(f".//{MEI}score/{MEI}scoreDef")
@@ -212,6 +223,7 @@ def assemble_work(
 
     opening_meter = _extract_opening_meter(page_roots[0][1])
     opening_clefs = _extract_opening_clefs(page_roots[0][1])
+    opening_key_sig = _extract_opening_key_sig(page_roots[0][1])
 
     sd_open = ET.SubElement(score_el, f"{MEI}scoreDef", {XML_ID: _next_id("scoredef_", used_ids)})
     sg_open = ET.SubElement(sd_open, f"{MEI}staffGrp", {XML_ID: _next_id("staffgrp_", used_ids), "symbol": "brace"})
@@ -233,7 +245,7 @@ def assemble_work(
             f"{MEI}instrDef",
             {XML_ID: _next_id(f"instr_s{sn}_", used_ids), "midi.channel": ch, "midi.instrnum": "19"},
         )
-        ET.SubElement(sdef, f"{MEI}keySig", {XML_ID: _next_id(f"ks_s{sn}_", used_ids), "sig": "0"})
+        ET.SubElement(sdef, f"{MEI}keySig", {XML_ID: _next_id(f"ks_s{sn}_", used_ids), "sig": opening_key_sig})
         ms_attrs = {XML_ID: _next_id(f"ms_s{sn}_", used_ids), **opening_meter}
         ET.SubElement(sdef, f"{MEI}meterSig", ms_attrs)
 

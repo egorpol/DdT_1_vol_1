@@ -198,3 +198,33 @@ def test_00046_split_measure_zone_merges_and_aligns_dp(tmp_path):
     sys5 = p46["zone_systems"][4]
     assert sys5[2]["omr_merged_source"] is True
     assert sys5[3]["omr_merged_continuation"] is True
+
+
+def test_stage0_key_sig_override_and_hairpin_stripping(tmp_path):
+    """--key-sig 1f fixes OMR-missed opening flats on 00053-00054 and strips bogus hairpins on 00056."""
+    import assemble_work_mei as awm
+
+    manifest = s0.run_stage0_on_pages(
+        [53, 56],
+        corpus_dir=CORPUS,
+        out_dir=tmp_path / "stage0_sswv106",
+        initial_meter={"count": "4", "unit": "4", "sym": "common"},
+        key_sig="1f",
+        render_crops=False,
+        run_gate=False,
+    )
+    by_page = {p["bsb_image_number"]: p for p in manifest["pages"]}
+    p53 = by_page[53]
+    p56 = by_page[56]
+
+    assert p53["opening_key_sig"] == "1f"
+    assert p53["stripped_mid_keysigs"] == 1
+    r53 = ET.parse(p53["stage0_mei"]).getroot()
+    assert [k.get("sig") for k in r53.findall(f".//{MEI}keySig")] == ["1f", "1f"]
+    assert awm._extract_opening_key_sig(r53) == "1f"
+
+    assert p56["opening_key_sig"] == "1f"
+    assert p56["stripped_hairpins"] == 8
+    r56 = ET.parse(p56["stage0_mei"]).getroot()
+    assert r56.findall(f".//{MEI}hairpin") == []
+
