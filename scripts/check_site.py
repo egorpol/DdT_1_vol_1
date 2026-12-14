@@ -1,7 +1,8 @@
-"""Headless check of the built viewer (_site): every page of every work.
+"""Headless check of the built viewer (_site): every page of every work and MIDI playback.
 
 Usage: python check_site.py SITE_DIR SHOT_DIR [work-id ...]
-Set SITE_URL to check a deployed copy of SITE_DIR instead of serving it.
+Set SITE_URL to check a deployed copy of SITE_DIR instead of serving it, and
+BROWSER=firefox to run the checks in Playwright's Firefox instead of Chromium.
 """
 import functools
 import http.server
@@ -17,6 +18,8 @@ from playwright.sync_api import sync_playwright
 SITE = Path(sys.argv[1]).resolve()
 SHOTS = Path(sys.argv[2]).resolve()
 ONLY = set(sys.argv[3:])
+BROWSER = os.environ.get('BROWSER', 'chromium')
+SKIP_PLAYBACK = os.environ.get('SKIP_PLAYBACK') == '1'
 MEI = '{http://www.music-encoding.org/ns/mei}'
 # Measure boxes reaching beyond their staves (an empty <text> once pulled them
 # to the page corner; a tie or slur stretches a box over the next measures):
@@ -44,13 +47,59 @@ def mei_counts(path):
     return len(root.findall(f'.//{MEI}music//{MEI}measure')), len(root.findall(f'.//{MEI}zone'))
 
 
+def check_playback(page, problems):
+    """Exercise MIDI playback controls, sound switching, muting, and tempo scaling."""
+    def wait_state(value, timeout=60000):
+        page.wait_for_function(
+            "s => document.getElementById('player').dataset.state === s",
+            arg=value, timeout=timeout,
+        )
+
+    page.evaluate("() => { location.hash = '#part1_01/1'; }")
+    page.wait_for_function(
+        "() => document.getElementById('player').dataset.work === 'part1_01' && !!document.querySelector('#score svg')",
+        timeout=60000,
+    )
+    page.check('#playback')
+    if not page.is_visible('#player'):
+        problems.append('playback toolbar did not become visible when #playback checked')
+        return
+    tempo_menu_hidden = page.eval_on_selector('.tempo-menu', 'el => el.hidden')
+    if not tempo_menu_hidden:
+        problems.append('.tempo-menu should be hidden when work has no tempo guide')
+    page.click('#play')
+    wait_state('playing', timeout=90000)
+    page.wait_for_function(
+        "() => Number(document.getElementById('player').dataset.position) > 0",
+        timeout=30000,
+    )
+    sounds = json.loads(page.get_attribute('#player', 'data-sounds') or '{}')
+    if sounds != {'0': 19, '1': 19}:
+        problems.append(f'unexpected opening MIDI sounds: {sounds}')
+    # Pause, adjust tempo, verify data-bpm scales, then Stop.
+    page.click('#play')
+    wait_state('paused')
+    bpm_100 = float(page.get_attribute('#player', 'data-bpm') or '0')
+    page.fill('#tempo-number', '150')
+    page.dispatch_event('#tempo-number', 'change')
+    bpm_150 = float(page.get_attribute('#player', 'data-bpm') or '0')
+    if bpm_100 <= 0 or abs(bpm_150 - bpm_100 * 1.5) > 0.5:
+        problems.append(f'tempo scaling failed: 100%={bpm_100}, 150%={bpm_150}')
+    page.fill('#tempo-number', '100')
+    page.dispatch_event('#tempo-number', 'change')
+    page.click('#stop')
+    wait_state('idle')
+    page.uncheck('#playback')
+    print(f'playback check ok: sounds={sounds}, bpm100={bpm_100}, bpm150={bpm_150}')
+
+
 def main():
     server = None if os.environ.get('SITE_URL') else serve()
     base = os.environ.get('SITE_URL') or f'http://127.0.0.1:{server.server_address[1]}/'
     works = json.loads((SITE / 'works.json').read_text())['works']
     problems, console = [], []
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = getattr(p, BROWSER).launch()
         context = browser.new_context(viewport={'width': 1400, 'height': 1000})
         page = context.new_page()
         page.on('console', lambda m: m.type == 'error' and console.append(m.text))
@@ -135,6 +184,9 @@ def main():
             if overflow > 0:
                 problems.append(f'horizontal overflow {overflow}px at 390px')
             page.screenshot(path=str(SHOTS / 'viewer-390.png'))
+            if not SKIP_PLAYBACK:
+                page.set_viewport_size({'width': 1400, 'height': 1000})
+                check_playback(page, problems)
         browser.close()
     if server:
         server.shutdown()

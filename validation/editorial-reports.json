@@ -1,0 +1,260 @@
+{
+  "format_version": 1,
+  "completed_utc": "2026-12-14T02:40:34.877964+00:00",
+  "purpose": "Shared editorial findings for all assembled works; not publication sign-off.",
+  "camat": {
+    "module_version": "0.2.12",
+    "distribution_version": "0.2.12",
+    "git_branch": null,
+    "git_commit": null,
+    "source_tree_sha256": "21a5bd7d647adf45cefbe4a6ac3b54b9fb47f94e7581da410b5e19d82487f993",
+    "working_tree_dirty": false
+  },
+  "dependency_versions": {
+    "lxml": "6.1.2",
+    "Pillow": "12.3.0",
+    "saxonche": "13.0.0",
+    "verovio": "6.4.1",
+    "music21": "10.5.0",
+    "partitura": "1.9.0"
+  },
+  "schema": {
+    "file": "schemas/mei-CMN-5.1.rng",
+    "sha256": "f6440d5eb59c3e903f2a7a64ea26518646186f8449b86096106846a269eb354b"
+  },
+  "sources": {
+    "validation/editorial-works.json": "d8cb5565d399dd0a232e6e604627c126b590d0af8329c35af04a5f355ccafd81",
+    "validation/profile.json": "a9b6fa970a976aa07f99f4638b0785b62db57c56ea2613b1bbcc3e9fda9dd9ac",
+    "validation/rules.py": "2b6b60415461051b4bfe2cd0d4e91e164a29e0c5772bb9e5c31736a8dac5725b",
+    "scripts/validate_corpus.py": "151b201587b8c34a26eee0ed5309788cd1a66cd675f106219f8f2604e271bac0",
+    "scripts/refresh_editorial_reports.py": "cf1a9e884db1f9f25339ebd77b181b06b7203b1b8102d800f632b408e5feb031"
+  },
+  "options": {
+    "check_ppq": true,
+    "parsing_backend": "verovio",
+    "check_relaxng": true,
+    "check_schematron": true,
+    "check_resources": true,
+    "check_network": false,
+    "check_verovio": true,
+    "check_camat_parse": true,
+    "verovio_render_pages": true,
+    "editorial_diagnostics": true,
+    "group_diagnostics": true
+  },
+  "works": [
+    {
+      "work_key": "part1_01_wir_glaeuben_all",
+      "input_file": "01_scheidt_tabulatura_nova_final/part1_01_wir_glaeuben_all_corr.mei",
+      "input_sha256": "b9f578bb19ca02ae1e8454f02d566f0964961740e560fa32d8c1bd9a4822d49d",
+      "report_file": "01_scheidt_tabulatura_nova_final/part1_01_wir_glaeuben_all_corr_consistency_report.csv",
+      "report_sha256": "cf82a71a39653f13ed049eef9a4102023b571efec36acebf1f2734217fe3e6b2",
+      "completion_status": "completed",
+      "mei_conformance": "passed",
+      "consumer_diagnostics": "passed",
+      "ddt_publication_acceptance": "needs-review",
+      "input_unchanged": true,
+      "findings": {
+        "warning": 7
+      },
+      "checks": {
+        "xml_references": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "musical_diagnostics": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "relaxng": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "schematron": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 6
+        },
+        "resources": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "image_network": {
+          "requested": false,
+          "required": false,
+          "status": "skipped",
+          "reason": "Not requested."
+        },
+        "verovio": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "camat_parse": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "input_hashes": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        }
+      }
+    },
+    {
+      "work_key": "part1_02_io_son_ferito",
+      "input_file": "01_scheidt_tabulatura_nova_final/part1_02_io_son_ferito_corr.mei",
+      "input_sha256": "142ef75661bdb4192428a97a1bdeb1c173d3e6a928ce141fa3c6c2eed51930f9",
+      "report_file": "01_scheidt_tabulatura_nova_final/part1_02_io_son_ferito_corr_consistency_report.csv",
+      "report_sha256": "748caf4d50f84c70aeaad26db81ad27290a1662cab3c3e4e5d10b49a3671be40",
+      "completion_status": "completed",
+      "mei_conformance": "passed",
+      "consumer_diagnostics": "passed",
+      "ddt_publication_acceptance": "needs-review",
+      "input_unchanged": true,
+      "findings": {
+        "warning": 6
+      },
+      "checks": {
+        "xml_references": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "musical_diagnostics": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "relaxng": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "schematron": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 5
+        },
+        "resources": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "image_network": {
+          "requested": false,
+          "required": false,
+          "status": "skipped",
+          "reason": "Not requested."
+        },
+        "verovio": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "camat_parse": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "input_hashes": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        }
+      }
+    },
+    {
+      "work_key": "part1_03_vater_unser",
+      "input_file": "01_scheidt_tabulatura_nova_final/part1_03_vater_unser_corr.mei",
+      "input_sha256": "b2346f8ff940f4951febc5e7bf2886c01ea7ca238d787d8d94cfb6307a832350",
+      "report_file": "01_scheidt_tabulatura_nova_final/part1_03_vater_unser_corr_consistency_report.csv",
+      "report_sha256": "f593fdc8c10da1ad9fb6050cd897ccb23e0c0586df2a77a180821750429498fc",
+      "completion_status": "completed",
+      "mei_conformance": "passed",
+      "consumer_diagnostics": "passed",
+      "ddt_publication_acceptance": "needs-review",
+      "input_unchanged": true,
+      "findings": {
+        "warning": 10
+      },
+      "checks": {
+        "xml_references": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "musical_diagnostics": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "relaxng": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "schematron": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 9
+        },
+        "resources": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "image_network": {
+          "requested": false,
+          "required": false,
+          "status": "skipped",
+          "reason": "Not requested."
+        },
+        "verovio": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "camat_parse": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "input_hashes": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        }
+      }
+    }
+  ]
+}

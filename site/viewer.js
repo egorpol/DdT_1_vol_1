@@ -713,6 +713,11 @@ function updateTempo() {
 }
 
 function renderTempoGuide(work) {
+  const menu = document.querySelector('.tempo-menu');
+  if (menu) {
+    menu.hidden = !(work?.tempo?.length);
+    if (menu.hidden) menu.open = false;
+  }
   $('tempo-copy').hidden = true;
   $('tempo-sections').replaceChildren(...(work?.tempo || []).map((row) => {
     const line = document.createElement('div');
