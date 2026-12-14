@@ -110,6 +110,16 @@ WORKS = [
         "pages": {"from": "11", "to": "15"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part1_03_vater_unser",
+        "id": "part1_03",
+        "label": "Part I, No. 3",
+        "composer": "Samuel Scheidt",
+        "title": "Cantio Sacra: Vater unser im Himmelreich",
+        "catalogue": "SSWV 104",
+        "pages": {"from": "16", "to": "24"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 

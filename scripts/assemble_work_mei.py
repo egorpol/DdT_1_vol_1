@@ -384,6 +384,11 @@ def main() -> int:
         default=[],
         help="Format: PAGE:LOCAL_M=COUNT/UNIT[:SYM] (e.g. 29:1=4/4:common)",
     )
+    ap.add_argument(
+        "--revision-note",
+        default=None,
+        help="Optional custom <revisionDesc> change description text",
+    )
     args = ap.parse_args()
 
     headings: dict[tuple[int, str], str] = {}
@@ -412,6 +417,7 @@ def main() -> int:
         out_path=args.out,
         versus_headings=headings,
         versus_meter_breaks=meters,
+        revision_note=args.revision_note,
     )
     print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0

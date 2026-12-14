@@ -95,6 +95,21 @@ def parse_meter_spec(spec: str | None) -> dict[str, Any] | None:
     return {"count": count_s.strip(), "unit": unit_s.strip(), "sym": sym}
 
 
+def parse_meter_overrides(specs: list[str] | None) -> dict[int, dict[str, dict[str, Any]]]:
+    """Parse repeatable CLI overrides like '36:22=4/2:cut' -> {36: {'22': {...}}}."""
+    out: dict[int, dict[str, dict[str, Any]]] = {}
+    for raw in specs or []:
+        if "=" not in raw or ":" not in raw.split("=", 1)[0]:
+            raise ValueError(f"Invalid --meter-override {raw!r}; expected PAGE:MEASURE=COUNT/UNIT[:SYM]")
+        lhs, rhs = raw.split("=", 1)
+        page_s, meas_s = lhs.split(":", 1)
+        meter = parse_meter_spec(rhs.strip())
+        if meter is None:
+            raise ValueError(f"Empty meter spec in --meter-override {raw!r}")
+        out.setdefault(int(page_s.strip()), {})[meas_s.strip()] = meter
+    return out
+
+
 def load_annotation_zones(ann_path: Path, bsb_stem: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Read measure zones from *_measure_annotations.xml, separating spurious header boxes."""
     root = ET.parse(ann_path).getroot()
@@ -218,6 +233,7 @@ def preprocess_page_mei(
     out_mei_path: Path,
     incoming_meter: dict[str, Any] | None = None,
     force_initial_meter: bool = False,
+    meter_overrides: dict[str, dict[str, Any]] | None = None,
     regen_accid_ges: bool = True,
     alignment_override: dict[str, Any] | None = None,
     alignment_review_dir: Path | None = None,
@@ -364,12 +380,18 @@ def preprocess_page_mei(
     top_sd = root.find(f".//{MEI}score/{MEI}scoreDef")
     opening_meter: dict[str, Any] = {"count": "4", "unit": "4", "sym": None}
     inherited_meter = False
+    first_meas_n = measures[0].get("n") if measures else "1"
+    top_override = (meter_overrides or {}).get(first_meas_n or "1")
     if top_sd is not None:
         top_ms_list = top_sd.findall(f".//{MEI}meterSig")
         if top_ms_list:
             # Check if OMR detected an explicit printed symbol (cut / common).
             has_printed_sym = any(ms.get("sym") in ("cut", "common") for ms in top_ms_list)
-            if incoming_meter is not None and (force_initial_meter or not has_printed_sym):
+            if top_override is not None:
+                for ms in top_ms_list:
+                    _set_meter_sig(ms, top_override["count"], top_override["unit"], top_override.get("sym"))
+                opening_meter = dict(top_override)
+            elif incoming_meter is not None and (force_initial_meter or not has_printed_sym):
                 inherited_meter = True
                 for ms in top_ms_list:
                     _set_meter_sig(ms, incoming_meter["count"], incoming_meter["unit"], incoming_meter.get("sym"))
@@ -379,10 +401,42 @@ def preprocess_page_mei(
                     opening_meter = _normalize_meter_attrs(ms)
 
     active_meter = dict(opening_meter)
+    sec_children = list(sec)
+    applied_mid_overrides: set[str] = set()
+    for idx, ch in enumerate(sec_children):
+        if ch.tag == f"{MEI}scoreDef":
+            nxt_n = next((c.get("n") for c in sec_children[idx + 1:] if c.tag == f"{MEI}measure"), None)
+            override = (meter_overrides or {}).get(nxt_n) if nxt_n else None
+            ms_list = ch.findall(f".//{MEI}meterSig")
+            if override is not None:
+                applied_mid_overrides.add(nxt_n)
+                if not ms_list:
+                    ms_el = ET.SubElement(ch, f"{MEI}meterSig", {XML_ID: f"ms_{bsb_stem}_m{nxt_n}"})
+                    ms_list = [ms_el]
+                for ms in ms_list:
+                    _set_meter_sig(ms, override["count"], override["unit"], override.get("sym"))
+                active_meter = dict(override)
+            else:
+                for ms in ms_list:
+                    active_meter = _normalize_meter_attrs(ms)
+    # If a mid-page meter override targeted a measure without an existing preceding <scoreDef>, insert one.
+    for meas_n, override in (meter_overrides or {}).items():
+        if meas_n == (first_meas_n or "1") or meas_n in applied_mid_overrides:
+            continue
+        sec_children = list(sec)
+        m_idx = next((i for i, c in enumerate(sec_children) if c.tag == f"{MEI}measure" and c.get("n") == meas_n), None)
+        if m_idx is None:
+            raise ValueError(f"{bsb_stem}: meter override measure n={meas_n!r} not found")
+        sd = ET.Element(f"{MEI}scoreDef", {XML_ID: f"sd_{bsb_stem}_m{meas_n}"})
+        ms_el = ET.SubElement(sd, f"{MEI}meterSig", {XML_ID: f"ms_{bsb_stem}_m{meas_n}"})
+        _set_meter_sig(ms_el, override["count"], override["unit"], override.get("sym"))
+        sec.insert(m_idx, sd)
+    # Recompute final active_meter in document order after any insertions.
+    active_meter = dict(opening_meter)
     for ch in sec:
         if ch.tag == f"{MEI}scoreDef":
             for ms in ch.findall(f".//{MEI}meterSig"):
-                active_meter = _normalize_meter_attrs(ms)
+                active_meter = {"count": ms.get("count") or "4", "unit": ms.get("unit") or "4", "sym": ms.get("sym")}
 
     # Determine whether the page ends on a movement-closing final barline (dbl/end)
     last_right = measures[-1].get("right") if measures else None
@@ -469,6 +523,7 @@ def run_stage0_on_pages(
     corpus_dir: Path = DEFAULT_CORPUS_DIR,
     out_dir: Path,
     initial_meter: dict[str, Any] | None = None,
+    meter_overrides: dict[int, dict[str, dict[str, Any]]] | None = None,
     render_crops: bool = True,
     run_gate: bool = True,
     alignment_overrides: dict[str, Any] | None = None,
@@ -510,6 +565,7 @@ def run_stage0_on_pages(
             out_mei_path=out_mei,
             incoming_meter=effective_incoming,
             force_initial_meter=force_first,
+            meter_overrides=(meter_overrides or {}).get(page_num),
             alignment_override=(alignment_overrides or {}).get(stem),
             alignment_review_dir=out_dir / "alignment_review",
             margin_threshold=margin_threshold,
@@ -609,6 +665,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--corpus-dir", type=Path, default=DEFAULT_CORPUS_DIR)
     parser.add_argument("--out", type=Path, default=ROOT / "validation/runs/pilot_a/stage0")
     parser.add_argument("--initial-meter", default=None, help="Optional initial meter override, e.g. '4/2:cut'")
+    parser.add_argument(
+        "--meter-override",
+        action="append",
+        default=[],
+        help="Repeatable mid-page/page meter override: PAGE:MEASURE=COUNT/UNIT[:SYM], e.g. '36:22=4/2:cut'",
+    )
     parser.add_argument("--skip-renders", action="store_true", help="Skip BSB/Verovio PNG cropping")
     parser.add_argument("--skip-gate", action="store_true", help="Skip Stage 0 deterministic gate baseline")
     parser.add_argument("--alignment-override", type=Path, help="JSON with explicit page alignments keyed by BSB stem")
@@ -626,6 +688,7 @@ def main(argv: list[str] | None = None) -> int:
         corpus_dir=args.corpus_dir,
         out_dir=args.out,
         initial_meter=parse_meter_spec(args.initial_meter),
+        meter_overrides=parse_meter_overrides(args.meter_override),
         render_crops=not args.skip_renders,
         run_gate=not args.skip_gate,
         alignment_overrides=overrides,

@@ -150,3 +150,24 @@ def test_stage0_initial_meter_override_and_mid_keysig_stripping(tmp_path):
     for n in (34, 35):
         sec = ET.parse(by_page[n]["stage0_mei"]).find(f".//{MEI}section")
         assert sec.findall(f"{MEI}scoreDef") == []
+
+
+def test_stage0_midpage_meter_override_propagates_to_next_page(tmp_path):
+    """--meter-override 36:22=4/2:cut fixes 2. Versus on 00036 and propagates 4/2 cut into 00037 mm. 1-14."""
+    overrides = s0.parse_meter_overrides(["36:22=4/2:cut"])
+    assert overrides == {36: {"22": {"count": "4", "unit": "2", "sym": "cut"}}}
+    manifest = s0.run_stage0_on_pages(
+        [36, 37],
+        corpus_dir=CORPUS,
+        out_dir=tmp_path / "stage0_sswv104",
+        meter_overrides=overrides,
+        render_crops=False,
+        run_gate=False,
+    )
+    p36, p37 = manifest["pages"]
+    assert p36["opening_meter"] == {"count": "4", "unit": "2", "sym": "cut"}
+    assert p36["ending_meter"] == {"count": "4", "unit": "2", "sym": "cut"}
+    assert p36["stripped_mid_keysigs"] == 1
+    assert p37["inherited_opening_meter"] is True
+    assert p37["opening_meter"] == {"count": "4", "unit": "2", "sym": "cut"}
+    assert p37["ending_meter"] == {"count": "4", "unit": "4", "sym": "common"}

@@ -136,6 +136,9 @@ ALLOWED PATCH OPERATIONS (exact JSON schemas):
    - `{"op": "add_tie", "startid": "<id1>", "endid": "<id2>"}`
    - `{"op": "remove_tie", "startid": "<id1>", "endid": "<id2>"}`
    - `{"op": "delete_event", "event_id": "<id>"}`
+   - `{"op": "add_slur", "startid": "<id1>", "endid": "<id2>", "staff_n": "1", "curvedir": "above"|"below"}`
+   - `{"op": "remove_slur", "slur_id": "<id>"}`
+   - `{"op": "add_dir", "measure_id": "<mid>", "staff_n": "1", "tstamp": "1", "place": "above"|"below", "text": "Imitatio Violistica."}`
    - `{"op": "add_fermata", "measure_id": "<mid>", "staff_n": "1", "startid": "<id>"}`
 
 DSL TOKEN SYNTAX QUICK REFERENCE:
@@ -143,6 +146,7 @@ DSL TOKEN SYNTAX QUICK REFERENCE:
   Valid `<dur>`: `long`, `breve`, `1`, `2`, `4`, `8`, `16`, `32`, `64`.
 - Rest: `r:<dur>[.|..][@s1|@s2][@fermata]` or `mRest[@fermata]`
 - Beam: `[c4:8 d4:8 e4:8 f4:8]`
+- Tuplet: `[tuplet(3:2)[a4:8 bb4:8 c5:8]]` (beamed triplet = 1 quarter) or `[tuplet(6:4)[d5:16 c5:16 d5:16 c5:16 b4:16 c5:16]]` (beamed sextuplet = 1 quarter). When a bar prints `3` on beat 1 and continues in triplets/sextuplets for all 4 beats, encode EVERY beat's group with `tuplet(3:2)` or `tuplet(6:4)` so the bar sums to exact 4.0 quarters!
 - Chord: `(d4 f#4):2`
 - Mid-bar clef: `clef(G2)`, `clef(F4)`, `clef(C3)`, `clef(C4)`
 
