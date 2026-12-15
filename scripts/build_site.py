@@ -200,6 +200,16 @@ WORKS = [
         "pages": {"from": "65", "to": "70"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part1_12_da_jesus_an_dem_kreuze",
+        "id": "part1_12",
+        "label": "Part I, No. 12",
+        "composer": "Samuel Scheidt",
+        "title": "Psalmus: Da Jesus an dem Kreuze stund",
+        "catalogue": "SSWV 113",
+        "pages": {"from": "71", "to": "73"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 
