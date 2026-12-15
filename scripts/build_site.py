@@ -190,6 +190,16 @@ WORKS = [
         "pages": {"from": "59", "to": "64"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part1_11_est_ce_mars",
+        "id": "part1_11",
+        "label": "Part I, No. 11",
+        "composer": "Samuel Scheidt",
+        "title": "Cantio Gallica: Est ce Mars",
+        "catalogue": "SSWV 112",
+        "pages": {"from": "65", "to": "70"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 

@@ -14,7 +14,7 @@ View it in the browser (with synchronized BSB facsimile and keyboard/organ MIDI 
 | Encoding            | MEI 5.1, Common Music Notation customization (`5.1+CMN`)                                                     |
 | Editorial unit      | One MEI file per complete work                                                                               |
 | Facsimile alignment | IIIF-linked surfaces with measure-level zones                                                                |
-| Current state       | 10 of 46 numbered works (`57` SSWV works total) assembled in *Erster Theil*: `SSWV 102` human-verified (`corrected`); `SSWV 103`–`SSWV 111` AI-audited and under human review |
+| Current state       | 11 of 46 numbered works (`57` SSWV works total) assembled in *Erster Theil*: `SSWV 102` human-verified (`corrected`); `SSWV 103`–`SSWV 112` AI-audited and under human review |
 
 ## Source edition
 
@@ -54,7 +54,7 @@ Preceded by Scheidt's *Vorreden* (pp. 3–4, BSB `00023–00024`) and followed b
 | Part I, No. 8  | *8. Courante*                                                    | SSWV 109      |            56 | `00076`       |       54 | `part1_08_courante`         | `ai-audited-pending-human-review` |
 | Part I, No. 9  | *9. Courante*                                                    | SSWV 110      |         57–58 | `00077–00078` |       77 | `part1_09_courante`         | `ai-audited-pending-human-review` |
 | Part I, No. 10 | *10. Cantio Belgica: Ach du feiner Reiter* (7 Variationen)       | SSWV 111      |         59–64 | `00079–00084` |      241 | `part1_10_ach_du_feiner_reiter` | `ai-audited-pending-human-review` |
-| Part I, No. 11 | *11. Cantio Gallica: Est ce Mars* (10 Variationen)               | SSWV 112      |         65–70 | `00085–00090` |        — | —                           | `pending`                         |
+| Part I, No. 11 | *11. Cantio Gallica: Est ce Mars* (10 Variationen)               | SSWV 112      |         65–70 | `00085–00090` |      193 | `part1_11_est_ce_mars`      | `ai-audited-pending-human-review` |
 | Part I, No. 12 | *12. Psalmus: Da Jesus an dem Kreuze stund* (6 Verse)            | SSWV 113      |         71–73 | `00091–00093` |        — | —                           | `pending`                         |
 | Part I, No. 13 | *13. Fantasia super: Ich ruf' zu dir, Herr Jesu Christ*          | SSWV 114      |         74–77 | `00094–00097` |        — | —                           | `pending`                         |
 | Part I, No. 14 | *14. Canones aliquot (Zwölf Kanons)*                             | SSWV 115–126  |         78–83 | `00098–00103` |        — | —                           | `pending`                         |

@@ -14,6 +14,7 @@ Currently assembled works (*Erster Theil*):
 - [`part1_08_courante_corr.mei`](part1_08_courante_corr.mei) — *8. Courante* (SSWV 109, DdT p. 56, BSB image `00076`, 54 measures, `C3` encoded as `3/4`, `ai-audited-pending-human-review`) and [`part1_08_courante_corr_consistency_report.csv`](part1_08_courante_corr_consistency_report.csv)
 - [`part1_09_courante_corr.mei`](part1_09_courante_corr.mei) — *9. Courante* (SSWV 110, DdT pp. 57–58, BSB images `00077–00078`, 77 measures, `C3` encoded as `3/4`, `ai-audited-pending-human-review`) and [`part1_09_courante_corr_consistency_report.csv`](part1_09_courante_corr_consistency_report.csv)
 - [`part1_10_ach_du_feiner_reiter_corr.mei`](part1_10_ach_du_feiner_reiter_corr.mei) — *10. Cantio Belgica: Ach du feiner Reiter* (SSWV 111, DdT pp. 59–64, BSB images `00079–00084`, 241 XML measures / 240 logical bars, Theme + 7 *Variationen*, `4/4` & `C3`=`3/4`, `ai-audited-pending-human-review`) and [`part1_10_ach_du_feiner_reiter_corr_consistency_report.csv`](part1_10_ach_du_feiner_reiter_corr_consistency_report.csv)
+- [`part1_11_est_ce_mars_corr.mei`](part1_11_est_ce_mars_corr.mei) — *11. Cantio Gallica: Est ce Mars* (SSWV 112, DdT pp. 65–70, BSB images `00085–00090`, 193 XML measures / 192 logical bars, Theme + 10 *Variationen*, `4/4`, `ai-audited-pending-human-review`) and [`part1_11_est_ce_mars_corr_consistency_report.csv`](part1_11_est_ce_mars_corr_consistency_report.csv)
 
 Refresh all consistency reports and provenance (`validation/editorial-reports.json`) together with:
 
