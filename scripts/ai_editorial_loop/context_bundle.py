@@ -76,7 +76,7 @@ def _element_dur_quarters(el: ET.Element, meter_quarters: Fraction) -> Fraction:
 
 def _extract_top_state(root: ET.Element) -> dict[str, Any]:
     top_sd = root.find(f".//{MEI}score/{MEI}scoreDef")
-    clefs: dict[str, str] = {"1": "G2", "2": "F4"}
+    clefs: dict[str, str] = {}
     key_sig = "0"
     meter = {"count": "4", "unit": "4", "sym": None}
 
@@ -115,6 +115,8 @@ def _extract_top_state(root: ET.Element) -> dict[str, Any]:
                     "sym": sms.get("sym"),
                 }
 
+    if not clefs:
+        clefs = {"1": "G2", "2": "F4"}
     return {"clefs": clefs, "key_sig": key_sig, "meter": meter}
 
 
@@ -129,6 +131,7 @@ def build_page_system_bundles(
     gate_report: dict[str, Any] | None = None,
     kb_entries: list[dict[str, Any]] | None = None,
     initial_state: dict[str, Any] | None = None,
+    system_offset: int = 0,
 ) -> list[dict[str, Any]]:
     """Build structured context bundles for every zone-system on a page."""
     root = ET.parse(mei_path).getroot()
@@ -293,7 +296,7 @@ def build_page_system_bundles(
             bar_kb = lookup_kritische_bemerkungen(
                 kb,
                 printed_page=printed_page,
-                system=sys_idx,
+                system=sys_idx + system_offset,
                 system_measure=sys_bar_idx,
             )
 
@@ -326,7 +329,7 @@ def build_page_system_bundles(
                 },
             })
 
-        sys_kb = lookup_kritische_bemerkungen(kb, printed_page=printed_page, system=sys_idx)
+        sys_kb = lookup_kritische_bemerkungen(kb, printed_page=printed_page, system=sys_idx + system_offset)
         bundles.append({
             "bsb_stem": bsb_stem,
             "printed_page": printed_page,

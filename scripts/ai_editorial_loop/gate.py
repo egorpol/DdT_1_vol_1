@@ -32,6 +32,49 @@ DEFAULT_SCHEMA = ROOT / "schemas" / "mei-CMN-5.1.rng"
 DEFAULT_SCHEMATRON_CACHE = ROOT / "validation" / "runs" / ".schematron_cache"
 DEFAULT_STAFF_ROLES = {"1": "organ_upper", "2": "organ_lower"}
 
+
+def _infer_staff_roles_from_mei(mei_path: Path) -> dict[str, str]:
+    """Infer sensible default staff roles from opening <staffDef> clefs for N-staff MEIs."""
+    try:
+        root = etree.parse(str(mei_path)).getroot()
+    except Exception:
+        return dict(DEFAULT_STAFF_ROLES)
+    sdefs = root.findall(f".//{{{MEI_NS}}}score/{{{MEI_NS}}}scoreDef//{{{MEI_NS}}}staffDef")
+    if not sdefs or len(sdefs) == 2:
+        return dict(DEFAULT_STAFF_ROLES)
+    clef_to_role = {
+        ("G", "2"): "cantus",
+        ("C", "1"): "cantus",
+        ("C", "2"): "altus",
+        ("C", "3"): "altus",
+        ("C", "4"): "tenor",
+        ("F", "4"): "bassus",
+    }
+    raw_roles: list[tuple[str, str]] = []
+    for sd in sdefs:
+        sn = sd.get("n")
+        if not sn:
+            continue
+        sh = sd.get("clef.shape")
+        ln = sd.get("clef.line")
+        if not sh:
+            cl = sd.find(f"{{{MEI_NS}}}clef")
+            if cl is not None:
+                sh, ln = cl.get("shape"), cl.get("line")
+        raw_roles.append((sn, clef_to_role.get((sh or "", ln or ""), "organ_upper")))
+    counts: dict[str, int] = defaultdict(int)
+    for _, base in raw_roles:
+        counts[base] += 1
+    seen: dict[str, int] = defaultdict(int)
+    roles: dict[str, str] = {}
+    for sn, base in raw_roles:
+        if counts[base] > 1:
+            seen[base] += 1
+            roles[sn] = f"{base}_{seen[base]}"
+        else:
+            roles[sn] = base
+    return roles or dict(DEFAULT_STAFF_ROLES)
+
 MEI_NS = "http://www.music-encoding.org/ns/mei"
 XML_ID = "{http://www.w3.org/XML/1998/namespace}id"
 
@@ -196,7 +239,7 @@ def run_deterministic_gate(
     _ensure_scripts_on_path()
     mei_path = Path(mei_path).resolve()
     schema_path = Path(schema_path).resolve()
-    roles = staff_roles if staff_roles is not None else dict(DEFAULT_STAFF_ROLES)
+    roles = staff_roles if staff_roles is not None else _infer_staff_roles_from_mei(mei_path)
 
     if not mei_path.is_file():
         return {

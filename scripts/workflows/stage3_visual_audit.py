@@ -25,6 +25,7 @@ ROOT = Path(WORKSPACES[0])
 
 STAGE3_DIR = ROOT / args["stage3_dir"]
 PAGES = [int(p) for p in args.get("pages", [])]
+UNITS = list(args.get("units", []))
 WORK_CONTEXT = str(args.get("work_context", "Samuel Scheidt, Tabulatura Nova (DdT 1, Vol. 1)"))
 OUT_FILENAME = str(args.get("out_filename", "stage3_audit_findings.json"))
 MODEL = str(args.get("model", "inherit"))
@@ -158,16 +159,48 @@ def build_slices() -> list[dict]:
         for sl in EXPLICIT_SLICES:
             p = int(sl["page"])
             sys_list = [int(s) for s in sl["systems"]]
+            u = sl.get("unit")
             out.append({
                 "page": p,
+                "unit": u,
                 "printed_page": p - 20,
                 "systems": sys_list,
-                "label": f"p.{p - 20} Sys {sys_list[0]}-{sys_list[-1]}",
+                "label": f"{u or f'p.{p - 20}'} Sys {sys_list[0]}-{sys_list[-1]}",
             })
         return out
 
+    if UNITS:
+        out = []
+        for u_spec in UNITS:
+            u = u_spec["unit"] if isinstance(u_spec, dict) else str(u_spec)
+            p = int(u_spec["page"]) if isinstance(u_spec, dict) else 0
+            pkt_path = STAGE3_DIR / f"stage3_audit_packet_{u}.md"
+            if not pkt_path.is_file():
+                raise FileNotFoundError(f"Missing Stage 3 audit packet: {pkt_path}")
+            pkt_text = pkt_path.read_text(encoding="utf-8")
+            if p == 0:
+                m_p = re.search(r"\(p\.\s*(\d+),", pkt_text)
+                p = (int(m_p.group(1)) + 20) if m_p else 0
+            sys_nums = parse_system_numbers(pkt_text)
+            if not sys_nums:
+                raise RuntimeError(f"No systems found in {pkt_path}")
+            if len(sys_nums) <= 4:
+                groups = [sys_nums]
+            else:
+                mid = math.ceil(len(sys_nums) / 2)
+                groups = [sys_nums[:mid], sys_nums[mid:]]
+            for grp in groups:
+                out.append({
+                    "page": p,
+                    "unit": u,
+                    "printed_page": p - 20,
+                    "systems": grp,
+                    "label": f"{u} Sys {grp[0]}-{grp[-1]}",
+                })
+        return out
+
     if not PAGES:
-        raise RuntimeError("Either `pages` or `slices` must be provided in args")
+        raise RuntimeError("Either `pages`, `units`, or `slices` must be provided in args")
 
     out = []
     for p in PAGES:
@@ -201,8 +234,9 @@ log("Slices: " + ", ".join(sl["label"] for sl in SLICES))
 
 async def audit_slice(sl: dict) -> dict:
     page = sl["page"]
-    stem = f"bsb00023110_{page:05d}"
-    packet_path = STAGE3_DIR / f"stage3_audit_packet_{page:05d}.md"
+    unit = sl.get("unit")
+    stem = unit or f"bsb00023110_{page:05d}"
+    packet_path = STAGE3_DIR / (f"stage3_audit_packet_{unit}.md" if unit else f"stage3_audit_packet_{page:05d}.md")
     slice_md = extract_systems_from_packet(packet_path.read_text(encoding="utf-8"), sl["systems"])
     prompt = (
         f"{SYSTEM_INSTRUCTIONS}\n\n"

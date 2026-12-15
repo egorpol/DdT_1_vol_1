@@ -64,8 +64,13 @@ RANGES = {
     'basso': (31, 69), 'continuo': (31, 69),
     'violone': (28, 67), 'figured_continuo_bass': (31, 67),
     # Keyboards, organ (DdT 1 vol. 1 Tabulatura Nova) & continuo realizations
-    'organ_upper': (43, 88), 'organ_lower': (33, 84),
+    'organ_upper': (43, 88), 'organ_lower': (33, 84), 'organ_pedal': (31, 67),
     'keyboard_upper': (43, 88), 'keyboard_lower': (33, 84),
+    # Open-score vocal/canon voices (Part I No. 14 Canones aliquot, C1/C3/C4/F4 Partitur)
+    'cantus': (55, 86), 'cantus_1': (55, 86), 'cantus_2': (55, 86),
+    'altus': (48, 81), 'altus_1': (48, 81), 'altus_2': (48, 81),
+    'tenor': (43, 76), 'tenor_1': (43, 76), 'tenor_2': (43, 76), 'tenor_3': (43, 76), 'tenor_4': (43, 76),
+    'bassus': (33, 69),
     'cembalo_1_upper': (45, 88), 'cembalo_1_lower': (31, 72),
     'cembalo_2_upper': (45, 88), 'cembalo_2_lower': (31, 76),
     'cembalo_concertato_upper': (45, 88), 'cembalo_concertato_lower': (31, 76),

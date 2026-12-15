@@ -1,0 +1,438 @@
+<?xml version='1.0' encoding='utf-8'?>
+<?xml-model href="https://music-encoding.org/schema/5.1/mei-CMN.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?><?xml-model href="https://music-encoding.org/schema/5.1/mei-CMN.rng" type="application/xml" schematypens="http://purl.oclc.org/dsdl/schematron"?><mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.1+CMN">
+   <meiHead xml:lang="en">
+      <altId type="repository-stem">part1_14_canon_03</altId>
+      <fileDesc>
+         <titleStmt>
+            <title>3. Canon contrarius in 5. Cantio sacra</title>
+            <composer>
+               <persName auth="GND" auth.uri="https://d-nb.info/gnd/118754394" codedval="118754394">Samuel Scheidt</persName>
+            </composer>
+            <respStmt xml:id="resp.camat">
+               <resp>MEI encoding and validation pipeline</resp>
+               <corpName>CAMAT</corpName>
+            </respStmt>
+            <respStmt xml:id="resp.editor">
+               <resp>Editorial supervision and verification</resp>
+               <persName>Egor Polyakov</persName>
+            </respStmt>
+            <respStmt xml:id="resp.ai_loop">
+               <resp>Automated vision-assisted OMR repair</resp>
+               <corpName>CAMAT AI Editorial Loop</corpName>
+            </respStmt>
+         </titleStmt>
+         <editionStmt>
+            <edition>Working digital edition</edition>
+         </editionStmt>
+         <pubStmt>
+            <publisher>CAMAT Corpus Editions</publisher>
+            <date isodate="2026-12-15">2026-12-15</date>
+            <identifier type="URI">https://github.com/egorpol/DdT_1_vol_1/blob/main/01_scheidt_tabulatura_nova_final/part1_14_canon_03_corr.mei</identifier>
+            <availability>
+               <useRestrict>MEI data released under <ref target="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</ref>.</useRestrict>
+            </availability>
+         </pubStmt>
+         <sourceDesc>
+            <source xml:id="src.ddt1892" type="printed-edition">
+               <bibl>
+                  <title>Samuel Scheidts Tabulatura Nova</title>
+                  <title type="series">Denkmäler deutscher Tonkunst, first series, vol. 1</title>
+                  <composer>Samuel Scheidt</composer>
+                  <editor>
+                     <persName auth="GND" auth.uri="https://d-nb.info/gnd/117466506" codedval="117466506">Max Seiffert</persName>
+                  </editor>
+                  <imprint>
+                     <pubPlace>Leipzig</pubPlace>
+                     <publisher>Breitkopf &amp; Härtel</publisher>
+                     <date isodate="1892">1892</date>
+                  </imprint>
+                  <identifier type="URN">urn:nbn:de:bvb:12-bsb00023110-0</identifier>
+                  <physLoc>
+                     <repository>Bayerische Staatsbibliothek, München</repository>
+                     <identifier type="shelfmark">2 Mus.pr. 3951-1</identifier>
+                  </physLoc>
+                  <ref type="digital-facsimile" target="https://www.digitale-sammlungen.de/en/view/bsb00023110">BSB digital facsimile</ref>
+                  <biblScope unit="page" from="78" to="78">p. 78</biblScope>
+                  <availability>
+                     <useRestrict>Digital facsimile supplied by the Bayerische Staatsbibliothek under <ref target="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</ref>.</useRestrict>
+                  </availability>
+               </bibl>
+            </source>
+         </sourceDesc>
+      </fileDesc>
+      <encodingDesc>
+         <editorialDecl>
+            <p>Faithful digital encoding of DdT 1892 (ed. Max Seiffert), with Seiffert's Kritische Bemerkungen documented in editorial annotations. Cut time is encoded as 4/2 (sym="cut"); Staff 2 layers are normalized to 1–4; full-measure silent voices use mRest (preserving stacked polyphonic mRests when printed), stacked/polyphonic rests use collision-checked @loc placement, half-bar rests use @ho centering where another voice moves inside the half-bar, and cross-staff passages use @staff and @stem.dir.</p>
+         </editorialDecl>
+         <projectDesc>
+            <p>Prepared by CAMAT Corpus Editions (DFG grant PF 669/18-1) as an AI-assisted closed-loop editorial benchmark.</p>
+         </projectDesc>
+      </encodingDesc>
+      <workList>
+         <work xml:id="work.part1_14_canon_03">
+            <identifier type="SSWV">SSWV 117</identifier>
+            <title>3. Canon contrarius in 5. Cantio sacra</title>
+            <composer>
+               <persName auth="GND" auth.uri="https://d-nb.info/gnd/118754394" codedval="118754394">Samuel Scheidt</persName>
+            </composer>
+            <perfMedium>
+               <perfResList>
+                  <perfRes>organ / keyboard</perfRes>
+               </perfResList>
+            </perfMedium>
+         </work>
+      </workList>
+      <revisionDesc>
+         <change isodate="2026-12-12" resp="#resp.camat">
+            <changeDesc>
+               <p>Initialized header from DdT 1 vol. 1 template.</p>
+            </changeDesc>
+         </change>
+         <change isodate="2026-12-15" resp="#resp.ai_loop">
+            <changeDesc>
+               <p>Assembled SSWV 117 (3. Canon contrarius in 5. Cantio sacra, DdT 1 p. 78, BSB image 00098) from 3-/4-staff open-score Stage 2 closed-loop vision repair, mathematical canonic-law verification, diplomatic lyric/segno/ficta enrichment, Stage 3 independent visual audit, and Verovio-guided rest-placement optimization.</p>
+            </changeDesc>
+         </change>
+      </revisionDesc>
+   </meiHead>
+   <music>
+      <facsimile>
+         <surface xml:id="surface_bsb00023110_00098" n="1" ulx="0" uly="0" lrx="2899" lry="3835" corresp="https://api.digitale-sammlungen.de/iiif/presentation/v2/bsb00023110/canvas/98">
+            <graphic xml:id="graphic_bsb00023110_00098" target="https://api.digitale-sammlungen.de/iiif/image/v2/bsb00023110_00098/full/2899,/0/default.jpg" width="2899" height="3835" mimetype="image/jpeg"/>
+            <zone xml:id="zone_cb4d7221b5914edc82" type="measure" ulx="186" uly="1947" lrx="703" lry="2687"/>
+            <zone xml:id="zone_6d351d94c0c14443a8" type="measure" ulx="666" uly="1946" lrx="986" lry="2679"/>
+            <zone xml:id="zone_79b77d88379845c28f" type="measure" ulx="945" uly="1941" lrx="1289" lry="2673"/>
+            <zone xml:id="zone_69463be64bc54cb28a" type="measure" ulx="1247" uly="1940" lrx="1584" lry="2668"/>
+            <zone xml:id="zone_924f31d8d0c6481ba6" type="measure" ulx="1541" uly="1939" lrx="1873" lry="2662"/>
+            <zone xml:id="zone_c6a4f9e30cd645c282" type="measure" ulx="1830" uly="1933" lrx="2149" lry="2667"/>
+            <zone xml:id="zone_9dd78132b7c44dda8a" type="measure" ulx="2105" uly="1931" lrx="2443" lry="2661"/>
+            <zone xml:id="zone_fbca911ce9e34cec81" type="measure" ulx="2398" uly="1942" lrx="2763" lry="2665"/>
+         </surface>
+      </facsimile>
+      <body>
+         <mdiv xml:id="mdiv_1" decls="#work.part1_14_canon_03">
+            <score>
+               <scoreDef xml:id="scoredef_1">
+                  <staffGrp xml:id="staffgrp_1" symbol="bracket">
+                     <staffDef xml:id="staffdef_s1_1" n="1" lines="5" clef.shape="C" clef.line="1">
+                        <instrDef xml:id="instr_s1_1" midi.channel="0" midi.instrnum="19"/>
+                        <keySig xml:id="ks_s1_1" sig="1f"/>
+                        <meterSig xml:id="ms_s1_1" count="4" unit="2" sym="cut"/>
+                     </staffDef>
+                     <staffDef xml:id="staffdef_s2_1" n="2" lines="5" clef.shape="C" clef.line="3">
+                        <instrDef xml:id="instr_s2_1" midi.channel="1" midi.instrnum="19"/>
+                        <keySig xml:id="ks_s2_1" sig="1f"/>
+                        <meterSig xml:id="ms_s2_1" count="4" unit="2" sym="cut"/>
+                     </staffDef>
+                     <staffDef xml:id="staffdef_s3_1" n="3" lines="5" clef.shape="C" clef.line="4">
+                        <instrDef xml:id="instr_s3_1" midi.channel="2" midi.instrnum="19"/>
+                        <keySig xml:id="ks_s3_1" sig="1f"/>
+                        <meterSig xml:id="ms_s3_1" count="4" unit="2" sym="cut"/>
+                     </staffDef>
+                     <staffDef xml:id="staffdef_s4_1" n="4" lines="5" clef.shape="F" clef.line="4">
+                        <instrDef xml:id="instr_s4_1" midi.channel="3" midi.instrnum="19"/>
+                        <keySig xml:id="ks_s4_1" sig="1f"/>
+                        <meterSig xml:id="ms_s4_1" count="4" unit="2" sym="cut"/>
+                     </staffDef>
+                  </staffGrp>
+               </scoreDef>
+               <section xml:id="section_1">
+                  <pb xml:id="pb_p98_1" n="1" facs="#surface_bsb00023110_00098"/>
+                  <measure xml:id="c16wfbw9" n="1" facs="#zone_cb4d7221b5914edc82">
+                     <staff xml:id="c16wfbw9_s1_st1" n="1">
+                        <layer xml:id="c16wfbw9_s1_l1_ly1" n="1">
+                           <note xml:id="c16wfbw9_s1_l1_n1" dur="4" oct="5" pname="d"/>
+                           <note xml:id="c16wfbw9_s1_l1_n2" dur="4" oct="5" pname="d"/>
+                           <note xml:id="c16wfbw9_s1_l1_n3" dur="4" oct="4" pname="b" accid.ges="f"/>
+                           <note xml:id="c16wfbw9_s1_l1_n4" dur="4" oct="4" pname="b" accid.ges="f"/>
+                           <note xml:id="c16wfbw9_s1_l1_n5" dur="2" oct="5" pname="c"/>
+                           <note xml:id="c16wfbw9_s1_l1_n6" dur="2" oct="4" pname="g"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="c16wfbw9_s2_st1" n="2">
+                        <layer xml:id="c16wfbw9_s2_l1_ly1" n="1">
+                           <note xml:id="c16wfbw9_s2_l1_n1" dur="1" oct="4" pname="d"/>
+                           <note xml:id="c16wfbw9_s2_l1_n2" dur="2" oct="4" pname="e" dots="1">
+                              <accid xml:id="c16wfbw9_s2_l1_a1" accid="f"/>
+                           </note>
+                           <note xml:id="c16wfbw9_s2_l1_n3" dur="4" oct="4" pname="e" accid.ges="f"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="c16wfbw9_s3_st1" n="3">
+                        <layer xml:id="c16wfbw9_s3_l1_ly1" n="1">
+                           <note xml:id="c16wfbw9_s3_l1_n1" dur="2" oct="3" pname="d"/>
+                           <note xml:id="c16wfbw9_s3_l1_n2" dur="2" oct="3" pname="g"/>
+                           <note xml:id="c16wfbw9_s3_l1_n3" dur="2" oct="3" pname="c"/>
+                           <note xml:id="c16wfbw9_s3_l1_n4" dur="2" oct="3" pname="c"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="c16wfbw9_s4_st1" n="4">
+                        <layer xml:id="c16wfbw9_s4_l1_ly1" n="1">
+                           <note xml:id="c16wfbw9_s4_l1_n1" dur="2" oct="3" pname="f"/>
+                           <note xml:id="c16wfbw9_s4_l1_n2" dur="2" oct="3" pname="d"/>
+                           <note xml:id="c16wfbw9_s4_l1_n3" dur="1" oct="3" pname="g"/>
+                        </layer>
+                     </staff>
+                     <repeatMark xml:id="segno_part1_14_canon_03_1" staff="2" tstamp="1" place="above" func="segno"/>
+                  </measure>
+                  <measure xml:id="wztg5vw" n="2" facs="#zone_6d351d94c0c14443a8">
+                     <staff xml:id="f10jut52" n="1">
+                        <layer xml:id="wztg5vw_s1_l1_ly1" n="1">
+                           <note xml:id="wztg5vw_s1_l1_n1" dur="4" oct="4" pname="b" accid.ges="f"/>
+                           <note xml:id="wztg5vw_s1_l1_n2" dur="4" oct="4" pname="a"/>
+                           <note xml:id="wztg5vw_s1_l1_n3" dur="4" oct="4" pname="g"/>
+                           <note xml:id="wztg5vw_s1_l1_n4" dur="4" oct="4" pname="f"/>
+                           <note xml:id="wztg5vw_s1_l1_n5" dur="2" oct="4" pname="e"/>
+                           <note xml:id="wztg5vw_s1_l1_n6" dur="2" oct="4" pname="d"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="c40q9ag" n="2">
+                        <layer xml:id="d17g71un" n="1">
+                           <note xml:id="e1ugy7sb" dur="2" oct="4" pname="d" stem.dir="down"/>
+                           <note xml:id="f1c4eaiu" dur="2" oct="3" pname="b" stem.dir="up" accid.ges="f"/>
+                           <note xml:id="h5plmkz" dur="2" oct="4" pname="c" stem.dir="down"/>
+                           <note xml:id="i9l5jw4" dur="2" oct="4" pname="d" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="q1343qvl" n="3">
+                        <layer xml:id="r1jh74jq" n="1">
+                           <note xml:id="s1p4w8fx" dur="1" oct="3" pname="g" stem.visible="false"/>
+                           <rest xml:id="t1g8a4tx" dur="1" ho="5.7"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="pzwxmbz" n="4">
+                        <layer xml:id="q879mjw" n="1">
+                           <rest xml:id="r6dz39j" dur="2"/>
+                           <note xml:id="s1xymu0z" dur="2" oct="3" pname="g" stem.dir="down"/>
+                           <note xml:id="trd8zws" dur="2" oct="3" pname="g" stem.dir="down"/>
+                           <note xml:id="upxmg2e" dur="2" oct="3" pname="f" stem.dir="down">
+                              <accid xml:id="v6mvd6z" accid="s"/>
+                           </note>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="n1wt4tki" n="3" facs="#zone_79b77d88379845c28f">
+                     <staff xml:id="n1wt4tki_s1_st1" n="1">
+                        <layer xml:id="n1wt4tki_s1_l1_ly1" n="1">
+                           <note xml:id="n1wt4tki_s1_l1_n1" dur="2" oct="4" pname="e"/>
+                           <note xml:id="n1wt4tki_s1_l1_n2" dur="2" oct="4" pname="g"/>
+                           <note xml:id="n1wt4tki_s1_l1_n3" dur="1" oct="4" pname="d"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="n1wt4tki_s2_st1" n="2">
+                        <layer xml:id="n1wt4tki_s2_l1_ly1" n="1">
+                           <note xml:id="n1wt4tki_s2_l1_n1" dur="4" oct="3" pname="g"/>
+                           <note xml:id="n1wt4tki_s2_l1_n2" dur="4" oct="3" pname="g"/>
+                           <note xml:id="n1wt4tki_s2_l1_n3" dur="4" oct="3" pname="b" accid.ges="f"/>
+                           <note xml:id="n1wt4tki_s2_l1_n4" dur="4" oct="3" pname="b" accid.ges="f"/>
+                           <note xml:id="n1wt4tki_s2_l1_n5" dur="2" oct="3" pname="a"/>
+                           <note xml:id="n1wt4tki_s2_l1_n6" dur="2" oct="4" pname="d"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="n1wt4tki_s3_st1" n="3">
+                        <layer xml:id="n1wt4tki_s3_l1_ly1" n="1">
+                           <note xml:id="n1wt4tki_s3_l1_n1" dur="1" oct="3" pname="g"/>
+                           <note xml:id="n1wt4tki_s3_l1_n2" dur="2" oct="3" pname="f" dots="1">
+                              <accid xml:id="n1wt4tki_s3_l1_a1" accid="s"/>
+                           </note>
+                           <note xml:id="n1wt4tki_s3_l1_n3" dur="4" oct="3" pname="f" accid.ges="s"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="n1wt4tki_s4_st1" n="4">
+                        <layer xml:id="n1wt4tki_s4_l1_ly1" n="1">
+                           <note xml:id="n1wt4tki_s4_l1_n1" dur="2" oct="3" pname="g"/>
+                           <note xml:id="n1wt4tki_s4_l1_n2" dur="2" oct="3" pname="d"/>
+                           <note xml:id="n1wt4tki_s4_l1_n3" dur="2" oct="3" pname="a"/>
+                           <note xml:id="n1wt4tki_s4_l1_n4" dur="2" oct="3" pname="a"/>
+                        </layer>
+                     </staff>
+                     <repeatMark xml:id="segno_part1_14_canon_03_2" staff="3" tstamp="1" place="above" func="segno"/>
+                  </measure>
+                  <measure xml:id="brmutcq" n="4" facs="#zone_69463be64bc54cb28a">
+                     <staff xml:id="brmutcq_s1_st1" n="1">
+                        <layer xml:id="brmutcq_s1_l1_ly1" n="1">
+                           <rest xml:id="brmutcq_s1_l1_r1" dur="2"/>
+                           <note xml:id="brmutcq_s1_l1_n1" dur="2" oct="4" pname="d"/>
+                           <note xml:id="brmutcq_s1_l1_n2" dur="2" oct="4" pname="d"/>
+                           <note xml:id="brmutcq_s1_l1_n3" dur="2" oct="4" pname="e">
+                              <accid xml:id="brmutcq_s1_l1_a1" accid="f"/>
+                           </note>
+                        </layer>
+                     </staff>
+                     <staff xml:id="brmutcq_s2_st1" n="2">
+                        <layer xml:id="brmutcq_s2_l1_ly1" n="1">
+                           <note xml:id="brmutcq_s2_l1_n1" dur="4" oct="3" pname="b" accid.ges="f"/>
+                           <note xml:id="brmutcq_s2_l1_n2" dur="4" oct="4" pname="c"/>
+                           <note xml:id="brmutcq_s2_l1_n3" dur="4" oct="4" pname="d"/>
+                           <note xml:id="brmutcq_s2_l1_n4" dur="4" oct="4" pname="e"/>
+                           <note xml:id="brmutcq_s2_l1_n5" dur="2" oct="4" pname="f"/>
+                           <note xml:id="brmutcq_s2_l1_n6" dur="2" oct="4" pname="g"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="brmutcq_s3_st1" n="3">
+                        <layer xml:id="brmutcq_s3_l1_ly1" n="1">
+                           <note xml:id="brmutcq_s3_l1_n1" dur="2" oct="3" pname="g"/>
+                           <note xml:id="brmutcq_s3_l1_n2" dur="2" oct="3" pname="b" accid.ges="f"/>
+                           <note xml:id="brmutcq_s3_l1_n3" dur="2" oct="3" pname="a"/>
+                           <note xml:id="brmutcq_s3_l1_n4" dur="2" oct="3" pname="g"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="brmutcq_s4_st1" n="4">
+                        <layer xml:id="brmutcq_s4_l1_ly1" n="1">
+                           <note xml:id="brmutcq_s4_l1_n1" dur="1" oct="3" pname="d"/>
+                           <rest xml:id="brmutcq_s4_l1_r1" dur="1" ho="5.7"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="t1sxmgqe" n="5" facs="#zone_924f31d8d0c6481ba6">
+                     <staff xml:id="c1q0krwx" n="1">
+                        <layer xml:id="t1sxmgqe_s1_l1_ly1" n="1">
+                           <note xml:id="t1sxmgqe_s1_l1_n1" dur="2" oct="4" pname="d"/>
+                           <note xml:id="t1sxmgqe_s1_l1_n2" dur="2" oct="4" pname="g"/>
+                           <note xml:id="t1sxmgqe_s1_l1_n3" dur="2" oct="4" pname="c"/>
+                           <note xml:id="t1sxmgqe_s1_l1_n4" dur="2" oct="4" pname="c"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="e1lq8371" n="2">
+                        <layer xml:id="f1bw828q" n="1">
+                           <note xml:id="g1015eno" dur="2" oct="4" pname="f" stem.dir="down"/>
+                           <note xml:id="hwbmfmm" dur="2" oct="4" pname="d" stem.dir="down"/>
+                           <note xml:id="iwgzou0" dur="1" oct="4" pname="g" stem.visible="false"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="k1q2ymsz" n="3">
+                        <layer xml:id="l15764zs" n="1">
+                           <note xml:id="m160omkj" dur="4" oct="4" pname="d" stem.dir="down"/>
+                           <note xml:id="n1bxjxp" dur="4" oct="4" pname="d" stem.dir="down"/>
+                           <note xml:id="o1ao2mgk" dur="4" oct="3" pname="b" stem.dir="down" accid.ges="f"/>
+                           <note xml:id="qhjbn00" dur="4" oct="3" pname="b" stem.dir="down" accid.ges="f"/>
+                           <note xml:id="s1klw2d5" dur="2" oct="4" pname="c" stem.dir="down"/>
+                           <note xml:id="tnoeg4p" dur="2" oct="3" pname="g" stem.dir="up"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="hviws1z" n="4">
+                        <layer xml:id="i1tyftlc" n="1">
+                           <note xml:id="j4z7vc5" dur="1" oct="3" pname="d" stem.visible="false"/>
+                           <note xml:id="k1l6fzd4" dots="1" dur="2" oct="3" pname="e" stem.dir="down">
+                              <accid xml:id="ls8ugvt" accid="f"/>
+                           </note>
+                           <note xml:id="mvf1ipy" dur="4" oct="3" pname="e" stem.dir="down" accid.ges="f"/>
+                        </layer>
+                     </staff>
+                     <repeatMark xml:id="segno_part1_14_canon_03_3" staff="4" tstamp="1" place="above" func="segno"/>
+                  </measure>
+                  <measure xml:id="inot9m0" n="6" facs="#zone_c6a4f9e30cd645c282">
+                     <staff xml:id="r19nk0vz" n="1">
+                        <layer xml:id="s1wb2e4y" n="1">
+                           <note xml:id="t1lndove" dur="1" oct="4" pname="g" stem.visible="false"/>
+                           <rest xml:id="u4fnq6b" dur="1" ho="5.7"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="s1re9lb1" n="2">
+                        <layer xml:id="tctv3yb" n="1">
+                           <rest xml:id="ujlo2n8" dur="2"/>
+                           <note xml:id="v1yosbxd" dur="2" oct="4" pname="g" stem.dir="down"/>
+                           <note xml:id="wyigkf4" dur="2" oct="4" pname="g" stem.dir="down"/>
+                           <note xml:id="x1qgo8yt" dur="2" oct="4" pname="f" stem.dir="down">
+                              <accid xml:id="yv42ixr" accid="s"/>
+                           </note>
+                        </layer>
+                     </staff>
+                     <staff xml:id="d7s8k4h" n="3">
+                        <layer xml:id="edb7dzl" n="1">
+                           <note xml:id="fmsxmwf" dur="4" oct="3" pname="b" stem.dir="down" accid.ges="f"/>
+                           <note xml:id="h1gsgbd5" dur="4" oct="3" pname="a" stem.dir="down"/>
+                           <note xml:id="i1mf1ayd" dur="4" oct="3" pname="g" stem.dir="up"/>
+                           <note xml:id="j179uii4" dur="4" oct="3" pname="f" stem.dir="up"/>
+                           <note xml:id="k12qytq9" dur="2" oct="3" pname="e" stem.dir="up"/>
+                           <note xml:id="l1mf73r4" dur="2" oct="3" pname="d" stem.dir="up"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="xnrrmtz" n="4">
+                        <layer xml:id="yyl0b1k" n="1">
+                           <note xml:id="z1au7z36" dur="2" oct="3" pname="d" stem.dir="down"/>
+                           <note xml:id="awioxxi" dur="2" oct="2" pname="b" stem.dir="up" accid.ges="f"/>
+                           <note xml:id="c1oqyav5" dur="2" oct="3" pname="c" stem.dir="up"/>
+                           <note xml:id="d14akyw0" dur="2" oct="3" pname="d" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="v17c5z7l" n="7" facs="#zone_9dd78132b7c44dda8a">
+                     <staff xml:id="enuz5s2" n="1">
+                        <layer xml:id="v17c5z7l_s1_l1_ly1" n="1">
+                           <note xml:id="v17c5z7l_s1_l1_n1" dur="1" oct="4" pname="g"/>
+                           <note xml:id="v17c5z7l_s1_l1_n2" dur="2" oct="4" pname="f" dots="1">
+                              <accid xml:id="v17c5z7l_s1_l1_a1" accid="s"/>
+                           </note>
+                           <note xml:id="v17c5z7l_s1_l1_n3" dur="4" oct="4" pname="f" accid.ges="s"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="ia8f3ca" n="2">
+                        <layer xml:id="j12k5bug" n="1">
+                           <note xml:id="k11nl8i" dur="2" oct="4" pname="g" stem.dir="down"/>
+                           <note xml:id="l1jpusx0" dur="2" oct="4" pname="d" stem.dir="down"/>
+                           <note xml:id="m1587c2a" dur="2" oct="4" pname="a" stem.dir="down"/>
+                           <note xml:id="n9ph1eo" dur="2" oct="4" pname="a" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="v1wisoiv" n="3">
+                        <layer xml:id="wkjs9wn" n="1">
+                           <note xml:id="x1xwfdl0" dur="2" oct="3" pname="e" stem.dir="up"/>
+                           <note xml:id="y2vy2k1" dur="2" oct="3" pname="g" stem.dir="up"/>
+                           <note xml:id="zlx6s7t" dur="1" oct="3" pname="d" stem.visible="false"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="nb3ecz5" n="4">
+                        <layer xml:id="o14iok3m" n="1">
+                           <note xml:id="p1heo9dw" dur="4" oct="2" pname="g" stem.dir="up"/>
+                           <note xml:id="qlb5ebe" dur="4" oct="2" pname="g" stem.dir="up"/>
+                           <note xml:id="rjzi1d" dur="4" oct="2" pname="b" stem.dir="up" accid.ges="f"/>
+                           <note xml:id="t1fx7vhw" dur="4" oct="2" pname="b" stem.dir="up" accid.ges="f"/>
+                           <note xml:id="v1h2xzlz" dur="2" oct="2" pname="a" stem.dir="up"/>
+                           <note xml:id="w1kfelgh" dur="2" oct="3" pname="d" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                     <repeatMark xml:id="segno_part1_14_canon_03_4" staff="1" tstamp="1" place="above" func="segno"/>
+                  </measure>
+                  <measure xml:id="ltvrkss" right="rptend" n="8" facs="#zone_fbca911ce9e34cec81">
+                     <staff xml:id="u1vhcfrl" n="1">
+                        <layer xml:id="ltvrkss_s1_l1_ly1" n="1">
+                           <note xml:id="ltvrkss_s1_l1_n1" dur="2" oct="4" pname="g"/>
+                           <note xml:id="ltvrkss_s1_l1_n2" dur="2" oct="4" pname="b" accid.ges="f"/>
+                           <note xml:id="ltvrkss_s1_l1_n3" dur="2" oct="4" pname="a"/>
+                           <note xml:id="ltvrkss_s1_l1_n4" dur="2" oct="4" pname="g"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="xg4f9sn" n="2">
+                        <layer xml:id="ybw1k2o" n="1">
+                           <note xml:id="z1q5tb5m" dur="1" oct="4" pname="d" stem.visible="false"/>
+                           <rest xml:id="a16utevl" dur="1" ho="6.6"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="j1ms4n69" n="3">
+                        <layer xml:id="kwa5vb8" n="1">
+                           <rest xml:id="l1am7id2" dur="2"/>
+                           <note xml:id="m1hfelqd" dur="2" oct="3" pname="d" stem.dir="up"/>
+                           <note xml:id="nuzlq9s" dur="2" oct="3" pname="d" stem.dir="up"/>
+                           <note xml:id="oeh41tc" dur="2" oct="3" pname="e" stem.dir="up">
+                              <accid xml:id="pmhq6w5" accid="f"/>
+                           </note>
+                        </layer>
+                     </staff>
+                     <staff xml:id="g1dgt7dl" n="4">
+                        <layer xml:id="hnf0aeu" n="1">
+                           <note xml:id="ism0jf6" dur="4" oct="2" pname="b" stem.dir="up" accid.ges="f"/>
+                           <note xml:id="k1p0scxr" dur="4" oct="3" pname="c" stem.dir="up"/>
+                           <note xml:id="l12pgrbp" dur="4" oct="3" pname="d" stem.dir="down"/>
+                           <note xml:id="m14z74f6" dur="4" oct="3" pname="e" stem.dir="down"/>
+                           <note xml:id="nit6iyu" dur="2" oct="3" pname="f" stem.dir="down"/>
+                           <note xml:id="ozb55oo" dur="2" oct="3" pname="g" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+               </section>
+            </score>
+         </mdiv>
+      </body>
+   </music>
+</mei>

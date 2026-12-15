@@ -138,7 +138,8 @@ def _map_warnings_to_systems(
 def main() -> int:
     ensure_c_locale()
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--page", type=int, required=True, help="BSB image number (e.g. 25)")
+    ap.add_argument("--page", type=int, default=None, help="BSB image number (e.g. 25)")
+    ap.add_argument("--unit", default=None, help="Optional unit_id / stem key in stage0_manifest.json (overrides --page lookup)")
     ap.add_argument("--stage0-dir", required=True, help="Stage 0 directory with stage0_manifest.json")
     ap.add_argument("--base-mei", required=True, help="Input MEI before applying this round's edits")
     ap.add_argument("--system-edits-json", required=True, help="JSON mapping system number -> agent result dict")
@@ -149,18 +150,31 @@ def main() -> int:
 
     stage0_dir = Path(args.stage0_dir).resolve()
     manifest = json.loads((stage0_dir / "stage0_manifest.json").read_text(encoding="utf-8"))
-    page_rec = next((p for p in manifest["pages"] if int(p["bsb_image_number"]) == args.page), None)
-    if page_rec is None:
-        raise SystemExit(f"Page {args.page} not found in {stage0_dir / 'stage0_manifest.json'}")
+    if args.unit:
+        page_rec = next(
+            (p for p in manifest["pages"] if p.get("unit_id") == args.unit or p.get("bsb_stem") == args.unit),
+            None,
+        )
+        if page_rec is None:
+            raise SystemExit(f"Unit {args.unit!r} not found in {stage0_dir / 'stage0_manifest.json'}")
+    elif args.page is not None:
+        page_rec = next((p for p in manifest["pages"] if int(p["bsb_image_number"]) == args.page), None)
+        if page_rec is None:
+            raise SystemExit(f"Page {args.page} not found in {stage0_dir / 'stage0_manifest.json'}")
+    else:
+        raise SystemExit("Either --page or --unit must be provided")
 
     if page_rec.get("alignment_needs_review") is True or page_rec.get("stage2_ready") is False:
         review = page_rec.get("alignment_review_json") or "the Stage 0 alignment diagnostics"
-        raise SystemExit(f"Page {args.page} needs alignment review ({review}). Rerun Stage 0 with --alignment-override.")
+        raise SystemExit(f"Unit {args.unit or args.page} needs alignment review ({review}). Rerun Stage 0 with --alignment-override.")
 
     bsb_stem = page_rec["bsb_stem"]
+    unit_stem = page_rec.get("unit_id") or bsb_stem
     printed_page = int(page_rec["printed_page"])
     zone_systems = page_rec["zone_systems"]
     facs_crops = page_rec.get("facs_crops")
+    staff_roles = page_rec.get("staff_roles")
+    system_offset = int(page_rec.get("system_offset", 0))
 
     base_mei = Path(args.base_mei).resolve()
     out_mei = Path(args.out_mei).resolve()
@@ -209,14 +223,15 @@ def main() -> int:
     # Step 3: Run deterministic gate + render updated Verovio PNG system/measure crops.
     gate_report = run_deterministic_gate(
         out_mei,
+        staff_roles=staff_roles,
         page_mode=True,
         expected_pages=1,
         expected_systems=len(zone_systems),
         render_dir=render_dir,
-        render_prefix=f"{bsb_stem}_{args.round_label}",
+        render_prefix=f"{unit_stem}_{args.round_label}",
         fix_accid_ges=False,
     )
-    gate_path = out_dir / f"{bsb_stem}_{args.round_label}_gate.json"
+    gate_path = out_dir / f"{unit_stem}_{args.round_label}_gate.json"
     gate_path.write_text(json.dumps(gate_report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     # Step 4: Rebuild per-system bundles with fresh Verovio crops and fresh gate diagnostics.
@@ -229,8 +244,9 @@ def main() -> int:
         facs_crops=facs_crops,
         verovio_crops=verovio_crops,
         gate_report=gate_report,
+        system_offset=system_offset,
     )
-    bundles_path = out_dir / f"{bsb_stem}_{args.round_label}_bundles.json"
+    bundles_path = out_dir / f"{unit_stem}_{args.round_label}_bundles.json"
     bundles_path.write_text(json.dumps(bundles, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     # Step 5: Compute per-system retry reasons.
@@ -274,6 +290,7 @@ def main() -> int:
 
     summary = {
         "bsb_stem": bsb_stem,
+        "unit_id": unit_stem,
         "round_label": args.round_label,
         "out_mei": str(out_mei),
         "gate_json": str(gate_path),
@@ -296,7 +313,7 @@ def main() -> int:
         "systems_needing_retry": sorted(int(k) for k in retry_reasons.keys()),
         "retry_reasons": retry_reasons,
     }
-    summary_path = out_dir / f"{bsb_stem}_{args.round_label}_summary.json"
+    summary_path = out_dir / f"{unit_stem}_{args.round_label}_summary.json"
     summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2, ensure_ascii=False))
     return 0

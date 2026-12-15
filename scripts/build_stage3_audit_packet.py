@@ -7,11 +7,20 @@ import json
 from pathlib import Path
 
 
-def build_audit_packet(page: int, stage2_dir: Path, stage3_dir: Path) -> Path:
-    stem = f"bsb00023110_{page:05d}"
-    rep = json.loads((stage2_dir / f"{stem}_stage2_report.json").read_text(encoding="utf-8"))
+def build_audit_packet(
+    page: int | None,
+    stage2_dir: Path,
+    stage3_dir: Path,
+    *,
+    unit: str | None = None,
+    bundles_override: Path | None = None,
+) -> Path:
+    stem = unit or f"bsb00023110_{int(page):05d}"
+    rep_path = stage2_dir / f"{stem}_stage2_report.json"
+    rep = json.loads(rep_path.read_text(encoding="utf-8"))
+    page_num = int(page if page is not None else rep["page"])
     final_sum = rep["final_summary"]
-    bundles = json.loads(Path(final_sum["bundles_json"]).read_text(encoding="utf-8"))
+    bundles = json.loads((bundles_override or Path(final_sum["bundles_json"])).read_text(encoding="utf-8"))
 
     edit_modes: dict[str, str] = {}
     for r in range(1, int(rep["rounds_executed"]) + 1):
@@ -24,7 +33,7 @@ def build_audit_packet(page: int, stage2_dir: Path, stage3_dir: Path) -> Path:
 
     n_bars = sum(b["measure_count"] for b in bundles)
     lines = [
-        f"# Stage 3 Adversarial Visual Audit Packet — {stem} (p. {page - 20}, {len(bundles)} systems, {n_bars} measures)",
+        f"# Stage 3 Adversarial Visual Audit Packet — {stem} (p. {page_num - 20}, {len(bundles)} systems, {n_bars} measures)",
         "",
     ]
     for b in bundles:
@@ -42,26 +51,31 @@ def build_audit_packet(page: int, stage2_dir: Path, stage3_dir: Path) -> Path:
             lines.append(f"### m.{m['measure_n']} (`{mid}`, stage2_edit_mode=`{em}`{rb})")
             lines.append(f"- Zoomed BSB PNG: `{m['crops'].get('facs_measure_png')}`")
             lines.append(f"- Zoomed Stage-2 Verovio PNG: `{m['crops'].get('verovio_measure_png')}`")
-            for st_n in sorted(m.get("dsl", {})):
+            for st_n in sorted(m.get("dsl", {}), key=lambda s: (0, int(s)) if s.isdigit() else (1, 0)):
                 lines.append(f"- Staff {st_n} DSL: `{' // '.join(m['dsl'][st_n])}`")
             if m.get("findings"):
                 lines.append(f"- Gate findings: `{json.dumps(m['findings'], ensure_ascii=False)}`")
             lines.append("")
 
     stage3_dir.mkdir(parents=True, exist_ok=True)
-    out = stage3_dir / f"stage3_audit_packet_{page:05d}.md"
+    out_name = f"stage3_audit_packet_{unit}.md" if unit else f"stage3_audit_packet_{page_num:05d}.md"
+    out = stage3_dir / out_name
     out.write_text("\n".join(lines), encoding="utf-8")
     return out
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--pages", nargs="+", type=int, required=True)
+    ap.add_argument("--pages", nargs="+", type=int, default=[])
+    ap.add_argument("--units", nargs="+", default=[])
     ap.add_argument("--stage2-dir", type=Path, default=Path("validation/runs/pilot_a/stage2"))
     ap.add_argument("--stage3-dir", type=Path, default=Path("validation/runs/pilot_a/stage3"))
     args = ap.parse_args()
     for p in args.pages:
         out = build_audit_packet(p, args.stage2_dir, args.stage3_dir)
+        print(f"Wrote {out}")
+    for u in args.units:
+        out = build_audit_packet(None, args.stage2_dir, args.stage3_dir, unit=u)
         print(f"Wrote {out}")
     return 0
 

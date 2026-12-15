@@ -24,23 +24,32 @@ from pathlib import Path
 ROOT = Path(WORKSPACES[0])
 PYTHON = str(ROOT / ".venv" / "bin" / "python")
 
-PAGE = int(args.get("page", 25))
+PAGE = args.get("page")
+UNIT = args.get("unit")
 STAGE0_DIR = ROOT / args.get("stage0_dir", "validation/runs/pilot_a/stage0")
 OUT_DIR = ROOT / args.get("out_dir", "validation/runs/pilot_a/stage2")
 MAX_ROUNDS = int(args.get("max_rounds", 3))
 MODEL = args.get("model", "inherit")
 
 manifest = json.loads((STAGE0_DIR / "stage0_manifest.json").read_text(encoding="utf-8"))
-page_rec = next((p for p in manifest["pages"] if int(p["bsb_image_number"]) == PAGE), None)
-if page_rec is None:
-    raise RuntimeError(f"Page {PAGE} not found in {STAGE0_DIR / 'stage0_manifest.json'}")
+if UNIT:
+    page_rec = next((p for p in manifest["pages"] if p.get("unit_id") == UNIT or p.get("bsb_stem") == UNIT), None)
+    if page_rec is None:
+        raise RuntimeError(f"Unit {UNIT!r} not found in {STAGE0_DIR / 'stage0_manifest.json'}")
+    PAGE = int(page_rec["bsb_image_number"])
+else:
+    PAGE = int(PAGE if PAGE is not None else 25)
+    page_rec = next((p for p in manifest["pages"] if int(p["bsb_image_number"]) == PAGE), None)
+    if page_rec is None:
+        raise RuntimeError(f"Page {PAGE} not found in {STAGE0_DIR / 'stage0_manifest.json'}")
 
 if page_rec.get("alignment_needs_review") is True or page_rec.get("stage2_ready") is False:
     review = page_rec.get("alignment_review_json") or "the Stage 0 alignment diagnostics"
-    raise RuntimeError(f"Page {PAGE} needs alignment review ({review}). Rerun Stage 0 with --alignment-override.")
+    raise RuntimeError(f"Unit {UNIT or PAGE} needs alignment review ({review}). Rerun Stage 0 with --alignment-override.")
 
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 BSB_STEM = page_rec["bsb_stem"]
+UNIT_STEM = page_rec.get("unit_id") or BSB_STEM
 CURRENT_MEI = Path(page_rec["stage0_mei"])
 BUNDLES_PATH = Path(page_rec["bundles_json"])
 
@@ -92,13 +101,19 @@ CLEF & STAFF LANDMARKS (double-check every single notehead against the ACTIVE cl
   lines bottom-to-top = g2, b2, d3, f3, a3; spaces = a2, c3, e3, g3.
   Above staff: space = b3, 1st ledger line = c4, space above 1st ledger = d4, 2nd ledger line = e4.
   Below staff: space = f2, 1st ledger line = e2, space below 1st ledger = d2, 2nd ledger line = c2.
-- `C3` (alto clef — middle line = c4! Very common on Staff 2 in Scheidt's Fantasias/Fugues):
+- `C1` (soprano clef — bottom line 1 = c4! Standard on upper voice(s) of Part I No. 14 *Canones aliquot*):
+  lines bottom-to-top = c4, e4, g4, b4, d5; spaces = d4, f4, a4, c5.
+  Above staff: space = e5, 1st ledger line = f5, space above 1st ledger = g5.
+  Below staff: space = b3, 1st ledger line = a3, space below 1st ledger = g3.
+- `C2` (mezzo-soprano clef — 2nd line = c4):
+  lines bottom-to-top = a3, c4, e4, g4, b4; spaces = b3, d4, f4, a4.
+- `C3` (alto clef — middle line = c4! Very common on Staff 2 in Scheidt's Fantasias/Fugues and Canons):
   lines bottom-to-top = f3, a3, c4, e4, g4; spaces = g3, b3, d4, f4.
   Above staff: space = a4, 1st ledger line = b4, space above 1st ledger = c5.
   Below staff: space = e3, 1st ledger line = d3, space below 1st ledger = c3, 2nd ledger line = b2, space below 2nd ledger = a2.
-- `C4` (tenor clef — 4th line = c4):
+- `C4` (tenor clef — 4th line = c4! Standard on Tenor/Cantus-firmus staves in Canons):
   lines bottom-to-top = d3, f3, a3, c4, e4; spaces = e3, g3, b3, d4.
-  Above staff: space = f4, 1st ledger line = g4. Below staff: space = c3, 1st ledger line = b2.
+  Above staff: space = f4, 1st ledger line = g4. Below staff: space = c3, 1st ledger line = b2, space below 1st ledger = a2.
 
 METER & VOICE-LEADING CONVENTIONS (DdT 1892 faithful edition):
 - In cut time `¢` (`4/2`), EVERY active layer MUST sum to EXACTLY 8.0 quarter-notes:
@@ -109,7 +124,8 @@ METER & VOICE-LEADING CONVENTIONS (DdT 1892 faithful edition):
 - Full-measure silence: ALWAYS encode `"mRest"` (NOT `"r:breve"`, NOT `"mSpace"`, and NEVER `"r:1"` for a full `4/2` bar!) — both for whole-staff silence AND for a single silent polyphonic voice whose sibling voice plays on the same staff. If the facsimile prints TWO stacked whole-bar rests on one silent staff (e.g., Tenor and Bass both explicitly resting), encode `["mRest", "mRest"]`!
 - Half-bar whole rests in `4/2` (covering beats 1–4 or beats 5–8): encode semantically as `"r:1"` (4 quarters).
 - Voice count matches the facsimile in each passage/Versus (NEVER invent phantom silent voices that are not printed!): e.g., 4-voice fugues/Versus have Staff 1 L1=Soprano stems UP, L2=Alto stems DOWN; Staff 2 L1=Tenor stems UP, L2=Bass stems DOWN; 2-voice bicinia use 1 layer per staff; 3-voice passages use 1+2 or 2+1 layers matching the print. Do NOT use `<space>` or `<mSpace>` elements anywhere! If an active voice enters mid-bar, pad its opening with explicit printed rests (`r:2`, `r:4`, etc.) matching the facsimile.
-- Barlines: check the right barline at every section/Versus/work ending (e.g. `"right": "dbl"` or `"right": "end"`) and include `"right"` in `replace_measure_dsl` whenever Stage 0 missed or misread a double/final barline!
+- Open-score 3- and 4-staff canons (e.g., *Canones aliquot*): include ALL active staves (`"1"`, `"2"`, `"3"` or `"1"`, `"2"`, `"3"`, `"4"`) in `replace_measure_dsl`'s `staff_dsl` dict, typically 1 monophonic layer per staff! Notice raw OMR misread `C1` clefs as `G2`, so EVERY note on a `C1` staff is likely shifted in raw OMR — read every single pitch directly from the zoomed BSB measure crop against the `C1` landmarks above! Ignore printed lyrics, segno marks (`𝄋`), and parenthesized editorial `(♭)` above the staff during Stage 2 (they are attached deterministically in a dedicated post-Stage-2 pass); focus 100% on exact pitches, written accidentals, rhythms, dots, rests, beams, ties, fermatas, and barlines (`rptend`, `dbl`, `end`).
+- Barlines: check the right barline at every section/Versus/work ending (e.g. `"right": "dbl"` or `"right": "end"` or `"right": "rptend"`) and include `"right"` in `replace_measure_dsl` whenever Stage 0 missed or misread a double/repeat/final barline!
 - Cross-staff engraving (diplomatic fidelity): When a low Alto passage (Staff 1 Layer 2) is printed on the lower/bass staff, keep it in Staff 1 Layer 2 for 4-voice continuity and tag those notes with `@s2:up` (and any cross-staff rest with `@s2`), e.g. `[g3:8@s2:up f3:8@s2:up] g3:4@s2:up` — and if Tenor simultaneously shares that beat on Staff 2 Layer 1, tag those Tenor notes `:down` to prevent stem collisions! Similarly, if high Tenor (Staff 2 Layer 1) is printed on the upper/treble staff, tag it `@s1:down`.
 - Mid-measure clef changes (e.g., Staff 2 switching `F4` ↔ `C3` or `F4` ↔ `G2`): preserve and verify every printed mid-measure clef using `clef(C3)` / `clef(F4)` / `clef(G2)` / `clef(C4)` inside Layer 1 of that staff at the exact beat where the clef appears (do NOT duplicate it into Layer 2), and read all subsequent pitches on BOTH layers of that staff in the NEW clef! Check `incoming_state.clefs` carefully at the start of every system.
 - Kritische Bemerkungen: ALWAYS encode Max Seiffert's printed 1892 DdT score faithfully; NEVER silently alter pitches/rhythms to the 1624 variant mentioned in a *Kritische Bemerkung*!
@@ -246,9 +262,9 @@ def build_retry_prompt(bundle: dict, reasons: list[str], round_num: int) -> str:
 
 
 def run_apply_and_gate(base_mei: Path, edits_by_sys: dict, round_label: str) -> dict:
-    edits_path = OUT_DIR / f"{BSB_STEM}_{round_label}_edits.json"
+    edits_path = OUT_DIR / f"{UNIT_STEM}_{round_label}_edits.json"
     edits_path.write_text(json.dumps(edits_by_sys, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    out_mei = OUT_DIR / f"{BSB_STEM}_{round_label}.mei"
+    out_mei = OUT_DIR / f"{UNIT_STEM}_{round_label}.mei"
     cmd = [
         PYTHON,
         str(ROOT / "scripts" / "stage2_apply_and_gate.py"),
@@ -260,13 +276,15 @@ def run_apply_and_gate(base_mei: Path, edits_by_sys: dict, round_label: str) -> 
         "--out-dir", str(OUT_DIR),
         "--round-label", round_label,
     ]
+    if UNIT:
+        cmd.extend(["--unit", str(UNIT)])
     proc = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True)
     if proc.returncode != 0:
         raise RuntimeError(
             f"stage2_apply_and_gate.py failed ({round_label}, rc={proc.returncode}):\n"
             f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
         )
-    summary_path = OUT_DIR / f"{BSB_STEM}_{round_label}_summary.json"
+    summary_path = OUT_DIR / f"{UNIT_STEM}_{round_label}_summary.json"
     return json.loads(summary_path.read_text(encoding="utf-8"))
 
 
@@ -276,7 +294,7 @@ sys_agents = {
     b["system"]: agent(
         STANDING_INSTRUCTIONS,
         schema=SYSTEM_REPAIR_SCHEMA,
-        role=f"Sys {b['system']} Vision Editor ({BSB_STEM})",
+        role=f"Sys {b['system']} Vision Editor ({UNIT_STEM})",
         model=MODEL,
     )
     for b in bundles
@@ -328,11 +346,12 @@ for round_num in range(1, MAX_ROUNDS + 1):
         break
 
 # Copy final Stage 2 MEI to canonical filename.
-final_mei = OUT_DIR / f"{BSB_STEM}_stage2.mei"
+final_mei = OUT_DIR / f"{UNIT_STEM}_stage2.mei"
 final_mei.write_text(current_mei.read_text(encoding="utf-8"), encoding="utf-8")
 
 final_report = {
     "bsb_stem": BSB_STEM,
+    "unit_id": UNIT_STEM,
     "page": PAGE,
     "rounds_executed": len(history),
     "converged": (len(active_systems) == 0 and bool(last_summary and last_summary["gate_passed"])),
@@ -340,11 +359,12 @@ final_report = {
     "final_summary": last_summary,
     "history": history,
 }
-(OUT_DIR / f"{BSB_STEM}_stage2_report.json").write_text(
+(OUT_DIR / f"{UNIT_STEM}_stage2_report.json").write_text(
     json.dumps(final_report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
 )
 print(json.dumps({
     "bsb_stem": BSB_STEM,
+    "unit_id": UNIT_STEM,
     "rounds_executed": len(history),
     "converged": final_report["converged"],
     "final_mei": str(final_mei),

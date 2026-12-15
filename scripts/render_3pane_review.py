@@ -32,7 +32,8 @@ def _extract_raw_dsl(raw_mei: Path) -> dict[str, dict[str, list[str]]]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--page", type=int, required=True, help="BSB image number (e.g. 25 for bsb00023110_00025)")
+    parser.add_argument("--page", type=int, default=None, help="BSB image number (e.g. 25 for bsb00023110_00025)")
+    parser.add_argument("--unit", default=None, help="Optional unit_id key in stage0_manifest.json (for split canon units)")
     parser.add_argument("--stage0-dir", type=Path, required=True, help="Stage 0 output directory containing stage0_manifest.json")
     parser.add_argument("--edited-mei", type=Path, required=True, help="Stage 0 or AI-edited MEI file to review")
     parser.add_argument("--out", type=Path, required=True, help="Output HTML file path")
@@ -41,15 +42,24 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     manifest = json.loads((args.stage0_dir / "stage0_manifest.json").read_text(encoding="utf-8"))
-    stem = f"bsb00023110_{args.page:05d}"
-    page_entry = next((p for p in manifest["pages"] if p["bsb_stem"] == stem), None)
-    if page_entry is None:
-        parser.error(f"Page {stem} not found in {args.stage0_dir / 'stage0_manifest.json'}")
+    if args.unit:
+        page_entry = next((p for p in manifest["pages"] if p.get("unit_id") == args.unit or p["bsb_stem"] == args.unit), None)
+        if page_entry is None:
+            parser.error(f"Unit {args.unit} not found in {args.stage0_dir / 'stage0_manifest.json'}")
+        stem = page_entry.get("unit_id") or page_entry["bsb_stem"]
+    elif args.page is not None:
+        stem = f"bsb00023110_{args.page:05d}"
+        page_entry = next((p for p in manifest["pages"] if p["bsb_stem"] == stem), None)
+        if page_entry is None:
+            parser.error(f"Page {stem} not found in {args.stage0_dir / 'stage0_manifest.json'}")
+    else:
+        parser.error("Either --page or --unit must be provided")
 
     aligned = page_entry.get("facs_systems_aligned", not page_entry.get("zone_mismatch"))
     render_dir = args.render_dir or (args.out.parent / f"{args.out.stem}_edited_renders")
     gate = run_deterministic_gate(
         args.edited_mei,
+        staff_roles=page_entry.get("staff_roles"),
         page_mode=True,
         expected_pages=1 if aligned else None,
         expected_systems=page_entry["zone_system_count"] if aligned else None,
@@ -63,11 +73,12 @@ def main(argv: list[str] | None = None) -> int:
     bundles = build_page_system_bundles(
         args.edited_mei,
         printed_page=page_entry["printed_page"],
-        bsb_stem=stem,
+        bsb_stem=page_entry["bsb_stem"],
         zone_systems=page_entry["zone_systems"],
         facs_crops=page_entry["facs_crops"],
         verovio_crops=edited_crops,
         gate_report=gate,
+        system_offset=int(page_entry.get("system_offset", 0)),
     )
     raw_dsl = _extract_raw_dsl(Path(page_entry["raw_mei"]))
 

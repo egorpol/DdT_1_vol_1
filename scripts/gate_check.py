@@ -25,10 +25,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--render-dir", type=Path, default=None, help="Optional directory to emit Verovio PNG renders/crops")
     parser.add_argument("--render-prefix", default="edited", help="Filename prefix for rendered PNGs")
     parser.add_argument("--json-out", type=Path, default=None, help="Write full JSON gate report to this path")
+    parser.add_argument("--staff-roles", default=None, help="Optional JSON dict of staff_n -> role (e.g. '{\"1\":\"cantus\"}')")
     args = parser.parse_args(argv)
 
+    staff_roles = json.loads(args.staff_roles) if args.staff_roles else None
     result = run_deterministic_gate(
         args.mei,
+        staff_roles=staff_roles,
         page_mode=not args.work_mode,
         fix_accid_ges=args.fix_accid_ges,
         measure_ids=args.measure_id,

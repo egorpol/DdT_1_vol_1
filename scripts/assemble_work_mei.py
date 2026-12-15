@@ -128,12 +128,12 @@ def _extract_opening_key_sig(first_root: ET.Element) -> str:
 
 
 def _extract_opening_clefs(first_root: ET.Element) -> dict[str, tuple[str, str]]:
-    clefs = {"1": ("G", "2"), "2": ("F", "4")}
+    clefs: dict[str, tuple[str, str]] = {}
     top_sd = first_root.find(f".//{MEI}score/{MEI}scoreDef")
     if top_sd is not None:
         for sdef in top_sd.findall(f".//{MEI}staffDef"):
             sn = sdef.get("n")
-            if sn not in ("1", "2"):
+            if not sn:
                 continue
             sh = sdef.get("clef.shape")
             ln = sdef.get("clef.line")
@@ -144,7 +144,14 @@ def _extract_opening_clefs(first_root: ET.Element) -> dict[str, tuple[str, str]]
                     ln = cl.get("line")
             if sh and ln:
                 clefs[sn] = (sh, ln)
-    return clefs
+    return clefs or {"1": ("G", "2"), "2": ("F", "4")}
+
+
+def _extract_opening_staffgrp_symbol(first_root: ET.Element) -> str:
+    sg = first_root.find(f".//{MEI}score/{MEI}scoreDef/{MEI}staffGrp")
+    if sg is not None and sg.get("symbol") in ("brace", "bracket", "bracketsq", "line", "none"):
+        return str(sg.get("symbol"))
+    return "brace"
 
 
 def assemble_work(
@@ -155,6 +162,8 @@ def assemble_work(
     pages: list[int],
     stage3_dir: Path,
     out_path: Path,
+    input_meis: list[Path] | None = None,
+    staffgrp_symbol: str | None = None,
     versus_headings: dict[tuple[int, str], str] | None = None,
     versus_meter_breaks: dict[tuple[int, str], dict[str, str]] | None = None,
     revision_note: str | None = None,
@@ -176,6 +185,9 @@ def assemble_work(
         .replace("TO_PAGE", to_page)
     )
     out_root = ET.fromstring(tpl_text.encode("utf-8"))
+    if from_page == to_page:
+        for bscope in out_root.findall(f".//{MEI}biblScope[@unit='page']"):
+            bscope.text = f"p. {from_page}"
 
     # Update pubStmt date and revisionDesc
     pub_date = out_root.find(f".//{MEI}pubStmt/{MEI}date")
@@ -187,10 +199,11 @@ def assemble_work(
         change = ET.SubElement(rev_desc, f"{MEI}change", {"isodate": today, "resp": "#resp.ai_loop"})
         cdesc = ET.SubElement(change, f"{MEI}changeDesc")
         p_el = ET.SubElement(cdesc, f"{MEI}p")
+        page_span = f"p. {from_page}" if from_page == to_page else f"pp. {from_page}–{to_page}"
+        img_span = f"{pages[0]:05d}" if len(pages) == 1 else f"{pages[0]:05d}–{pages[-1]:05d}"
         p_el.text = revision_note or (
-            f"Assembled {catalogue} (pp. {from_page}–{to_page}, BSB images "
-            f"{pages[0]:05d}–{pages[-1]:05d}) from Stage 2 Gemini 4 Neon XHigh vision repair "
-            "and Stage 3 Claude Opus 5.5 High visual audit."
+            f"Assembled {catalogue} ({page_span}, BSB image{'s' if len(pages) > 1 else ''} {img_span}) "
+            "from Stage 2 closed-loop vision repair and Stage 3 independent visual audit."
         )
 
     used_ids: set[str] = {el.get(XML_ID) for el in out_root.iter() if el.get(XML_ID)}
@@ -211,8 +224,13 @@ def assemble_work(
     score_el = ET.SubElement(mdiv_el, f"{MEI}score")
 
     page_roots: list[tuple[int, ET.Element]] = []
-    for p in pages:
-        mei_file = stage3_dir / f"bsb00023110_{p:05d}_stage3.mei"
+    if input_meis is not None:
+        if len(input_meis) != len(pages):
+            raise ValueError(f"--input-mei count ({len(input_meis)}) must match --pages count ({len(pages)})")
+        page_files = list(zip(pages, input_meis))
+    else:
+        page_files = [(p, stage3_dir / f"bsb00023110_{p:05d}_stage3.mei") for p in pages]
+    for p, mei_file in page_files:
         if not mei_file.is_file():
             raise FileNotFoundError(f"Missing Stage 3 MEI: {mei_file}")
         page_root = ET.parse(mei_file).getroot()
@@ -224,10 +242,12 @@ def assemble_work(
     opening_meter = _extract_opening_meter(page_roots[0][1])
     opening_clefs = _extract_opening_clefs(page_roots[0][1])
     opening_key_sig = _extract_opening_key_sig(page_roots[0][1])
+    sg_sym = staffgrp_symbol or _extract_opening_staffgrp_symbol(page_roots[0][1])
 
     sd_open = ET.SubElement(score_el, f"{MEI}scoreDef", {XML_ID: _next_id("scoredef_", used_ids)})
-    sg_open = ET.SubElement(sd_open, f"{MEI}staffGrp", {XML_ID: _next_id("staffgrp_", used_ids), "symbol": "brace"})
-    for sn, ch in (("1", "0"), ("2", "1")):
+    sg_open = ET.SubElement(sd_open, f"{MEI}staffGrp", {XML_ID: _next_id("staffgrp_", used_ids), "symbol": sg_sym})
+    ordered_staves = sorted(opening_clefs.keys(), key=lambda k: (0, int(k)) if k.isdigit() else (1, 0))
+    for ch_idx, sn in enumerate(ordered_staves):
         sh, ln = opening_clefs[sn]
         sdef = ET.SubElement(
             sg_open,
@@ -243,7 +263,7 @@ def assemble_work(
         ET.SubElement(
             sdef,
             f"{MEI}instrDef",
-            {XML_ID: _next_id(f"instr_s{sn}_", used_ids), "midi.channel": ch, "midi.instrnum": "19"},
+            {XML_ID: _next_id(f"instr_s{sn}_", used_ids), "midi.channel": str(ch_idx), "midi.instrnum": "19"},
         )
         ET.SubElement(sdef, f"{MEI}keySig", {XML_ID: _next_id(f"ks_s{sn}_", used_ids), "sig": opening_key_sig})
         ms_attrs = {XML_ID: _next_id(f"ms_s{sn}_", used_ids), **opening_meter}
@@ -280,6 +300,11 @@ def assemble_work(
             gh = int(float(g_el.get("height") or h_max))
             w_max = max(w_max, gw)
             h_max = max(h_max, gh)
+            if not g_el.get("mimetype"):
+                g_el.set("mimetype", "image/jpeg")
+            g_target = g_el.get("target") or ""
+            if w_max and g_target.endswith("/full/full/0/default.jpg"):
+                g_el.set("target", g_target.replace("/full/full/0/default.jpg", f"/full/{w_max},/0/default.jpg"))
             surf.set("ulx", "0")
             surf.set("uly", "0")
             surf.set("lrx", str(w_max))
@@ -355,7 +380,7 @@ def assemble_work(
         tag = _local(el.tag)
         if tag in event_tags and not el.get(XML_ID):
             el.set(XML_ID, _next_id(f"{tag}_", used_ids))
-        elif tag in ("sb", "pb", "scoreDef", "meterSig", "clef", "keySig", "surface", "graphic", "zone") and not el.get(XML_ID):
+        elif tag in ("sb", "pb", "scoreDef", "meterSig", "clef", "keySig", "surface", "graphic", "zone", "repeatMark", "verse", "syl") and not el.get(XML_ID):
             el.set(XML_ID, _next_id(f"{tag}_", used_ids))
 
     ET.indent(out_root, space="   ")
@@ -383,6 +408,8 @@ def main() -> int:
     ap.add_argument("--catalogue", required=True)
     ap.add_argument("--pages", nargs="+", type=int, required=True)
     ap.add_argument("--stage3-dir", type=Path, default=Path("validation/runs/pilot_a/stage3"))
+    ap.add_argument("--input-mei", action="append", type=Path, default=None, help="Explicit Stage 3 MEI path(s), matching --pages order")
+    ap.add_argument("--staffgrp-symbol", default=None, choices=("brace", "bracket", "bracketsq", "line", "none"), help="Override opening <staffGrp @symbol>")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument(
         "--versus-heading",
@@ -427,6 +454,8 @@ def main() -> int:
         pages=args.pages,
         stage3_dir=args.stage3_dir,
         out_path=args.out,
+        input_meis=args.input_mei,
+        staffgrp_symbol=args.staffgrp_symbol,
         versus_headings=headings,
         versus_meter_breaks=meters,
         revision_note=args.revision_note,
