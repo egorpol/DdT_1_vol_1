@@ -180,6 +180,16 @@ WORKS = [
         "pages": {"from": "57", "to": "58"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part1_10_ach_du_feiner_reiter",
+        "id": "part1_10",
+        "label": "Part I, No. 10",
+        "composer": "Samuel Scheidt",
+        "title": "Cantio Belgica: Ach du feiner Reiter",
+        "catalogue": "SSWV 111",
+        "pages": {"from": "59", "to": "64"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 

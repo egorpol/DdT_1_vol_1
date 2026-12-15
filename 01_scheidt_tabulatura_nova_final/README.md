@@ -13,6 +13,7 @@ Currently assembled works (*Erster Theil*):
 - [`part1_07_wehe_windgen_wehe_corr.mei`](part1_07_wehe_windgen_wehe_corr.mei) — *7. Cantio Belgica: Wehe, Windgen, wehe* (SSWV 108, DdT pp. 51–55, BSB images `00071–00075`, 152 measures, Theme + 12 *Variationen*, `ai-audited-pending-human-review`) and [`part1_07_wehe_windgen_wehe_corr_consistency_report.csv`](part1_07_wehe_windgen_wehe_corr_consistency_report.csv)
 - [`part1_08_courante_corr.mei`](part1_08_courante_corr.mei) — *8. Courante* (SSWV 109, DdT p. 56, BSB image `00076`, 54 measures, `C3` encoded as `3/4`, `ai-audited-pending-human-review`) and [`part1_08_courante_corr_consistency_report.csv`](part1_08_courante_corr_consistency_report.csv)
 - [`part1_09_courante_corr.mei`](part1_09_courante_corr.mei) — *9. Courante* (SSWV 110, DdT pp. 57–58, BSB images `00077–00078`, 77 measures, `C3` encoded as `3/4`, `ai-audited-pending-human-review`) and [`part1_09_courante_corr_consistency_report.csv`](part1_09_courante_corr_consistency_report.csv)
+- [`part1_10_ach_du_feiner_reiter_corr.mei`](part1_10_ach_du_feiner_reiter_corr.mei) — *10. Cantio Belgica: Ach du feiner Reiter* (SSWV 111, DdT pp. 59–64, BSB images `00079–00084`, 241 XML measures / 240 logical bars, Theme + 7 *Variationen*, `4/4` & `C3`=`3/4`, `ai-audited-pending-human-review`) and [`part1_10_ach_du_feiner_reiter_corr_consistency_report.csv`](part1_10_ach_du_feiner_reiter_corr_consistency_report.csv)
 
 Refresh all consistency reports and provenance (`validation/editorial-reports.json`) together with:
 
