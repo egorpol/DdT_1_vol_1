@@ -10,12 +10,13 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
 
+import render_3pane_review
 import stage0_prepass as s0
 from ai_editorial_loop.context_bundle import build_page_system_bundles
 from ai_editorial_loop.dsl import MEI, XML_ID, mei_measure_to_dsl
 from ai_editorial_loop.gate import run_deterministic_gate
 from ai_editorial_loop.locale_guard import c_locale_guard, ensure_c_locale, svg_has_locale_corruption
-from ai_editorial_loop.review_3pane import build_3pane_review_html
+from ai_editorial_loop.review_3pane import build_3pane_review_html, extract_edited_mei_details
 
 CORPUS = ROOT / "01_scheidt_tabulatura_nova_bsb00023110"
 
@@ -240,3 +241,252 @@ def test_svg_layout_boxes_expand_for_dir_text_above_and_below(tmp_path):
     rendered = render_mei_page_and_crops(mei_path, tmp_path / "out", prefix="dirtest", render_measures=True)
     assert rendered["system_count"] == 1
     assert "m1" in rendered["measure_pngs"]
+
+
+def test_review_workbench_v2_extract_details_controls_and_escaping(tmp_path):
+    """Verify Review Workbench v2 XML extraction, event chips, pane order, defaults, and script escaping."""
+    import pytest
+
+    mei = """<?xml version="1.0" encoding="UTF-8"?>
+<mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.1+CMN">
+  <meiHead><fileDesc><titleStmt><title>Workbench v2 Test</title></titleStmt><pubStmt/></fileDesc></meiHead>
+  <music><body><mdiv><score>
+    <scoreDef>
+      <staffGrp symbol="bracket">
+        <staffDef n="1" lines="5" clef.shape="C" clef.line="1"><meterSig count="4" unit="2" sym="cut"/></staffDef>
+      </staffGrp>
+    </scoreDef>
+    <section>
+      <!-- section editorial comment -->
+      <sb xml:id="sb1"/>
+      <scoreDef xml:id="sd1"><meterSig count="4" unit="2" sym="cut"/></scoreDef>
+      <measure xml:id="m1" n="1">
+        <!-- bar editorial comment -->
+        <staff n="1"><layer n="1">
+          <note xml:id="n1" dur="1" oct="4" pname="b">
+            <accid accid="f" func="edit" enclose="paren" place="above"/>
+            <verse n="1"><syl wordpos="i" con="d">Chri</syl></verse>
+          </note>
+          <note xml:id="n2" dur="1" oct="4" pname="a"/>
+        </layer></staff>
+        <dir xml:id="d1" xml:space="preserve" staff="1" tstamp="1">Canon <rend rend="italic">in</rend> Epidiapente</dir>
+        <dir xml:id="d2" staff="1" tstamp="2"><rend rend="bold">Canon</rend> <rend rend="italic">in</rend></dir>
+        <fing xml:id="f1" startid="#n1">3</fing>
+        <tie xml:id="t1" startid="#n1" endid="#n2"/>
+        <repeatMark xml:id="rm1" func="segno" staff="1" tstamp="2"/>
+        <annot xml:id="a1" label="encoding-note">Safe check &lt;/script&gt;&lt;!-- comment --&gt;</annot>
+      </measure>
+    </section>
+  </score></mdiv></body></music>
+</mei>"""
+    mei_path = tmp_path / "wb_test.mei"
+    mei_path.write_text(mei, encoding="utf-8")
+
+    bundles = [
+        {
+            "system": 1,
+            "measure_count": 1,
+            "findings_count": 0,
+            "incoming_state": {"meter": {"count": "4", "unit": "2", "sym": "cut"}, "clefs": {"1": "C1"}, "key_sig": "0"},
+            "crops": {},
+            "kritische_bemerkungen": [],
+            "measures": [
+                {
+                    "measure_id": "m1",
+                    "measure_n": "1",
+                    "system_measure_index": 1,
+                    "crops": {},
+                    "findings": [],
+                    "kritische_bemerkungen": [],
+                    "dsl": {"1": ["bb4:1 a4:1"]},
+                    "layer_fills": {"1.1": {"actual_quarters": 8, "expected_quarters": 8, "complete": True}},
+                }
+            ],
+        }
+    ]
+
+    m_mei, m_ev, s_mei, s_ev = extract_edited_mei_details(mei_path, bundles)
+    assert "m1" in m_mei and "<sb" in m_mei["m1"] and "<scoreDef" in m_mei["m1"]
+    assert "<!-- section editorial comment -->" in m_mei["m1"]
+    assert "<!-- bar editorial comment -->" in m_mei["m1"]
+    # Mixed-content, text-bearing `<dir>`, and `xml:space="preserve"` inline text must NOT gain line breaks
+    assert 'Canon <rend rend="italic">in</rend> Epidiapente</dir>' in m_mei["m1"]
+    assert '<rend rend="bold">Canon</rend> <rend rend="italic">in</rend></dir>' in m_mei["m1"]
+    # Ancestor xml:space="preserve" on <section> propagates to extracted measures
+    mei_anc = mei.replace("<section>", '<section xml:space="preserve">')
+    mei_anc_path = tmp_path / "wb_anc_preserve.mei"
+    mei_anc_path.write_text(mei_anc, encoding="utf-8")
+    m_anc, _, _, _ = extract_edited_mei_details(mei_anc_path, bundles)
+    assert '<rend rend="bold">Canon</rend> <rend rend="italic">in</rend></dir>' in m_anc["m1"]
+    assert 'xmlns="http://www.music-encoding.org/ns/mei"' not in m_mei["m1"]
+    assert 1 in s_mei and "<measure" in s_mei[1]
+    ev_kinds = {e["kind"] for e in m_ev["m1"]}
+    assert {"syl", "edit", "dir", "fing", "tie", "repeat", "annot"} <= ev_kinds
+    assert all(e["measure_n"] == "1" for e in s_ev[1])
+
+    # Build HTML via edited_mei_path auto-extraction with custom defaults
+    out_html = build_3pane_review_html(
+        title="Workbench v2 Test",
+        bsb_stem="bsb00023110_00099",
+        printed_page=79,
+        bundles=bundles,
+        raw_crops=None,
+        edited_crops=None,
+        raw_dsl_by_measure={},
+        gate_report={"passed": True, "blocking_error_count": 0, "warning_count": 0},
+        out_html=tmp_path / "wb_v2.html",
+        edited_mei_path=mei_path,
+        default_scope="system",
+        default_layout="side",
+        default_raw="shown",
+        default_code="both",
+        default_zoom="l",
+    )
+    txt = out_html.read_text(encoding="utf-8")
+    assert 'data-layout="side"' in txt
+    assert 'data-scope="system"' in txt
+    assert 'data-raw="shown"' in txt
+    assert 'data-code="both"' in txt
+    assert 'data-zoom="l"' in txt
+    assert 'aria-expanded="false"' in txt
+    # CSS cascade regression: System-Wide `display: none` MUST come AFTER layout `.bar-grid` rules
+    style_block = txt.split("<style>", 1)[1].split("</style>", 1)[0]
+    stacked_grid_pos = style_block.index('body[data-layout="stacked"] .bar-grid')
+    side_grid_pos = style_block.index('body[data-layout="side"] .bar-grid')
+    scope_sys_pos = style_block.index('body[data-scope="system"] .bar-grid { display: none; }')
+    assert scope_sys_pos > stacked_grid_pos and scope_sys_pos > side_grid_pos
+    # Side-by-Side system zoom (viewport-relative percentages) + hiding Raw DSL in Hidden/Full MEI modes
+    assert 'body[data-layout="side"][data-zoom="s"] .system-panes { max-width: 74%; }' in style_block
+    assert 'body[data-layout="side"][data-zoom="m"] .system-panes { max-width: 88%; }' in style_block
+    assert 'body[data-code="hidden"] .raw-dsl' in style_block
+    assert 'body[data-code="mei"] .raw-dsl' in style_block
+    # Pane ordering: Facsimile -> AI-Edited MEI -> Raw OMR (so Facs & Edited stay neighbors)
+    sys_start = txt.index('class="system-panes"')
+    assert txt.index('pane-facs', sys_start) < txt.index('pane-edited', sys_start) < txt.index('pane-raw', sys_start)
+    bar_start = txt.index('class="bar-panes"')
+    assert txt.index('pane-facs', bar_start) < txt.index('pane-edited', bar_start) < txt.index('pane-raw', bar_start)
+    # Event chips rendered
+    for cls in ("ev-syl", "ev-edit", "ev-dir", "ev-fing", "ev-tie", "ev-repeat", "ev-annot"):
+        assert cls in txt
+    # Embedded script JSON must never contain raw </script> or <!--
+    script_payload = txt.split('id="review-orig-mei-data">', 1)[1].split("</script>", 1)[0]
+    assert "</script>" not in script_payload
+    assert "<!--" not in script_payload
+    assert "Chri" in script_payload
+
+    # Overflow chip badge (>24 events)
+    many_events = [{"kind": "fing", "label": f"fing {i}", "ref": "n1", "detail": ""} for i in range(27)]
+    out_many = build_3pane_review_html(
+        title="Overflow Test",
+        bsb_stem="bsb00023110_00099",
+        printed_page=79,
+        bundles=bundles,
+        raw_crops=None,
+        edited_crops=None,
+        raw_dsl_by_measure={},
+        events_by_measure={"m1": many_events},
+        gate_report={"passed": True, "blocking_error_count": 0, "warning_count": 0},
+        out_html=tmp_path / "wb_overflow.html",
+    )
+    assert "+3 more events" in out_many.read_text(encoding="utf-8")
+
+    # Invalid view defaults raise ValueError
+    with pytest.raises(ValueError, match="default_scope"):
+        build_3pane_review_html(
+            title="Bad",
+            bsb_stem="bsb00023110_00099",
+            printed_page=79,
+            bundles=bundles,
+            raw_crops=None,
+            edited_crops=None,
+            raw_dsl_by_measure={},
+            gate_report={},
+            out_html=tmp_path / "bad.html",
+            default_scope="invalid",
+        )
+
+
+def test_render_3pane_review_cli_supports_workbench_v2_flags(tmp_path):
+    """End-to-end CLI smoke test on real page 25 Stage 0 output with v2 default-view flags."""
+    s0_dir = tmp_path / "stage0"
+    manifest = s0.run_stage0_on_pages(
+        [25],
+        corpus_dir=CORPUS,
+        out_dir=s0_dir,
+        render_crops=False,
+        run_gate=False,
+    )
+    p25 = manifest["pages"][0]
+    out_html = tmp_path / "review_00025_v2.html"
+    rc = render_3pane_review.main([
+        "--page", "25",
+        "--stage0-dir", str(s0_dir),
+        "--edited-mei", p25["stage0_mei"],
+        "--out", str(out_html),
+        "--default-scope", "system",
+        "--default-layout", "side",
+        "--default-raw", "hidden",
+        "--default-code", "mei",
+        "--default-zoom", "m",
+    ])
+    assert rc == 0
+    txt = out_html.read_text(encoding="utf-8")
+    assert 'data-scope="system"' in txt
+    assert 'data-layout="side"' in txt
+    assert "MEI Review Workbench · bsb00023110_00025" in txt
+    assert 'id="review-orig-mei-data">' in txt
+    assert txt.count('class="system-block"') == 7
+    assert txt.count('class="bar-card"') == 34
+
+
+def test_review_workbench_v2_on_checked_in_4_staff_canon_10(tmp_path):
+    """Verify Review Workbench v2 handles a real checked-in 4-staff open-score work (Canon 10)."""
+    canon10 = ROOT / "01_scheidt_tabulatura_nova_final/part1_14_canon_10_corr.mei"
+    root = ET.parse(canon10).getroot()
+    measures = root.findall(f".//{MEI}measure")
+    assert len(root.findall(f".//{MEI}staffDef")) == 4
+    bundles = [
+        {
+            "system": 1,
+            "measure_count": len(measures),
+            "findings_count": 0,
+            "incoming_state": {
+                "meter": {"count": "4", "unit": "2", "sym": "cut"},
+                "clefs": {"1": "C1", "2": "C3", "3": "C3", "4": "F4"},
+                "key_sig": "0",
+            },
+            "crops": {},
+            "kritische_bemerkungen": [],
+            "measures": [
+                {
+                    "measure_id": m.get(XML_ID, ""),
+                    "measure_n": m.get("n", ""),
+                    "system_measure_index": idx,
+                    "crops": {},
+                    "findings": [],
+                    "kritische_bemerkungen": [],
+                    "dsl": mei_measure_to_dsl(m, include_ids=False),
+                    "layer_fills": {},
+                }
+                for idx, m in enumerate(measures, 1)
+            ],
+        }
+    ]
+    out_html = build_3pane_review_html(
+        title="Canon 10 4-Staff Review",
+        bsb_stem="part1_14_canon_10",
+        printed_page=81,
+        bundles=bundles,
+        raw_crops=None,
+        edited_crops=None,
+        raw_dsl_by_measure={},
+        gate_report={"passed": True, "blocking_error_count": 0, "warning_count": 0},
+        out_html=tmp_path / "canon10_v2.html",
+        edited_mei_path=canon10,
+        default_scope="system",
+    )
+    txt = out_html.read_text(encoding="utf-8")
+    assert "St.1:C1, St.2:C3, St.3:C3, St.4:F4" in txt
+    assert 'class="ev-chip ev-tie"' in txt
+    assert 'class="ev-chip ev-repeat"' in txt
+    assert txt.count('class="bar-card"') == len(measures)
