@@ -417,3 +417,17 @@ def test_render_extracts_placeholder_measure_with_multi_token_svg_class(aligned_
     for pid in ph_ids:
         assert pid in crops["measure_pngs"]
         assert Path(crops["measure_pngs"][pid]).is_file()
+
+
+def test_override_allow_drop_closing_barlines_flag():
+    """Dropping a raw measure with right='dbl' fails by default unless allow_drop_closing_barlines is set."""
+    root, sec = _page()
+    _measure(sec, 1, right="dbl")
+    _measure(sec, 2)
+    zones = _systems([500])
+    override = _override(zones, [("match", 2)], drops=[1])
+    with pytest.raises(ValueError, match="end or double barline"):
+        validate_override(override, sec.findall(f"{MEI}measure"), zones)
+    override["allow_drop_closing_barlines"] = True
+    steps = validate_override(override, sec.findall(f"{MEI}measure"), zones)
+    assert [(s.op, s.raw_index, s.zone_index) for s in steps] == [("phantom", 0, 0), ("match", 1, 0)]

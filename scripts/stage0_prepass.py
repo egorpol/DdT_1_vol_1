@@ -58,9 +58,12 @@ from ai_editorial_loop.render import (
 DEFAULT_CORPUS_DIR = ROOT / "01_scheidt_tabulatura_nova_bsb00023110"
 PAGE_OFFSET = 20  # printed_page = bsb_image_number - 20
 
-# Confirmed non-music spurious measure boxes in *_measure_annotations.xml.
+# Confirmed non-music / prefatory spurious measure boxes in *_measure_annotations.xml.
 KNOWN_SPURIOUS_ZONES: set[tuple[str, str]] = {
     ("bsb00023110_00071", "zone_a6a4044aa6c7469483"),
+    # p. 74 prefatory 1-staff monophonic PSALMUS chorale headnote above SSWV 114 (2 partial boxes).
+    ("bsb00023110_00094", "zone_b1b092e28e9c474c9b"),
+    ("bsb00023110_00094", "zone_31901c048dbb4a759c"),
 }
 
 # Confirmed falsely split measure boxes in *_measure_annotations.xml (e.g., split
@@ -406,6 +409,28 @@ def preprocess_page_mei(
         for hp in list(m.findall(f"{MEI}hairpin")):
             m.remove(hp)
             stripped_hairpins += 1
+
+    # 4f. Optional override cleanup: drop redundant mid-section <scoreDef> before m.1 and fix misread opening clefs
+    if isinstance(alignment_override, dict):
+        if alignment_override.get("drop_leading_scoredefs"):
+            for ch in list(sec):
+                if ch.tag == f"{MEI}measure":
+                    break
+                if ch.tag == f"{MEI}scoreDef":
+                    sec.remove(ch)
+        opening_clefs = alignment_override.get("opening_clefs")
+        if isinstance(opening_clefs, dict):
+            top_sd_clef = root.find(f".//{MEI}score/{MEI}scoreDef")
+            if top_sd_clef is not None:
+                for sdef in top_sd_clef.findall(f".//{MEI}staffDef"):
+                    clef_spec = opening_clefs.get(sdef.get("n") or "")
+                    if isinstance(clef_spec, str) and len(clef_spec) >= 2:
+                        c_el = sdef.find(f"{MEI}clef")
+                        if c_el is None:
+                            c_el = ET.Element(f"{MEI}clef", {XML_ID: f"clef_{bsb_stem}_s{sdef.get('n', '1')}"})
+                            sdef.insert(0, c_el)
+                        c_el.set("shape", clef_spec[0])
+                        c_el.set("line", clef_spec[1:])
 
     # 5. Normalize opening & mid-section meterSigs + keySig + propagate incoming meter on continuation pages
     top_sd = root.find(f".//{MEI}score/{MEI}scoreDef")

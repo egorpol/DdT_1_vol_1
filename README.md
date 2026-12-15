@@ -14,7 +14,7 @@ View it in the browser (with synchronized BSB facsimile and keyboard/organ MIDI 
 | Encoding            | MEI 5.1, Common Music Notation customization (`5.1+CMN`)                                                     |
 | Editorial unit      | One MEI file per complete work                                                                               |
 | Facsimile alignment | IIIF-linked surfaces with measure-level zones                                                                |
-| Current state       | 12 of 46 numbered works (`57` SSWV works total) assembled in *Erster Theil*: `SSWV 102` human-verified (`corrected`); `SSWV 103`–`SSWV 113` AI-audited and under human review |
+| Current state       | 13 of 46 numbered works (`57` SSWV works total) assembled in *Erster Theil*: `SSWV 102` human-verified (`corrected`); `SSWV 103`–`SSWV 114` AI-audited and under human review |
 
 ## Source edition
 
@@ -56,7 +56,7 @@ Preceded by Scheidt's *Vorreden* (pp. 3–4, BSB `00023–00024`) and followed b
 | Part I, No. 10 | *10. Cantio Belgica: Ach du feiner Reiter* (7 Variationen)       | SSWV 111      |         59–64 | `00079–00084` |      241 | `part1_10_ach_du_feiner_reiter` | `ai-audited-pending-human-review` |
 | Part I, No. 11 | *11. Cantio Gallica: Est ce Mars* (10 Variationen)               | SSWV 112      |         65–70 | `00085–00090` |      193 | `part1_11_est_ce_mars`      | `ai-audited-pending-human-review` |
 | Part I, No. 12 | *12. Psalmus: Da Jesus an dem Kreuze stund* (6 Verse)            | SSWV 113      |         71–73 | `00091–00093` |      193 | `part1_12_da_jesus_an_dem_kreuze` | `ai-audited-pending-human-review` |
-| Part I, No. 13 | *13. Fantasia super: Ich ruf' zu dir, Herr Jesu Christ*          | SSWV 114      |         74–77 | `00094–00097` |        — | —                           | `pending`                         |
+| Part I, No. 13 | *13. Fantasia super: Ich ruf' zu dir, Herr Jesu Christ*          | SSWV 114      |         74–77 | `00094–00097` |      251 | `part1_13_ich_ruf_zu_dir`   | `ai-audited-pending-human-review` |
 | Part I, No. 14 | *14. Canones aliquot (Zwölf Kanons)*                             | SSWV 115–126  |         78–83 | `00098–00103` |        — | —                           | `pending`                         |
 
 ### *Zweiter Theil* (Part II)

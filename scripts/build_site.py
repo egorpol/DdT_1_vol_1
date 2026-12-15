@@ -210,6 +210,16 @@ WORKS = [
         "pages": {"from": "71", "to": "73"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part1_13_ich_ruf_zu_dir",
+        "id": "part1_13",
+        "label": "Part I, No. 13",
+        "composer": "Samuel Scheidt",
+        "title": "Fantasia super: Ich ruf' zu dir, Herr Jesu Christ",
+        "catalogue": "SSWV 114",
+        "pages": {"from": "74", "to": "77"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 

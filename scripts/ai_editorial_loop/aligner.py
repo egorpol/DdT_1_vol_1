@@ -310,7 +310,9 @@ def validate_override(
     dropped = [index(n) for n in drops]
     if len(set(dropped)) != len(dropped):
         raise ValueError("Alignment override repeats a drop_raw_measures entry")
-    if any(measures[i].get("right") in CLOSING_BARLINES for i in dropped):
+    if not override.get("allow_drop_closing_barlines") and any(
+        measures[i].get("right") in CLOSING_BARLINES for i in dropped
+    ):
         raise ValueError("Alignment override cannot drop a measure with an end or double barline")
     dropped_set = set(dropped)
     steps = []
