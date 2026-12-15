@@ -14,7 +14,7 @@ View it in the browser (with synchronized BSB facsimile and keyboard/organ MIDI 
 | Encoding            | MEI 5.1, Common Music Notation customization (`5.1+CMN`)                                                     |
 | Editorial unit      | One MEI file per complete work                                                                               |
 | Facsimile alignment | IIIF-linked surfaces with measure-level zones                                                                |
-| Current state       | 6 of 46 numbered works (`57` SSWV works total) assembled in *Erster Theil*: `SSWV 102` human-verified (`corrected`); `SSWV 103`, `SSWV 104`, `SSWV 105`, `SSWV 106`, & `SSWV 107` AI-audited and under human review |
+| Current state       | 7 of 46 numbered works (`57` SSWV works total) assembled in *Erster Theil*: `SSWV 102` human-verified (`corrected`); `SSWV 103`, `SSWV 104`, `SSWV 105`, `SSWV 106`, `SSWV 107`, & `SSWV 108` AI-audited and under human review |
 
 ## Source edition
 
@@ -50,7 +50,7 @@ Preceded by Scheidt's *Vorreden* (pp. 3–4, BSB `00023–00024`) and followed b
 | Part I, No. 4  | *4. Fantasia super: Ut, Re, Mi, Fa, Sol, La*                     | SSWV 105      |         25–32 | `00045–00052` |      383 | `part1_04_ut_re_mi_fa_sol_la` | `ai-audited-pending-human-review` |
 | Part I, No. 5  | *5. Cantio Sacra: Warum betrübst du dich, mein Herz* (12 Verse)  | SSWV 106      |         33–39 | `00053–00059` |      277 | `part1_05_warum_betruebst_du_dich` | `ai-audited-pending-human-review` |
 | Part I, No. 6  | *6. Passamezzo* (12 Variationen)                                 | SSWV 107      |         40–50 | `00060–00070` |      384 | `part1_06_passamezzo`       | `ai-audited-pending-human-review` |
-| Part I, No. 7  | *7. Cantio Belgica: Wehe, Windgen, wehe* (12 Variationen)        | SSWV 108      |         51–55 | `00071–00075` |        — | —                           | `pending`                         |
+| Part I, No. 7  | *7. Cantio Belgica: Wehe, Windgen, wehe* (12 Variationen)        | SSWV 108      |         51–55 | `00071–00075` |      152 | `part1_07_wehe_windgen_wehe` | `ai-audited-pending-human-review` |
 | Part I, No. 8  | *8. Courante*                                                    | SSWV 109      |            56 | `00076`       |        — | —                           | `pending`                         |
 | Part I, No. 9  | *9. Courante*                                                    | SSWV 110      |         57–58 | `00077–00078` |        — | —                           | `pending`                         |
 | Part I, No. 10 | *10. Cantio Belgica: Ach du feiner Reiter* (7 Variationen)       | SSWV 111      |         59–64 | `00079–00084` |        — | —                           | `pending`                         |

@@ -150,6 +150,16 @@ WORKS = [
         "pages": {"from": "40", "to": "50"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part1_07_wehe_windgen_wehe",
+        "id": "part1_07",
+        "label": "Part I, No. 7",
+        "composer": "Samuel Scheidt",
+        "title": "Cantio Belgica: Wehe, Windgen, wehe",
+        "catalogue": "SSWV 108",
+        "pages": {"from": "51", "to": "55"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 

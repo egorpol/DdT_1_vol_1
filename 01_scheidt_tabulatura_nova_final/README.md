@@ -10,6 +10,7 @@ Currently assembled works (*Erster Theil*):
 - [`part1_04_ut_re_mi_fa_sol_la_corr.mei`](part1_04_ut_re_mi_fa_sol_la_corr.mei) — *4. Fantasia super: Ut, Re, Mi, Fa, Sol, La* (SSWV 105, DdT pp. 25–32, BSB images `00045–00052`, 383 measures, `ai-audited-pending-human-review`) and [`part1_04_ut_re_mi_fa_sol_la_corr_consistency_report.csv`](part1_04_ut_re_mi_fa_sol_la_corr_consistency_report.csv)
 - [`part1_05_warum_betruebst_du_dich_corr.mei`](part1_05_warum_betruebst_du_dich_corr.mei) — *5. Cantio Sacra: Warum betrübst du dich, mein Herz* (SSWV 106, DdT pp. 33–39, BSB images `00053–00059`, 277 measures, 12 *Versus*, `ai-audited-pending-human-review`) and [`part1_05_warum_betruebst_du_dich_corr_consistency_report.csv`](part1_05_warum_betruebst_du_dich_corr_consistency_report.csv)
 - [`part1_06_passamezzo_corr.mei`](part1_06_passamezzo_corr.mei) — *6. Passamezzo* (SSWV 107, DdT pp. 40–50, BSB images `00060–00070`, 384 measures, 12 *Variationen*, `ai-audited-pending-human-review`) and [`part1_06_passamezzo_corr_consistency_report.csv`](part1_06_passamezzo_corr_consistency_report.csv)
+- [`part1_07_wehe_windgen_wehe_corr.mei`](part1_07_wehe_windgen_wehe_corr.mei) — *7. Cantio Belgica: Wehe, Windgen, wehe* (SSWV 108, DdT pp. 51–55, BSB images `00071–00075`, 152 measures, Theme + 12 *Variationen*, `ai-audited-pending-human-review`) and [`part1_07_wehe_windgen_wehe_corr_consistency_report.csv`](part1_07_wehe_windgen_wehe_corr_consistency_report.csv)
 
 Refresh all consistency reports and provenance (`validation/editorial-reports.json`) together with:
 
