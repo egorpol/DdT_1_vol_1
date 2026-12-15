@@ -479,3 +479,51 @@ def test_midbar_clef_syncs_sameas_to_sibling_layer_and_roundtrips_cleanly():
     c2_after = l2_after.find(f"{MEI}clef")
     assert c2_after is not None and c2_after.get("sameas") == f"#{c1.get(XML_ID)}"
     assert list(l2_after).index(c2_after) == 1
+
+
+def test_replace_measure_dsl_metcon_set_preserve_and_clear() -> None:
+    m1_init = compile_measure_dsl({"1": ["mRest"], "2": ["mRest"]}, measure_id="m1", measure_n="1").measure
+    mei = _wrap_measures_in_mei(m1_init, count="3", unit="4", sym="")
+    patched, _ = apply_patch_ops(
+        mei,
+        [
+            {
+                "op": "replace_measure_dsl",
+                "measure_id": "m1",
+                "left": "rptstart",
+                "metcon": "false",
+                "staff_dsl": {"1": ["r:4", "e4:4"], "2": ["c#4:4", "a3:4"]},
+            }
+        ],
+    )
+    m1 = patched.find(f".//{MEI}measure[@n='1']")
+    assert m1 is not None
+    assert m1.get("metcon") == "false"
+    assert m1.get("left") == "rptstart"
+
+    # Omitting metcon preserves existing @metcon="false"
+    patched2, _ = apply_patch_ops(
+        patched,
+        [
+            {
+                "op": "replace_measure_dsl",
+                "measure_id": "m1",
+                "staff_dsl": {"1": ["r:4", "e4:4"], "2": ["c#4:4", "a3:4"]},
+            }
+        ],
+    )
+    assert patched2.find(f".//{MEI}measure[@n='1']").get("metcon") == "false"
+
+    # Explicit metcon=None clears @metcon
+    patched3, _ = apply_patch_ops(
+        patched2,
+        [
+            {
+                "op": "replace_measure_dsl",
+                "measure_id": "m1",
+                "metcon": None,
+                "staff_dsl": {"1": ["r:4", "e4:4"], "2": ["c#4:4", "a3:4"]},
+            }
+        ],
+    )
+    assert patched3.find(f".//{MEI}measure[@n='1']").get("metcon") is None

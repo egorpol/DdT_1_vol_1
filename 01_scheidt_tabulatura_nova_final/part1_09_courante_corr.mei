@@ -1,0 +1,2648 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<?xml-model href="https://music-encoding.org/schema/5.1/mei-CMN.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?><?xml-model href="https://music-encoding.org/schema/5.1/mei-CMN.rng" type="application/xml" schematypens="http://purl.oclc.org/dsdl/schematron"?><mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.1+CMN">
+   <meiHead xml:lang="en">
+      <altId type="repository-stem">part1_09_courante</altId>
+      <fileDesc>
+         <titleStmt>
+            <title>9. Courante</title>
+            <composer>
+               <persName auth="GND" auth.uri="https://d-nb.info/gnd/118754394" codedval="118754394">Samuel Scheidt</persName>
+            </composer>
+            <respStmt xml:id="resp.camat">
+               <resp>MEI encoding and validation pipeline</resp>
+               <corpName>CAMAT</corpName>
+            </respStmt>
+            <respStmt xml:id="resp.editor">
+               <resp>Editorial supervision and verification</resp>
+               <persName>Egor Polyakov</persName>
+            </respStmt>
+            <respStmt xml:id="resp.ai_loop">
+               <resp>Automated vision-assisted OMR repair</resp>
+               <corpName>CAMAT AI Editorial Loop</corpName>
+            </respStmt>
+         </titleStmt>
+         <editionStmt>
+            <edition>Working digital edition</edition>
+         </editionStmt>
+         <pubStmt>
+            <publisher>CAMAT Corpus Editions</publisher>
+            <date isodate="2026-12-15">2026-12-15</date>
+            <identifier type="URI">https://github.com/egorpol/DdT_1_vol_1/blob/main/01_scheidt_tabulatura_nova_final/part1_09_courante_corr.mei</identifier>
+            <availability>
+               <useRestrict>MEI data released under <ref target="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</ref>.</useRestrict>
+            </availability>
+         </pubStmt>
+         <sourceDesc>
+            <source xml:id="src.ddt1892" type="printed-edition">
+               <bibl>
+                  <title>Samuel Scheidts Tabulatura Nova</title>
+                  <title type="series">Denkmäler deutscher Tonkunst, first series, vol. 1</title>
+                  <composer>Samuel Scheidt</composer>
+                  <editor>
+                     <persName auth="GND" auth.uri="https://d-nb.info/gnd/117466506" codedval="117466506">Max Seiffert</persName>
+                  </editor>
+                  <imprint>
+                     <pubPlace>Leipzig</pubPlace>
+                     <publisher>Breitkopf &amp; Härtel</publisher>
+                     <date isodate="1892">1892</date>
+                  </imprint>
+                  <identifier type="URN">urn:nbn:de:bvb:12-bsb00023110-0</identifier>
+                  <physLoc>
+                     <repository>Bayerische Staatsbibliothek, München</repository>
+                     <identifier type="shelfmark">2 Mus.pr. 3951-1</identifier>
+                  </physLoc>
+                  <ref type="digital-facsimile" target="https://www.digitale-sammlungen.de/en/view/bsb00023110">BSB digital facsimile</ref>
+                  <biblScope unit="page" from="57" to="58">pp. 57–58</biblScope>
+                  <availability>
+                     <useRestrict>Digital facsimile supplied by the Bayerische Staatsbibliothek under <ref target="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</ref>.</useRestrict>
+                  </availability>
+               </bibl>
+            </source>
+         </sourceDesc>
+      </fileDesc>
+      <encodingDesc>
+         <editorialDecl>
+            <p>Faithful digital encoding of DdT 1892 (ed. Max Seiffert), with Seiffert's Kritische Bemerkungen documented in editorial annotations. Cut time is encoded as 4/2 (sym="cut"); Staff 2 layers are normalized to 1–4; full-measure silent voices use mRest (preserving stacked polyphonic mRests when printed), stacked/polyphonic rests use collision-checked @loc placement, half-bar rests use @ho centering where another voice moves inside the half-bar, and cross-staff passages use @staff and @stem.dir.</p>
+         </editorialDecl>
+         <projectDesc>
+            <p>Prepared by CAMAT Corpus Editions (DFG grant PF 669/18-1) as an AI-assisted closed-loop editorial benchmark.</p>
+         </projectDesc>
+      </encodingDesc>
+      <workList>
+         <work xml:id="work.part1_09_courante">
+            <identifier type="SSWV">SSWV 110</identifier>
+            <title>9. Courante</title>
+            <composer>
+               <persName auth="GND" auth.uri="https://d-nb.info/gnd/118754394" codedval="118754394">Samuel Scheidt</persName>
+            </composer>
+            <perfMedium>
+               <perfResList>
+                  <perfRes>organ / keyboard</perfRes>
+               </perfResList>
+            </perfMedium>
+         </work>
+      </workList>
+      <revisionDesc>
+         <change isodate="2026-12-12" resp="#resp.camat">
+            <changeDesc>
+               <p>Initialized header from DdT 1 vol. 1 template.</p>
+            </changeDesc>
+         </change>
+         <change isodate="2026-12-15" resp="#resp.ai_loop">
+            <changeDesc>
+               <p>Assembled SSWV 110 (pp. 57–58, BSB images 00077–00078, 77 measures in C3 triple meter encoded as 3/4, kb_16–17) from Stage 2 closed-loop vision repair and Stage 3 independent 4-slice adversarial visual audit + coordinator zoomed-crop verification.</p>
+            </changeDesc>
+         </change>
+         <change isodate="2026-12-15" resp="#resp.ai_loop">
+            <changeDesc>
+               <p>Applied Verovio-guided vertical (@loc, 104 edits) and hand-authored cross-staff (@ploc/@oloc, mm. 8 &amp; 10) rest-placement pass, verified at 0 exact SVG rest collisions across all 123 rests.</p>
+            </changeDesc>
+         </change>
+      </revisionDesc>
+   </meiHead>
+   <music>
+      <facsimile>
+         <surface xml:id="surface_5affb7c5e9e0" n="1" ulx="0" uly="0" lrx="2899" lry="3854" corresp="https://api.digitale-sammlungen.de/iiif/presentation/v2/bsb00023110/canvas/77">
+            <graphic xml:id="graphic_5affb7c5e9e0" target="https://api.digitale-sammlungen.de/iiif/image/v2/bsb00023110_00077/full/2899,/0/default.jpg" width="2899" height="3854" mimetype="image/jpeg"/>
+            <zone xml:id="zone_13da5293397e401b85" type="measure" ulx="233" uly="706" lrx="756" lry="1157"/>
+            <zone xml:id="zone_0f08214df6cf4cf3a7" type="measure" ulx="708" uly="724" lrx="1150" lry="1158"/>
+            <zone xml:id="zone_53314ac2b6684a898c" type="measure" ulx="1105" uly="739" lrx="1448" lry="1157"/>
+            <zone xml:id="zone_09f08f3cd31441d4ad" type="measure" ulx="1401" uly="734" lrx="1743" lry="1160"/>
+            <zone xml:id="zone_9c1caeab9f504e79a1" type="measure" ulx="1697" uly="739" lrx="2021" lry="1160"/>
+            <zone xml:id="zone_39697230c5cf479093" type="measure" ulx="1972" uly="730" lrx="2338" lry="1163"/>
+            <zone xml:id="zone_7f36ee5903214dd8b1" type="measure" ulx="2291" uly="730" lrx="2678" lry="1161"/>
+            <zone xml:id="zone_0f5d2a1c03544aa1bc" type="measure" ulx="69" uly="1120" lrx="497" lry="1589"/>
+            <zone xml:id="zone_2385e464f23a48f9b0" type="measure" ulx="447" uly="1128" lrx="776" lry="1596"/>
+            <zone xml:id="zone_67bc73203ddc4db3a9" type="measure" ulx="728" uly="1131" lrx="1053" lry="1594"/>
+            <zone xml:id="zone_d6ff0560efa94d9289" type="measure" ulx="1007" uly="1133" lrx="1336" lry="1594"/>
+            <zone xml:id="zone_513c1165915141358b" type="measure" ulx="1288" uly="1131" lrx="1615" lry="1588"/>
+            <zone xml:id="zone_9091d59763bd402a92" type="measure" ulx="1569" uly="1132" lrx="1941" lry="1588"/>
+            <zone xml:id="zone_53fae6c88280443bba" type="measure" ulx="1893" uly="1130" lrx="2254" lry="1590"/>
+            <zone xml:id="zone_da9ecc283abf4a6db8" type="measure" ulx="2209" uly="1134" lrx="2468" lry="1587"/>
+            <zone xml:id="zone_fdbf33a3348b451e82" type="measure" ulx="2425" uly="1138" lrx="2679" lry="1588"/>
+            <zone xml:id="zone_084f3b8c25034aee97" type="measure" ulx="68" uly="1564" lrx="377" lry="2030"/>
+            <zone xml:id="zone_9441a9a319314a0687" type="measure" ulx="331" uly="1572" lrx="708" lry="2033"/>
+            <zone xml:id="zone_c2a1fc2e63b04b10b8" type="measure" ulx="662" uly="1574" lrx="1025" lry="2038"/>
+            <zone xml:id="zone_85550b72ae6441f2b3" type="measure" ulx="975" uly="1571" lrx="1358" lry="2036"/>
+            <zone xml:id="zone_8d926c45cfe54409a3" type="measure" ulx="1311" uly="1566" lrx="1682" lry="2037"/>
+            <zone xml:id="zone_05a186e3f979477aa6" type="measure" ulx="1634" uly="1563" lrx="2015" lry="2035"/>
+            <zone xml:id="zone_5fc133aa5aa9457fb5" type="measure" ulx="1968" uly="1561" lrx="2341" lry="2032"/>
+            <zone xml:id="zone_fae29ea332de48c088" type="measure" ulx="2295" uly="1565" lrx="2686" lry="2032"/>
+            <zone xml:id="zone_5e1337ea46c5460f85" type="measure" ulx="71" uly="2011" lrx="562" lry="2456"/>
+            <zone xml:id="zone_e5abdd7974384fc5a7" type="measure" ulx="511" uly="2016" lrx="904" lry="2452"/>
+            <zone xml:id="zone_d2baecb2d28e4ebaaf" type="measure" ulx="859" uly="2017" lrx="1238" lry="2450"/>
+            <zone xml:id="zone_aeca279359794ec39b" type="measure" ulx="1192" uly="2018" lrx="1576" lry="2448"/>
+            <zone xml:id="zone_7475385bc7e243ab86" type="measure" ulx="1531" uly="2016" lrx="1907" lry="2447"/>
+            <zone xml:id="zone_d7d498e1e0cc40adb5" type="measure" ulx="1861" uly="2016" lrx="2244" lry="2447"/>
+            <zone xml:id="zone_434e8e437bb7464dbd" type="measure" ulx="2198" uly="2015" lrx="2686" lry="2452"/>
+            <zone xml:id="zone_d1f7cd4f46e04fa2af" type="measure" ulx="73" uly="2447" lrx="632" lry="2870"/>
+            <zone xml:id="zone_6149d10bfcaf481480" type="measure" ulx="587" uly="2445" lrx="1047" lry="2870"/>
+            <zone xml:id="zone_fbff35b1295544fe92" type="measure" ulx="999" uly="2439" lrx="1449" lry="2873"/>
+            <zone xml:id="zone_095e7ec4f0024ccdb4" type="measure" ulx="1399" uly="2439" lrx="1851" lry="2875"/>
+            <zone xml:id="zone_7e5d01970a764aef98" type="measure" ulx="1802" uly="2442" lrx="2276" lry="2873"/>
+            <zone xml:id="zone_62e7f004826048719b" type="measure" ulx="2228" uly="2447" lrx="2683" lry="2881"/>
+            <zone xml:id="zone_fa94ce5ff51d4568b8" type="measure" ulx="76" uly="2858" lrx="637" lry="3310"/>
+            <zone xml:id="zone_aa6466cec3364ed18e" type="measure" ulx="592" uly="2849" lrx="1038" lry="3308"/>
+            <zone xml:id="zone_bbe5d61cb915439a8c" type="measure" ulx="993" uly="2849" lrx="1439" lry="3311"/>
+            <zone xml:id="zone_49a07b8e41c54b20b9" type="measure" ulx="1391" uly="2844" lrx="1848" lry="3320"/>
+            <zone xml:id="zone_a3b21167c59047a28e" type="measure" ulx="1797" uly="2852" lrx="2256" lry="3325"/>
+            <zone xml:id="zone_a2be953e7a694e46ab" type="measure" ulx="2206" uly="2857" lrx="2678" lry="3316"/>
+            <zone xml:id="zone_3c5763a8d8f14e7790" type="measure" ulx="80" uly="3282" lrx="712" lry="3731"/>
+            <zone xml:id="zone_aba7c51bfd24431fa5" type="measure" ulx="665" uly="3279" lrx="1177" lry="3725"/>
+            <zone xml:id="zone_d547d062384a48b594" type="measure" ulx="1129" uly="3286" lrx="1919" lry="3720"/>
+            <zone xml:id="zone_a9ec0b017ebd4f1ba3" type="measure" ulx="1871" uly="3286" lrx="2681" lry="3721"/>
+         </surface>
+         <surface xml:id="surface_586fc5dc4bea" n="2" ulx="0" uly="0" lrx="2899" lry="3835" corresp="https://api.digitale-sammlungen.de/iiif/presentation/v2/bsb00023110/canvas/78">
+            <graphic xml:id="graphic_586fc5dc4bea" target="https://api.digitale-sammlungen.de/iiif/image/v2/bsb00023110_00078/full/2899,/0/default.jpg" width="2899" height="3835" mimetype="image/jpeg"/>
+            <zone xml:id="zone_bd4f5f2cb1e64e1896" type="measure" ulx="149" uly="284" lrx="782" lry="788"/>
+            <zone xml:id="zone_f6bbf9efa0c34c2386" type="measure" ulx="725" uly="286" lrx="1269" lry="782"/>
+            <zone xml:id="zone_f17c7673647d488eb0" type="measure" ulx="1219" uly="279" lrx="1753" lry="778"/>
+            <zone xml:id="zone_3255a94330f04d9bb4" type="measure" ulx="1700" uly="274" lrx="2249" lry="771"/>
+            <zone xml:id="zone_d5b7069019bc4a2993" type="measure" ulx="2194" uly="277" lrx="2748" lry="770"/>
+            <zone xml:id="zone_9fdea92fa44a4a0db2" type="measure" ulx="157" uly="770" lrx="889" lry="1286"/>
+            <zone xml:id="zone_7c618ff835fa425184" type="measure" ulx="834" uly="767" lrx="1477" lry="1270"/>
+            <zone xml:id="zone_aa47d4fb500b4876bf" type="measure" ulx="1421" uly="758" lrx="2104" lry="1264"/>
+            <zone xml:id="zone_0805473d088349ae83" type="measure" ulx="2044" uly="760" lrx="2742" lry="1263"/>
+            <zone xml:id="zone_165bd24e7c9b4f8eae" type="measure" ulx="156" uly="1281" lrx="921" lry="1779"/>
+            <zone xml:id="zone_a8bed93bd641476790" type="measure" ulx="867" uly="1264" lrx="1541" lry="1772"/>
+            <zone xml:id="zone_3adb18ba93d148f6ba" type="measure" ulx="1483" uly="1255" lrx="2135" lry="1764"/>
+            <zone xml:id="zone_1b848ae108ee417198" type="measure" ulx="2077" uly="1261" lrx="2745" lry="1757"/>
+            <zone xml:id="zone_5d0cb4c671c540079e" type="measure" ulx="155" uly="1779" lrx="927" lry="2226"/>
+            <zone xml:id="zone_c89a511f0b124ba59b" type="measure" ulx="876" uly="1767" lrx="1547" lry="2219"/>
+            <zone xml:id="zone_a6075948ac574d548f" type="measure" ulx="1497" uly="1759" lrx="2145" lry="2206"/>
+            <zone xml:id="zone_f68defde86b542988f" type="measure" ulx="2092" uly="1758" lrx="2738" lry="2207"/>
+            <zone xml:id="zone_a7a0726e2c59415787" type="measure" ulx="162" uly="2224" lrx="922" lry="2701"/>
+            <zone xml:id="zone_1a5bc3433487476db2" type="measure" ulx="871" uly="2218" lrx="1541" lry="2701"/>
+            <zone xml:id="zone_6223b525aefa426d91" type="measure" ulx="1492" uly="2209" lrx="2148" lry="2692"/>
+            <zone xml:id="zone_e0ddc6b275a04ce9bf" type="measure" ulx="2098" uly="2212" lrx="2740" lry="2699"/>
+            <zone xml:id="zone_0116d5bbf1a54862ad" type="measure" ulx="158" uly="2684" lrx="918" lry="3173"/>
+            <zone xml:id="zone_83b8d7c18ba44ff090" type="measure" ulx="873" uly="2678" lrx="1530" lry="3167"/>
+            <zone xml:id="zone_616d8451c2c64dbabe" type="measure" ulx="1480" uly="2673" lrx="2137" lry="3170"/>
+            <zone xml:id="zone_813ff29314b348c88e" type="measure" ulx="2084" uly="2681" lrx="2737" lry="3171"/>
+            <zone xml:id="zone_723409c7400b4ed89a" type="measure" ulx="153" uly="3148" lrx="939" lry="3646"/>
+            <zone xml:id="zone_160d69b77e174b5596" type="measure" ulx="884" uly="3136" lrx="1573" lry="3638"/>
+            <zone xml:id="zone_95f52ae310e04c8f99" type="measure" ulx="1519" uly="3142" lrx="2222" lry="3617"/>
+            <zone xml:id="zone_a9a7023c15d247fc9e" type="measure" ulx="2168" uly="3145" lrx="2557" lry="3610"/>
+            <zone xml:id="zone_e71573adecde4a7680" type="measure" ulx="2510" uly="3151" lrx="2741" lry="3599"/>
+         </surface>
+      </facsimile>
+      <body>
+         <mdiv xml:id="mdiv_1" decls="#work.part1_09_courante">
+            <score>
+               <scoreDef xml:id="scoredef_1">
+                  <staffGrp xml:id="staffgrp_1" symbol="brace">
+                     <staffDef xml:id="staffdef_s1_1" n="1" lines="5" clef.shape="G" clef.line="2">
+                        <instrDef xml:id="instr_s1_1" midi.channel="0" midi.instrnum="19"/>
+                        <keySig xml:id="ks_s1_1" sig="0"/>
+                        <meterSig xml:id="ms_s1_1" count="3" unit="4"/>
+                     </staffDef>
+                     <staffDef xml:id="staffdef_s2_1" n="2" lines="5" clef.shape="F" clef.line="4">
+                        <instrDef xml:id="instr_s2_1" midi.channel="1" midi.instrnum="19"/>
+                        <keySig xml:id="ks_s2_1" sig="0"/>
+                        <meterSig xml:id="ms_s2_1" count="3" unit="4"/>
+                     </staffDef>
+                  </staffGrp>
+               </scoreDef>
+               <section xml:id="section_1">
+                  <pb xml:id="pb_p77_1" n="1" facs="#surface_5affb7c5e9e0"/>
+                  <measure xml:id="g41y1pe" n="1" facs="#zone_13da5293397e401b85">
+                     <staff xml:id="g41y1pe_s1_st1" n="1">
+                        <layer xml:id="g41y1pe_s1_l1_ly1" n="1">
+                           <rest xml:id="g41y1pe_s1_l1_r1" dur="2"/>
+                           <beam xml:id="g41y1pe_s1_l1_b1">
+                              <note xml:id="g41y1pe_s1_l1_n1" dur="16" oct="5" pname="d"/>
+                              <note xml:id="g41y1pe_s1_l1_n2" dur="16" oct="5" pname="c"/>
+                              <note xml:id="g41y1pe_s1_l1_n3" dur="16" oct="4" pname="b"/>
+                              <note xml:id="g41y1pe_s1_l1_n4" dur="16" oct="4" pname="a"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="g41y1pe_s1_l2_ly1" n="2">
+                           <rest xml:id="g41y1pe_s1_l2_r1" dur="2" loc="2"/>
+                           <note xml:id="g41y1pe_s1_l2_n1" dur="4" oct="3" pname="g"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="g41y1pe_s2_st1" n="2">
+                        <layer xml:id="g41y1pe_s2_l1_ly1" n="1">
+                           <rest xml:id="g41y1pe_s2_l1_r1" dur="2"/>
+                           <note xml:id="g41y1pe_s2_l1_n1" dur="4" oct="3" pname="d"/>
+                        </layer>
+                        <layer xml:id="g41y1pe_s2_l2_ly1" n="2">
+                           <rest xml:id="g41y1pe_s2_l2_r1" dur="2" loc="2"/>
+                           <note xml:id="g41y1pe_s2_l2_n1" dur="4" oct="2" pname="g"/>
+                        </layer>
+                     </staff>
+                     <annot xml:id="annot_p77_m1_meter" type="editorial" label="encoding-note" plist="#g41y1pe" resp="#resp.ai_loop">In DdT 1892 (p. 57, sys. 1, m. 1), Max Seiffert prints the proportional triple signature C3 with three quarter-notes per full measure (and incomplete 1-quarter anacrusis / 2-quarter closing bars carrying @metcon="false"); encoded as 3/4 (&lt;meterSig count="3" unit="4"/&gt;) for exact CMN metric duration.</annot>
+                  </measure>
+                  <measure xml:id="kly24de" n="2" facs="#zone_0f08214df6cf4cf3a7">
+                     <staff xml:id="kly24de_s1_st1" n="1">
+                        <layer xml:id="kly24de_s1_l1_ly1" n="1">
+                           <note xml:id="kly24de_s1_l1_n1" dur="4" oct="4" pname="b"/>
+                           <note xml:id="kly24de_s1_l1_n2" dur="4" oct="4" pname="g"/>
+                           <rest xml:id="kly24de_s1_l1_r1" dur="4" loc="4"/>
+                        </layer>
+                        <layer xml:id="kly24de_s1_l2_ly1" n="2">
+                           <note xml:id="kly24de_s1_l2_n1" dur="2" oct="3" pname="g"/>
+                           <beam xml:id="kly24de_s1_l2_b1">
+                              <note xml:id="kly24de_s1_l2_n2" dur="16" oct="4" pname="d"/>
+                              <note xml:id="kly24de_s1_l2_n3" dur="16" oct="4" pname="c"/>
+                              <note xml:id="kly24de_s1_l2_n4" dur="16" oct="3" pname="b"/>
+                              <note xml:id="kly24de_s1_l2_n5" dur="16" oct="3" pname="a"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                     <staff xml:id="kly24de_s2_st1" n="2">
+                        <layer xml:id="kly24de_s2_l1_ly1" n="1">
+                           <note xml:id="kly24de_s2_l1_n1" dur="2" oct="3" pname="d"/>
+                           <note xml:id="kly24de_s2_l1_n2" dur="4" oct="3" pname="d"/>
+                        </layer>
+                        <layer xml:id="kly24de_s2_l2_ly1" n="2">
+                           <note xml:id="kly24de_s2_l2_n1" dur="2" oct="2" pname="g"/>
+                           <note xml:id="kly24de_s2_l2_n2" dur="4" oct="2" pname="g"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="ry71vqg" n="3" facs="#zone_53314ac2b6684a898c">
+                     <staff xml:id="ry71vqg_s1_st1" n="1">
+                        <layer xml:id="ry71vqg_s1_l1_ly1" n="1">
+                           <rest xml:id="ry71vqg_s1_l1_r1" dur="2" loc="4"/>
+                           <note xml:id="ry71vqg_s1_l1_n1" dur="4" oct="5" pname="d"/>
+                        </layer>
+                        <layer xml:id="ry71vqg_s1_l2_ly1" n="2">
+                           <note xml:id="ry71vqg_s1_l2_n1" dur="4" oct="3" pname="b"/>
+                           <note xml:id="ry71vqg_s1_l2_n2" dur="4" oct="3" pname="g"/>
+                           <rest xml:id="ry71vqg_s1_l2_r1" dur="4" loc="1"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="ry71vqg_s2_st1" n="2">
+                        <layer xml:id="ry71vqg_s2_l1_ly1" n="1">
+                           <note xml:id="ry71vqg_s2_l1_n1" dur="2" oct="3" pname="d"/>
+                           <note xml:id="ry71vqg_s2_l1_n2" dur="4" oct="3" pname="g"/>
+                        </layer>
+                        <layer xml:id="ry71vqg_s2_l2_ly1" n="2">
+                           <note xml:id="ry71vqg_s2_l2_n1" dur="2" oct="2" pname="g"/>
+                           <note xml:id="ry71vqg_s2_l2_n2" dur="4" oct="2" pname="b"/>
+                        </layer>
+                     </staff>
+                     <tie xml:id="xtie_t1" startid="#ry71vqg_s2_l1_n2" endid="#ui2sdgx_s2_l1_n1"/>
+                  </measure>
+                  <measure xml:id="ui2sdgx" n="4" facs="#zone_09f08f3cd31441d4ad">
+                     <staff xml:id="ui2sdgx_s1_st1" n="1">
+                        <layer xml:id="ui2sdgx_s1_l1_ly1" n="1">
+                           <note xml:id="ui2sdgx_s1_l1_n1" dur="4" oct="5" pname="c"/>
+                           <note xml:id="ui2sdgx_s1_l1_n2" dur="4" oct="5" pname="d"/>
+                           <note xml:id="ui2sdgx_s1_l1_n3" dur="4" oct="4" pname="b"/>
+                        </layer>
+                        <layer xml:id="ui2sdgx_s1_l2_ly1" n="2">
+                           <mRest xml:id="ui2sdgx_s1_l2_r1" loc="2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="ui2sdgx_s2_st1" n="2">
+                        <layer xml:id="ui2sdgx_s2_l1_ly1" n="1">
+                           <note xml:id="ui2sdgx_s2_l1_n1" dur="4" oct="3" pname="g"/>
+                           <note xml:id="ui2sdgx_s2_l1_n2" dur="4" oct="3" pname="f">
+                              <accid xml:id="ui2sdgx_s2_l1_a1" accid="s"/>
+                           </note>
+                           <note xml:id="ui2sdgx_s2_l1_n3" dur="4" oct="3" pname="g"/>
+                        </layer>
+                        <layer xml:id="ui2sdgx_s2_l2_ly1" n="2">
+                           <note xml:id="ui2sdgx_s2_l2_n1" dur="2" oct="2" pname="a"/>
+                           <note xml:id="ui2sdgx_s2_l2_n2" dur="4" oct="2" pname="g"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="yr2wua2" n="5" facs="#zone_9c1caeab9f504e79a1">
+                     <staff xml:id="yr2wua2_s1_st1" n="1">
+                        <layer xml:id="yr2wua2_s1_l1_ly1" n="1">
+                           <note xml:id="yr2wua2_s1_l1_n1" dur="2" oct="4" pname="a"/>
+                           <space xml:id="yr2wua2_s1_l1_sp1" dur="4"/>
+                        </layer>
+                        <layer xml:id="yr2wua2_s1_l2_ly1" n="2">
+                           <rest xml:id="yr2wua2_s1_l2_r1" dur="2" loc="0"/>
+                           <note xml:id="yr2wua2_s1_l2_n1" dur="4" oct="4" pname="d"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="yr2wua2_s2_st1" n="2">
+                        <layer xml:id="yr2wua2_s2_l1_ly1" n="1">
+                           <note xml:id="yr2wua2_s2_l1_n1" dur="2" oct="3" pname="f">
+                              <accid xml:id="yr2wua2_s2_l1_a1" accid="s"/>
+                           </note>
+                           <note xml:id="yr2wua2_s2_l1_n2" dur="4" oct="3" pname="b"/>
+                        </layer>
+                        <layer xml:id="yr2wua2_s2_l2_ly1" n="2">
+                           <note xml:id="yr2wua2_s2_l2_n1" dur="2" oct="3" pname="d" dots="1"/>
+                        </layer>
+                     </staff>
+                     <tie xml:id="xtie_t2" startid="#yr2wua2_s2_l2_n1" endid="#yzjpoxh_s2_l2_n1"/>
+                     <annot xml:id="annot_p77_m5_space" type="editorial" label="encoding-note" plist="#yr2wua2" resp="#resp.ai_loop">In DdT 1892 (p. 57, sys. 1, m. 5), Staff 1 Layer 1 prints the half note A4 on beats 1–2 and leaves beat 3 blank with no engraved rest; beat 3 is encoded as &lt;space dur="4"/&gt; for diplomatic fidelity.</annot>
+                  </measure>
+                  <measure xml:id="yzjpoxh" n="6" facs="#zone_39697230c5cf479093">
+                     <staff xml:id="yzjpoxh_s1_st1" n="1">
+                        <layer xml:id="yzjpoxh_s1_l1_ly1" n="1">
+                           <mRest xml:id="yzjpoxh_s1_l1_r1"/>
+                        </layer>
+                        <layer xml:id="yzjpoxh_s1_l2_ly1" n="2">
+                           <note xml:id="yzjpoxh_s1_l2_n1" dur="4" oct="4" pname="c"/>
+                           <note xml:id="yzjpoxh_s1_l2_n2" dur="4" oct="4" pname="d"/>
+                           <note xml:id="yzjpoxh_s1_l2_n3" dur="4" oct="3" pname="b"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="yzjpoxh_s2_st1" n="2">
+                        <layer xml:id="yzjpoxh_s2_l1_ly1" n="1">
+                           <note xml:id="yzjpoxh_s2_l1_n1" dur="2" oct="3" pname="a"/>
+                           <note xml:id="yzjpoxh_s2_l1_n2" dur="4" oct="3" pname="g"/>
+                        </layer>
+                        <layer xml:id="yzjpoxh_s2_l2_ly1" n="2">
+                           <note xml:id="yzjpoxh_s2_l2_n1" dur="2" oct="3" pname="d" dots="1"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="z1o83hmp" n="7" facs="#zone_7f36ee5903214dd8b1">
+                     <staff xml:id="z1o83hmp_s1_st1" n="1">
+                        <layer xml:id="z1o83hmp_s1_l1_ly1" n="1">
+                           <rest xml:id="z1o83hmp_s1_l1_r1" dur="4" loc="4"/>
+                           <note xml:id="z1o83hmp_s1_l1_n1" dur="4" oct="4" pname="a"/>
+                           <note xml:id="z1o83hmp_s1_l1_n2" dur="4" oct="4" pname="b"/>
+                        </layer>
+                        <layer xml:id="z1o83hmp_s1_l2_ly1" n="2">
+                           <note xml:id="z1o83hmp_s1_l2_n1" dur="4" oct="3" pname="a"/>
+                           <note xml:id="z1o83hmp_s1_l2_n2" dur="2" oct="3" pname="f">
+                              <accid xml:id="z1o83hmp_s1_l2_a1" accid="s"/>
+                           </note>
+                        </layer>
+                     </staff>
+                     <staff xml:id="z1o83hmp_s2_st1" n="2">
+                        <layer xml:id="z1o83hmp_s2_l1_ly1" n="1">
+                           <note xml:id="z1o83hmp_s2_l1_n1" dur="4" oct="3" pname="f">
+                              <accid xml:id="z1o83hmp_s2_l1_a1" accid="s"/>
+                           </note>
+                           <note xml:id="z1o83hmp_s2_l1_n2" dur="2" oct="3" pname="d"/>
+                        </layer>
+                        <layer xml:id="z1o83hmp_s2_l2_ly1" n="2">
+                           <note xml:id="z1o83hmp_s2_l2_n1" dur="2" oct="3" pname="d" dots="1"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <sb xml:id="sb_bsb00023110_00077_s02"/>
+                  <measure xml:id="b1y4wj53" n="8" facs="#zone_0f5d2a1c03544aa1bc">
+                     <staff xml:id="b1y4wj53_s1_st1" n="1">
+                        <layer xml:id="b1y4wj53_s1_l1_ly1" n="1">
+                           <note xml:id="b1y4wj53_s1_l1_n1" dur="2" oct="5" pname="c" dots="1" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="b1y4wj53_s1_l2_ly1" n="2">
+                           <rest xml:id="b1y4wj53_s1_l2_r1" dur="4" staff="2" ploc="g" oloc="4"/>
+                           <note xml:id="b1y4wj53_s1_l2_n1" dur="4" oct="3" pname="e" staff="2" stem.dir="up"/>
+                           <note xml:id="b1y4wj53_s1_l2_n2" dur="4" oct="3" pname="f" staff="2" stem.dir="up">
+                              <accid xml:id="b1y4wj53_s1_l2_a1" accid="s"/>
+                           </note>
+                        </layer>
+                     </staff>
+                     <staff xml:id="b1y4wj53_s2_st1" n="2">
+                        <layer xml:id="b1y4wj53_s2_l1_ly1" n="1">
+                           <note xml:id="b1y4wj53_s2_l1_n1" dur="2" oct="3" pname="c" dots="1" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="b1y4wj53_s2_l2_ly1" n="2">
+                           <note xml:id="b1y4wj53_s2_l2_n1" dur="2" oct="2" pname="a" dots="1" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="b1jrn5an" n="9" facs="#zone_2385e464f23a48f9b0">
+                     <staff xml:id="b1jrn5an_s1_st1" n="1">
+                        <layer xml:id="b1jrn5an_s1_l1_ly1" n="1">
+                           <rest xml:id="b1jrn5an_s1_l1_r1" dur="4"/>
+                           <note xml:id="b1jrn5an_s1_l1_n1" dur="4" oct="4" pname="b" stem.dir="up"/>
+                           <note xml:id="b1jrn5an_s1_l1_n2" dur="4" oct="5" pname="c" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="b1jrn5an_s1_l2_ly1" n="2">
+                           <note xml:id="b1jrn5an_s1_l2_n1" dur="2" oct="3" pname="g" dots="1" staff="2" stem.dir="up"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="b1jrn5an_s2_st1" n="2">
+                        <layer xml:id="b1jrn5an_s2_l1_ly1" n="1">
+                           <note xml:id="b1jrn5an_s2_l1_n1" dur="2" oct="3" pname="d" dots="1" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="b1jrn5an_s2_l2_ly1" n="2">
+                           <note xml:id="b1jrn5an_s2_l2_n1" dur="2" oct="2" pname="g" dots="1" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="zyq8bmr" n="10" facs="#zone_67bc73203ddc4db3a9">
+                     <staff xml:id="zyq8bmr_s1_st1" n="1">
+                        <layer xml:id="zyq8bmr_s1_l1_ly1" n="1">
+                           <note xml:id="zyq8bmr_s1_l1_n1" dur="2" oct="5" pname="d" dots="1" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="zyq8bmr_s1_l2_ly1" n="2">
+                           <note xml:id="zyq8bmr_s1_l2_n1" dur="2" oct="3" pname="g" dots="1" staff="2" stem.dir="up"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="zyq8bmr_s2_st1" n="2">
+                        <layer xml:id="zyq8bmr_s2_l1_ly1" n="1">
+                           <rest xml:id="zyq8bmr_s2_l1_r1" dur="4" ploc="b" oloc="2"/>
+                           <note xml:id="zyq8bmr_s2_l1_n1" dur="4" oct="3" pname="d" stem.dir="up"/>
+                           <note xml:id="zyq8bmr_s2_l1_n2" dur="4" oct="3" pname="e" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="zyq8bmr_s2_l2_ly1" n="2">
+                           <rest xml:id="zyq8bmr_s2_l2_r1" dur="4" ploc="b" oloc="1"/>
+                           <note xml:id="zyq8bmr_s2_l2_n1" dur="4" oct="2" pname="b" stem.dir="down"/>
+                           <note xml:id="zyq8bmr_s2_l2_n2" dur="4" oct="3" pname="c" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="wjmbmdb" n="11" facs="#zone_d6ff0560efa94d9289">
+                     <staff xml:id="wjmbmdb_s1_st1" n="1">
+                        <layer xml:id="wjmbmdb_s1_l1_ly1" n="1">
+                           <rest xml:id="wjmbmdb_s1_l1_r1" dur="4" loc="4"/>
+                           <note xml:id="wjmbmdb_s1_l1_n1" dur="4" oct="4" pname="a" stem.dir="up"/>
+                           <note xml:id="wjmbmdb_s1_l1_n2" dur="4" oct="4" pname="b" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="wjmbmdb_s1_l2_ly1" n="2">
+                           <note xml:id="wjmbmdb_s1_l2_n1" dur="4" oct="3" pname="f" stem.dir="down"/>
+                           <note xml:id="wjmbmdb_s1_l2_n2" dur="4" oct="3" pname="f" stem.dir="down"/>
+                           <note xml:id="wjmbmdb_s1_l2_n3" dur="4" oct="3" pname="g" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="wjmbmdb_s2_st1" n="2">
+                        <layer xml:id="wjmbmdb_s2_l1_ly1" n="1">
+                           <note xml:id="wjmbmdb_s2_l1_n1" dur="4" oct="3" pname="f" stem.dir="up"/>
+                           <note xml:id="wjmbmdb_s2_l1_n2" dur="2" oct="3" pname="d" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="wjmbmdb_s2_l2_ly1" n="2">
+                           <note xml:id="wjmbmdb_s2_l2_n1" dur="2" oct="3" pname="d" dots="1" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="x9jxdo9" n="12" facs="#zone_513c1165915141358b">
+                     <staff xml:id="x9jxdo9_s1_st1" n="1">
+                        <layer xml:id="x9jxdo9_s1_l1_ly1" n="1">
+                           <note xml:id="x9jxdo9_s1_l1_n1" dur="2" oct="5" pname="c" dots="1" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="x9jxdo9_s1_l2_ly1" n="2">
+                           <note xml:id="x9jxdo9_s1_l2_n1" dur="2" oct="3" pname="a" dots="1" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="x9jxdo9_s2_st1" n="2">
+                        <layer xml:id="x9jxdo9_s2_l1_ly1" n="1">
+                           <rest xml:id="x9jxdo9_s2_l1_r1" dur="4" loc="6"/>
+                           <note xml:id="x9jxdo9_s2_l1_n1" dur="4" oct="3" pname="e" stem.dir="up"/>
+                           <note xml:id="x9jxdo9_s2_l1_n2" dur="4" oct="3" pname="f" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="x9jxdo9_s2_l2_ly1" n="2">
+                           <rest xml:id="x9jxdo9_s2_l2_r1" dur="4" loc="-1"/>
+                           <note xml:id="x9jxdo9_s2_l2_n1" dur="4" oct="3" pname="c" stem.dir="down"/>
+                           <note xml:id="x9jxdo9_s2_l2_n2" dur="4" oct="3" pname="d" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="y3q6egu" n="13" facs="#zone_9091d59763bd402a92">
+                     <staff xml:id="y3q6egu_s1_st1" n="1">
+                        <layer xml:id="y3q6egu_s1_l1_ly1" n="1">
+                           <note xml:id="y3q6egu_s1_l1_n1" dur="2" oct="4" pname="b" dots="1" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="y3q6egu_s1_l2_ly1" n="2">
+                           <note xml:id="y3q6egu_s1_l2_n1" dur="4" oct="3" pname="g" stem.dir="down"/>
+                           <note xml:id="y3q6egu_s1_l2_n2" dur="4" oct="4" pname="e" stem.dir="down"/>
+                           <note xml:id="y3q6egu_s1_l2_n3" dur="4" oct="4" pname="d" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="y3q6egu_s2_st1" n="2">
+                        <layer xml:id="y3q6egu_s2_l1_ly1" n="1">
+                           <note xml:id="y3q6egu_s2_l1_n1" dur="2" oct="3" pname="g" stem.dir="up"/>
+                           <note xml:id="y3q6egu_s2_l1_n2" dur="4" oct="3" pname="g" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="y3q6egu_s2_l2_ly1" n="2">
+                           <note xml:id="y3q6egu_s2_l2_n1" dur="4" oct="3" pname="e" dots="1" stem.dir="down"/>
+                           <note xml:id="y3q6egu_s2_l2_n2" dur="8" oct="3" pname="f" stem.dir="down"/>
+                           <note xml:id="y3q6egu_s2_l2_n3" dur="4" oct="3" pname="g" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="ztkp0pm" n="14" facs="#zone_53fae6c88280443bba">
+                     <staff xml:id="ztkp0pm_s1_st1" n="1">
+                        <layer xml:id="ztkp0pm_s1_l1_ly1" n="1">
+                           <note xml:id="ztkp0pm_s1_l1_n1" dur="4" oct="4" pname="b" stem.dir="up"/>
+                           <note xml:id="ztkp0pm_s1_l1_n2" dur="2" oct="4" pname="a" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="ztkp0pm_s1_l2_ly1" n="2">
+                           <note xml:id="ztkp0pm_s1_l2_n1" dur="4" oct="4" pname="d" stem.dir="down"/>
+                           <note xml:id="ztkp0pm_s1_l2_n2" dur="2" oct="4" pname="d" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="ztkp0pm_s2_st1" n="2">
+                        <layer xml:id="ztkp0pm_s2_l1_ly1" n="1">
+                           <note xml:id="ztkp0pm_s2_l1_n1" dur="2" oct="3" pname="g" stem.dir="up"/>
+                           <note xml:id="ztkp0pm_s2_l1_n2" dur="4" oct="3" pname="f" stem.dir="up">
+                              <accid xml:id="ztkp0pm_s2_l1_a1" accid="s"/>
+                           </note>
+                        </layer>
+                        <layer xml:id="ztkp0pm_s2_l2_ly1" n="2">
+                           <note xml:id="ztkp0pm_s2_l2_n1" dur="4" oct="2" pname="b" stem.dir="down"/>
+                           <note xml:id="ztkp0pm_s2_l2_n2" dur="2" oct="3" pname="d" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="be9bqbu" n="15" facs="#zone_da9ecc283abf4a6db8">
+                     <staff xml:id="be9bqbu_s1_st1" n="1">
+                        <layer xml:id="be9bqbu_s1_l1_ly1" n="1">
+                           <note xml:id="be9bqbu_s1_l1_n1" dur="2" oct="4" pname="g" dots="1" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="be9bqbu_s1_l2_ly1" n="2">
+                           <note xml:id="be9bqbu_s1_l2_n1" dur="2" oct="3" pname="b" dots="1" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="be9bqbu_s2_st1" n="2">
+                        <layer xml:id="be9bqbu_s2_l1_ly1" n="1">
+                           <note xml:id="be9bqbu_s2_l1_n1" dur="2" oct="3" pname="g" dots="1" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="be9bqbu_s2_l2_ly1" n="2">
+                           <note xml:id="be9bqbu_s2_l2_n1" dur="2" oct="2" pname="g" dots="1" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="x14dw4mn" n="16" facs="#zone_fdbf33a3348b451e82" right="rptend" metcon="false">
+                     <staff xml:id="x14dw4mn_s1_st1" n="1">
+                        <layer xml:id="x14dw4mn_s1_l1_ly1" n="1">
+                           <note xml:id="x14dw4mn_s1_l1_n1" dur="2" oct="4" pname="g" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="x14dw4mn_s1_l2_ly1" n="2">
+                           <note xml:id="x14dw4mn_s1_l2_n1" dur="2" oct="3" pname="b" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="x14dw4mn_s2_st1" n="2">
+                        <layer xml:id="x14dw4mn_s2_l1_ly1" n="1">
+                           <note xml:id="x14dw4mn_s2_l1_n1" dur="2" oct="3" pname="d" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="x14dw4mn_s2_l2_ly1" n="2">
+                           <note xml:id="x14dw4mn_s2_l2_n1" dur="2" oct="2" pname="g" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <sb xml:id="sb_bsb00023110_00077_s03"/>
+                  <measure xml:id="ts9ay1h" n="17" facs="#zone_084f3b8c25034aee97" metcon="false">
+                     <staff xml:id="ts9ay1h_s1_st1" n="1">
+                        <layer xml:id="ts9ay1h_s1_l1_ly1" n="1">
+                           <beam xml:id="ts9ay1h_s1_l1_b1">
+                              <note xml:id="ts9ay1h_s1_l1_n1" dur="8" oct="5" pname="d"/>
+                              <note xml:id="ts9ay1h_s1_l1_n2" dur="8" oct="5" pname="c"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="ts9ay1h_s1_l2_ly1" n="2">
+                           <rest xml:id="ts9ay1h_s1_l2_r1" dur="4" loc="1"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="ts9ay1h_s2_st1" n="2">
+                        <layer xml:id="ts9ay1h_s2_l1_ly1" n="1">
+                           <beam xml:id="ts9ay1h_s2_l1_b1">
+                              <note xml:id="ts9ay1h_s2_l1_n1" dur="8" oct="3" pname="g"/>
+                              <note xml:id="ts9ay1h_s2_l1_n2" dur="8" oct="3" pname="a"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="ts9ay1h_s2_l2_ly1" n="2">
+                           <note xml:id="ts9ay1h_s2_l2_n1" dur="4" oct="2" pname="g"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="tplkerl" n="18" facs="#zone_9441a9a319314a0687">
+                     <staff xml:id="tplkerl_s1_st1" n="1">
+                        <layer xml:id="tplkerl_s1_l1_ly1" n="1">
+                           <note xml:id="tplkerl_s1_l1_n1" dur="4" oct="4" pname="b"/>
+                           <note xml:id="tplkerl_s1_l1_n2" dur="4" oct="4" pname="g"/>
+                           <rest xml:id="tplkerl_s1_l1_r1" dur="4" loc="4"/>
+                        </layer>
+                        <layer xml:id="tplkerl_s1_l2_ly1" n="2">
+                           <rest xml:id="tplkerl_s1_l2_r1" dur="2" loc="0"/>
+                           <beam xml:id="tplkerl_s1_l2_b1">
+                              <note xml:id="tplkerl_s1_l2_n1" dur="8" oct="4" pname="d"/>
+                              <note xml:id="tplkerl_s1_l2_n2" dur="8" oct="4" pname="c"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                     <staff xml:id="tplkerl_s2_st1" n="2">
+                        <layer xml:id="tplkerl_s2_l1_ly1" n="1">
+                           <note xml:id="tplkerl_s2_l1_n1" dur="4" oct="3" pname="g"/>
+                           <note xml:id="tplkerl_s2_l1_n2" dur="4" oct="3" pname="d"/>
+                           <beam xml:id="tplkerl_s2_l1_b1">
+                              <note xml:id="tplkerl_s2_l1_n3" dur="8" oct="3" pname="b"/>
+                              <note xml:id="tplkerl_s2_l1_n4" dur="8" oct="3" pname="a"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="tplkerl_s2_l2_ly1" n="2">
+                           <note xml:id="tplkerl_s2_l2_n1" dur="2" oct="2" pname="g" dots="1"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="a16wcgrn" n="19" facs="#zone_c2a1fc2e63b04b10b8">
+                     <staff xml:id="a16wcgrn_s1_st1" n="1">
+                        <layer xml:id="a16wcgrn_s1_l1_ly1" n="1">
+                           <rest xml:id="a16wcgrn_s1_l1_r1" dur="2" loc="4"/>
+                           <beam xml:id="a16wcgrn_s1_l1_b1">
+                              <note xml:id="a16wcgrn_s1_l1_n1" dur="8" oct="5" pname="e"/>
+                              <note xml:id="a16wcgrn_s1_l1_n2" dur="8" oct="5" pname="d"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="a16wcgrn_s1_l2_ly1" n="2">
+                           <note xml:id="a16wcgrn_s1_l2_n1" dur="4" oct="3" pname="b"/>
+                           <note xml:id="a16wcgrn_s1_l2_n2" dur="4" oct="3" pname="g"/>
+                           <rest xml:id="a16wcgrn_s1_l2_r1" dur="4" loc="2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="a16wcgrn_s2_st1" n="2">
+                        <layer xml:id="a16wcgrn_s2_l1_ly1" n="1">
+                           <note xml:id="a16wcgrn_s2_l1_n1" dur="4" oct="3" pname="g"/>
+                           <note xml:id="a16wcgrn_s2_l1_n2" dur="4" oct="3" pname="d"/>
+                           <beam xml:id="a16wcgrn_s2_l1_b1">
+                              <note xml:id="a16wcgrn_s2_l1_n3" dur="8" oct="3" pname="g"/>
+                              <note xml:id="a16wcgrn_s2_l1_n4" dur="8" oct="3" pname="f"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="a16wcgrn_s2_l2_ly1" n="2">
+                           <note xml:id="a16wcgrn_s2_l2_n1" dur="2" oct="2" pname="g" dots="1"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="e2z2bgg" n="20" facs="#zone_85550b72ae6441f2b3">
+                     <staff xml:id="e2z2bgg_s1_st1" n="1">
+                        <layer xml:id="e2z2bgg_s1_l1_ly1" n="1">
+                           <note xml:id="e2z2bgg_s1_l1_n1" dur="4" oct="5" pname="c">
+                              <accid xml:id="e2z2bgg_s1_l1_a1" accid="s"/>
+                           </note>
+                           <note xml:id="e2z2bgg_s1_l1_n2" dur="4" oct="4" pname="a"/>
+                           <rest xml:id="e2z2bgg_s1_l1_r1" dur="4" loc="5"/>
+                        </layer>
+                        <layer xml:id="e2z2bgg_s1_l2_ly1" n="2">
+                           <rest xml:id="e2z2bgg_s1_l2_r1" dur="2" loc="0"/>
+                           <beam xml:id="e2z2bgg_s1_l2_b1">
+                              <note xml:id="e2z2bgg_s1_l2_n1" dur="8" oct="4" pname="e"/>
+                              <note xml:id="e2z2bgg_s1_l2_n2" dur="8" oct="4" pname="d"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                     <staff xml:id="e2z2bgg_s2_st1" n="2">
+                        <layer xml:id="e2z2bgg_s2_l1_ly1" n="1">
+                           <note xml:id="e2z2bgg_s2_l1_n1" dur="4" oct="3" pname="e"/>
+                           <note xml:id="e2z2bgg_s2_l1_n2" dur="4" oct="3" pname="c">
+                              <accid xml:id="e2z2bgg_s2_l1_a1" accid="s"/>
+                           </note>
+                           <beam xml:id="e2z2bgg_s2_l1_b1">
+                              <note xml:id="e2z2bgg_s2_l1_n3" dur="8" oct="4" pname="c">
+                                 <accid xml:id="e2z2bgg_s2_l1_a2" accid="s"/>
+                              </note>
+                              <note xml:id="e2z2bgg_s2_l1_n4" dur="8" oct="3" pname="b"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="e2z2bgg_s2_l2_ly1" n="2">
+                           <note xml:id="e2z2bgg_s2_l2_n1" dur="2" oct="2" pname="a" dots="1"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="m1cqyr7l" n="21" facs="#zone_8d926c45cfe54409a3">
+                     <staff xml:id="m1cqyr7l_s1_st1" n="1">
+                        <layer xml:id="m1cqyr7l_s1_l1_ly1" n="1">
+                           <rest xml:id="m1cqyr7l_s1_l1_r1" dur="2" loc="4"/>
+                           <beam xml:id="m1cqyr7l_s1_l1_b1">
+                              <note xml:id="m1cqyr7l_s1_l1_n1" dur="8" oct="5" pname="f">
+                                 <accid xml:id="m1cqyr7l_s1_l1_a1" accid="s"/>
+                              </note>
+                              <note xml:id="m1cqyr7l_s1_l1_n2" dur="8" oct="5" pname="e"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="m1cqyr7l_s1_l2_ly1" n="2">
+                           <note xml:id="m1cqyr7l_s1_l2_n1" dur="4" oct="4" pname="c">
+                              <accid xml:id="m1cqyr7l_s1_l2_a1" accid="s"/>
+                           </note>
+                           <note xml:id="m1cqyr7l_s1_l2_n2" dur="4" oct="3" pname="a"/>
+                           <rest xml:id="m1cqyr7l_s1_l2_r1" dur="4" loc="2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="m1cqyr7l_s2_st1" n="2">
+                        <layer xml:id="m1cqyr7l_s2_l1_ly1" n="1">
+                           <note xml:id="m1cqyr7l_s2_l1_n1" dur="4" oct="3" pname="a"/>
+                           <note xml:id="m1cqyr7l_s2_l1_n2" dur="4" oct="3" pname="e"/>
+                           <beam xml:id="m1cqyr7l_s2_l1_b1">
+                              <note xml:id="m1cqyr7l_s2_l1_n3" dur="8" oct="3" pname="a"/>
+                              <note xml:id="m1cqyr7l_s2_l1_n4" dur="8" oct="3" pname="g"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="m1cqyr7l_s2_l2_ly1" n="2">
+                           <note xml:id="m1cqyr7l_s2_l2_n1" dur="2" oct="2" pname="a" dots="1"/>
+                        </layer>
+                     </staff>
+                     <annot xml:id="annot_kb_16" type="editorial" label="source-reading" plist="#m1cqyr7l" resp="#resp.ai_loop" source="#src.ddt1892">Kritische Bemerkung (Max Seiffert, DdT 1892, p. XIV, kb_16): S. 57, Z. 3, T. 5 fehlt ♯ vor der 1. Note des Alts.</annot>
+                  </measure>
+                  <measure xml:id="tkinwg4" n="22" facs="#zone_05a186e3f979477aa6">
+                     <staff xml:id="tkinwg4_s1_st1" n="1">
+                        <layer xml:id="tkinwg4_s1_l1_ly1" n="1">
+                           <note xml:id="tkinwg4_s1_l1_n1" dur="4" oct="5" pname="d"/>
+                           <note xml:id="tkinwg4_s1_l1_n2" dur="4" oct="4" pname="b"/>
+                           <rest xml:id="tkinwg4_s1_l1_r1" dur="4" loc="8"/>
+                        </layer>
+                        <layer xml:id="tkinwg4_s1_l2_ly1" n="2">
+                           <rest xml:id="tkinwg4_s1_l2_r1" dur="2" loc="2"/>
+                           <beam xml:id="tkinwg4_s1_l2_b1">
+                              <note xml:id="tkinwg4_s1_l2_n1" dur="8" oct="4" pname="f">
+                                 <accid xml:id="tkinwg4_s1_l2_a1" accid="s"/>
+                              </note>
+                              <note xml:id="tkinwg4_s1_l2_n2" dur="8" oct="4" pname="e"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                     <staff xml:id="tkinwg4_s2_st1" n="2">
+                        <layer xml:id="tkinwg4_s2_l1_ly1" n="1">
+                           <note xml:id="tkinwg4_s2_l1_n1" dur="4" oct="3" pname="f">
+                              <accid xml:id="tkinwg4_s2_l1_a1" accid="s"/>
+                           </note>
+                           <note xml:id="tkinwg4_s2_l1_n2" dur="4" oct="3" pname="d"/>
+                           <beam xml:id="tkinwg4_s2_l1_b1">
+                              <note xml:id="tkinwg4_s2_l1_n3" dur="8" oct="4" pname="d"/>
+                              <note xml:id="tkinwg4_s2_l1_n4" dur="8" oct="4" pname="c"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="tkinwg4_s2_l2_ly1" n="2">
+                           <note xml:id="tkinwg4_s2_l2_n1" dur="2" oct="2" pname="b" dots="1"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="bh15na9" n="23" facs="#zone_5fc133aa5aa9457fb5">
+                     <staff xml:id="bh15na9_s1_st1" n="1">
+                        <layer xml:id="bh15na9_s1_l1_ly1" n="1">
+                           <rest xml:id="bh15na9_s1_l1_r1" dur="2" loc="4"/>
+                           <beam xml:id="bh15na9_s1_l1_b1">
+                              <note xml:id="bh15na9_s1_l1_n1" dur="8" oct="5" pname="g"/>
+                              <note xml:id="bh15na9_s1_l1_n2" dur="8" oct="5" pname="f"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="bh15na9_s1_l2_ly1" n="2">
+                           <note xml:id="bh15na9_s1_l2_n1" dur="4" oct="4" pname="d"/>
+                           <note xml:id="bh15na9_s1_l2_n2" dur="4" oct="3" pname="b"/>
+                           <rest xml:id="bh15na9_s1_l2_r1" dur="4" loc="4"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="bh15na9_s2_st1" n="2">
+                        <layer xml:id="bh15na9_s2_l1_ly1" n="1">
+                           <note xml:id="bh15na9_s2_l1_n1" dur="4" oct="3" pname="b"/>
+                           <note xml:id="bh15na9_s2_l1_n2" dur="4" oct="3" pname="g"/>
+                           <beam xml:id="bh15na9_s2_l1_b1">
+                              <note xml:id="bh15na9_s2_l1_n3" dur="8" oct="3" pname="b"/>
+                              <note xml:id="bh15na9_s2_l1_n4" dur="8" oct="3" pname="a"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="bh15na9_s2_l2_ly1" n="2">
+                           <note xml:id="bh15na9_s2_l2_n1" dur="2" oct="2" pname="b" dots="1"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="h1w6352g" n="24" facs="#zone_fae29ea332de48c088">
+                     <staff xml:id="h1w6352g_s1_st1" n="1">
+                        <layer xml:id="h1w6352g_s1_l1_ly1" n="1">
+                           <note xml:id="h1w6352g_s1_l1_n1" dur="4" oct="5" pname="e"/>
+                           <note xml:id="h1w6352g_s1_l1_n2" dur="4" oct="5" pname="c"/>
+                           <rest xml:id="h1w6352g_s1_l1_r1" dur="4" loc="7"/>
+                        </layer>
+                        <layer xml:id="h1w6352g_s1_l2_ly1" n="2">
+                           <rest xml:id="h1w6352g_s1_l2_r1" dur="2" loc="2"/>
+                           <beam xml:id="h1w6352g_s1_l2_b1">
+                              <note xml:id="h1w6352g_s1_l2_n1" dur="8" oct="4" pname="g"/>
+                              <note xml:id="h1w6352g_s1_l2_n2" dur="8" oct="4" pname="f"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                     <staff xml:id="h1w6352g_s2_st1" n="2">
+                        <layer xml:id="h1w6352g_s2_l1_ly1" n="1">
+                           <note xml:id="h1w6352g_s2_l1_n1" dur="4" oct="3" pname="g"/>
+                           <note xml:id="h1w6352g_s2_l1_n2" dur="4" oct="3" pname="e"/>
+                           <beam xml:id="h1w6352g_s2_l1_b1">
+                              <note xml:id="h1w6352g_s2_l1_n3" dur="8" oct="4" pname="e"/>
+                              <note xml:id="h1w6352g_s2_l1_n4" dur="8" oct="4" pname="d"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="h1w6352g_s2_l2_ly1" n="2">
+                           <note xml:id="h1w6352g_s2_l2_n1" dur="2" oct="3" pname="c" dots="1"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <sb xml:id="sb_bsb00023110_00077_s04"/>
+                  <measure xml:id="ilyfqf8" n="25" facs="#zone_5e1337ea46c5460f85">
+                     <staff xml:id="ilyfqf8_s1_st1" n="1">
+                        <layer xml:id="ilyfqf8_s1_l1_ly1" n="1">
+                           <rest xml:id="ilyfqf8_s1_l1_r1" dur="2" loc="4"/>
+                           <beam xml:id="ilyfqf8_s1_l1_b1">
+                              <note xml:id="ilyfqf8_s1_l1_n1" dur="8" oct="5" pname="a"/>
+                              <note xml:id="ilyfqf8_s1_l1_n2" dur="8" oct="5" pname="g"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="ilyfqf8_s1_l2_ly1" n="2">
+                           <note xml:id="ilyfqf8_s1_l2_n1" dur="4" oct="4" pname="e"/>
+                           <note xml:id="ilyfqf8_s1_l2_n2" dur="4" oct="4" pname="c"/>
+                           <rest xml:id="ilyfqf8_s1_l2_r1" dur="4" loc="4"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="ilyfqf8_s2_st1" n="2">
+                        <layer xml:id="ilyfqf8_s2_l1_ly1" n="1">
+                           <note xml:id="ilyfqf8_s2_l1_n1" dur="4" oct="4" pname="c"/>
+                           <note xml:id="ilyfqf8_s2_l1_n2" dur="4" oct="3" pname="g"/>
+                           <beam xml:id="ilyfqf8_s2_l1_b1">
+                              <note xml:id="ilyfqf8_s2_l1_n3" dur="8" oct="4" pname="c"/>
+                              <note xml:id="ilyfqf8_s2_l1_n4" dur="8" oct="3" pname="b"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="ilyfqf8_s2_l2_ly1" n="2">
+                           <note xml:id="ilyfqf8_s2_l2_n1" dur="2" oct="3" pname="c" dots="1"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="o1rlepnw" n="26" facs="#zone_e5abdd7974384fc5a7">
+                     <staff xml:id="o1rlepnw_s1_st1" n="1">
+                        <layer xml:id="o1rlepnw_s1_l1_ly1" n="1">
+                           <note xml:id="o1rlepnw_s1_l1_n1" dur="4" oct="5" pname="f">
+                              <accid xml:id="o1rlepnw_s1_l1_a1" accid="s"/>
+                           </note>
+                           <note xml:id="o1rlepnw_s1_l1_n2" dur="4" oct="5" pname="d"/>
+                           <rest xml:id="o1rlepnw_s1_l1_r1" dur="4"/>
+                        </layer>
+                        <layer xml:id="o1rlepnw_s1_l2_ly1" n="2">
+                           <rest xml:id="o1rlepnw_s1_l2_r1" dur="2" loc="2"/>
+                           <beam xml:id="o1rlepnw_s1_l2_b1">
+                              <note xml:id="o1rlepnw_s1_l2_n1" dur="8" oct="4" pname="a"/>
+                              <note xml:id="o1rlepnw_s1_l2_n2" dur="8" oct="4" pname="g"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                     <staff xml:id="o1rlepnw_s2_st1" n="2">
+                        <layer xml:id="o1rlepnw_s2_l1_ly1" n="1">
+                           <note xml:id="o1rlepnw_s2_l1_n1" dur="4" oct="3" pname="a"/>
+                           <note xml:id="o1rlepnw_s2_l1_n2" dur="4" oct="3" pname="f">
+                              <accid xml:id="o1rlepnw_s2_l1_a1" accid="s"/>
+                           </note>
+                           <beam xml:id="o1rlepnw_s2_l1_b1">
+                              <note xml:id="o1rlepnw_s2_l1_n3" dur="8" oct="3" pname="f" accid.ges="s"/>
+                              <note xml:id="o1rlepnw_s2_l1_n4" dur="8" oct="3" pname="g"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="o1rlepnw_s2_l2_ly1" n="2">
+                           <note xml:id="o1rlepnw_s2_l2_n1" dur="2" oct="3" pname="d" dots="1"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="w17k7s4s" n="27" facs="#zone_d2baecb2d28e4ebaaf">
+                     <staff xml:id="w17k7s4s_s1_st1" n="1">
+                        <layer xml:id="w17k7s4s_s1_l1_ly1" n="1">
+                           <rest xml:id="w17k7s4s_s1_l1_r1" dur="2" loc="4"/>
+                           <note xml:id="w17k7s4s_s1_l1_n1" dur="4" oct="5" pname="e"/>
+                        </layer>
+                        <layer xml:id="w17k7s4s_s1_l2_ly1" n="2">
+                           <note xml:id="w17k7s4s_s1_l2_n1" dur="4" oct="4" pname="f">
+                              <accid xml:id="w17k7s4s_s1_l2_a1" accid="s"/>
+                           </note>
+                           <note xml:id="w17k7s4s_s1_l2_n2" dur="4" oct="4" pname="d"/>
+                           <note xml:id="w17k7s4s_s1_l2_n3" dur="4" oct="4" pname="c">
+                              <accid xml:id="w17k7s4s_s1_l2_a2" accid="s"/>
+                           </note>
+                        </layer>
+                     </staff>
+                     <staff xml:id="w17k7s4s_s2_st1" n="2">
+                        <layer xml:id="w17k7s4s_s2_l1_ly1" n="1">
+                           <note xml:id="w17k7s4s_s2_l1_n1" dur="2" oct="3" pname="a"/>
+                           <rest xml:id="w17k7s4s_s2_l1_r1" dur="4" loc="13"/>
+                        </layer>
+                        <layer xml:id="w17k7s4s_s2_l2_ly1" n="2">
+                           <note xml:id="w17k7s4s_s2_l2_n1" dur="2" oct="3" pname="d"/>
+                           <beam xml:id="w17k7s4s_s2_l2_b1">
+                              <note xml:id="w17k7s4s_s2_l2_n2" dur="8" oct="3" pname="a"/>
+                              <note xml:id="w17k7s4s_s2_l2_n3" dur="8" oct="3" pname="g"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="banjyiu" n="28" facs="#zone_aeca279359794ec39b">
+                     <staff xml:id="banjyiu_s1_st1" n="1">
+                        <layer xml:id="banjyiu_s1_l1_ly1" n="1">
+                           <note xml:id="banjyiu_s1_l1_n1" dur="2" oct="5" pname="d" dots="1"/>
+                        </layer>
+                        <layer xml:id="banjyiu_s1_l2_ly1" n="2">
+                           <note xml:id="banjyiu_s1_l2_n1" dur="2" oct="4" pname="d"/>
+                           <note xml:id="banjyiu_s1_l2_n2" dur="4" oct="4" pname="f">
+                              <accid xml:id="banjyiu_s1_l2_a1" accid="s"/>
+                           </note>
+                        </layer>
+                     </staff>
+                     <staff xml:id="banjyiu_s2_st1" n="2">
+                        <layer xml:id="banjyiu_s2_l1_ly1" n="1">
+                           <note xml:id="banjyiu_s2_l1_n1" dur="2" oct="3" pname="a"/>
+                           <beam xml:id="banjyiu_s2_l1_b1">
+                              <note xml:id="banjyiu_s2_l1_n2" dur="8" oct="4" pname="d"/>
+                              <note xml:id="banjyiu_s2_l1_n3" dur="8" oct="4" pname="c"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="banjyiu_s2_l2_ly1" n="2">
+                           <note xml:id="banjyiu_s2_l2_n1" dur="4" oct="3" pname="f">
+                              <accid xml:id="banjyiu_s2_l2_a1" accid="s"/>
+                           </note>
+                           <note xml:id="banjyiu_s2_l2_n2" dur="4" oct="3" pname="d"/>
+                           <rest xml:id="banjyiu_s2_l2_r1" dur="4" loc="4"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="f1kshw96" n="29" facs="#zone_7475385bc7e243ab86">
+                     <staff xml:id="f1kshw96_s1_st1" n="1">
+                        <layer xml:id="f1kshw96_s1_l1_ly1" n="1">
+                           <note xml:id="f1kshw96_s1_l1_n1" dur="2" oct="5" pname="d"/>
+                           <note xml:id="f1kshw96_s1_l1_n2" dur="4" oct="4" pname="b"/>
+                        </layer>
+                        <layer xml:id="f1kshw96_s1_l2_ly1" n="2">
+                           <note xml:id="f1kshw96_s1_l2_n1" dur="2" oct="4" pname="g"/>
+                           <note xml:id="f1kshw96_s1_l2_n2" dur="4" oct="4" pname="g"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="f1kshw96_s2_st1" n="2">
+                        <layer xml:id="f1kshw96_s2_l1_ly1" n="1">
+                           <note xml:id="f1kshw96_s2_l1_n1" dur="4" oct="3" pname="b"/>
+                           <note xml:id="f1kshw96_s2_l1_n2" dur="4" oct="3" pname="g"/>
+                           <note xml:id="f1kshw96_s2_l1_n3" dur="4" oct="4" pname="d"/>
+                        </layer>
+                        <layer xml:id="f1kshw96_s2_l2_ly1" n="2">
+                           <rest xml:id="f1kshw96_s2_l2_r1" dur="2"/>
+                           <beam xml:id="f1kshw96_s2_l2_b1">
+                              <note xml:id="f1kshw96_s2_l2_n1" dur="8" oct="3" pname="g"/>
+                              <note xml:id="f1kshw96_s2_l2_n2" dur="8" oct="3" pname="f"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="i1w6oxt7" n="30" facs="#zone_d7d498e1e0cc40adb5">
+                     <staff xml:id="i1w6oxt7_s1_st1" n="1">
+                        <layer xml:id="i1w6oxt7_s1_l1_ly1" n="1">
+                           <note xml:id="i1w6oxt7_s1_l1_n1" dur="2" oct="5" pname="c"/>
+                           <beam xml:id="i1w6oxt7_s1_l1_b1">
+                              <note xml:id="i1w6oxt7_s1_l1_n2" dur="8" oct="5" pname="e"/>
+                              <note xml:id="i1w6oxt7_s1_l1_n3" dur="8" oct="5" pname="d"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="i1w6oxt7_s1_l2_ly1" n="2">
+                           <note xml:id="i1w6oxt7_s1_l2_n1" dur="2" oct="4" pname="g" dots="1"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="i1w6oxt7_s2_st1" n="2">
+                        <layer xml:id="i1w6oxt7_s2_l1_ly1" n="1">
+                           <note xml:id="i1w6oxt7_s2_l1_n1" dur="2" oct="4" pname="e"/>
+                           <rest xml:id="i1w6oxt7_s2_l1_r1" dur="4"/>
+                        </layer>
+                        <layer xml:id="i1w6oxt7_s2_l2_ly1" n="2">
+                           <note xml:id="i1w6oxt7_s2_l2_n1" dur="4" oct="3" pname="e"/>
+                           <note xml:id="i1w6oxt7_s2_l2_n2" dur="4" oct="3" pname="c"/>
+                           <beam xml:id="i1w6oxt7_s2_l2_b1">
+                              <note xml:id="i1w6oxt7_s2_l2_n3" dur="8" oct="4" pname="c"/>
+                              <note xml:id="i1w6oxt7_s2_l2_n4" dur="8" oct="3" pname="b"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="m1smqg2o" n="31" facs="#zone_434e8e437bb7464dbd">
+                     <staff xml:id="m1smqg2o_s1_st1" n="1">
+                        <layer xml:id="m1smqg2o_s1_l1_ly1" n="1">
+                           <beam xml:id="m1smqg2o_s1_l1_b1">
+                              <note xml:id="m1smqg2o_s1_l1_n1" dur="8" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="m1smqg2o_s1_l1_n2" dur="8" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="m1smqg2o_s1_l1_n3" dur="8" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="m1smqg2o_s1_l1_n4" dur="8" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="m1smqg2o_s1_l1_n5" dur="8" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="m1smqg2o_s1_l1_n6" dur="8" oct="4" pname="a" stem.dir="up"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="m1smqg2o_s1_l2_ly1" n="2">
+                           <mRest xml:id="m1smqg2o_s1_l2_r1" loc="2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="m1smqg2o_s2_st1" n="2">
+                        <layer xml:id="m1smqg2o_s2_l1_ly1" n="1">
+                           <mRest xml:id="m1smqg2o_s2_l1_r1" loc="10"/>
+                        </layer>
+                        <layer xml:id="m1smqg2o_s2_l2_ly1" n="2">
+                           <note xml:id="m1smqg2o_s2_l2_n1" dur="4" oct="3" pname="a" stem.dir="down"/>
+                           <note xml:id="m1smqg2o_s2_l2_n2" dur="4" oct="3" pname="f" stem.dir="down">
+                              <accid xml:id="m1smqg2o_s2_l2_a1" accid="s"/>
+                           </note>
+                           <note xml:id="m1smqg2o_s2_l2_n3" dur="4" oct="3" pname="a" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <sb xml:id="sb_bsb00023110_00077_s05"/>
+                  <measure xml:id="rd1demh" n="32" facs="#zone_d1f7cd4f46e04fa2af">
+                     <staff xml:id="rd1demh_s1_st1" n="1">
+                        <layer xml:id="rd1demh_s1_l1_ly1" n="1">
+                           <beam xml:id="rd1demh_s1_l1_b1">
+                              <note xml:id="rd1demh_s1_l1_n1" dur="8" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="rd1demh_s1_l1_n2" dur="8" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="rd1demh_s1_l1_n3" dur="8" oct="4" pname="g" stem.dir="up"/>
+                              <note xml:id="rd1demh_s1_l1_n4" dur="8" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="rd1demh_s1_l1_n5" dur="8" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="rd1demh_s1_l1_n6" dur="8" oct="4" pname="g" stem.dir="up"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="rd1demh_s1_l2_ly1" n="2">
+                           <mRest xml:id="rd1demh_s1_l2_r1" loc="0"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="rd1demh_s2_st1" n="2">
+                        <layer xml:id="rd1demh_s2_l1_ly1" n="1">
+                           <mRest xml:id="rd1demh_s2_l1_r1" loc="8"/>
+                        </layer>
+                        <layer xml:id="rd1demh_s2_l2_ly1" n="2">
+                           <note xml:id="rd1demh_s2_l2_n1" dur="4" oct="3" pname="g" stem.dir="down"/>
+                           <note xml:id="rd1demh_s2_l2_n2" dur="4" oct="2" pname="b" stem.dir="down"/>
+                           <note xml:id="rd1demh_s2_l2_n3" dur="4" oct="3" pname="g" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="vb7fuu7" n="33" facs="#zone_6149d10bfcaf481480">
+                     <staff xml:id="vb7fuu7_s1_st1" n="1">
+                        <layer xml:id="vb7fuu7_s1_l1_ly1" n="1">
+                           <beam xml:id="vb7fuu7_s1_l1_b1">
+                              <note xml:id="vb7fuu7_s1_l1_n1" dur="8" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="vb7fuu7_s1_l1_n2" dur="8" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="vb7fuu7_s1_l1_n3" dur="8" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="vb7fuu7_s1_l1_n4" dur="8" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="vb7fuu7_s1_l1_n5" dur="8" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="vb7fuu7_s1_l1_n6" dur="8" oct="4" pname="a" stem.dir="up"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="vb7fuu7_s1_l2_ly1" n="2">
+                           <mRest xml:id="vb7fuu7_s1_l2_r1" loc="2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="vb7fuu7_s2_st1" n="2">
+                        <layer xml:id="vb7fuu7_s2_l1_ly1" n="1">
+                           <mRest xml:id="vb7fuu7_s2_l1_r1" loc="10"/>
+                        </layer>
+                        <layer xml:id="vb7fuu7_s2_l2_ly1" n="2">
+                           <note xml:id="vb7fuu7_s2_l2_n1" dur="4" oct="3" pname="a" stem.dir="down"/>
+                           <note xml:id="vb7fuu7_s2_l2_n2" dur="4" oct="3" pname="c" stem.dir="down"/>
+                           <note xml:id="vb7fuu7_s2_l2_n3" dur="4" oct="3" pname="a" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="y1vf0t7c" n="34" facs="#zone_fbff35b1295544fe92">
+                     <staff xml:id="y1vf0t7c_s1_st1" n="1">
+                        <layer xml:id="y1vf0t7c_s1_l1_ly1" n="1">
+                           <beam xml:id="y1vf0t7c_s1_l1_b1">
+                              <note xml:id="y1vf0t7c_s1_l1_n1" dur="8" oct="5" pname="d" stem.dir="up"/>
+                              <note xml:id="y1vf0t7c_s1_l1_n2" dur="8" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="y1vf0t7c_s1_l1_n3" dur="8" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="y1vf0t7c_s1_l1_n4" dur="8" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="y1vf0t7c_s1_l1_n5" dur="8" oct="5" pname="d" stem.dir="up"/>
+                              <note xml:id="y1vf0t7c_s1_l1_n6" dur="8" oct="4" pname="b" stem.dir="up"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="y1vf0t7c_s1_l2_ly1" n="2">
+                           <mRest xml:id="y1vf0t7c_s1_l2_r1" loc="2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="y1vf0t7c_s2_st1" n="2">
+                        <layer xml:id="y1vf0t7c_s2_l1_ly1" n="1">
+                           <mRest xml:id="y1vf0t7c_s2_l1_r1" loc="10"/>
+                        </layer>
+                        <layer xml:id="y1vf0t7c_s2_l2_ly1" n="2">
+                           <note xml:id="y1vf0t7c_s2_l2_n1" dur="4" oct="3" pname="b" stem.dir="down"/>
+                           <note xml:id="y1vf0t7c_s2_l2_n2" dur="4" oct="3" pname="d" stem.dir="down"/>
+                           <note xml:id="y1vf0t7c_s2_l2_n3" dur="4" oct="3" pname="b" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="b1dt2nzt" n="35" facs="#zone_095e7ec4f0024ccdb4">
+                     <staff xml:id="b1dt2nzt_s1_st1" n="1">
+                        <layer xml:id="b1dt2nzt_s1_l1_ly1" n="1">
+                           <beam xml:id="b1dt2nzt_s1_l1_b1">
+                              <note xml:id="b1dt2nzt_s1_l1_n1" dur="8" oct="5" pname="e" stem.dir="up"/>
+                              <note xml:id="b1dt2nzt_s1_l1_n2" dur="8" oct="5" pname="d" stem.dir="up"/>
+                              <note xml:id="b1dt2nzt_s1_l1_n3" dur="8" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="b1dt2nzt_s1_l1_n4" dur="8" oct="5" pname="d" stem.dir="up"/>
+                              <note xml:id="b1dt2nzt_s1_l1_n5" dur="8" oct="5" pname="e" stem.dir="up"/>
+                              <note xml:id="b1dt2nzt_s1_l1_n6" dur="8" oct="5" pname="c" stem.dir="up"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="b1dt2nzt_s1_l2_ly1" n="2">
+                           <mRest xml:id="b1dt2nzt_s1_l2_r1"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="b1dt2nzt_s2_st1" n="2">
+                        <layer xml:id="b1dt2nzt_s2_l1_ly1" n="1">
+                           <mRest xml:id="b1dt2nzt_s2_l1_r1" loc="12"/>
+                        </layer>
+                        <layer xml:id="b1dt2nzt_s2_l2_ly1" n="2">
+                           <note xml:id="b1dt2nzt_s2_l2_n1" dur="4" oct="4" pname="c" stem.dir="down"/>
+                           <note xml:id="b1dt2nzt_s2_l2_n2" dur="4" oct="3" pname="e" stem.dir="down"/>
+                           <note xml:id="b1dt2nzt_s2_l2_n3" dur="4" oct="4" pname="c" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="bbrh2t" n="36" facs="#zone_7e5d01970a764aef98">
+                     <staff xml:id="bbrh2t_s1_st1" n="1">
+                        <layer xml:id="bbrh2t_s1_l1_ly1" n="1">
+                           <beam xml:id="bbrh2t_s1_l1_b1">
+                              <note xml:id="bbrh2t_s1_l1_n1" dur="8" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="bbrh2t_s1_l1_n2" dur="8" oct="4" pname="g" stem.dir="up"/>
+                              <note xml:id="bbrh2t_s1_l1_n3" dur="8" oct="4" pname="f" stem.dir="up">
+                                 <accid xml:id="bbrh2t_s1_l1_a1" accid="s"/>
+                              </note>
+                              <note xml:id="bbrh2t_s1_l1_n4" dur="8" oct="4" pname="g" stem.dir="up"/>
+                              <note xml:id="bbrh2t_s1_l1_n5" dur="8" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="bbrh2t_s1_l1_n6" dur="8" oct="4" pname="d" stem.dir="up"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="bbrh2t_s1_l2_ly1" n="2">
+                           <mRest xml:id="bbrh2t_s1_l2_r1" loc="-2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="bbrh2t_s2_st1" n="2">
+                        <layer xml:id="bbrh2t_s2_l1_ly1" n="1">
+                           <mRest xml:id="bbrh2t_s2_l1_r1" loc="8"/>
+                        </layer>
+                        <layer xml:id="bbrh2t_s2_l2_ly1" n="2">
+                           <note xml:id="bbrh2t_s2_l2_n1" dur="4" oct="3" pname="f" stem.dir="down">
+                              <accid xml:id="bbrh2t_s2_l2_a1" accid="s"/>
+                           </note>
+                           <note xml:id="bbrh2t_s2_l2_n2" dur="4" oct="3" pname="d" stem.dir="down"/>
+                           <note xml:id="bbrh2t_s2_l2_n3" dur="4" oct="3" pname="f" stem.dir="down" accid.ges="s"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="i1fowrzn" n="37" facs="#zone_62e7f004826048719b">
+                     <staff xml:id="i1fowrzn_s1_st1" n="1">
+                        <layer xml:id="i1fowrzn_s1_l1_ly1" n="1">
+                           <beam xml:id="i1fowrzn_s1_l1_b1">
+                              <note xml:id="i1fowrzn_s1_l1_n1" dur="8" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="i1fowrzn_s1_l1_n2" dur="8" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="i1fowrzn_s1_l1_n3" dur="8" oct="4" pname="g" stem.dir="up"/>
+                              <note xml:id="i1fowrzn_s1_l1_n4" dur="8" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="i1fowrzn_s1_l1_n5" dur="8" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="i1fowrzn_s1_l1_n6" dur="8" oct="4" pname="g" stem.dir="up"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="i1fowrzn_s1_l2_ly1" n="2">
+                           <mRest xml:id="i1fowrzn_s1_l2_r1" loc="0"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="i1fowrzn_s2_st1" n="2">
+                        <layer xml:id="i1fowrzn_s2_l1_ly1" n="1">
+                           <mRest xml:id="i1fowrzn_s2_l1_r1" loc="8"/>
+                        </layer>
+                        <layer xml:id="i1fowrzn_s2_l2_ly1" n="2">
+                           <note xml:id="i1fowrzn_s2_l2_n1" dur="4" oct="3" pname="g" stem.dir="down"/>
+                           <note xml:id="i1fowrzn_s2_l2_n2" dur="4" oct="2" pname="b" stem.dir="down"/>
+                           <note xml:id="i1fowrzn_s2_l2_n3" dur="4" oct="3" pname="g" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <sb xml:id="sb_bsb00023110_00077_s06"/>
+                  <measure xml:id="mm7epya" n="38" facs="#zone_fa94ce5ff51d4568b8">
+                     <staff xml:id="mm7epya_s1_st1" n="1">
+                        <layer xml:id="mm7epya_s1_l1_ly1" n="1">
+                           <beam xml:id="mm7epya_s1_l1_b1">
+                              <note xml:id="mm7epya_s1_l1_n1" dur="8" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="mm7epya_s1_l1_n2" dur="8" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="mm7epya_s1_l1_n3" dur="8" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="mm7epya_s1_l1_n4" dur="8" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="mm7epya_s1_l1_n5" dur="8" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="mm7epya_s1_l1_n6" dur="8" oct="4" pname="a" stem.dir="up"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="mm7epya_s1_l2_ly1" n="2">
+                           <mRest xml:id="mm7epya_s1_l2_r1" loc="2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="mm7epya_s2_st1" n="2">
+                        <layer xml:id="mm7epya_s2_l1_ly1" n="1">
+                           <mRest xml:id="mm7epya_s2_l1_r1" loc="8"/>
+                        </layer>
+                        <layer xml:id="mm7epya_s2_l2_ly1" n="2">
+                           <note xml:id="mm7epya_s2_l2_n1" dur="4" oct="2" pname="a" stem.dir="down"/>
+                           <note xml:id="mm7epya_s2_l2_n2" dur="4" oct="3" pname="g" stem.dir="down"/>
+                           <note xml:id="mm7epya_s2_l2_n3" dur="4" oct="3" pname="f" stem.dir="down">
+                              <accid xml:id="mm7epya_s2_l2_a1" accid="s"/>
+                           </note>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="rc4jn7d" n="39" facs="#zone_aa6466cec3364ed18e">
+                     <staff xml:id="rc4jn7d_s1_st1" n="1">
+                        <layer xml:id="rc4jn7d_s1_l1_ly1" n="1">
+                           <note xml:id="rc4jn7d_s1_l1_n1" dur="4" oct="4" pname="b" stem.dir="up"/>
+                           <note xml:id="rc4jn7d_s1_l1_n2" dur="4" oct="4" pname="d" stem.dir="up"/>
+                           <note xml:id="rc4jn7d_s1_l1_n3" dur="4" oct="4" pname="b" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="rc4jn7d_s1_l2_ly1" n="2">
+                           <mRest xml:id="rc4jn7d_s1_l2_r1" loc="-2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="rc4jn7d_s2_st1" n="2">
+                        <layer xml:id="rc4jn7d_s2_l1_ly1" n="1">
+                           <mRest xml:id="rc4jn7d_s2_l1_r1" loc="12"/>
+                        </layer>
+                        <layer xml:id="rc4jn7d_s2_l2_ly1" n="2">
+                           <beam xml:id="rc4jn7d_s2_l2_b1">
+                              <note xml:id="rc4jn7d_s2_l2_n1" dur="8" oct="3" pname="g" stem.dir="down"/>
+                              <note xml:id="rc4jn7d_s2_l2_n2" dur="8" oct="3" pname="a" stem.dir="down"/>
+                              <note xml:id="rc4jn7d_s2_l2_n3" dur="8" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="rc4jn7d_s2_l2_n4" dur="8" oct="3" pname="a" stem.dir="down"/>
+                              <note xml:id="rc4jn7d_s2_l2_n5" dur="8" oct="3" pname="g" stem.dir="down"/>
+                              <note xml:id="rc4jn7d_s2_l2_n6" dur="8" oct="2" pname="g" stem.dir="down"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="q1poysvr" n="40" facs="#zone_bbe5d61cb915439a8c">
+                     <staff xml:id="q1poysvr_s1_st1" n="1">
+                        <layer xml:id="q1poysvr_s1_l1_ly1" n="1">
+                           <note xml:id="q1poysvr_s1_l1_n1" dur="4" oct="5" pname="c" stem.dir="up"/>
+                           <note xml:id="q1poysvr_s1_l1_n2" dur="4" oct="4" pname="e" stem.dir="up"/>
+                           <note xml:id="q1poysvr_s1_l1_n3" dur="4" oct="5" pname="c" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="q1poysvr_s1_l2_ly1" n="2">
+                           <mRest xml:id="q1poysvr_s1_l2_r1" loc="0"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="q1poysvr_s2_st1" n="2">
+                        <layer xml:id="q1poysvr_s2_l1_ly1" n="1">
+                           <mRest xml:id="q1poysvr_s2_l1_r1" loc="12"/>
+                        </layer>
+                        <layer xml:id="q1poysvr_s2_l2_ly1" n="2">
+                           <beam xml:id="q1poysvr_s2_l2_b1">
+                              <note xml:id="q1poysvr_s2_l2_n1" dur="8" oct="3" pname="a" stem.dir="down"/>
+                              <note xml:id="q1poysvr_s2_l2_n2" dur="8" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="q1poysvr_s2_l2_n3" dur="8" oct="4" pname="c" stem.dir="down"/>
+                              <note xml:id="q1poysvr_s2_l2_n4" dur="8" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="q1poysvr_s2_l2_n5" dur="8" oct="3" pname="a" stem.dir="down"/>
+                              <note xml:id="q1poysvr_s2_l2_n6" dur="8" oct="2" pname="a" stem.dir="down"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="qkw8qd6" n="41" facs="#zone_49a07b8e41c54b20b9">
+                     <staff xml:id="qkw8qd6_s1_st1" n="1">
+                        <layer xml:id="qkw8qd6_s1_l1_ly1" n="1">
+                           <note xml:id="qkw8qd6_s1_l1_n1" dur="4" oct="5" pname="d" stem.dir="up"/>
+                           <note xml:id="qkw8qd6_s1_l1_n2" dur="4" oct="4" pname="f" stem.dir="up">
+                              <accid xml:id="qkw8qd6_s1_l1_a1" accid="s"/>
+                           </note>
+                           <note xml:id="qkw8qd6_s1_l1_n3" dur="4" oct="5" pname="d" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="qkw8qd6_s1_l2_ly1" n="2">
+                           <mRest xml:id="qkw8qd6_s1_l2_r1" loc="0"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="qkw8qd6_s2_st1" n="2">
+                        <layer xml:id="qkw8qd6_s2_l1_ly1" n="1">
+                           <mRest xml:id="qkw8qd6_s2_l1_r1" loc="14"/>
+                        </layer>
+                        <layer xml:id="qkw8qd6_s2_l2_ly1" n="2">
+                           <beam xml:id="qkw8qd6_s2_l2_b1">
+                              <note xml:id="qkw8qd6_s2_l2_n1" dur="8" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="qkw8qd6_s2_l2_n2" dur="8" oct="4" pname="c" stem.dir="down"/>
+                              <note xml:id="qkw8qd6_s2_l2_n3" dur="8" oct="4" pname="d" stem.dir="down"/>
+                              <note xml:id="qkw8qd6_s2_l2_n4" dur="8" oct="4" pname="c" stem.dir="down"/>
+                              <note xml:id="qkw8qd6_s2_l2_n5" dur="8" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="qkw8qd6_s2_l2_n6" dur="8" oct="2" pname="b" stem.dir="down"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="q1q975ud" n="42" facs="#zone_a3b21167c59047a28e">
+                     <staff xml:id="q1q975ud_s1_st1" n="1">
+                        <layer xml:id="q1q975ud_s1_l1_ly1" n="1">
+                           <note xml:id="q1q975ud_s1_l1_n1" dur="4" oct="5" pname="e" stem.dir="up"/>
+                           <note xml:id="q1q975ud_s1_l1_n2" dur="4" oct="4" pname="g" stem.dir="up"/>
+                           <note xml:id="q1q975ud_s1_l1_n3" dur="4" oct="5" pname="e" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="q1q975ud_s1_l2_ly1" n="2">
+                           <mRest xml:id="q1q975ud_s1_l2_r1" loc="2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="q1q975ud_s2_st1" n="2">
+                        <layer xml:id="q1q975ud_s2_l1_ly1" n="1">
+                           <mRest xml:id="q1q975ud_s2_l1_r1" loc="14"/>
+                        </layer>
+                        <layer xml:id="q1q975ud_s2_l2_ly1" n="2">
+                           <beam xml:id="q1q975ud_s2_l2_b1">
+                              <note xml:id="q1q975ud_s2_l2_n1" dur="8" oct="4" pname="c" stem.dir="down"/>
+                              <note xml:id="q1q975ud_s2_l2_n2" dur="8" oct="4" pname="d" stem.dir="down"/>
+                              <note xml:id="q1q975ud_s2_l2_n3" dur="8" oct="4" pname="e" stem.dir="down"/>
+                              <note xml:id="q1q975ud_s2_l2_n4" dur="8" oct="4" pname="d" stem.dir="down"/>
+                              <note xml:id="q1q975ud_s2_l2_n5" dur="8" oct="4" pname="c" stem.dir="down"/>
+                              <note xml:id="q1q975ud_s2_l2_n6" dur="8" oct="3" pname="c" stem.dir="down"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="p1icge43" n="43" facs="#zone_a2be953e7a694e46ab">
+                     <staff xml:id="p1icge43_s1_st1" n="1">
+                        <layer xml:id="p1icge43_s1_l1_ly1" n="1">
+                           <note xml:id="p1icge43_s1_l1_n1" dur="4" oct="5" pname="f" stem.dir="up">
+                              <accid xml:id="p1icge43_s1_l1_a1" accid="s"/>
+                           </note>
+                           <note xml:id="p1icge43_s1_l1_n2" dur="4" oct="4" pname="a" stem.dir="up"/>
+                           <note xml:id="p1icge43_s1_l1_n3" dur="4" oct="5" pname="f" stem.dir="up" accid.ges="s"/>
+                        </layer>
+                        <layer xml:id="p1icge43_s1_l2_ly1" n="2">
+                           <mRest xml:id="p1icge43_s1_l2_r1" loc="2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="p1icge43_s2_st1" n="2">
+                        <layer xml:id="p1icge43_s2_l1_ly1" n="1">
+                           <mRest xml:id="p1icge43_s2_l1_r1" loc="12"/>
+                        </layer>
+                        <layer xml:id="p1icge43_s2_l2_ly1" n="2">
+                           <beam xml:id="p1icge43_s2_l2_b1">
+                              <note xml:id="p1icge43_s2_l2_n1" dur="8" oct="3" pname="a" stem.dir="down"/>
+                              <note xml:id="p1icge43_s2_l2_n2" dur="8" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="p1icge43_s2_l2_n3" dur="8" oct="4" pname="c" stem.dir="down"/>
+                              <note xml:id="p1icge43_s2_l2_n4" dur="8" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="p1icge43_s2_l2_n5" dur="8" oct="3" pname="a" stem.dir="down"/>
+                              <note xml:id="p1icge43_s2_l2_n6" dur="8" oct="2" pname="a" stem.dir="down"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <sb xml:id="sb_bsb00023110_00077_s07"/>
+                  <measure xml:id="q12nksay" n="44" facs="#zone_3c5763a8d8f14e7790">
+                     <staff xml:id="q12nksay_s1_st1" n="1">
+                        <layer xml:id="q12nksay_s1_l1_ly1" n="1">
+                           <note xml:id="q12nksay_s1_l1_n1" dur="4" oct="5" pname="g" stem.dir="up"/>
+                           <note xml:id="q12nksay_s1_l1_n2" dur="4" oct="4" pname="b" stem.dir="up"/>
+                           <note xml:id="q12nksay_s1_l1_n3" dur="4" oct="5" pname="g" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="q12nksay_s1_l2_ly1" n="2">
+                           <mRest xml:id="q12nksay_s1_l2_r1" loc="2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="q12nksay_s2_st1" n="2">
+                        <layer xml:id="q12nksay_s2_l1_ly1" n="1">
+                           <mRest xml:id="q12nksay_s2_l1_r1" loc="10"/>
+                        </layer>
+                        <layer xml:id="q12nksay_s2_l2_ly1" n="2">
+                           <beam xml:id="q12nksay_s2_l2_b1">
+                              <note xml:id="q12nksay_s2_l2_n1" dur="8" oct="3" pname="g" stem.dir="down"/>
+                              <note xml:id="q12nksay_s2_l2_n2" dur="8" oct="3" pname="f" stem.dir="down">
+                                 <accid xml:id="q12nksay_s2_l2_a1" accid="s"/>
+                              </note>
+                              <note xml:id="q12nksay_s2_l2_n3" dur="8" oct="3" pname="g" stem.dir="down"/>
+                              <note xml:id="q12nksay_s2_l2_n4" dur="8" oct="2" pname="g" stem.dir="down"/>
+                              <note xml:id="q12nksay_s2_l2_n5" dur="8" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="q12nksay_s2_l2_n6" dur="8" oct="3" pname="g" stem.dir="down"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="ston00d" n="45" facs="#zone_aba7c51bfd24431fa5">
+                     <staff xml:id="ston00d_s1_st1" n="1">
+                        <layer xml:id="ston00d_s1_l1_ly1" n="1">
+                           <beam xml:id="ston00d_s1_l1_b1">
+                              <note xml:id="ston00d_s1_l1_n1" dur="8" oct="5" pname="f" stem.dir="up">
+                                 <accid xml:id="ston00d_s1_l1_a1" accid="s"/>
+                              </note>
+                              <note xml:id="ston00d_s1_l1_n2" dur="8" oct="5" pname="g" stem.dir="up"/>
+                              <note xml:id="ston00d_s1_l1_n3" dur="8" oct="5" pname="a" stem.dir="up"/>
+                              <note xml:id="ston00d_s1_l1_n4" dur="8" oct="5" pname="g" stem.dir="up"/>
+                           </beam>
+                           <note xml:id="ston00d_s1_l1_n5" dur="4" oct="5" pname="f" stem.dir="up" accid.ges="s"/>
+                        </layer>
+                        <layer xml:id="ston00d_s1_l2_ly1" n="2">
+                           <mRest xml:id="ston00d_s1_l2_r1" loc="2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="ston00d_s2_st1" n="2">
+                        <layer xml:id="ston00d_s2_l1_ly1" n="1">
+                           <beam xml:id="ston00d_s2_l1_b1">
+                              <note xml:id="ston00d_s2_l1_n1" dur="8" oct="3" pname="a" stem.dir="up"/>
+                              <note xml:id="ston00d_s2_l1_n2" dur="8" oct="3" pname="b" stem.dir="up"/>
+                              <note xml:id="ston00d_s2_l1_n3" dur="8" oct="4" pname="c" stem.dir="up"/>
+                              <note xml:id="ston00d_s2_l1_n4" dur="8" oct="3" pname="b" stem.dir="up"/>
+                           </beam>
+                           <note xml:id="ston00d_s2_l1_n5" dur="4" oct="3" pname="a" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="ston00d_s2_l2_ly1" n="2">
+                           <note xml:id="ston00d_s2_l2_n1" dur="2" oct="3" pname="d" dots="1" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="z59v210" n="46" facs="#zone_d547d062384a48b594">
+                     <staff xml:id="z59v210_s1_st1" n="1">
+                        <layer xml:id="z59v210_s1_l1_ly1" n="1">
+                           <beam xml:id="z59v210_s1_l1_b1">
+                              <note xml:id="z59v210_s1_l1_n1" dur="16" oct="5" pname="g" stem.dir="up"/>
+                              <note xml:id="z59v210_s1_l1_n2" dur="16" oct="5" pname="d" stem.dir="up"/>
+                              <note xml:id="z59v210_s1_l1_n3" dur="16" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="z59v210_s1_l1_n4" dur="16" oct="5" pname="c" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="z59v210_s1_l1_b2">
+                              <note xml:id="z59v210_s1_l1_n5" dur="16" oct="5" pname="d" stem.dir="up"/>
+                              <note xml:id="z59v210_s1_l1_n6" dur="16" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="z59v210_s1_l1_n7" dur="16" oct="4" pname="g" stem.dir="up"/>
+                              <note xml:id="z59v210_s1_l1_n8" dur="16" oct="4" pname="a" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="z59v210_s1_l1_b3">
+                              <note xml:id="z59v210_s1_l1_n9" dur="16" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="z59v210_s1_l1_n10" dur="16" oct="4" pname="g" stem.dir="up"/>
+                              <note xml:id="z59v210_s1_l1_n11" dur="16" oct="4" pname="e" stem.dir="up"/>
+                              <note xml:id="z59v210_s1_l1_n12" dur="16" oct="4" pname="f" stem.dir="up">
+                                 <accid xml:id="z59v210_s1_l1_a1" accid="s"/>
+                              </note>
+                           </beam>
+                        </layer>
+                        <layer xml:id="z59v210_s1_l2_ly1" n="2">
+                           <mRest xml:id="z59v210_s1_l2_r1" loc="0"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="z59v210_s2_st1" n="2">
+                        <layer xml:id="z59v210_s2_l1_ly1" n="1">
+                           <note xml:id="z59v210_s2_l1_n1" dur="2" oct="3" pname="g" dots="1" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="z59v210_s2_l2_ly1" n="2">
+                           <note xml:id="z59v210_s2_l2_n1" dur="2" oct="2" pname="g" dots="1" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="kfno6wm" n="47" facs="#zone_a9ec0b017ebd4f1ba3">
+                     <staff xml:id="kfno6wm_s1_st1" n="1">
+                        <layer xml:id="kfno6wm_s1_l1_ly1" n="1">
+                           <beam xml:id="kfno6wm_s1_l1_b1">
+                              <note xml:id="kfno6wm_s1_l1_n1" dur="16" oct="4" pname="g" stem.dir="up"/>
+                              <note xml:id="kfno6wm_s1_l1_n2" dur="16" oct="4" pname="d" stem.dir="up"/>
+                              <note xml:id="kfno6wm_s1_l1_n3" dur="16" oct="3" pname="b" stem.dir="up"/>
+                              <note xml:id="kfno6wm_s1_l1_n4" dur="16" oct="4" pname="c" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="kfno6wm_s1_l1_b2">
+                              <note xml:id="kfno6wm_s1_l1_n5" dur="16" oct="4" pname="d" stem.dir="up"/>
+                              <note xml:id="kfno6wm_s1_l1_n6" dur="16" oct="5" pname="d" stem.dir="up"/>
+                              <note xml:id="kfno6wm_s1_l1_n7" dur="16" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="kfno6wm_s1_l1_n8" dur="16" oct="5" pname="c" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="kfno6wm_s1_l1_b3">
+                              <note xml:id="kfno6wm_s1_l1_n9" dur="16" oct="5" pname="d" stem.dir="up"/>
+                              <note xml:id="kfno6wm_s1_l1_n10" dur="16" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="kfno6wm_s1_l1_n11" dur="16" oct="5" pname="d" stem.dir="up"/>
+                              <note xml:id="kfno6wm_s1_l1_n12" dur="16" oct="5" pname="c" stem.dir="up"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="kfno6wm_s1_l2_ly1" n="2">
+                           <mRest xml:id="kfno6wm_s1_l2_r1" loc="-4"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="kfno6wm_s2_st1" n="2">
+                        <layer xml:id="kfno6wm_s2_l1_ly1" n="1">
+                           <note xml:id="kfno6wm_s2_l1_n1" dur="2" oct="3" pname="g" stem.dir="up"/>
+                           <beam xml:id="kfno6wm_s2_l1_b1">
+                              <note xml:id="kfno6wm_s2_l1_n2" dur="8" oct="3" pname="g" stem.dir="up"/>
+                              <note xml:id="kfno6wm_s2_l1_n3" dur="8" oct="3" pname="a" stem.dir="up"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="kfno6wm_s2_l2_ly1" n="2">
+                           <note xml:id="kfno6wm_s2_l2_n1" dur="2" oct="2" pname="g" stem.dir="down"/>
+                           <note xml:id="kfno6wm_s2_l2_n2" dur="4" oct="2" pname="g" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <pb xml:id="pb_p78_1" n="2" facs="#surface_586fc5dc4bea"/>
+                  <measure xml:id="zywd62t" n="48" facs="#zone_bd4f5f2cb1e64e1896">
+                     <staff xml:id="zywd62t_s1_st1" n="1">
+                        <layer xml:id="zywd62t_s1_l1_ly1" n="1">
+                           <beam xml:id="zywd62t_s1_l1_b1">
+                              <note xml:id="zywd62t_s1_l1_n1" dur="8" oct="4" pname="b"/>
+                              <note xml:id="zywd62t_s1_l1_n2" dur="8" oct="4" pname="a"/>
+                              <note xml:id="zywd62t_s1_l1_n3" dur="8" oct="4" pname="b"/>
+                              <note xml:id="zywd62t_s1_l1_n4" dur="8" oct="4" pname="g"/>
+                           </beam>
+                           <rest xml:id="zywd62t_s1_l1_r1" dur="4" loc="4"/>
+                        </layer>
+                        <layer xml:id="zywd62t_s1_l2_ly1" n="2">
+                           <rest xml:id="zywd62t_s1_l2_r1" dur="2" loc="0"/>
+                           <beam xml:id="zywd62t_s1_l2_b1">
+                              <note xml:id="zywd62t_s1_l2_n1" dur="16" oct="4" pname="d"/>
+                              <note xml:id="zywd62t_s1_l2_n2" dur="16" oct="4" pname="c"/>
+                              <note xml:id="zywd62t_s1_l2_n3" dur="16" oct="4" pname="d"/>
+                              <note xml:id="zywd62t_s1_l2_n4" dur="16" oct="4" pname="c"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                     <staff xml:id="zywd62t_s2_st1" n="2">
+                        <layer xml:id="zywd62t_s2_l1_ly1" n="1">
+                           <beam xml:id="zywd62t_s2_l1_b1">
+                              <note xml:id="zywd62t_s2_l1_n1" dur="8" oct="3" pname="g"/>
+                              <note xml:id="zywd62t_s2_l1_n2" dur="8" oct="3" pname="f">
+                                 <accid xml:id="zywd62t_s2_l1_a1" accid="s"/>
+                              </note>
+                              <note xml:id="zywd62t_s2_l1_n3" dur="8" oct="3" pname="g"/>
+                              <note xml:id="zywd62t_s2_l1_n4" dur="8" oct="3" pname="d"/>
+                           </beam>
+                           <note xml:id="zywd62t_s2_l1_n5" dur="4" oct="3" pname="g"/>
+                        </layer>
+                        <layer xml:id="zywd62t_s2_l2_ly1" n="2">
+                           <note xml:id="zywd62t_s2_l2_n1" dur="2" oct="2" pname="g" dots="1"/>
+                        </layer>
+                     </staff>
+                     <tie xml:id="p78_xtie_t1" startid="#zywd62t_s2_l1_n5" endid="#nur6237_s2_l1_n1"/>
+                  </measure>
+                  <measure xml:id="nur6237" n="49" facs="#zone_f6bbf9efa0c34c2386">
+                     <staff xml:id="nur6237_s1_st1" n="1">
+                        <layer xml:id="nur6237_s1_l1_ly1" n="1">
+                           <rest xml:id="nur6237_s1_l1_r1" dur="2" loc="4"/>
+                           <beam xml:id="nur6237_s1_l1_b1">
+                              <note xml:id="nur6237_s1_l1_n1" dur="16" oct="5" pname="e"/>
+                              <note xml:id="nur6237_s1_l1_n2" dur="16" oct="5" pname="d"/>
+                              <note xml:id="nur6237_s1_l1_n3" dur="16" oct="5" pname="e"/>
+                              <note xml:id="nur6237_s1_l1_n4" dur="16" oct="5" pname="d"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="nur6237_s1_l2_ly1" n="2">
+                           <beam xml:id="nur6237_s1_l2_b1">
+                              <note xml:id="nur6237_s1_l2_n1" dur="8" oct="3" pname="b"/>
+                              <note xml:id="nur6237_s1_l2_n2" dur="8" oct="3" pname="a"/>
+                              <note xml:id="nur6237_s1_l2_n3" dur="8" oct="3" pname="b"/>
+                              <note xml:id="nur6237_s1_l2_n4" dur="8" oct="3" pname="g"/>
+                           </beam>
+                           <rest xml:id="nur6237_s1_l2_r1" dur="4" loc="2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="nur6237_s2_st1" n="2">
+                        <layer xml:id="nur6237_s2_l1_ly1" n="1">
+                           <beam xml:id="nur6237_s2_l1_b1">
+                              <note xml:id="nur6237_s2_l1_n1" dur="8" oct="3" pname="g"/>
+                              <note xml:id="nur6237_s2_l1_n2" dur="8" oct="3" pname="f">
+                                 <accid xml:id="nur6237_s2_l1_a1" accid="s"/>
+                              </note>
+                              <note xml:id="nur6237_s2_l1_n3" dur="8" oct="3" pname="g"/>
+                              <note xml:id="nur6237_s2_l1_n4" dur="8" oct="3" pname="d"/>
+                           </beam>
+                           <beam xml:id="nur6237_s2_l1_b2">
+                              <note xml:id="nur6237_s2_l1_n5" dur="8" oct="3" pname="g"/>
+                              <note xml:id="nur6237_s2_l1_n6" dur="8" oct="3" pname="f">
+                                 <accid xml:id="nur6237_s2_l1_a2" accid="n"/>
+                              </note>
+                           </beam>
+                        </layer>
+                        <layer xml:id="nur6237_s2_l2_ly1" n="2">
+                           <note xml:id="nur6237_s2_l2_n1" dur="2" oct="2" pname="g" dots="1"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="c1gj02fu" n="50" facs="#zone_f17c7673647d488eb0">
+                     <staff xml:id="c1gj02fu_s1_st1" n="1">
+                        <layer xml:id="c1gj02fu_s1_l1_ly1" n="1">
+                           <beam xml:id="c1gj02fu_s1_l1_b1">
+                              <note xml:id="c1gj02fu_s1_l1_n1" dur="8" oct="5" pname="c">
+                                 <accid xml:id="c1gj02fu_s1_l1_a1" accid="s"/>
+                              </note>
+                              <note xml:id="c1gj02fu_s1_l1_n2" dur="8" oct="4" pname="b"/>
+                              <note xml:id="c1gj02fu_s1_l1_n3" dur="8" oct="5" pname="c" accid.ges="s"/>
+                              <note xml:id="c1gj02fu_s1_l1_n4" dur="8" oct="4" pname="a"/>
+                           </beam>
+                           <rest xml:id="c1gj02fu_s1_l1_r1" dur="4" loc="5"/>
+                        </layer>
+                        <layer xml:id="c1gj02fu_s1_l2_ly1" n="2">
+                           <rest xml:id="c1gj02fu_s1_l2_r1" dur="2" loc="0"/>
+                           <beam xml:id="c1gj02fu_s1_l2_b1">
+                              <note xml:id="c1gj02fu_s1_l2_n1" dur="16" oct="4" pname="e"/>
+                              <note xml:id="c1gj02fu_s1_l2_n2" dur="16" oct="4" pname="d"/>
+                              <note xml:id="c1gj02fu_s1_l2_n3" dur="16" oct="4" pname="e"/>
+                              <note xml:id="c1gj02fu_s1_l2_n4" dur="16" oct="4" pname="d"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                     <staff xml:id="c1gj02fu_s2_st1" n="2">
+                        <layer xml:id="c1gj02fu_s2_l1_ly1" n="1">
+                           <beam xml:id="c1gj02fu_s2_l1_b1">
+                              <note xml:id="c1gj02fu_s2_l1_n1" dur="8" oct="3" pname="e"/>
+                              <note xml:id="c1gj02fu_s2_l1_n2" dur="8" oct="3" pname="d"/>
+                              <note xml:id="c1gj02fu_s2_l1_n3" dur="8" oct="3" pname="e"/>
+                              <note xml:id="c1gj02fu_s2_l1_n4" dur="8" oct="3" pname="c">
+                                 <accid xml:id="c1gj02fu_s2_l1_a1" accid="s"/>
+                              </note>
+                           </beam>
+                           <note xml:id="c1gj02fu_s2_l1_n5" dur="4" oct="3" pname="a"/>
+                        </layer>
+                        <layer xml:id="c1gj02fu_s2_l2_ly1" n="2">
+                           <note xml:id="c1gj02fu_s2_l2_n1" dur="2" oct="2" pname="a" dots="1"/>
+                        </layer>
+                     </staff>
+                     <tie xml:id="p78_xtie_t2" startid="#c1gj02fu_s2_l1_n5" endid="#r1dm8pux_s2_l1_n1"/>
+                  </measure>
+                  <measure xml:id="r1dm8pux" n="51" facs="#zone_3255a94330f04d9bb4">
+                     <staff xml:id="r1dm8pux_s1_st1" n="1">
+                        <layer xml:id="r1dm8pux_s1_l1_ly1" n="1">
+                           <rest xml:id="r1dm8pux_s1_l1_r1" dur="2" loc="4"/>
+                           <beam xml:id="r1dm8pux_s1_l1_b1">
+                              <note xml:id="r1dm8pux_s1_l1_n1" dur="16" oct="5" pname="f">
+                                 <accid xml:id="r1dm8pux_s1_l1_a1" accid="s"/>
+                              </note>
+                              <note xml:id="r1dm8pux_s1_l1_n2" dur="16" oct="5" pname="e"/>
+                              <note xml:id="r1dm8pux_s1_l1_n3" dur="16" oct="5" pname="f" accid.ges="s"/>
+                              <note xml:id="r1dm8pux_s1_l1_n4" dur="16" oct="5" pname="e"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="r1dm8pux_s1_l2_ly1" n="2">
+                           <beam xml:id="r1dm8pux_s1_l2_b1">
+                              <note xml:id="r1dm8pux_s1_l2_n1" dur="8" oct="4" pname="c">
+                                 <accid xml:id="r1dm8pux_s1_l2_a1" accid="s"/>
+                              </note>
+                              <note xml:id="r1dm8pux_s1_l2_n2" dur="8" oct="3" pname="b"/>
+                              <note xml:id="r1dm8pux_s1_l2_n3" dur="8" oct="4" pname="c" accid.ges="s"/>
+                              <note xml:id="r1dm8pux_s1_l2_n4" dur="8" oct="3" pname="a"/>
+                           </beam>
+                           <rest xml:id="r1dm8pux_s1_l2_r1" dur="4" loc="2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="r1dm8pux_s2_st1" n="2">
+                        <layer xml:id="r1dm8pux_s2_l1_ly1" n="1">
+                           <beam xml:id="r1dm8pux_s2_l1_b1">
+                              <note xml:id="r1dm8pux_s2_l1_n1" dur="8" oct="3" pname="a"/>
+                              <note xml:id="r1dm8pux_s2_l1_n2" dur="8" oct="3" pname="g"/>
+                              <note xml:id="r1dm8pux_s2_l1_n3" dur="8" oct="3" pname="a"/>
+                              <note xml:id="r1dm8pux_s2_l1_n4" dur="8" oct="3" pname="e"/>
+                           </beam>
+                           <beam xml:id="r1dm8pux_s2_l1_b2">
+                              <note xml:id="r1dm8pux_s2_l1_n5" dur="8" oct="3" pname="a"/>
+                              <note xml:id="r1dm8pux_s2_l1_n6" dur="8" oct="3" pname="g"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="r1dm8pux_s2_l2_ly1" n="2">
+                           <note xml:id="r1dm8pux_s2_l2_n1" dur="2" oct="2" pname="a" dots="1"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="i541gbb" n="52" facs="#zone_d5b7069019bc4a2993">
+                     <staff xml:id="i541gbb_s1_st1" n="1">
+                        <layer xml:id="i541gbb_s1_l1_ly1" n="1">
+                           <beam xml:id="i541gbb_s1_l1_b1">
+                              <note xml:id="i541gbb_s1_l1_n1" dur="8" oct="5" pname="d"/>
+                              <note xml:id="i541gbb_s1_l1_n2" dur="8" oct="5" pname="c"/>
+                              <note xml:id="i541gbb_s1_l1_n3" dur="8" oct="5" pname="d"/>
+                              <note xml:id="i541gbb_s1_l1_n4" dur="8" oct="4" pname="b"/>
+                           </beam>
+                           <rest xml:id="i541gbb_s1_l1_r1" dur="4" loc="8"/>
+                        </layer>
+                        <layer xml:id="i541gbb_s1_l2_ly1" n="2">
+                           <rest xml:id="i541gbb_s1_l2_r1" dur="2" loc="2"/>
+                           <beam xml:id="i541gbb_s1_l2_b1">
+                              <note xml:id="i541gbb_s1_l2_n1" dur="16" oct="4" pname="f">
+                                 <accid xml:id="i541gbb_s1_l2_a1" accid="s"/>
+                              </note>
+                              <note xml:id="i541gbb_s1_l2_n2" dur="16" oct="4" pname="e"/>
+                              <note xml:id="i541gbb_s1_l2_n3" dur="16" oct="4" pname="f" accid.ges="s"/>
+                              <note xml:id="i541gbb_s1_l2_n4" dur="16" oct="4" pname="e"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                     <staff xml:id="i541gbb_s2_st1" n="2">
+                        <layer xml:id="i541gbb_s2_l1_ly1" n="1">
+                           <beam xml:id="i541gbb_s2_l1_b1">
+                              <note xml:id="i541gbb_s2_l1_n1" dur="8" oct="3" pname="f">
+                                 <accid xml:id="i541gbb_s2_l1_a1" accid="s"/>
+                              </note>
+                              <note xml:id="i541gbb_s2_l1_n2" dur="8" oct="3" pname="e"/>
+                              <note xml:id="i541gbb_s2_l1_n3" dur="8" oct="3" pname="f" accid.ges="s"/>
+                              <note xml:id="i541gbb_s2_l1_n4" dur="8" oct="3" pname="d"/>
+                           </beam>
+                           <note xml:id="i541gbb_s2_l1_n5" dur="4" oct="3" pname="b"/>
+                        </layer>
+                        <layer xml:id="i541gbb_s2_l2_ly1" n="2">
+                           <note xml:id="i541gbb_s2_l2_n1" dur="2" oct="2" pname="b" dots="1"/>
+                        </layer>
+                     </staff>
+                     <tie xml:id="xtie_t3" startid="#i541gbb_s2_l1_n5" endid="#y1fmlak0_s2_l1_n1"/>
+                  </measure>
+                  <sb xml:id="sb_bsb00023110_00078_s02"/>
+                  <measure xml:id="y1fmlak0" n="53" facs="#zone_9fdea92fa44a4a0db2">
+                     <staff xml:id="y1fmlak0_s1_st1" n="1">
+                        <layer xml:id="y1fmlak0_s1_l1_ly1" n="1">
+                           <rest xml:id="y1fmlak0_s1_l1_r1" dur="2" loc="4"/>
+                           <beam xml:id="y1fmlak0_s1_l1_b1">
+                              <note xml:id="y1fmlak0_s1_l1_n1" dur="16" oct="5" pname="g"/>
+                              <note xml:id="y1fmlak0_s1_l1_n2" dur="16" oct="5" pname="f"/>
+                              <note xml:id="y1fmlak0_s1_l1_n3" dur="16" oct="5" pname="g"/>
+                              <note xml:id="y1fmlak0_s1_l1_n4" dur="16" oct="5" pname="f"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="y1fmlak0_s1_l2_ly1" n="2">
+                           <beam xml:id="y1fmlak0_s1_l2_b1">
+                              <note xml:id="y1fmlak0_s1_l2_n1" dur="8" oct="4" pname="d"/>
+                              <note xml:id="y1fmlak0_s1_l2_n2" dur="8" oct="4" pname="c"/>
+                              <note xml:id="y1fmlak0_s1_l2_n3" dur="8" oct="4" pname="d"/>
+                              <note xml:id="y1fmlak0_s1_l2_n4" dur="8" oct="3" pname="b"/>
+                           </beam>
+                           <rest xml:id="y1fmlak0_s1_l2_r1" dur="4" loc="4"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="y1fmlak0_s2_st1" n="2">
+                        <layer xml:id="y1fmlak0_s2_l1_ly1" n="1">
+                           <beam xml:id="y1fmlak0_s2_l1_b1">
+                              <note xml:id="y1fmlak0_s2_l1_n1" dur="8" oct="3" pname="b"/>
+                              <note xml:id="y1fmlak0_s2_l1_n2" dur="8" oct="3" pname="a"/>
+                              <note xml:id="y1fmlak0_s2_l1_n3" dur="8" oct="3" pname="b"/>
+                              <note xml:id="y1fmlak0_s2_l1_n4" dur="8" oct="3" pname="g"/>
+                           </beam>
+                           <beam xml:id="y1fmlak0_s2_l1_b2">
+                              <note xml:id="y1fmlak0_s2_l1_n5" dur="8" oct="3" pname="b"/>
+                              <note xml:id="y1fmlak0_s2_l1_n6" dur="8" oct="3" pname="a"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="y1fmlak0_s2_l2_ly1" n="2">
+                           <note xml:id="y1fmlak0_s2_l2_n1" dur="2" oct="2" pname="b" dots="1"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="mawhpwf" n="54" facs="#zone_7c618ff835fa425184">
+                     <staff xml:id="mawhpwf_s1_st1" n="1">
+                        <layer xml:id="mawhpwf_s1_l1_ly1" n="1">
+                           <beam xml:id="mawhpwf_s1_l1_b1">
+                              <note xml:id="mawhpwf_s1_l1_n1" dur="8" oct="5" pname="e"/>
+                              <note xml:id="mawhpwf_s1_l1_n2" dur="8" oct="5" pname="d"/>
+                              <note xml:id="mawhpwf_s1_l1_n3" dur="8" oct="5" pname="e"/>
+                              <note xml:id="mawhpwf_s1_l1_n4" dur="8" oct="5" pname="c"/>
+                           </beam>
+                           <rest xml:id="mawhpwf_s1_l1_r1" dur="4" loc="7"/>
+                        </layer>
+                        <layer xml:id="mawhpwf_s1_l2_ly1" n="2">
+                           <rest xml:id="mawhpwf_s1_l2_r1" dur="2" loc="2"/>
+                           <beam xml:id="mawhpwf_s1_l2_b1">
+                              <note xml:id="mawhpwf_s1_l2_n1" dur="16" oct="4" pname="g"/>
+                              <note xml:id="mawhpwf_s1_l2_n2" dur="16" oct="4" pname="f"/>
+                              <note xml:id="mawhpwf_s1_l2_n3" dur="16" oct="4" pname="g"/>
+                              <note xml:id="mawhpwf_s1_l2_n4" dur="16" oct="4" pname="f"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                     <staff xml:id="mawhpwf_s2_st1" n="2">
+                        <layer xml:id="mawhpwf_s2_l1_ly1" n="1">
+                           <beam xml:id="mawhpwf_s2_l1_b1">
+                              <note xml:id="mawhpwf_s2_l1_n1" dur="8" oct="3" pname="g"/>
+                              <note xml:id="mawhpwf_s2_l1_n2" dur="8" oct="3" pname="f"/>
+                              <note xml:id="mawhpwf_s2_l1_n3" dur="8" oct="3" pname="g"/>
+                              <note xml:id="mawhpwf_s2_l1_n4" dur="8" oct="3" pname="e"/>
+                           </beam>
+                           <note xml:id="mawhpwf_s2_l1_n5" dur="4" oct="4" pname="c"/>
+                        </layer>
+                        <layer xml:id="mawhpwf_s2_l2_ly1" n="2">
+                           <note xml:id="mawhpwf_s2_l2_n1" dur="2" oct="3" pname="c" dots="1"/>
+                        </layer>
+                     </staff>
+                     <tie xml:id="xtie_t4" startid="#mawhpwf_s2_l1_n5" endid="#z189ag2h_s2_l1_n1"/>
+                  </measure>
+                  <measure xml:id="z189ag2h" n="55" facs="#zone_aa47d4fb500b4876bf">
+                     <staff xml:id="z189ag2h_s1_st1" n="1">
+                        <layer xml:id="z189ag2h_s1_l1_ly1" n="1">
+                           <rest xml:id="z189ag2h_s1_l1_r1" dur="2" loc="4"/>
+                           <beam xml:id="z189ag2h_s1_l1_b1">
+                              <note xml:id="z189ag2h_s1_l1_n1" dur="16" oct="5" pname="a"/>
+                              <note xml:id="z189ag2h_s1_l1_n2" dur="16" oct="5" pname="g"/>
+                              <note xml:id="z189ag2h_s1_l1_n3" dur="16" oct="5" pname="a"/>
+                              <note xml:id="z189ag2h_s1_l1_n4" dur="16" oct="5" pname="g"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="z189ag2h_s1_l2_ly1" n="2">
+                           <beam xml:id="z189ag2h_s1_l2_b1">
+                              <note xml:id="z189ag2h_s1_l2_n1" dur="8" oct="4" pname="e"/>
+                              <note xml:id="z189ag2h_s1_l2_n2" dur="8" oct="4" pname="d"/>
+                              <note xml:id="z189ag2h_s1_l2_n3" dur="8" oct="4" pname="e"/>
+                              <note xml:id="z189ag2h_s1_l2_n4" dur="8" oct="4" pname="c"/>
+                           </beam>
+                           <rest xml:id="z189ag2h_s1_l2_r1" dur="4" loc="4"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="z189ag2h_s2_st1" n="2">
+                        <layer xml:id="z189ag2h_s2_l1_ly1" n="1">
+                           <beam xml:id="z189ag2h_s2_l1_b1">
+                              <note xml:id="z189ag2h_s2_l1_n1" dur="8" oct="4" pname="c"/>
+                              <note xml:id="z189ag2h_s2_l1_n2" dur="8" oct="3" pname="b"/>
+                              <note xml:id="z189ag2h_s2_l1_n3" dur="8" oct="4" pname="c"/>
+                              <note xml:id="z189ag2h_s2_l1_n4" dur="8" oct="3" pname="g"/>
+                           </beam>
+                           <beam xml:id="z189ag2h_s2_l1_b2">
+                              <note xml:id="z189ag2h_s2_l1_n5" dur="8" oct="4" pname="c"/>
+                              <note xml:id="z189ag2h_s2_l1_n6" dur="8" oct="3" pname="b"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="z189ag2h_s2_l2_ly1" n="2">
+                           <note xml:id="z189ag2h_s2_l2_n1" dur="2" oct="3" pname="c" dots="1"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="mv6chqz" n="56" facs="#zone_0805473d088349ae83">
+                     <staff xml:id="mv6chqz_s1_st1" n="1">
+                        <layer xml:id="mv6chqz_s1_l1_ly1" n="1">
+                           <beam xml:id="mv6chqz_s1_l1_b1">
+                              <note xml:id="mv6chqz_s1_l1_n1" dur="8" oct="5" pname="f">
+                                 <accid xml:id="mv6chqz_s1_l1_a1" accid="s"/>
+                              </note>
+                              <note xml:id="mv6chqz_s1_l1_n2" dur="8" oct="5" pname="e"/>
+                              <note xml:id="mv6chqz_s1_l1_n3" dur="8" oct="5" pname="f" accid.ges="s"/>
+                              <note xml:id="mv6chqz_s1_l1_n4" dur="8" oct="5" pname="d"/>
+                           </beam>
+                           <rest xml:id="mv6chqz_s1_l1_r1" dur="4"/>
+                        </layer>
+                        <layer xml:id="mv6chqz_s1_l2_ly1" n="2">
+                           <rest xml:id="mv6chqz_s1_l2_r1" dur="2" loc="2"/>
+                           <beam xml:id="mv6chqz_s1_l2_b1">
+                              <note xml:id="mv6chqz_s1_l2_n1" dur="16" oct="4" pname="a"/>
+                              <note xml:id="mv6chqz_s1_l2_n2" dur="16" oct="4" pname="g"/>
+                              <note xml:id="mv6chqz_s1_l2_n3" dur="16" oct="4" pname="a"/>
+                              <note xml:id="mv6chqz_s1_l2_n4" dur="16" oct="4" pname="g"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                     <staff xml:id="mv6chqz_s2_st1" n="2">
+                        <layer xml:id="mv6chqz_s2_l1_ly1" n="1">
+                           <beam xml:id="mv6chqz_s2_l1_b1">
+                              <note xml:id="mv6chqz_s2_l1_n1" dur="8" oct="3" pname="a"/>
+                              <note xml:id="mv6chqz_s2_l1_n2" dur="8" oct="3" pname="g"/>
+                              <note xml:id="mv6chqz_s2_l1_n3" dur="8" oct="3" pname="a"/>
+                              <note xml:id="mv6chqz_s2_l1_n4" dur="8" oct="3" pname="f">
+                                 <accid xml:id="mv6chqz_s2_l1_a1" accid="s"/>
+                              </note>
+                           </beam>
+                           <beam xml:id="mv6chqz_s2_l1_b2">
+                              <note xml:id="mv6chqz_s2_l1_n5" dur="8" oct="3" pname="f" accid.ges="s"/>
+                              <note xml:id="mv6chqz_s2_l1_n6" dur="8" oct="3" pname="g"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="mv6chqz_s2_l2_ly1" n="2">
+                           <note xml:id="mv6chqz_s2_l2_n1" dur="2" oct="3" pname="d" dots="1"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <sb xml:id="sb_bsb00023110_00078_s03"/>
+                  <measure xml:id="e6v14sn" n="57" facs="#zone_165bd24e7c9b4f8eae">
+                     <staff xml:id="e6v14sn_s1_st1" n="1">
+                        <layer xml:id="e6v14sn_s1_l1_ly1" n="1">
+                           <rest xml:id="e6v14sn_s1_l1_r1" dur="2" loc="4"/>
+                           <note xml:id="e6v14sn_s1_l1_n1" dur="4" oct="5" pname="e"/>
+                        </layer>
+                        <layer xml:id="e6v14sn_s1_l2_ly1" n="2">
+                           <beam xml:id="e6v14sn_s1_l2_b1">
+                              <note xml:id="e6v14sn_s1_l2_n1" dur="8" oct="4" pname="f">
+                                 <accid xml:id="e6v14sn_s1_l2_a1" accid="s"/>
+                              </note>
+                              <note xml:id="e6v14sn_s1_l2_n2" dur="8" oct="4" pname="e"/>
+                              <note xml:id="e6v14sn_s1_l2_n3" dur="8" oct="4" pname="f" accid.ges="s"/>
+                              <note xml:id="e6v14sn_s1_l2_n4" dur="8" oct="4" pname="d"/>
+                           </beam>
+                           <note xml:id="e6v14sn_s1_l2_n5" dur="4" oct="4" pname="e"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="e6v14sn_s2_st1" n="2">
+                        <layer xml:id="e6v14sn_s2_l1_ly1" n="1">
+                           <beam xml:id="e6v14sn_s2_l1_b1">
+                              <note xml:id="e6v14sn_s2_l1_n1" dur="8" oct="3" pname="a"/>
+                              <note xml:id="e6v14sn_s2_l1_n2" dur="8" oct="3" pname="g"/>
+                              <note xml:id="e6v14sn_s2_l1_n3" dur="8" oct="3" pname="a"/>
+                              <note xml:id="e6v14sn_s2_l1_n4" dur="8" oct="3" pname="b"/>
+                           </beam>
+                           <note xml:id="e6v14sn_s2_l1_n5" dur="4" oct="4" pname="c">
+                              <accid xml:id="e6v14sn_s2_l1_a1" accid="s"/>
+                           </note>
+                        </layer>
+                        <layer xml:id="e6v14sn_s2_l2_ly1" n="2">
+                           <note xml:id="e6v14sn_s2_l2_n1" dur="2" oct="3" pname="d"/>
+                           <beam xml:id="e6v14sn_s2_l2_b1">
+                              <note xml:id="e6v14sn_s2_l2_n2" dur="16" oct="3" pname="a"/>
+                              <note xml:id="e6v14sn_s2_l2_n3" dur="16" oct="3" pname="g"/>
+                              <note xml:id="e6v14sn_s2_l2_n4" dur="16" oct="3" pname="a"/>
+                              <note xml:id="e6v14sn_s2_l2_n5" dur="16" oct="3" pname="g"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="vvf24ka" n="58" facs="#zone_a8bed93bd641476790">
+                     <staff xml:id="vvf24ka_s1_st1" n="1">
+                        <layer xml:id="vvf24ka_s1_l1_ly1" n="1">
+                           <note xml:id="vvf24ka_s1_l1_n1" dur="2" oct="5" pname="d" dots="1"/>
+                        </layer>
+                        <layer xml:id="vvf24ka_s1_l2_ly1" n="2">
+                           <note xml:id="vvf24ka_s1_l2_n1" dur="2" oct="4" pname="a"/>
+                           <note xml:id="vvf24ka_s1_l2_n2" dur="4" oct="4" pname="f">
+                              <accid xml:id="vvf24ka_s1_l2_a1" accid="s"/>
+                           </note>
+                        </layer>
+                     </staff>
+                     <staff xml:id="vvf24ka_s2_st1" n="2">
+                        <layer xml:id="vvf24ka_s2_l1_ly1" n="1">
+                           <note xml:id="vvf24ka_s2_l1_n1" dur="2" oct="4" pname="d"/>
+                           <rest xml:id="vvf24ka_s2_l1_r1" dur="4"/>
+                        </layer>
+                        <layer xml:id="vvf24ka_s2_l2_ly1" n="2">
+                           <beam xml:id="vvf24ka_s2_l2_b1">
+                              <note xml:id="vvf24ka_s2_l2_n1" dur="8" oct="3" pname="f">
+                                 <accid xml:id="vvf24ka_s2_l2_a1" accid="s"/>
+                              </note>
+                              <note xml:id="vvf24ka_s2_l2_n2" dur="8" oct="3" pname="e"/>
+                              <note xml:id="vvf24ka_s2_l2_n3" dur="8" oct="3" pname="f" accid.ges="s"/>
+                              <note xml:id="vvf24ka_s2_l2_n4" dur="8" oct="3" pname="d"/>
+                           </beam>
+                           <beam xml:id="vvf24ka_s2_l2_b2">
+                              <note xml:id="vvf24ka_s2_l2_n5" dur="16" oct="4" pname="d"/>
+                              <note xml:id="vvf24ka_s2_l2_n6" dur="16" oct="4" pname="c"/>
+                              <note xml:id="vvf24ka_s2_l2_n7" dur="16" oct="4" pname="d"/>
+                              <note xml:id="vvf24ka_s2_l2_n8" dur="16" oct="4" pname="c"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="f1v488e9" n="59" facs="#zone_3adb18ba93d148f6ba">
+                     <staff xml:id="f1v488e9_s1_st1" n="1">
+                        <layer xml:id="f1v488e9_s1_l1_ly1" n="1">
+                           <note xml:id="f1v488e9_s1_l1_n1" dur="2" oct="5" pname="d"/>
+                           <note xml:id="f1v488e9_s1_l1_n2" dur="4" oct="4" pname="b"/>
+                        </layer>
+                        <layer xml:id="f1v488e9_s1_l2_ly1" n="2">
+                           <note xml:id="f1v488e9_s1_l2_n1" dur="2" oct="4" pname="g"/>
+                           <note xml:id="f1v488e9_s1_l2_n2" dur="4" oct="4" pname="g"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="f1v488e9_s2_st1" n="2">
+                        <layer xml:id="f1v488e9_s2_l1_ly1" n="1">
+                           <note xml:id="f1v488e9_s2_l1_n1" dur="2" oct="4" pname="d"/>
+                           <note xml:id="f1v488e9_s2_l1_n2" dur="4" oct="4" pname="d"/>
+                        </layer>
+                        <layer xml:id="f1v488e9_s2_l2_ly1" n="2">
+                           <beam xml:id="f1v488e9_s2_l2_b1">
+                              <note xml:id="f1v488e9_s2_l2_n1" dur="8" oct="3" pname="b"/>
+                              <note xml:id="f1v488e9_s2_l2_n2" dur="8" oct="3" pname="a"/>
+                              <note xml:id="f1v488e9_s2_l2_n3" dur="8" oct="3" pname="b"/>
+                              <note xml:id="f1v488e9_s2_l2_n4" dur="8" oct="3" pname="g"/>
+                           </beam>
+                           <beam xml:id="f1v488e9_s2_l2_b2">
+                              <note xml:id="f1v488e9_s2_l2_n5" dur="16" oct="3" pname="g"/>
+                              <note xml:id="f1v488e9_s2_l2_n6" dur="16" oct="3" pname="f"/>
+                              <note xml:id="f1v488e9_s2_l2_n7" dur="16" oct="3" pname="g"/>
+                              <note xml:id="f1v488e9_s2_l2_n8" dur="16" oct="3" pname="f"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="o1bmr64e" n="60" facs="#zone_1b848ae108ee417198">
+                     <staff xml:id="o1bmr64e_s1_st1" n="1">
+                        <layer xml:id="o1bmr64e_s1_l1_ly1" n="1">
+                           <note xml:id="o1bmr64e_s1_l1_n1" dur="2" oct="5" pname="e"/>
+                           <beam xml:id="o1bmr64e_s1_l1_b1">
+                              <note xml:id="o1bmr64e_s1_l1_n2" dur="16" oct="5" pname="e"/>
+                              <note xml:id="o1bmr64e_s1_l1_n3" dur="16" oct="5" pname="f"/>
+                              <note xml:id="o1bmr64e_s1_l1_n4" dur="16" oct="5" pname="e"/>
+                              <note xml:id="o1bmr64e_s1_l1_n5" dur="16" oct="5" pname="d"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="o1bmr64e_s1_l2_ly1" n="2">
+                           <note xml:id="o1bmr64e_s1_l2_n1" dur="2" oct="4" pname="g"/>
+                           <rest xml:id="o1bmr64e_s1_l2_r1" dur="4" loc="2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="o1bmr64e_s2_st1" n="2">
+                        <layer xml:id="o1bmr64e_s2_l1_ly1" n="1">
+                           <note xml:id="o1bmr64e_s2_l1_n1" dur="2" oct="4" pname="c"/>
+                           <rest xml:id="o1bmr64e_s2_l1_r1" dur="4"/>
+                        </layer>
+                        <layer xml:id="o1bmr64e_s2_l2_ly1" n="2">
+                           <beam xml:id="o1bmr64e_s2_l2_b1">
+                              <note xml:id="o1bmr64e_s2_l2_n1" dur="8" oct="3" pname="e"/>
+                              <note xml:id="o1bmr64e_s2_l2_n2" dur="8" oct="3" pname="d"/>
+                              <note xml:id="o1bmr64e_s2_l2_n3" dur="8" oct="3" pname="e"/>
+                              <note xml:id="o1bmr64e_s2_l2_n4" dur="8" oct="3" pname="c"/>
+                           </beam>
+                           <beam xml:id="o1bmr64e_s2_l2_b2">
+                              <note xml:id="o1bmr64e_s2_l2_n5" dur="8" oct="4" pname="c"/>
+                              <note xml:id="o1bmr64e_s2_l2_n6" dur="8" oct="3" pname="b"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <sb xml:id="sb_bsb00023110_00078_s04"/>
+                  <measure xml:id="ykh73fd" n="61" facs="#zone_5d0cb4c671c540079e">
+                     <staff xml:id="ykh73fd_s1_st1" n="1">
+                        <layer xml:id="ykh73fd_s1_l1_ly1" n="1">
+                           <beam xml:id="ykh73fd_s1_l1_b1">
+                              <note xml:id="ykh73fd_s1_l1_n1" dur="16" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="ykh73fd_s1_l1_n2" dur="16" oct="5" pname="d" stem.dir="up"/>
+                              <note xml:id="ykh73fd_s1_l1_n3" dur="16" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="ykh73fd_s1_l1_n4" dur="16" oct="4" pname="b" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="ykh73fd_s1_l1_b2">
+                              <note xml:id="ykh73fd_s1_l1_n5" dur="16" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="ykh73fd_s1_l1_n6" dur="16" oct="4" pname="g" stem.dir="up"/>
+                              <note xml:id="ykh73fd_s1_l1_n7" dur="16" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="ykh73fd_s1_l1_n8" dur="16" oct="4" pname="b" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="ykh73fd_s1_l1_b3">
+                              <note xml:id="ykh73fd_s1_l1_n9" dur="16" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="ykh73fd_s1_l1_n10" dur="16" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="ykh73fd_s1_l1_n11" dur="16" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="ykh73fd_s1_l1_n12" dur="16" oct="4" pname="a" stem.dir="up"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="ykh73fd_s1_l2_ly1" n="2">
+                           <mRest xml:id="ykh73fd_s1_l2_r1" loc="0"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="ykh73fd_s2_st1" n="2">
+                        <layer xml:id="ykh73fd_s2_l1_ly1" n="1">
+                           <mRest xml:id="ykh73fd_s2_l1_r1" loc="10"/>
+                        </layer>
+                        <layer xml:id="ykh73fd_s2_l2_ly1" n="2">
+                           <note xml:id="ykh73fd_s2_l2_n1" dur="4" oct="3" pname="a" stem.dir="down"/>
+                           <note xml:id="ykh73fd_s2_l2_n2" dur="4" oct="3" pname="f" stem.dir="down">
+                              <accid xml:id="ykh73fd_s2_l2_a1" accid="s"/>
+                           </note>
+                           <note xml:id="ykh73fd_s2_l2_n3" dur="4" oct="3" pname="a" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="o1w6jl0f" n="62" facs="#zone_c89a511f0b124ba59b">
+                     <staff xml:id="o1w6jl0f_s1_st1" n="1">
+                        <layer xml:id="o1w6jl0f_s1_l1_ly1" n="1">
+                           <beam xml:id="o1w6jl0f_s1_l1_b1">
+                              <note xml:id="o1w6jl0f_s1_l1_n1" dur="16" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="o1w6jl0f_s1_l1_n2" dur="16" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="o1w6jl0f_s1_l1_n3" dur="16" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="o1w6jl0f_s1_l1_n4" dur="16" oct="4" pname="a" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="o1w6jl0f_s1_l1_b2">
+                              <note xml:id="o1w6jl0f_s1_l1_n5" dur="16" oct="4" pname="g" stem.dir="up"/>
+                              <note xml:id="o1w6jl0f_s1_l1_n6" dur="16" oct="4" pname="f" stem.dir="up">
+                                 <accid xml:id="o1w6jl0f_s1_l1_a1" accid="s"/>
+                              </note>
+                              <note xml:id="o1w6jl0f_s1_l1_n7" dur="16" oct="4" pname="g" stem.dir="up"/>
+                              <note xml:id="o1w6jl0f_s1_l1_n8" dur="16" oct="4" pname="a" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="o1w6jl0f_s1_l1_b3">
+                              <note xml:id="o1w6jl0f_s1_l1_n9" dur="16" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="o1w6jl0f_s1_l1_n10" dur="16" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="o1w6jl0f_s1_l1_n11" dur="16" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="o1w6jl0f_s1_l1_n12" dur="16" oct="4" pname="g" stem.dir="up"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="o1w6jl0f_s1_l2_ly1" n="2">
+                           <mRest xml:id="o1w6jl0f_s1_l2_r1"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="o1w6jl0f_s2_st1" n="2">
+                        <layer xml:id="o1w6jl0f_s2_l1_ly1" n="1">
+                           <mRest xml:id="o1w6jl0f_s2_l1_r1" loc="8"/>
+                        </layer>
+                        <layer xml:id="o1w6jl0f_s2_l2_ly1" n="2">
+                           <note xml:id="o1w6jl0f_s2_l2_n1" dur="4" oct="3" pname="g" stem.dir="down"/>
+                           <note xml:id="o1w6jl0f_s2_l2_n2" dur="4" oct="2" pname="b" stem.dir="down"/>
+                           <note xml:id="o1w6jl0f_s2_l2_n3" dur="4" oct="3" pname="g" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="amksfpg" n="63" facs="#zone_a6075948ac574d548f">
+                     <staff xml:id="amksfpg_s1_st1" n="1">
+                        <layer xml:id="amksfpg_s1_l1_ly1" n="1">
+                           <beam xml:id="amksfpg_s1_l1_b1">
+                              <note xml:id="amksfpg_s1_l1_n1" dur="16" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="amksfpg_s1_l1_n2" dur="16" oct="5" pname="d" stem.dir="up"/>
+                              <note xml:id="amksfpg_s1_l1_n3" dur="16" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="amksfpg_s1_l1_n4" dur="16" oct="4" pname="b" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="amksfpg_s1_l1_b2">
+                              <note xml:id="amksfpg_s1_l1_n5" dur="16" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="amksfpg_s1_l1_n6" dur="16" oct="4" pname="g" stem.dir="up"/>
+                              <note xml:id="amksfpg_s1_l1_n7" dur="16" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="amksfpg_s1_l1_n8" dur="16" oct="4" pname="b" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="amksfpg_s1_l1_b3">
+                              <note xml:id="amksfpg_s1_l1_n9" dur="16" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="amksfpg_s1_l1_n10" dur="16" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="amksfpg_s1_l1_n11" dur="16" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="amksfpg_s1_l1_n12" dur="16" oct="4" pname="a" stem.dir="up"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="amksfpg_s1_l2_ly1" n="2">
+                           <mRest xml:id="amksfpg_s1_l2_r1" loc="0"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="amksfpg_s2_st1" n="2">
+                        <layer xml:id="amksfpg_s2_l1_ly1" n="1">
+                           <mRest xml:id="amksfpg_s2_l1_r1" loc="10"/>
+                        </layer>
+                        <layer xml:id="amksfpg_s2_l2_ly1" n="2">
+                           <note xml:id="amksfpg_s2_l2_n1" dur="4" oct="3" pname="a" stem.dir="down"/>
+                           <note xml:id="amksfpg_s2_l2_n2" dur="4" oct="3" pname="c" stem.dir="down"/>
+                           <note xml:id="amksfpg_s2_l2_n3" dur="4" oct="3" pname="a" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="k1ouewwe" n="64" facs="#zone_f68defde86b542988f">
+                     <staff xml:id="k1ouewwe_s1_st1" n="1">
+                        <layer xml:id="k1ouewwe_s1_l1_ly1" n="1">
+                           <beam xml:id="k1ouewwe_s1_l1_b1">
+                              <note xml:id="k1ouewwe_s1_l1_n1" dur="16" oct="5" pname="d" stem.dir="up"/>
+                              <note xml:id="k1ouewwe_s1_l1_n2" dur="16" oct="5" pname="e" stem.dir="up"/>
+                              <note xml:id="k1ouewwe_s1_l1_n3" dur="16" oct="5" pname="d" stem.dir="up"/>
+                              <note xml:id="k1ouewwe_s1_l1_n4" dur="16" oct="5" pname="c" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="k1ouewwe_s1_l1_b2">
+                              <note xml:id="k1ouewwe_s1_l1_n5" dur="16" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="k1ouewwe_s1_l1_n6" dur="16" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="k1ouewwe_s1_l1_n7" dur="16" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="k1ouewwe_s1_l1_n8" dur="16" oct="5" pname="c" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="k1ouewwe_s1_l1_b3">
+                              <note xml:id="k1ouewwe_s1_l1_n9" dur="16" oct="5" pname="d" stem.dir="up"/>
+                              <note xml:id="k1ouewwe_s1_l1_n10" dur="16" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="k1ouewwe_s1_l1_n11" dur="16" oct="5" pname="d" stem.dir="up"/>
+                              <note xml:id="k1ouewwe_s1_l1_n12" dur="16" oct="4" pname="b" stem.dir="up"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="k1ouewwe_s1_l2_ly1" n="2">
+                           <mRest xml:id="k1ouewwe_s1_l2_r1"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="k1ouewwe_s2_st1" n="2">
+                        <layer xml:id="k1ouewwe_s2_l1_ly1" n="1">
+                           <mRest xml:id="k1ouewwe_s2_l1_r1" loc="10"/>
+                        </layer>
+                        <layer xml:id="k1ouewwe_s2_l2_ly1" n="2">
+                           <note xml:id="k1ouewwe_s2_l2_n1" dur="4" oct="3" pname="b" stem.dir="down"/>
+                           <note xml:id="k1ouewwe_s2_l2_n2" dur="4" oct="3" pname="d" stem.dir="down"/>
+                           <note xml:id="k1ouewwe_s2_l2_n3" dur="4" oct="3" pname="b" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <sb xml:id="sb_bsb00023110_00078_s05"/>
+                  <measure xml:id="v7y534l" n="65" facs="#zone_a7a0726e2c59415787">
+                     <staff xml:id="v7y534l_s1_st1" n="1">
+                        <layer xml:id="v7y534l_s1_l1_ly1" n="1">
+                           <beam xml:id="v7y534l_s1_l1_b1">
+                              <note xml:id="v7y534l_s1_l1_n1" dur="16" oct="5" pname="e" stem.dir="up"/>
+                              <note xml:id="v7y534l_s1_l1_n2" dur="16" oct="5" pname="f" stem.dir="up"/>
+                              <note xml:id="v7y534l_s1_l1_n3" dur="16" oct="5" pname="e" stem.dir="up"/>
+                              <note xml:id="v7y534l_s1_l1_n4" dur="16" oct="5" pname="d" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="v7y534l_s1_l1_b2">
+                              <note xml:id="v7y534l_s1_l1_n5" dur="16" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="v7y534l_s1_l1_n6" dur="16" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="v7y534l_s1_l1_n7" dur="16" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="v7y534l_s1_l1_n8" dur="16" oct="5" pname="d" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="v7y534l_s1_l1_b3">
+                              <note xml:id="v7y534l_s1_l1_n9" dur="16" oct="5" pname="e" stem.dir="up"/>
+                              <note xml:id="v7y534l_s1_l1_n10" dur="16" oct="5" pname="d" stem.dir="up"/>
+                              <note xml:id="v7y534l_s1_l1_n11" dur="16" oct="5" pname="e" stem.dir="up"/>
+                              <note xml:id="v7y534l_s1_l1_n12" dur="16" oct="5" pname="c" stem.dir="up"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="v7y534l_s1_l2_ly1" n="2">
+                           <mRest xml:id="v7y534l_s1_l2_r1" loc="2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="v7y534l_s2_st1" n="2">
+                        <layer xml:id="v7y534l_s2_l1_ly1" n="1">
+                           <mRest xml:id="v7y534l_s2_l1_r1" loc="12"/>
+                        </layer>
+                        <layer xml:id="v7y534l_s2_l2_ly1" n="2">
+                           <note xml:id="v7y534l_s2_l2_n1" dur="4" oct="4" pname="c" stem.dir="down"/>
+                           <note xml:id="v7y534l_s2_l2_n2" dur="4" oct="3" pname="e" stem.dir="down"/>
+                           <note xml:id="v7y534l_s2_l2_n3" dur="4" oct="4" pname="c" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="gl3f57u" n="66" facs="#zone_1a5bc3433487476db2">
+                     <staff xml:id="gl3f57u_s1_st1" n="1">
+                        <layer xml:id="gl3f57u_s1_l1_ly1" n="1">
+                           <beam xml:id="gl3f57u_s1_l1_b1">
+                              <note xml:id="gl3f57u_s1_l1_n1" dur="16" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="gl3f57u_s1_l1_n2" dur="16" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="gl3f57u_s1_l1_n3" dur="16" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="gl3f57u_s1_l1_n4" dur="16" oct="4" pname="g" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="gl3f57u_s1_l1_b2">
+                              <note xml:id="gl3f57u_s1_l1_n5" dur="16" oct="4" pname="f" stem.dir="up">
+                                 <accid xml:id="gl3f57u_s1_l1_a1" accid="s"/>
+                              </note>
+                              <note xml:id="gl3f57u_s1_l1_n6" dur="16" oct="4" pname="e" stem.dir="up"/>
+                              <note xml:id="gl3f57u_s1_l1_n7" dur="16" oct="4" pname="f" stem.dir="up" accid.ges="s"/>
+                              <note xml:id="gl3f57u_s1_l1_n8" dur="16" oct="4" pname="g" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="gl3f57u_s1_l1_b3">
+                              <note xml:id="gl3f57u_s1_l1_n9" dur="16" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="gl3f57u_s1_l1_n10" dur="16" oct="4" pname="g" stem.dir="up"/>
+                              <note xml:id="gl3f57u_s1_l1_n11" dur="16" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="gl3f57u_s1_l1_n12" dur="16" oct="4" pname="d" stem.dir="up"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="gl3f57u_s1_l2_ly1" n="2">
+                           <mRest xml:id="gl3f57u_s1_l2_r1" loc="-2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="gl3f57u_s2_st1" n="2">
+                        <layer xml:id="gl3f57u_s2_l1_ly1" n="1">
+                           <mRest xml:id="gl3f57u_s2_l1_r1" loc="8"/>
+                        </layer>
+                        <layer xml:id="gl3f57u_s2_l2_ly1" n="2">
+                           <note xml:id="gl3f57u_s2_l2_n1" dur="4" oct="3" pname="f" stem.dir="down">
+                              <accid xml:id="gl3f57u_s2_l2_a1" accid="s"/>
+                           </note>
+                           <note xml:id="gl3f57u_s2_l2_n2" dur="4" oct="3" pname="d" stem.dir="down"/>
+                           <note xml:id="gl3f57u_s2_l2_n3" dur="4" oct="3" pname="f" stem.dir="down" accid.ges="s"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="u1cluxqj" n="67" facs="#zone_6223b525aefa426d91">
+                     <staff xml:id="u1cluxqj_s1_st1" n="1">
+                        <layer xml:id="u1cluxqj_s1_l1_ly1" n="1">
+                           <beam xml:id="u1cluxqj_s1_l1_b1">
+                              <note xml:id="u1cluxqj_s1_l1_n1" dur="16" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="u1cluxqj_s1_l1_n2" dur="16" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="u1cluxqj_s1_l1_n3" dur="16" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="u1cluxqj_s1_l1_n4" dur="16" oct="4" pname="a" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="u1cluxqj_s1_l1_b2">
+                              <note xml:id="u1cluxqj_s1_l1_n5" dur="16" oct="4" pname="g" stem.dir="up"/>
+                              <note xml:id="u1cluxqj_s1_l1_n6" dur="16" oct="4" pname="f" stem.dir="up">
+                                 <accid xml:id="u1cluxqj_s1_l1_a1" accid="s"/>
+                              </note>
+                              <note xml:id="u1cluxqj_s1_l1_n7" dur="16" oct="4" pname="g" stem.dir="up"/>
+                              <note xml:id="u1cluxqj_s1_l1_n8" dur="16" oct="4" pname="a" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="u1cluxqj_s1_l1_b3">
+                              <note xml:id="u1cluxqj_s1_l1_n9" dur="16" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="u1cluxqj_s1_l1_n10" dur="16" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="u1cluxqj_s1_l1_n11" dur="16" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="u1cluxqj_s1_l1_n12" dur="16" oct="4" pname="g" stem.dir="up"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="u1cluxqj_s1_l2_ly1" n="2">
+                           <mRest xml:id="u1cluxqj_s1_l2_r1"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="u1cluxqj_s2_st1" n="2">
+                        <layer xml:id="u1cluxqj_s2_l1_ly1" n="1">
+                           <mRest xml:id="u1cluxqj_s2_l1_r1" loc="8"/>
+                        </layer>
+                        <layer xml:id="u1cluxqj_s2_l2_ly1" n="2">
+                           <note xml:id="u1cluxqj_s2_l2_n1" dur="4" oct="3" pname="g" stem.dir="down"/>
+                           <note xml:id="u1cluxqj_s2_l2_n2" dur="4" oct="2" pname="b" stem.dir="down"/>
+                           <note xml:id="u1cluxqj_s2_l2_n3" dur="4" oct="3" pname="g" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="c17xxw47" n="68" facs="#zone_e0ddc6b275a04ce9bf">
+                     <staff xml:id="c17xxw47_s1_st1" n="1">
+                        <layer xml:id="c17xxw47_s1_l1_ly1" n="1">
+                           <beam xml:id="c17xxw47_s1_l1_b1">
+                              <note xml:id="c17xxw47_s1_l1_n1" dur="16" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="c17xxw47_s1_l1_n2" dur="16" oct="5" pname="d" stem.dir="up"/>
+                              <note xml:id="c17xxw47_s1_l1_n3" dur="16" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="c17xxw47_s1_l1_n4" dur="16" oct="4" pname="b" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="c17xxw47_s1_l1_b2">
+                              <note xml:id="c17xxw47_s1_l1_n5" dur="16" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="c17xxw47_s1_l1_n6" dur="16" oct="4" pname="g" stem.dir="up"/>
+                              <note xml:id="c17xxw47_s1_l1_n7" dur="16" oct="4" pname="a" stem.dir="up"/>
+                              <note xml:id="c17xxw47_s1_l1_n8" dur="16" oct="4" pname="b" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="c17xxw47_s1_l1_b3">
+                              <note xml:id="c17xxw47_s1_l1_n9" dur="16" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="c17xxw47_s1_l1_n10" dur="16" oct="4" pname="b" stem.dir="up"/>
+                              <note xml:id="c17xxw47_s1_l1_n11" dur="16" oct="5" pname="c" stem.dir="up"/>
+                              <note xml:id="c17xxw47_s1_l1_n12" dur="16" oct="4" pname="a" stem.dir="up"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="c17xxw47_s1_l2_ly1" n="2">
+                           <mRest xml:id="c17xxw47_s1_l2_r1" loc="0"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="c17xxw47_s2_st1" n="2">
+                        <layer xml:id="c17xxw47_s2_l1_ly1" n="1">
+                           <mRest xml:id="c17xxw47_s2_l1_r1" loc="8"/>
+                        </layer>
+                        <layer xml:id="c17xxw47_s2_l2_ly1" n="2">
+                           <note xml:id="c17xxw47_s2_l2_n1" dur="4" oct="2" pname="a" stem.dir="down"/>
+                           <note xml:id="c17xxw47_s2_l2_n2" dur="4" oct="3" pname="g" stem.dir="down"/>
+                           <note xml:id="c17xxw47_s2_l2_n3" dur="4" oct="3" pname="f" stem.dir="down">
+                              <accid xml:id="c17xxw47_s2_l2_a1" accid="s"/>
+                           </note>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <sb xml:id="sb_bsb00023110_00078_s06"/>
+                  <measure xml:id="o1fod5tz" n="69" facs="#zone_0116d5bbf1a54862ad">
+                     <staff xml:id="o1fod5tz_s1_st1" n="1">
+                        <layer xml:id="o1fod5tz_s1_l1_ly1" n="1">
+                           <note xml:id="o1fod5tz_s1_l1_n1" dur="4" oct="4" pname="b" stem.dir="up"/>
+                           <note xml:id="o1fod5tz_s1_l1_n2" dur="4" oct="4" pname="d" stem.dir="up"/>
+                           <note xml:id="o1fod5tz_s1_l1_n3" dur="4" oct="4" pname="b" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="o1fod5tz_s1_l2_ly1" n="2">
+                           <mRest xml:id="o1fod5tz_s1_l2_r1" loc="-2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="o1fod5tz_s2_st1" n="2">
+                        <layer xml:id="o1fod5tz_s2_l1_ly1" n="1">
+                           <mRest xml:id="o1fod5tz_s2_l1_r1" loc="12"/>
+                        </layer>
+                        <layer xml:id="o1fod5tz_s2_l2_ly1" n="2">
+                           <beam xml:id="o1fod5tz_s2_l2_b1">
+                              <note xml:id="o1fod5tz_s2_l2_n1" dur="16" oct="3" pname="g" stem.dir="down"/>
+                              <note xml:id="o1fod5tz_s2_l2_n2" dur="16" oct="3" pname="f" stem.dir="down">
+                                 <accid xml:id="o1fod5tz_s2_l2_a1" accid="s"/>
+                              </note>
+                              <note xml:id="o1fod5tz_s2_l2_n3" dur="16" oct="3" pname="g" stem.dir="down"/>
+                              <note xml:id="o1fod5tz_s2_l2_n4" dur="16" oct="3" pname="a" stem.dir="down"/>
+                           </beam>
+                           <beam xml:id="o1fod5tz_s2_l2_b2">
+                              <note xml:id="o1fod5tz_s2_l2_n5" dur="16" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="o1fod5tz_s2_l2_n6" dur="16" oct="3" pname="a" stem.dir="down"/>
+                              <note xml:id="o1fod5tz_s2_l2_n7" dur="16" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="o1fod5tz_s2_l2_n8" dur="16" oct="3" pname="a" stem.dir="down"/>
+                           </beam>
+                           <beam xml:id="o1fod5tz_s2_l2_b3">
+                              <note xml:id="o1fod5tz_s2_l2_n9" dur="16" oct="3" pname="g" stem.dir="down"/>
+                              <note xml:id="o1fod5tz_s2_l2_n10" dur="16" oct="3" pname="f" stem.dir="down" accid.ges="s"/>
+                              <note xml:id="o1fod5tz_s2_l2_n11" dur="16" oct="3" pname="g" stem.dir="down"/>
+                              <note xml:id="o1fod5tz_s2_l2_n12" dur="16" oct="2" pname="g" stem.dir="down"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="z4zyirk" n="70" facs="#zone_83b8d7c18ba44ff090">
+                     <staff xml:id="z4zyirk_s1_st1" n="1">
+                        <layer xml:id="z4zyirk_s1_l1_ly1" n="1">
+                           <note xml:id="z4zyirk_s1_l1_n1" dur="4" oct="5" pname="c" stem.dir="up"/>
+                           <note xml:id="z4zyirk_s1_l1_n2" dur="4" oct="4" pname="e" stem.dir="up"/>
+                           <note xml:id="z4zyirk_s1_l1_n3" dur="4" oct="5" pname="c" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="z4zyirk_s1_l2_ly1" n="2">
+                           <mRest xml:id="z4zyirk_s1_l2_r1" loc="0"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="z4zyirk_s2_st1" n="2">
+                        <layer xml:id="z4zyirk_s2_l1_ly1" n="1">
+                           <mRest xml:id="z4zyirk_s2_l1_r1"/>
+                        </layer>
+                        <layer xml:id="z4zyirk_s2_l2_ly1" n="2">
+                           <beam xml:id="z4zyirk_s2_l2_b1">
+                              <note xml:id="z4zyirk_s2_l2_n1" dur="16" oct="3" pname="a" stem.dir="down"/>
+                              <note xml:id="z4zyirk_s2_l2_n2" dur="16" oct="3" pname="g" stem.dir="down"/>
+                              <note xml:id="z4zyirk_s2_l2_n3" dur="16" oct="3" pname="a" stem.dir="down"/>
+                              <note xml:id="z4zyirk_s2_l2_n4" dur="16" oct="3" pname="b" stem.dir="down"/>
+                           </beam>
+                           <beam xml:id="z4zyirk_s2_l2_b2">
+                              <note xml:id="z4zyirk_s2_l2_n5" dur="16" oct="4" pname="c" stem.dir="down"/>
+                              <note xml:id="z4zyirk_s2_l2_n6" dur="16" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="z4zyirk_s2_l2_n7" dur="16" oct="4" pname="c" stem.dir="down"/>
+                              <note xml:id="z4zyirk_s2_l2_n8" dur="16" oct="3" pname="b" stem.dir="down"/>
+                           </beam>
+                           <beam xml:id="z4zyirk_s2_l2_b3">
+                              <note xml:id="z4zyirk_s2_l2_n9" dur="16" oct="3" pname="a" stem.dir="down"/>
+                              <note xml:id="z4zyirk_s2_l2_n10" dur="16" oct="3" pname="g" stem.dir="down"/>
+                              <note xml:id="z4zyirk_s2_l2_n11" dur="16" oct="3" pname="a" stem.dir="down"/>
+                              <note xml:id="z4zyirk_s2_l2_n12" dur="16" oct="2" pname="a" stem.dir="down"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="hdwbza4" n="71" facs="#zone_616d8451c2c64dbabe">
+                     <staff xml:id="hdwbza4_s1_st1" n="1">
+                        <layer xml:id="hdwbza4_s1_l1_ly1" n="1">
+                           <note xml:id="hdwbza4_s1_l1_n1" dur="4" oct="5" pname="d" stem.dir="up"/>
+                           <note xml:id="hdwbza4_s1_l1_n2" dur="4" oct="4" pname="f" stem.dir="up">
+                              <accid xml:id="hdwbza4_s1_l1_a1" accid="s"/>
+                           </note>
+                           <note xml:id="hdwbza4_s1_l1_n3" dur="4" oct="5" pname="d" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="hdwbza4_s1_l2_ly1" n="2">
+                           <mRest xml:id="hdwbza4_s1_l2_r1" loc="0"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="hdwbza4_s2_st1" n="2">
+                        <layer xml:id="hdwbza4_s2_l1_ly1" n="1">
+                           <mRest xml:id="hdwbza4_s2_l1_r1" loc="14"/>
+                        </layer>
+                        <layer xml:id="hdwbza4_s2_l2_ly1" n="2">
+                           <beam xml:id="hdwbza4_s2_l2_b1">
+                              <note xml:id="hdwbza4_s2_l2_n1" dur="16" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="hdwbza4_s2_l2_n2" dur="16" oct="3" pname="a" stem.dir="down"/>
+                              <note xml:id="hdwbza4_s2_l2_n3" dur="16" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="hdwbza4_s2_l2_n4" dur="16" oct="4" pname="c" stem.dir="down"/>
+                           </beam>
+                           <beam xml:id="hdwbza4_s2_l2_b2">
+                              <note xml:id="hdwbza4_s2_l2_n5" dur="16" oct="4" pname="d" stem.dir="down"/>
+                              <note xml:id="hdwbza4_s2_l2_n6" dur="16" oct="4" pname="c" stem.dir="down"/>
+                              <note xml:id="hdwbza4_s2_l2_n7" dur="16" oct="4" pname="d" stem.dir="down"/>
+                              <note xml:id="hdwbza4_s2_l2_n8" dur="16" oct="4" pname="c" stem.dir="down"/>
+                           </beam>
+                           <beam xml:id="hdwbza4_s2_l2_b3">
+                              <note xml:id="hdwbza4_s2_l2_n9" dur="16" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="hdwbza4_s2_l2_n10" dur="16" oct="3" pname="a" stem.dir="down"/>
+                              <note xml:id="hdwbza4_s2_l2_n11" dur="16" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="hdwbza4_s2_l2_n12" dur="16" oct="2" pname="b" stem.dir="down"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="q1ohy7oh" n="72" facs="#zone_813ff29314b348c88e">
+                     <staff xml:id="q1ohy7oh_s1_st1" n="1">
+                        <layer xml:id="q1ohy7oh_s1_l1_ly1" n="1">
+                           <note xml:id="q1ohy7oh_s1_l1_n1" dur="4" oct="5" pname="e" stem.dir="up"/>
+                           <note xml:id="q1ohy7oh_s1_l1_n2" dur="4" oct="4" pname="g" stem.dir="up"/>
+                           <note xml:id="q1ohy7oh_s1_l1_n3" dur="4" oct="5" pname="e" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="q1ohy7oh_s1_l2_ly1" n="2">
+                           <mRest xml:id="q1ohy7oh_s1_l2_r1" loc="2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="q1ohy7oh_s2_st1" n="2">
+                        <layer xml:id="q1ohy7oh_s2_l1_ly1" n="1">
+                           <mRest xml:id="q1ohy7oh_s2_l1_r1"/>
+                        </layer>
+                        <layer xml:id="q1ohy7oh_s2_l2_ly1" n="2">
+                           <beam xml:id="q1ohy7oh_s2_l2_b1">
+                              <note xml:id="q1ohy7oh_s2_l2_n1" dur="16" oct="4" pname="c" stem.dir="down"/>
+                              <note xml:id="q1ohy7oh_s2_l2_n2" dur="16" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="q1ohy7oh_s2_l2_n3" dur="16" oct="4" pname="c" stem.dir="down"/>
+                              <note xml:id="q1ohy7oh_s2_l2_n4" dur="16" oct="4" pname="d" stem.dir="down"/>
+                           </beam>
+                           <beam xml:id="q1ohy7oh_s2_l2_b2">
+                              <note xml:id="q1ohy7oh_s2_l2_n5" dur="16" oct="4" pname="e" stem.dir="down"/>
+                              <note xml:id="q1ohy7oh_s2_l2_n6" dur="16" oct="4" pname="d" stem.dir="down"/>
+                              <note xml:id="q1ohy7oh_s2_l2_n7" dur="16" oct="4" pname="e" stem.dir="down"/>
+                              <note xml:id="q1ohy7oh_s2_l2_n8" dur="16" oct="4" pname="d" stem.dir="down"/>
+                           </beam>
+                           <beam xml:id="q1ohy7oh_s2_l2_b3">
+                              <note xml:id="q1ohy7oh_s2_l2_n9" dur="16" oct="4" pname="c" stem.dir="down"/>
+                              <note xml:id="q1ohy7oh_s2_l2_n10" dur="16" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="q1ohy7oh_s2_l2_n11" dur="16" oct="4" pname="c" stem.dir="down"/>
+                              <note xml:id="q1ohy7oh_s2_l2_n12" dur="16" oct="3" pname="c" stem.dir="down"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <sb xml:id="sb_bsb00023110_00078_s07"/>
+                  <measure xml:id="x1ugrogy" n="73" facs="#zone_723409c7400b4ed89a">
+                     <staff xml:id="x1ugrogy_s1_st1" n="1">
+                        <layer xml:id="x1ugrogy_s1_l1_ly1" n="1">
+                           <note xml:id="x1ugrogy_s1_l1_n1" dur="4" oct="5" pname="f" stem.dir="up">
+                              <accid xml:id="x1ugrogy_s1_l1_a1" accid="s"/>
+                           </note>
+                           <note xml:id="x1ugrogy_s1_l1_n2" dur="4" oct="4" pname="a" stem.dir="up"/>
+                           <note xml:id="x1ugrogy_s1_l1_n3" dur="4" oct="5" pname="f" stem.dir="up" accid.ges="s"/>
+                        </layer>
+                        <layer xml:id="x1ugrogy_s1_l2_ly1" n="2">
+                           <mRest xml:id="x1ugrogy_s1_l2_r1" loc="2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="x1ugrogy_s2_st1" n="2">
+                        <layer xml:id="x1ugrogy_s2_l1_ly1" n="1">
+                           <mRest xml:id="x1ugrogy_s2_l1_r1" loc="12"/>
+                        </layer>
+                        <layer xml:id="x1ugrogy_s2_l2_ly1" n="2">
+                           <beam xml:id="x1ugrogy_s2_l2_b1">
+                              <note xml:id="x1ugrogy_s2_l2_n1" dur="16" oct="3" pname="a" stem.dir="down"/>
+                              <note xml:id="x1ugrogy_s2_l2_n2" dur="16" oct="3" pname="g" stem.dir="down"/>
+                              <note xml:id="x1ugrogy_s2_l2_n3" dur="16" oct="3" pname="a" stem.dir="down"/>
+                              <note xml:id="x1ugrogy_s2_l2_n4" dur="16" oct="3" pname="b" stem.dir="down"/>
+                           </beam>
+                           <beam xml:id="x1ugrogy_s2_l2_b2">
+                              <note xml:id="x1ugrogy_s2_l2_n5" dur="16" oct="4" pname="c" stem.dir="down"/>
+                              <note xml:id="x1ugrogy_s2_l2_n6" dur="16" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="x1ugrogy_s2_l2_n7" dur="16" oct="4" pname="c" stem.dir="down"/>
+                              <note xml:id="x1ugrogy_s2_l2_n8" dur="16" oct="3" pname="b" stem.dir="down"/>
+                           </beam>
+                           <beam xml:id="x1ugrogy_s2_l2_b3">
+                              <note xml:id="x1ugrogy_s2_l2_n9" dur="16" oct="3" pname="a" stem.dir="down"/>
+                              <note xml:id="x1ugrogy_s2_l2_n10" dur="16" oct="3" pname="g" stem.dir="down"/>
+                              <note xml:id="x1ugrogy_s2_l2_n11" dur="16" oct="3" pname="a" stem.dir="down"/>
+                              <note xml:id="x1ugrogy_s2_l2_n12" dur="16" oct="2" pname="a" stem.dir="down"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="i1gijoy8" n="74" facs="#zone_160d69b77e174b5596">
+                     <staff xml:id="i1gijoy8_s1_st1" n="1">
+                        <layer xml:id="i1gijoy8_s1_l1_ly1" n="1">
+                           <note xml:id="i1gijoy8_s1_l1_n1" dur="4" oct="5" pname="g" stem.dir="up"/>
+                           <note xml:id="i1gijoy8_s1_l1_n2" dur="4" oct="4" pname="b" stem.dir="up"/>
+                           <note xml:id="i1gijoy8_s1_l1_n3" dur="4" oct="5" pname="g" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="i1gijoy8_s1_l2_ly1" n="2">
+                           <mRest xml:id="i1gijoy8_s1_l2_r1" loc="2"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="i1gijoy8_s2_st1" n="2">
+                        <layer xml:id="i1gijoy8_s2_l1_ly1" n="1">
+                           <mRest xml:id="i1gijoy8_s2_l1_r1" loc="10"/>
+                        </layer>
+                        <layer xml:id="i1gijoy8_s2_l2_ly1" n="2">
+                           <beam xml:id="i1gijoy8_s2_l2_b1">
+                              <note xml:id="i1gijoy8_s2_l2_n1" dur="16" oct="3" pname="g" stem.dir="down"/>
+                              <note xml:id="i1gijoy8_s2_l2_n2" dur="16" oct="3" pname="f" stem.dir="down">
+                                 <accid xml:id="i1gijoy8_s2_l2_a1" accid="s"/>
+                              </note>
+                              <note xml:id="i1gijoy8_s2_l2_n3" dur="16" oct="3" pname="g" stem.dir="down"/>
+                              <note xml:id="i1gijoy8_s2_l2_n4" dur="16" oct="2" pname="g" stem.dir="down"/>
+                           </beam>
+                           <beam xml:id="i1gijoy8_s2_l2_b2">
+                              <note xml:id="i1gijoy8_s2_l2_n5" dur="16" oct="3" pname="d" stem.dir="down"/>
+                              <note xml:id="i1gijoy8_s2_l2_n6" dur="16" oct="3" pname="c" stem.dir="down"/>
+                              <note xml:id="i1gijoy8_s2_l2_n7" dur="16" oct="3" pname="d" stem.dir="down"/>
+                              <note xml:id="i1gijoy8_s2_l2_n8" dur="16" oct="2" pname="g" stem.dir="down"/>
+                           </beam>
+                           <beam xml:id="i1gijoy8_s2_l2_b3">
+                              <note xml:id="i1gijoy8_s2_l2_n9" dur="16" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="i1gijoy8_s2_l2_n10" dur="16" oct="3" pname="a" stem.dir="down"/>
+                              <note xml:id="i1gijoy8_s2_l2_n11" dur="16" oct="3" pname="b" stem.dir="down"/>
+                              <note xml:id="i1gijoy8_s2_l2_n12" dur="16" oct="3" pname="g" stem.dir="down"/>
+                           </beam>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="t1b63mug" n="75" facs="#zone_95f52ae310e04c8f99">
+                     <staff xml:id="t1b63mug_s1_st1" n="1">
+                        <layer xml:id="t1b63mug_s1_l1_ly1" n="1">
+                           <beam xml:id="t1b63mug_s1_l1_b1">
+                              <note xml:id="t1b63mug_s1_l1_n1" dur="16" oct="5" pname="f" stem.dir="up">
+                                 <accid xml:id="t1b63mug_s1_l1_a1" accid="s"/>
+                              </note>
+                              <note xml:id="t1b63mug_s1_l1_n2" dur="16" oct="5" pname="g" stem.dir="up"/>
+                              <note xml:id="t1b63mug_s1_l1_n3" dur="16" oct="5" pname="a" stem.dir="up"/>
+                              <note xml:id="t1b63mug_s1_l1_n4" dur="16" oct="5" pname="g" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="t1b63mug_s1_l1_b2">
+                              <note xml:id="t1b63mug_s1_l1_n5" dur="16" oct="5" pname="a" stem.dir="up"/>
+                              <note xml:id="t1b63mug_s1_l1_n6" dur="16" oct="5" pname="g" stem.dir="up"/>
+                              <note xml:id="t1b63mug_s1_l1_n7" dur="16" oct="5" pname="f" stem.dir="up" accid.ges="s"/>
+                              <note xml:id="t1b63mug_s1_l1_n8" dur="16" oct="5" pname="e" stem.dir="up"/>
+                           </beam>
+                           <beam xml:id="t1b63mug_s1_l1_b3">
+                              <note xml:id="t1b63mug_s1_l1_n9" dur="16" oct="5" pname="f" stem.dir="up" accid.ges="s"/>
+                              <note xml:id="t1b63mug_s1_l1_n10" dur="16" oct="5" pname="g" stem.dir="up"/>
+                              <note xml:id="t1b63mug_s1_l1_n11" dur="16" oct="5" pname="e" stem.dir="up"/>
+                              <note xml:id="t1b63mug_s1_l1_n12" dur="16" oct="5" pname="f" stem.dir="up" accid.ges="s"/>
+                           </beam>
+                        </layer>
+                        <layer xml:id="t1b63mug_s1_l2_ly1" n="2">
+                           <note xml:id="t1b63mug_s1_l2_n1" dur="2" oct="4" pname="d" dots="1" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="t1b63mug_s2_st1" n="2">
+                        <layer xml:id="t1b63mug_s2_l1_ly1" n="1">
+                           <beam xml:id="t1b63mug_s2_l1_b1">
+                              <note xml:id="t1b63mug_s2_l1_n1" dur="8" oct="3" pname="a" stem.dir="up"/>
+                              <note xml:id="t1b63mug_s2_l1_n2" dur="8" oct="3" pname="g" stem.dir="up"/>
+                              <note xml:id="t1b63mug_s2_l1_n3" dur="8" oct="3" pname="f" stem.dir="up">
+                                 <accid xml:id="t1b63mug_s2_l1_a1" accid="s"/>
+                              </note>
+                              <note xml:id="t1b63mug_s2_l1_n4" dur="8" oct="3" pname="g" stem.dir="up"/>
+                           </beam>
+                           <note xml:id="t1b63mug_s2_l1_n5" dur="4" oct="3" pname="a" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="t1b63mug_s2_l2_ly1" n="2">
+                           <note xml:id="t1b63mug_s2_l2_n1" dur="2" oct="3" pname="d" dots="1" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="n1d3pqd5" n="76" facs="#zone_a9a7023c15d247fc9e">
+                     <staff xml:id="n1d3pqd5_s1_st1" n="1">
+                        <layer xml:id="n1d3pqd5_s1_l1_ly1" n="1">
+                           <note xml:id="n1d3pqd5_s1_l1_n1" dur="4" oct="5" pname="g" dots="1" stem.dir="up"/>
+                           <beam xml:id="n1d3pqd5_s1_l1_b1">
+                              <note xml:id="n1d3pqd5_s1_l1_n2" dur="8" oct="5" pname="d" stem.dir="up"/>
+                              <note xml:id="n1d3pqd5_s1_l1_n3" dur="8" oct="5" pname="e" stem.dir="up"/>
+                              <note xml:id="n1d3pqd5_s1_l1_n4" dur="8" oct="5" pname="f" stem.dir="up">
+                                 <accid xml:id="n1d3pqd5_s1_l1_a1" accid="s"/>
+                              </note>
+                           </beam>
+                        </layer>
+                        <layer xml:id="n1d3pqd5_s1_l2_ly1" n="2">
+                           <note xml:id="n1d3pqd5_s1_l2_n1" dur="2" oct="4" pname="d" dots="1" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="n1d3pqd5_s2_st1" n="2">
+                        <layer xml:id="n1d3pqd5_s2_l1_ly1" n="1">
+                           <note xml:id="n1d3pqd5_s2_l1_n1" dur="2" oct="3" pname="b" dots="1" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="n1d3pqd5_s2_l2_ly1" n="2">
+                           <note xml:id="n1d3pqd5_s2_l2_n1" dur="2" oct="3" pname="g" dots="1" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                     <annot xml:id="annot_kb_17" type="editorial" label="source-reading" plist="#n1d3pqd5" resp="#resp.ai_loop" source="#src.ddt1892">Kritische Bemerkung (Max Seiffert, DdT 1892, p. XIV, kb_17): S. 58, Z. 7, T. 4 ist die 4. Note der Oberstimme f''.</annot>
+                  </measure>
+                  <measure xml:id="o1kq14yx" n="77" facs="#zone_e71573adecde4a7680" right="end" metcon="false">
+                     <staff xml:id="o1kq14yx_s1_st1" n="1">
+                        <layer xml:id="o1kq14yx_s1_l1_ly1" n="1">
+                           <note xml:id="o1kq14yx_s1_l1_n1" dur="2" oct="5" pname="g" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="o1kq14yx_s1_l2_ly1" n="2">
+                           <note xml:id="o1kq14yx_s1_l2_n1" dur="2" oct="4" pname="d" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                     <staff xml:id="o1kq14yx_s2_st1" n="2">
+                        <layer xml:id="o1kq14yx_s2_l1_ly1" n="1">
+                           <note xml:id="o1kq14yx_s2_l1_n1" dur="2" oct="3" pname="b" stem.dir="up"/>
+                        </layer>
+                        <layer xml:id="o1kq14yx_s2_l2_ly1" n="2">
+                           <note xml:id="o1kq14yx_s2_l2_n1" dur="2" oct="3" pname="g" stem.dir="down"/>
+                        </layer>
+                     </staff>
+                  </measure>
+               </section>
+            </score>
+         </mdiv>
+      </body>
+   </music>
+</mei>

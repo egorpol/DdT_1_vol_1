@@ -791,6 +791,11 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
         )
         if "type" in measure.attrib and measure.get("type") != "omr-placeholder":
             res.measure.set("type", measure.get("type"))
+        metcon_val = op_spec.get("metcon", measure.get("metcon"))
+        if metcon_val in ("true", "false"):
+            res.measure.set("metcon", metcon_val)
+        elif metcon_val not in (None, ""):
+            raise PatchError(f"replace_measure_dsl: invalid metcon={metcon_val!r}")
         for annot in preserved_annots:
             res.measure.append(annot)
         sec.insert(idx, res.measure)

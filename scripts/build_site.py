@@ -160,6 +160,26 @@ WORKS = [
         "pages": {"from": "51", "to": "55"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part1_08_courante",
+        "id": "part1_08",
+        "label": "Part I, No. 8",
+        "composer": "Samuel Scheidt",
+        "title": "Courante",
+        "catalogue": "SSWV 109",
+        "pages": {"from": "56", "to": "56"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
+    {
+        "key": "part1_09_courante",
+        "id": "part1_09",
+        "label": "Part I, No. 9",
+        "composer": "Samuel Scheidt",
+        "title": "Courante",
+        "catalogue": "SSWV 110",
+        "pages": {"from": "57", "to": "58"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 

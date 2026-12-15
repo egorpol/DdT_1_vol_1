@@ -105,6 +105,7 @@ METER & VOICE-LEADING CONVENTIONS (DdT 1892 faithful edition):
   `breve`=8, `1`=4, `2.`=3, `2`=2, `4.`=1.5, `4`=1, `8.`=0.75, `8`=0.5, `16`=0.25, `32`=0.125.
 - In common time `C` (`4/4`), EVERY active layer MUST sum to EXACTLY 4.0 quarter-notes (watch 16th/32nd-note subdivisions carefully: four 16ths = 1 quarter, eight 32nds = 1 quarter, `8.` + `16` = 1 quarter, `4.` + `8` = 2 quarters).
 - In triple proportion `¢3` (`6/4`, e.g., *Passamezzo* 12. Variatio), EVERY active layer MUST sum to EXACTLY 6.0 quarter-notes (`1.`=6, `1`=4, `2.`=3, `2`=2, `4.`=1.5, `4`=1, `8`=0.5; typically two compound dotted-half beats of 3 quarters each).
+- In triple proportion `C3` (`3/4`, e.g., *Couranten* SSWV 109–110), EVERY active layer in a full bar MUST sum to EXACTLY 3.0 quarter-notes (`2.`=3, `2`=2, `4.`=1.5, `4`=1, `8`=0.5, `16`=0.25). Incomplete anacrusis or cadence bars at section/repeat boundaries (e.g., 1.0 quarter pickup after `||:` or 2.0 quarter closing bar before `:||` / `||`) MUST preserve their exact printed duration (do NOT pad them to 3.0 quarters) and their printed barlines (`"left": "rptstart"`, `"right": "rptend"` / `"end"`).
 - Full-measure silence: ALWAYS encode `"mRest"` (NOT `"r:breve"`, NOT `"mSpace"`, and NEVER `"r:1"` for a full `4/2` bar!) — both for whole-staff silence AND for a single silent polyphonic voice whose sibling voice plays on the same staff. If the facsimile prints TWO stacked whole-bar rests on one silent staff (e.g., Tenor and Bass both explicitly resting), encode `["mRest", "mRest"]`!
 - Half-bar whole rests in `4/2` (covering beats 1–4 or beats 5–8): encode semantically as `"r:1"` (4 quarters).
 - Voice count matches the facsimile in each passage/Versus (NEVER invent phantom silent voices that are not printed!): e.g., 4-voice fugues/Versus have Staff 1 L1=Soprano stems UP, L2=Alto stems DOWN; Staff 2 L1=Tenor stems UP, L2=Bass stems DOWN; 2-voice bicinia use 1 layer per staff; 3-voice passages use 1+2 or 2+1 layers matching the print. Do NOT use `<space>` or `<mSpace>` elements anywhere! If an active voice enters mid-bar, pad its opening with explicit printed rests (`r:2`, `r:4`, etc.) matching the facsimile.
@@ -125,7 +126,7 @@ METER & VOICE-LEADING CONVENTIONS (DdT 1892 faithful edition):
 ALLOWED PATCH OPERATIONS (exact JSON schemas):
 1. PREFERRED for any bar with >2 errors, swapped voices, missing voice layers, phantom `<space>`/`<mSpace>`, or stray `<artic>`:
    `{"op": "replace_measure_dsl", "measure_id": "<mid>", "staff_dsl": {"1": ["<L1 DSL>", "<L2 DSL>"], "2": ["<L1 DSL>", "<L2 DSL>"]}}`
-   (Use a 1-element list like `["mRest"]` when a staff has only 1 layer. Optional `"right": "dbl"|"end"|"single"` only if changing barline.)
+   (Use a 1-element list like `["mRest"]` when a staff has only 1 layer. Optional `"right": "dbl"|"end"|"rptend"|"rptboth"|"single"` and/or `"left": "rptstart"|"single"` only if changing barlines; optional `"metcon": "false"` on intentional incomplete anacrusis/closing bars.)
 2. Single-layer rewrite:
    `{"op": "replace_layer_dsl", "measure_id": "<mid>", "staff_n": "1", "layer_n": "2", "dsl": "<DSL>"}`
 3. Surgical typed ops (use ONLY when the bar already has clean layers, zero `<space>`, zero stray `<artic>`, and needs <=2 pinpoint fixes):
@@ -152,7 +153,7 @@ DSL TOKEN SYNTAX QUICK REFERENCE:
 - Mid-bar clef: `clef(G2)`, `clef(F4)`, `clef(C3)`, `clef(C4)`
 
 DOUBLE-CHECK ARITHMETIC BEFORE CALLING `finish`:
-Before emitting any `replace_measure_dsl` or `replace_layer_dsl`, mentally sum the quarter-note duration of EVERY layer in EVERY measure and confirm each equals 8.0 (in `4/2`), 4.0 (in `4/4`), or 6.0 (in `6/4`)!
+Before emitting any `replace_measure_dsl` or `replace_layer_dsl`, mentally sum the quarter-note duration of EVERY layer in EVERY measure and confirm each equals 8.0 (in `4/2`), 4.0 (in `4/4`), 6.0 (in `6/4`), or 3.0 (in `3/4`; except explicit incomplete anacrusis/closing bars at section/repeat boundaries)!
 """
 
 
@@ -239,7 +240,7 @@ def build_retry_prompt(bundle: dict, reasons: list[str], round_num: int) -> str:
         "Fix every remaining diagnostic AND fix any visual mismatch you spot between the new Verovio render and the BSB facsimile. "
         "Rewrite both bars of any merged pair you repair in this round. For other bars, emit ops only when "
         "changes are needed (use edit_mode='none' and ops=[] for bars that are visually and rhythmically exact). "
-        "Remember: verify every layer sums to 8.0 quarters in 4/2, 4.0 in 4/4, or 6.0 in 6/4, zero <space>/<mSpace>, zero stray <artic>."
+        "Remember: verify every layer sums to 8.0 quarters in 4/2, 4.0 in 4/4, 6.0 in 6/4, or 3.0 in 3/4 (except intentional incomplete anacrusis/closing bars), zero <space>/<mSpace>, zero stray <artic>."
     )
     return "\n".join(lines)
 
