@@ -368,11 +368,15 @@ def test_review_workbench_v2_extract_details_controls_and_escaping(tmp_path):
     # Event chips rendered
     for cls in ("ev-syl", "ev-edit", "ev-dir", "ev-fing", "ev-tie", "ev-repeat", "ev-annot"):
         assert cls in txt
-    # Embedded script JSON must never contain raw </script> or <!--
+    # Embedded script JSON must never contain raw </script> or <!-- AND MUST parse as valid RFC-8259 JSON!
+    import json as _json
     script_payload = txt.split('id="review-orig-mei-data">', 1)[1].split("</script>", 1)[0]
     assert "</script>" not in script_payload
     assert "<!--" not in script_payload
-    assert "Chri" in script_payload
+    decoded_orig = _json.loads(script_payload)
+    assert "<!-- bar editorial comment -->" in decoded_orig["measures"]["m1"]
+    assert "Safe check &lt;/script&gt;&lt;!-- comment --&gt;" in decoded_orig["measures"]["m1"]
+    assert "Chri" in decoded_orig["measures"]["m1"]
 
     # Overflow chip badge (>24 events)
     many_events = [{"kind": "fing", "label": f"fing {i}", "ref": "n1", "detail": ""} for i in range(27)]
@@ -490,3 +494,721 @@ def test_review_workbench_v2_on_checked_in_4_staff_canon_10(tmp_path):
     assert 'class="ev-chip ev-tie"' in txt
     assert 'class="ev-chip ev-repeat"' in txt
     assert txt.count('class="bar-card"') == len(measures)
+
+
+def test_review_workbench_v3_interactive_svg_clamped_facs_and_work_mei_cli(tmp_path):
+    """Verify Review Workbench v3 interactive SVG (zero dup IDs across full doc + multi-page defs), clamped & transformed crops, split-canon KB offset, and --work-mei CLI."""
+    import json
+    import re
+    from PIL import Image
+    from ai_editorial_loop.render import crop_facsimile_systems_and_measures
+    from ai_editorial_loop.review_3pane import extract_facsimile_details, extract_interactive_svg_data
+
+    # 1. Real Pillow image fixture with edge-hugging zone -> assert exact clamped crop boxes + BOTH overlays
+    img_path = tmp_path / "edge_scan.jpg"
+    Image.new("RGB", (200, 200), "white").save(img_path)
+    edge_zones = [[{"zone_id": "z_edge", "ulx": 5, "uly": 5, "lrx": 195, "lry": 195, "measure_id": "m_edge"}]]
+    crops = crop_facsimile_systems_and_measures(img_path, edge_zones, tmp_path / "crops", prefix="edge")
+    assert crops["image_size"] == [200, 200]
+    assert crops["systems"][0]["bbox"] == [0, 0, 200, 200]
+    assert crops["systems"][0]["measures"][0]["bbox"] == [0, 0, 200, 200]
+
+    # Non-zero origin & scaled MEI <surface> maps pixel crop boxes into surface coordinates cleanly
+    scaled_mei = tmp_path / "scaled_surf.mei"
+    scaled_mei.write_text(
+        """<?xml version="1.0" encoding="UTF-8"?>
+<mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.1+CMN">
+  <meiHead><fileDesc><titleStmt><title>Scaled</title></titleStmt><pubStmt/></fileDesc></meiHead>
+  <music>
+    <facsimile><surface xml:id="s_scaled" n="1" ulx="10" uly="20" lrx="410" lry="420">
+      <graphic target="edge_scan.jpg" width="200" height="200"/>
+      <zone xml:id="z_edge" type="measure" ulx="20" uly="30" lrx="400" lry="410"/>
+    </surface></facsimile>
+    <body><mdiv><score><scoreDef><staffGrp><staffDef n="1" lines="5" clef.shape="G" clef.line="2"/></staffGrp></scoreDef>
+      <section><pb xml:id="pb1" n="1" facs="#s_scaled"/><measure xml:id="m_edge" n="1" facs="#z_edge"><staff n="1"><layer n="1"><mRest xml:id="mr1"/></layer></staff></measure></section>
+    </score></mdiv></body>
+  </music>
+</mei>""",
+        encoding="utf-8",
+    )
+    fd = extract_facsimile_details(
+        scaled_mei,
+        [{"system": 1, "measures": [{"measure_id": "m_edge", "measure_n": "1"}]}],
+        crops,
+        tmp_path / "scaled.html",
+    )
+    assert fd["surface_bounds"] == {"ulx": 10, "uly": 20, "lrx": 410, "lry": 420}
+    assert fd["system_crops"]["1"] == [10, 20, 410, 420]
+
+    # 2. Multi-page Verovio SVG defs deduplication & nested wrapper collision remapping (zero duplicate DOM IDs!)
+    svg_p1 = tmp_path / "p1.svg"
+    svg_p2 = tmp_path / "p2.svg"
+    svg_p1.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">'
+        '<defs><g id="WRAP"><use xlink:href="#DIFF"/></g><g id="E0A4"><path d="M0 0 L10 10"/></g><g id="DIFF"><path d="M1 1"/></g></defs>'
+        '<svg class="definition-scale" viewBox="0 0 1000 1000"><g class="page-margin">'
+        '<g class="system"><g class="measure" id="m1"><use xlink:href="#E0A4"/><use xlink:href="#WRAP"/></g></g>'
+        '</g></svg></svg>',
+        encoding="utf-8",
+    )
+    svg_p2.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">'
+        '<defs><g id="WRAP"><use xlink:href="#DIFF"/></g><g id="E0A4"><path d="M0 0 L10 10"/></g><g id="DIFF"><path d="M2 2"/></g></defs>'
+        '<svg class="definition-scale" viewBox="0 0 1000 1000"><g class="page-margin">'
+        '<g class="system"><g class="measure" id="m2"><use xlink:href="#E0A4"/><use xlink:href="#WRAP"/></g></g>'
+        '</g></svg></svg>',
+        encoding="utf-8",
+    )
+    multi_svg = extract_interactive_svg_data(
+        {"systems": [
+            {"system": 1, "page_system_index": 1, "svg": str(svg_p1), "svg_viewbox": [0, 0, 1000, 500]},
+            {"system": 2, "page_system_index": 1, "svg": str(svg_p2), "svg_viewbox": [0, 0, 1000, 500]},
+        ]},
+        mei_ids={"m1", "m2"},
+    )
+    assert multi_svg["defs_html"].count('id="E0A4"') == 1
+    assert 'id="DIFF"' in multi_svg["defs_html"] and 'id="DIFF-p2"' in multi_svg["defs_html"]
+    assert 'id="WRAP"' in multi_svg["defs_html"] and 'id="WRAP-p2"' in multi_svg["defs_html"]
+    assert 'xlink:href="#WRAP-p2"' in multi_svg["system_svgs"][2]
+    assert 'id="WRAP-p2"><use xlink:href="#DIFF-p2"/>' in multi_svg["defs_html"]
+
+    # 3. Direct --work-mei CLI on split Canon 4 (p. 78 systems 4-5) with real generated scan image
+    canon4 = ROOT / "01_scheidt_tabulatura_nova_final/part1_14_canon_04_corr.mei"
+    c4_root = ET.parse(canon4).getroot()
+    c4_surf = c4_root.find(f".//{MEI}surface")
+    c4_w = int(float(c4_surf.get("lrx") or 2800))
+    c4_h = int(float(c4_surf.get("lry") or 3800))
+    fake_scan = tmp_path / "bsb00023110_00098_test.jpg"
+    Image.new("RGB", (c4_w, c4_h), "white").save(fake_scan)
+
+    out_html = tmp_path / "canon04_v3_work.html"
+    rc = render_3pane_review.main([
+        "--work-mei", str(canon4),
+        "--work-page", "1",
+        "--facs-image", str(fake_scan),
+        "--out", str(out_html),
+        "--default-scope", "system",
+        "--default-zones", "edit",
+    ])
+    assert rc == 0
+    txt = out_html.read_text(encoding="utf-8")
+
+    # Shared <defs> sprite + interactive SVG + BOTH system & full-page zone overlays + auto KB offset!
+    assert 'class="svg-defs-sprite"' in txt
+    assert 'class="verovio-svg" data-vrv-kind="system"' in txt
+    assert 'class="vrv-wrap vrv-measure-host"' in txt
+    assert 'class="facs-zones-svg" data-facs-scope="system"' in txt
+    assert 'id="full-page-facs-panel"' in txt
+    assert 'class="facs-zones-svg" data-facs-scope="page"' in txt
+    assert "kb_22" in txt and "kb_23" in txt
+
+    # Zero duplicate raw DOM IDs across the ENTIRE HTML document (including <svg class="svg-defs-sprite">!)
+    body_no_script = re.sub(r"<script\b[^>]*>[\s\S]*?</script>", "", txt)
+    all_dom_ids = re.findall(r'(?<![\w-])id="([^"]+)"', body_no_script)
+    assert len(all_dom_ids) == len(set(all_dom_ids)), sorted({x for x in all_dom_ids if all_dom_ids.count(x) > 1})
+
+    facs_data = json.loads(txt.split('id="review-facs-data">', 1)[1].split("</script>", 1)[0])
+    assert len(facs_data["system_crops"]) == 2
+    assert len(facs_data["zones"]) == 9
+    assert all(
+        0 <= b[0] < b[2] <= facs_data["width"] and 0 <= b[1] < b[3] <= facs_data["height"]
+        for b in facs_data["system_crops"].values()
+    )
+
+
+def test_apply_review_exports_round_trip_xml_zones_overrides_and_conflicts(tmp_path):
+    """Verify transactional apply_review_exports.py across multi-page works, intervening <annot>, assembled topology rules, and composed Stage 0 overrides."""
+    import json
+    import shutil
+    import pytest
+    import apply_review_exports as are
+
+    # 1. Checked-in 4-staff Canon 10: extract m1 via extract_edited_mei_details (preserving <pb>!)
+    src_mei = ROOT / "01_scheidt_tabulatura_nova_final/part1_14_canon_10_corr.mei"
+    work_copy = tmp_path / "canon10_copy.mei"
+    shutil.copy2(src_mei, work_copy)
+    orig_root = ET.parse(work_copy).getroot()
+    measures = orig_root.findall(f".//{MEI}measure")
+    zones = orig_root.findall(f".//{MEI}facsimile/{MEI}surface/{MEI}zone")
+    assert len(measures) == 6 and len(zones) == 6
+    m1_id = measures[0].get(XML_ID)
+    m2_id = measures[1].get(XML_ID)
+    z1_id = zones[0].get(XML_ID)
+    z2_id = zones[1].get(XML_ID)
+
+    m_mei_map, _, _, _ = extract_edited_mei_details(
+        work_copy,
+        [{"system": 1, "measures": [{"measure_id": m.get(XML_ID, ""), "measure_n": m.get("n", "")} for m in measures]}],
+    )
+    m1_xml = m_mei_map[m1_id]
+    assert "<pb" in m1_xml
+    m1_edited = m1_xml.replace("</measure>", "  <!-- human verified m1 -->\n</measure>", 1)
+
+    overrides_path = tmp_path / "zone_overrides.json"
+    out_mei = tmp_path / "canon10_applied.mei"
+    payload = {
+        "meta": {"bsb_stem": "part1_14_canon_10", "physical_bsb_stem": "bsb00023110_00102"},
+        "measure_mei_edits": {m1_id: m1_edited},
+        "zone_edits": {
+            z1_id: {"action": "update", "ulx": 150, "uly": 250, "lrx": 800, "lry": 1100},
+            z2_id: {"action": "delete"},
+            "zone_custom_p102_1": {"action": "add", "ulx": 810, "uly": 250, "lrx": 1400, "lry": 1100},
+        },
+        "facs_links": {
+            m2_id: "#zone_custom_p102_1",
+        },
+    }
+    res = are.apply_review_export(
+        mei_in=work_copy,
+        payload=payload,
+        mei_out=out_mei,
+        regen_accid_ges=True,
+        run_gate=True,
+        page_mode=False,
+        zone_overrides_path=overrides_path,
+    )
+    assert res["committed"] is True
+    assert res["gate_passed"] is True, res
+    assert res["facsimile_rule_errors"] == []
+
+    # Re-render the applied comment-bearing MEI -> embedded JSON must decode back cleanly (H5 regression)
+    reopened_html = build_3pane_review_html(
+        title="Reopened Canon 10",
+        bsb_stem="bsb00023110_00102",
+        printed_page=82,
+        bundles=[{"system": 1, "measure_count": 6, "findings_count": 0, "incoming_state": {"meter": {"count": "4", "unit": "2", "sym": "cut"}, "clefs": {"1": "C1"}, "key_sig": "0"}, "crops": {}, "kritische_bemerkungen": [], "measures": [{"measure_id": m.get(XML_ID, ""), "measure_n": m.get("n", ""), "system_measure_index": i, "crops": {}, "findings": [], "kritische_bemerkungen": [], "dsl": {}, "layer_fills": {}} for i, m in enumerate(measures, 1)]}],
+        raw_crops=None,
+        edited_crops=None,
+        raw_dsl_by_measure={},
+        gate_report={"passed": True, "blocking_error_count": 0, "warning_count": 0},
+        out_html=tmp_path / "reopened.html",
+        edited_mei_path=out_mei,
+    )
+    reopened_txt = reopened_html.read_text(encoding="utf-8")
+    reopened_orig = json.loads(reopened_txt.split('id="review-orig-mei-data">', 1)[1].split("</script>", 1)[0])
+    assert "<!-- human verified m1 -->" in reopened_orig["measures"][m1_id]
+
+    # Second pass: move previously added custom zone (action="update") -> override MUST keep action="add" (H6 regression!)
+    res2 = are.apply_review_export(
+        mei_in=out_mei,
+        payload={
+            "meta": {"physical_bsb_stem": "bsb00023110_00102"},
+            "zone_edits": {"zone_custom_p102_1": {"action": "update", "ulx": 825, "uly": 255, "lrx": 1410, "lry": 1105}},
+        },
+        mei_out=out_mei,
+        regen_accid_ges=False,
+        run_gate=True,
+        page_mode=False,
+        zone_overrides_path=overrides_path,
+    )
+    assert res2["committed"] is True and res2["gate_passed"] is True
+    ov_map = s0.load_zone_overrides(overrides_path)
+    assert ov_map["bsb00023110_00102"]["zone_custom_p102_1"]["action"] == "add"
+    ann_102 = CORPUS / "bsb00023110_00102_measure_annotations.xml"
+    kept_ov, filt_ov = s0.load_annotation_zones(
+        ann_102, "bsb00023110_00102", zone_overrides=ov_map.get("bsb00023110_00102")
+    )
+    kept_by_id = {z["zone_id"]: z for z in kept_ov}
+    assert kept_by_id["zone_custom_p102_1"]["ulx"] == 825
+    assert z2_id not in kept_by_id
+    assert any(z["zone_id"] == z2_id and z["reason"] == "manual_zone_override_delete" for z in filt_ov)
+
+    # 2. Lossless intervening <annot> preservation for BOTH v3 AND legacy v2 exports (H4 + R2-H3)
+    annot_mei = tmp_path / "intervening_annot.mei"
+    annot_text = work_copy.read_text(encoding="utf-8")
+    sec_pos = annot_text.index(f'xml:id="{m2_id}"')
+    tag_start = annot_text.rindex("<measure", 0, sec_pos)
+    annot_text = annot_text[:tag_start] + '<annot xml:id="intervening_a1">Keep me intact</annot>\n' + annot_text[tag_start:]
+    annot_mei.write_text(annot_text, encoding="utf-8")
+    _, _, s_mei_annot, _ = extract_edited_mei_details(
+        annot_mei,
+        [{"system": 1, "measures": [{"measure_id": m.get(XML_ID, ""), "measure_n": m.get("n", "")} for m in measures]}],
+    )
+    assert "Keep me intact" in s_mei_annot[1]
+    annot_out = tmp_path / "intervening_annot_out.mei"
+    res_annot = are.apply_review_export(
+        mei_in=annot_mei,
+        payload={"meta": {"workbench_version": 3}, "system_mei_edits": {"1": s_mei_annot[1]}},
+        mei_out=annot_out,
+        regen_accid_ges=False,
+        run_gate=False,
+    )
+    assert res_annot["committed"] is True
+    assert "Keep me intact" in annot_out.read_text(encoding="utf-8")
+
+    # Legacy v2 fragment (without workbench_version=3 and omitting <annot>) preserves untouched intervening <annot>
+    v2_sys_frag = s_mei_annot[1].replace('<annot xml:id="intervening_a1">Keep me intact</annot>\n', "")
+    annot_v2_out = tmp_path / "intervening_annot_v2_out.mei"
+    res_v2_annot = are.apply_review_export(
+        mei_in=annot_mei,
+        payload={"system_mei_edits": {"1": v2_sys_frag}},
+        mei_out=annot_v2_out,
+        regen_accid_ges=False,
+        run_gate=False,
+    )
+    assert res_v2_annot["committed"] is True
+    assert "Keep me intact" in annot_v2_out.read_text(encoding="utf-8")
+
+    # 3. Multi-page assembled work: Page 2 System 1 edit targets Page 2 (NOT Page 1!) + strict surface resolution (H2 + M1 + R2-M2)
+    multi_src = ROOT / "01_scheidt_tabulatura_nova_final/part1_01_wir_glaeuben_all_corr.mei"
+    multi_copy = tmp_path / "wir_glauben_copy.mei"
+    shutil.copy2(multi_src, multi_copy)
+    multi_root = ET.parse(multi_copy).getroot()
+    multi_surfs = multi_root.findall(f".//{MEI}facsimile/{MEI}surface")
+    p2_surf_id = multi_surfs[1].get(XML_ID)
+    from ai_editorial_loop.review_3pane import group_section_measure_slices
+    _, p2_systems = group_section_measure_slices(multi_root.find(f".//{MEI}section"), surface_id=p2_surf_id)
+    p2_s1_mids = p2_systems[0]
+    _, _, p2_s_mei, _ = extract_edited_mei_details(
+        multi_copy,
+        [{"system": 1, "measures": [{"measure_id": mid, "measure_n": ""} for mid in p2_s1_mids]}],
+    )
+    multi_out = tmp_path / "wir_glauben_p2_out.mei"
+    res_p2 = are.apply_review_export(
+        mei_in=multi_copy,
+        payload={
+            "meta": {"workbench_version": 3, "surface_id": p2_surf_id, "bsb_stem": "bsb00023110_00026"},
+            "system_mei_edits": {"1": p2_s_mei[1] + "\n<!-- page2 sys1 verified -->"},
+        },
+        mei_out=multi_out,
+        regen_accid_ges=False,
+        run_gate=True,
+        page_mode=False,
+    )
+    assert res_p2["committed"] is True and res_p2["gate_passed"] is True
+    assert res_p2["target_surface_id"] == p2_surf_id
+    assert "<!-- page2 sys1 verified -->" in multi_out.read_text(encoding="utf-8")
+
+    with pytest.raises(are.ReviewApplyError, match="not found in MEI"):
+        are.apply_review_export(
+            mei_in=multi_copy,
+            payload={"meta": {"bsb_stem": "bsb00023110_00026"}, "zone_edits": {"zone_x": {"action": "add", "ulx": 10, "uly": 10, "lrx": 100, "lry": 100}}},
+            mei_out=tmp_path / "bad_surf.mei",
+            surface_id="surface_does_not_exist",
+            run_gate=False,
+        )
+
+    # Conflicting surface_index (page 1) vs bsb_stem (page 2) MUST raise instead of short-circuiting
+    with pytest.raises(are.ReviewApplyError, match="Ambiguous or conflicting surface"):
+        are.apply_review_export(
+            mei_in=multi_copy,
+            payload={
+                "meta": {"surface_index": 1, "physical_bsb_stem": "bsb00023110_00026"},
+                "zone_edits": {"zone_x": {"action": "add", "ulx": 10, "uly": 10, "lrx": 100, "lry": 100}},
+            },
+            mei_out=tmp_path / "conflict_surf.mei",
+            run_gate=False,
+        )
+
+    # 4. Transactional rollback & single-page assembled work auto-detection (page_mode=None!) (H1 + H3 + R2-H4)
+    # Also verify secondary non-BSB surface does NOT break primary-surface topology checks (R2-M1)
+    orig_bytes = work_copy.read_bytes()
+    orig_ov_bytes = overrides_path.read_bytes()
+    res_fail = are.apply_review_export(
+        mei_in=work_copy,
+        payload={
+            "meta": {"physical_bsb_stem": "bsb00023110_00102"},
+            "zone_edits": {z1_id: {"action": "update", "ulx": 160, "uly": 260, "lrx": 810, "lry": 1110}},
+            "facs_links": {m2_id: ""},
+        },
+        mei_out=work_copy,
+        regen_accid_ges=True,
+        run_gate=True,
+        page_mode=None,  # Auto-inferred as assembled work via <mdiv decls="...">!
+        zone_overrides_path=overrides_path,
+    )
+    assert res_fail["gate_passed"] is False
+    assert res_fail["committed"] is False
+    assert any("measure_zone" in e for e in res_fail["facsimile_rule_errors"])
+    assert work_copy.read_bytes() == orig_bytes
+    assert overrides_path.read_bytes() == orig_ov_bytes
+
+    # Flat top-level zone_overrides.json is normalized without hiding existing entries (R2-M3)
+    flat_ov = tmp_path / "flat_overrides.json"
+    flat_ov.write_text(
+        json.dumps({"bsb00023110_00099": {"z_keep": {"action": "add", "ulx": 1, "uly": 2, "lrx": 30, "lry": 40}}}),
+        encoding="utf-8",
+    )
+    composed_flat = are._compose_zone_overrides_data(
+        flat_ov,
+        bsb_stem="bsb00023110_00102",
+        zone_edits={z1_id: {"action": "update", "ulx": 160, "uly": 260, "lrx": 810, "lry": 1110}},
+    )
+    assert "z_keep" in composed_flat["pages"]["bsb00023110_00099"]
+    assert z1_id in composed_flat["pages"]["bsb00023110_00102"]
+
+    # Secondary non-primary surface does not trigger page_sequence error in _validate_assembled_facsimile_rules
+    sec_surf_root = ET.parse(work_copy).getroot()
+    facs_el = sec_surf_root.find(f".//{MEI}facsimile")
+    ET.SubElement(facs_el, f"{MEI}surface", {XML_ID: "surface_secondary_1624", "n": "2", "corresp": "https://example.org/1624/p1"})
+    assert are._validate_assembled_facsimile_rules(sec_surf_root) == []
+
+    # Two-surface MEI without <pb> refuses surface-scoped system edit instead of falling back to system 1 (R2-H2)
+    no_pb_mei = tmp_path / "no_pb_two_surf.mei"
+    no_pb_root = ET.parse(work_copy).getroot()
+    ET.SubElement(no_pb_root.find(f".//{MEI}facsimile"), f"{MEI}surface", {XML_ID: "surface_extra", "n": "2"})
+    sec_no_pb = no_pb_root.find(f".//{MEI}section")
+    for pb in list(sec_no_pb.findall(f"{MEI}pb")):
+        sec_no_pb.remove(pb)
+    no_pb_mei.write_text(ET.tostring(no_pb_root, encoding="unicode"), encoding="utf-8")
+    with pytest.raises(are.ReviewApplyError, match="out of range"):
+        are.apply_review_export(
+            mei_in=no_pb_mei,
+            payload={"meta": {"surface_id": "surface_extra"}, "system_mei_edits": {"1": m1_xml}},
+            mei_out=tmp_path / "no_pb_out.mei",
+            run_gate=False,
+        )
+
+    # 5. Negative controls: overlap, malformed XML, OOB zone, duplicate xml:id leave disk untouched
+    with pytest.raises(are.ReviewApplyError, match="Overlapping"):
+        are.apply_review_export(
+            mei_in=work_copy,
+            payload={"system_mei_edits": {"1": m1_xml}, "measure_mei_edits": {m1_id: m1_xml}},
+            mei_out=tmp_path / "should_not_exist.mei",
+            run_gate=False,
+        )
+    assert not (tmp_path / "should_not_exist.mei").exists()
+
+    with pytest.raises(are.ReviewApplyError, match="malformed XML"):
+        are.apply_review_export(
+            mei_in=work_copy,
+            payload={"measure_mei_edits": {m1_id: "<measure><unclosed>"}},
+            mei_out=tmp_path / "bad_xml.mei",
+            run_gate=False,
+        )
+    assert not (tmp_path / "bad_xml.mei").exists()
+
+    with pytest.raises(are.ReviewApplyError, match="exceeds surface"):
+        are.apply_review_export(
+            mei_in=work_copy,
+            payload={"zone_edits": {z1_id: {"action": "update", "ulx": 0, "uly": 0, "lrx": 99999, "lry": 500}}},
+            mei_out=tmp_path / "oob.mei",
+            run_gate=False,
+        )
+    assert not (tmp_path / "oob.mei").exists()
+
+    dup_xml = m1_xml.replace(f'xml:id="{m1_id}"', f'xml:id="{m2_id}"', 1)
+    with pytest.raises(are.ReviewApplyError, match="Duplicate xml:id"):
+        are.apply_review_export(
+            mei_in=work_copy,
+            payload={"measure_mei_edits": {m1_id: dup_xml}},
+            mei_out=tmp_path / "dup.mei",
+            run_gate=False,
+        )
+    assert not (tmp_path / "dup.mei").exists()
+
+
+def test_apply_review_exports_cli_dry_run_and_exclusive_destinations(tmp_path):
+    import json
+    import shutil
+    import subprocess
+
+    source = ROOT / "01_scheidt_tabulatura_nova_final/part1_14_canon_10_corr.mei"
+    mei = tmp_path / source.name
+    shutil.copyfile(source, mei)
+    original = mei.read_bytes()
+    root = ET.parse(mei).getroot()
+    zone = root.find(f".//{MEI}zone")
+    zone_id = zone.get(XML_ID)
+    measure = root.find(f'.//{MEI}measure[@facs="#{zone_id}"]')
+    payload = {
+        "meta": {"workbench_version": 3, "physical_bsb_stem": "bsb00023110_00102"},
+        "zone_edits": {
+            zone_id: {
+                "action": "update",
+                "ulx": int(zone.get("ulx")) + 1,
+                **{key: int(zone.get(key)) for key in ("uly", "lrx", "lry")},
+            }
+        },
+    }
+    review = tmp_path / "review.json"
+    review.write_text(json.dumps(payload), encoding="utf-8")
+    output = tmp_path / "out" / "trial.mei"
+    overrides = tmp_path / "missing.json"
+    command = [
+        sys.executable, str(ROOT / "scripts/apply_review_exports.py"),
+        "--mei", str(mei), "--review-json", str(review),
+    ]
+
+    for flags in ([], ["--dry-run"]):
+        conflict = subprocess.run(
+            command + ["--out", str(output), "--in-place", *flags],
+            capture_output=True, text=True,
+        )
+        assert conflict.returncode == 2, conflict.stderr
+        assert "not allowed with argument" in conflict.stderr
+        assert mei.read_bytes() == original
+        assert not output.parent.exists()
+    missing_destination = subprocess.run(command, capture_output=True, text=True)
+    assert missing_destination.returncode == 2
+
+    preview = subprocess.run(
+        command + ["--dry-run", "--out", str(output), "--zone-overrides", str(overrides)],
+        capture_output=True, text=True,
+    )
+    assert preview.returncode == 0, preview.stderr + preview.stdout
+    summary = json.loads(preview.stdout)
+    assert summary["dry_run"] is True and summary["committed"] is False
+    assert summary["gate_passed"] is True and summary["accid_ges"] is not None
+    assert summary["zones_updated"] == 1
+    assert summary["zone_overrides"]["entries"] == 1
+    assert mei.read_bytes() == original
+    assert not output.parent.exists()
+    assert not overrides.exists()
+    assert not list(tmp_path.glob(".*.lock"))
+
+    # An unlinked measure is blocking in an assembled work, including during dry runs.
+    payload["facs_links"] = {measure.get(XML_ID): ""}
+    review.write_text(json.dumps(payload), encoding="utf-8")
+    blocked = subprocess.run(command + ["--dry-run"], capture_output=True, text=True)
+    assert blocked.returncode == 1, blocked.stderr + blocked.stdout
+    failed = json.loads(blocked.stdout)
+    assert failed["gate_passed"] is False and failed["facsimile_rule_errors"]
+    assert mei.read_bytes() == original
+    assert not overrides.exists()
+
+    # --dry-run must still respect explicit --skip-gate and --skip-accid-ges flags.
+    fast_dry = subprocess.run(
+        command + ["--dry-run", "--skip-gate", "--skip-accid-ges"],
+        capture_output=True, text=True,
+    )
+    assert fast_dry.returncode == 0, fast_dry.stderr + fast_dry.stdout
+    fast_summary = json.loads(fast_dry.stdout)
+    assert fast_summary["dry_run"] is True and fast_summary["committed"] is False
+    assert fast_summary["gate_passed"] is None and fast_summary["accid_ges"] is None
+    assert mei.read_bytes() == original
+
+
+def test_v2_to_v3_browser_export_preserves_only_legacy_system_annotations(tmp_path):
+    import json
+    import subprocess
+
+    mei = tmp_path / "two_systems.mei"
+    mei.write_text(
+        f'<mei xmlns="{MEI[1:-1]}"><music><body><mdiv><score><section>'
+        '<measure xml:id="m1"/><annot xml:id="legacy_annot">Preserve</annot><measure xml:id="m2"/>'
+        '<sb/><measure xml:id="m3"/><annot xml:id="native_annot">Delete</annot><measure xml:id="m4"/>'
+        '</section></score></mdiv></body></music></mei>',
+        encoding="utf-8",
+    )
+    measure_groups = [["m1", "m2"], ["m3", "m4"]]
+    bundles = [
+        {"system": i, "measures": [{"measure_id": mid, "measure_n": ""} for mid in mids]}
+        for i, mids in enumerate(measure_groups, 1)
+    ]
+    measures, _, systems, _ = extract_edited_mei_details(mei, bundles)
+    fixture_input = tmp_path / "fixture.json"
+    fixture_input.write_text(json.dumps({
+        "originals": {"measures": measures, "systems": systems},
+        "measureGroups": measure_groups,
+        "legacyFragment": systems[1].replace('<annot xml:id="legacy_annot">Preserve</annot>\n', ""),
+        "nativeFragment": systems[2].replace('<annot xml:id="native_annot">Delete</annot>\n', ""),
+    }), encoding="utf-8")
+    review = tmp_path / "review_v3.json"
+    subprocess.run(
+        ["node", str(ROOT / "tests/js/review-workbench.test.mjs"), "--legacy-export-fixture",
+         str(fixture_input), str(review)],
+        check=True, capture_output=True, text=True,
+    )
+    payload = json.loads(review.read_text(encoding="utf-8"))
+    assert payload["meta"]["workbench_version"] == 3
+    assert payload["legacy_mei_edit_targets"] == {"systems": ["1"], "measures": []}
+    assert "legacy_annot" not in payload["system_mei_edits"]["1"]
+    assert "native_annot" not in payload["system_mei_edits"]["2"]
+
+    applied = tmp_path / "applied.mei"
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/apply_review_exports.py"), "--mei", str(mei),
+         "--review-json", str(review), "--out", str(applied), "--skip-accid-ges", "--skip-gate"],
+        check=True, capture_output=True, text=True,
+    )
+    assert json.loads(result.stdout)["system_mei_edits_applied"] == 2
+    section = ET.parse(applied).find(f".//{MEI}section")
+    assert section.find(f'{MEI}annot[@{XML_ID}="legacy_annot"]').text == "Preserve"
+    assert section.find(f'{MEI}annot[@{XML_ID}="native_annot"]') is None
+    assert section.find(f'{MEI}measure[@{XML_ID}="m1"]').get("label") == "v3 follow-up"
+
+
+def test_stage_page_recrops_changed_mei_zone_with_surface_scaling(tmp_path):
+    import json
+    from PIL import Image
+
+    stage_dir = tmp_path / "stage0"
+    manifest = s0.run_stage0_on_pages(
+        [25], corpus_dir=CORPUS, out_dir=stage_dir, render_crops=False, run_gate=False,
+    )
+    page = manifest["pages"][0]
+    scan = tmp_path / "scan.jpg"
+    Image.new("RGB", (1000, 1000), "ivory").save(scan)
+    page["facs_image"] = str(scan)
+    tree = ET.parse(page["stage0_mei"])
+    surface = tree.find(f".//{MEI}surface")
+    # Exercise non-zero origins and unequal horizontal and vertical scale factors.
+    surface.attrib.update(ulx="-100", uly="-200", lrx="5900", lry="7800")
+    original_mei = tmp_path / "baseline.mei"
+    tree.write(original_mei, encoding="utf-8")
+    page["facs_crops"] = render_3pane_review._crop_surface(
+        surface, scan, page["zone_systems"], stage_dir, page["bsb_stem"],
+    )
+    (stage_dir / "stage0_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    crop_dir = tmp_path / "renders"
+    out = tmp_path / "review.html"
+    common = ["--page", "25", "--stage0-dir", str(stage_dir), "--out", str(out), "--render-dir", str(crop_dir)]
+    assert render_3pane_review.main([*common, "--edited-mei", str(original_mei)]) == 0
+    assert not (crop_dir / "facs_crops").exists()
+
+    record = page["zone_systems"][0][0]
+    zone = surface.find(f'{MEI}zone[@{XML_ID}="{record["zone_id"]}"]')
+    zone.set("ulx", str(int(zone.get("ulx")) + 120))
+    edited_mei = tmp_path / "edited.mei"
+    tree.write(edited_mei, encoding="utf-8")
+    assert render_3pane_review.main([*common, "--edited-mei", str(edited_mei)]) == 0
+    recropped = crop_dir / "facs_crops" / f'{page["bsb_stem"]}_facs_m001.png'
+    expected = (
+        min(1000, round((int(zone.get("lrx")) + 100) / 6) + 25) -
+        max(0, round((int(zone.get("ulx")) + 100) / 6) - 25),
+        min(1000, round((int(zone.get("lry")) + 200) / 8) + 40) -
+        max(0, round((int(zone.get("uly")) + 200) / 8) - 40),
+    )
+    with Image.open(recropped) as image:
+        assert image.size == expected
+    with Image.open(page["facs_crops"]["measure_pngs"][record["measure_id"]]) as cached:
+        assert cached.size != expected
+    text = out.read_text(encoding="utf-8")
+    assert f'renders/facs_crops/{recropped.name}' in text
+    assert '"render_mode": "page"' in text
+    assert '"edited_mei_rel":' in text and '"out_html_rel":' in text and '"stage0_dir_rel":' in text
+    assert 'data-code="mei"' in text
+    for hook in ("import-btn", "save-status", "stale-drafts-banner", "filter-empty-state", "cli-handoff-cmd"):
+        assert f'id="{hook}"' in text
+    assert 'body[data-zones="edit"] .facs-zones-svg { touch-action: none; }' in text
+    assert "Move adjacent edge" in text
+    topbar = text.split('<header class="topbar">', 1)[1].split("</header>", 1)[0]
+    assert 'id="filter-select"' in topbar and 'id="inspector-row"' in topbar
+    assert 'class="topbar-row row-settings"' not in topbar
+    assert '</header>\n<nav class="settings-bar" id="settings-bar"' in text
+
+
+def test_rel_src_preserves_in_repo_symlink_for_http_serving(tmp_path):
+    """_rel_src must keep in-repo symlinks inside the web root instead of dereferencing above it."""
+    from ai_editorial_loop.review_3pane import _rel_src
+
+    external_dir = tmp_path / "external_corpus" / "img"
+    external_dir.mkdir(parents=True)
+    real_img = external_dir / "bsb00023110_00082.jpg"
+    real_img.write_bytes(b"jpg")
+
+    repo_dir = tmp_path / "repo"
+    corpus_dir = repo_dir / "01_scheidt_tabulatura_nova_bsb00023110"
+    corpus_dir.mkdir(parents=True)
+    symlink_img_dir = corpus_dir / "img"
+    symlink_img_dir.symlink_to(external_dir)
+
+    html_out = repo_dir / "validation" / "runs" / "work1" / "review.html"
+    html_out.parent.mkdir(parents=True)
+
+    rel = _rel_src(symlink_img_dir / "bsb00023110_00082.jpg", html_out)
+    assert rel == "../../../01_scheidt_tabulatura_nova_bsb00023110/img/bsb00023110_00082.jpg"
+    assert "external_corpus" not in rel
+
+
+def test_extract_audio_data_ties_accid_ges_multipage_and_html_hooks(tmp_path):
+    """Verify Verovio offline audio extraction across keyboard, open-score ties, circular repeats, and multi-page slices."""
+    import json
+    import re
+    import render_3pane_review
+    from PIL import Image
+    from ai_editorial_loop.review_3pane import extract_audio_data
+
+    def _bundles_for_measures(mei_path: Path, measure_ids: list[str] | None = None) -> list[dict]:
+        root = ET.parse(mei_path).getroot()
+        all_mids = [m.get(XML_ID, "") for m in root.findall(f".//{MEI}measure") if m.get(XML_ID)]
+        mids = measure_ids if measure_ids is not None else all_mids
+        return [{"system": 1, "measures": [{"measure_id": mid, "measure_n": str(i + 1)} for i, mid in enumerate(mids)]}]
+
+    # 1. Keyboard page with @accid.ges (b4 flat -> MIDI 70)
+    mei_82 = ROOT / "validation/runs/part1_10_ach_du_feiner_reiter/stage3/bsb00023110_00082_stage3.mei"
+    if mei_82.is_file():
+        a82 = extract_audio_data(mei_82, _bundles_for_measures(mei_82))
+        assert a82["has_audio"] is True
+        assert len(a82["measures"]) == 28
+        assert len(a82["notes"]) == 605
+        assert [s["n"] for s in a82["staves"]] == [1, 2]
+        by_id = {row[0]: row for row in a82["notes"]}
+        assert by_id["egyeio2_s1_l1_n5"][5] == 70  # Bb4 via @accid.ges="f"
+
+    # 2. Open-score canon with 16 contiguous <tie> chains -> 7-element continuation rows
+    mei_c7 = ROOT / "01_scheidt_tabulatura_nova_final/part1_14_canon_07_corr.mei"
+    a_c7 = extract_audio_data(mei_c7, _bundles_for_measures(mei_c7))
+    assert a_c7["has_audio"] is True
+    assert len(a_c7["staves"]) == 3
+    tied_rows = [row for row in a_c7["notes"] if len(row) == 7]
+    assert len(tied_rows) == 16
+
+    # 3. Open circular-repeat tie (tstamp="0" endid="#q999mfk_s4_l1_n1", no startid) must NOT carry tie_prev
+    mei_c10 = ROOT / "01_scheidt_tabulatura_nova_final/part1_14_canon_10_corr.mei"
+    a_c10 = extract_audio_data(mei_c10, _bundles_for_measures(mei_c10))
+    c10_by_id = {row[0]: row for row in a_c10["notes"]}
+    assert len(c10_by_id["q999mfk_s4_l1_n1"]) == 6
+
+    # 4. Multi-page assembled work slice: filter strictly to page-2 measures, preserve exact next-measure end_ms, and sever cross-page tie_prev
+    import verovio
+    mei_w1 = ROOT / "01_scheidt_tabulatura_nova_final/part1_01_wir_glaeuben_all_corr.mei"
+    w1_root = ET.parse(mei_w1).getroot()
+    w1_mids = [m.get(XML_ID, "") for m in w1_root.findall(f".//{MEI}measure") if m.get(XML_ID)]
+    slice_mids = w1_mids[34:50]  # 16 measures starting mid-work
+    a_slice = extract_audio_data(mei_w1, _bundles_for_measures(mei_w1, slice_mids))
+    assert a_slice["has_audio"] is True
+    assert set(a_slice["measures"].keys()) == set(slice_mids)
+    assert all(row[1] in set(slice_mids) for row in a_slice["notes"])
+    slice_note_ids = {row[0] for row in a_slice["notes"]}
+    assert all(row[6] in slice_note_ids for row in a_slice["notes"] if len(row) == 7)
+    tk_w1 = verovio.toolkit()
+    tk_w1.setOptions({"breaks": "encoded", "expandNever": True})
+    assert tk_w1.loadFile(str(mei_w1))
+    tm_w1 = tk_w1.renderToTimemap({"includeMeasures": True, "includeRests": True})
+    next_bar_ts = next(int(round(float(e["tstamp"]))) for e in tm_w1 if e.get("measureOn") == w1_mids[50])
+    last_win = a_slice["measures"][slice_mids[-1]]
+    assert last_win[1] == next_bar_ts
+
+    # 4b. Trailing 128th note must NOT stretch a measure's timemap boundary beyond the next measureOn
+    tiny_mei = tmp_path / "short_trailing_note.mei"
+    tiny_mei.write_text("""<?xml version="1.0" encoding="UTF-8"?>
+<mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.1+CMN">
+  <meiHead><fileDesc><titleStmt><title>T</title></titleStmt><pubStmt/></fileDesc></meiHead>
+  <music><body><mdiv><score>
+    <scoreDef><staffGrp><staffDef n="1" lines="5" clef.shape="G" clef.line="2" meter.count="1" meter.unit="4"/></staffGrp></scoreDef>
+    <section>
+      <measure xml:id="m_short" n="1"><staff n="1"><layer n="1">
+        <rest dur="8"/><rest dur="16"/><rest dur="32"/><rest dur="64"/><rest dur="128"/>
+        <note xml:id="n_128" pname="c" oct="5" dur="128"/>
+      </layer></staff></measure>
+      <measure xml:id="m_next" n="2"><staff n="1"><layer n="1">
+        <note xml:id="n_2" pname="d" oct="5" dur="4"/>
+      </layer></staff></measure>
+    </section>
+  </score></mdiv></body></music>
+</mei>""", encoding="utf-8")
+    a_short = extract_audio_data(tiny_mei, _bundles_for_measures(tiny_mei, ["m_short"]))
+    assert a_short["measures"]["m_short"] == [0, 500]
+    assert len(a_short["notes"]) == 1 and a_short["notes"][0][0] == "n_128"
+    assert a_short["notes"][0][4] < 40 and a_short["notes"][0][3] + a_short["notes"][0][4] <= 500
+
+    # 5. Rendered HTML includes audio JSON payload, controls, and zero duplicate DOM IDs
+    canon4 = ROOT / "01_scheidt_tabulatura_nova_final/part1_14_canon_04_corr.mei"
+    fake_scan = tmp_path / "c4_scan.jpg"
+    Image.new("RGB", (2800, 3800), "white").save(fake_scan)
+    out_html = tmp_path / "canon04_audio.html"
+    assert render_3pane_review.main([
+        "--work-mei", str(canon4), "--work-page", "1",
+        "--facs-image", str(fake_scan), "--out", str(out_html),
+    ]) == 0
+    txt = out_html.read_text(encoding="utf-8")
+    for hook in ('id="review-audio-data"', 'id="audio-row"', 'id="toggle-audio-btn"', 'data-action="play-system"', 'data-action="play-measure"'):
+        assert hook in txt
+    audio_payload = json.loads(txt.split('id="review-audio-data">', 1)[1].split("</script>", 1)[0])
+    assert audio_payload["has_audio"] is True and len(audio_payload["notes"]) > 0
+    body_no_script = re.sub(r"<script\b[^>]*>[\s\S]*?</script>", "", txt)
+    all_dom_ids = re.findall(r'(?<![\w-])id="([^"]+)"', body_no_script)
+    assert len(all_dom_ids) == len(set(all_dom_ids))

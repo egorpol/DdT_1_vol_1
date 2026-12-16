@@ -56,6 +56,7 @@ from ai_editorial_loop.render import (
 )
 
 DEFAULT_CORPUS_DIR = ROOT / "01_scheidt_tabulatura_nova_bsb00023110"
+DEFAULT_ZONE_OVERRIDES_PATH = ROOT / "validation" / "zone_overrides.json"
 PAGE_OFFSET = 20  # printed_page = bsb_image_number - 20
 
 # Confirmed non-music / prefatory spurious measure boxes in *_measure_annotations.xml.
@@ -120,8 +121,31 @@ def parse_meter_overrides(specs: list[str] | None) -> dict[int, dict[str, dict[s
     return out
 
 
-def load_annotation_zones(ann_path: Path, bsb_stem: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Read measure zones from *_measure_annotations.xml, separating spurious header boxes."""
+def load_zone_overrides(path: Path | None = None) -> dict[str, dict[str, dict[str, Any]]]:
+    """Load optional per-page manual zone bounding-box overrides (update/add/delete)."""
+    target = path if path is not None else DEFAULT_ZONE_OVERRIDES_PATH
+    if not target.is_file():
+        return {}
+    raw = json.loads(target.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError(f"Zone overrides must be a JSON object: {target}")
+    pages = raw.get("pages", raw)
+    if not isinstance(pages, dict):
+        raise ValueError(f"Zone overrides 'pages' must be a JSON object: {target}")
+    return {
+        str(stem): dict(entries)
+        for stem, entries in pages.items()
+        if isinstance(entries, dict)
+    }
+
+
+def load_annotation_zones(
+    ann_path: Path,
+    bsb_stem: str,
+    *,
+    zone_overrides: dict[str, dict[str, Any]] | None = None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Read measure zones from *_measure_annotations.xml, applying known filters & manual overrides."""
     root = ET.parse(ann_path).getroot()
     raw_zones: list[dict[str, Any]] = []
     for z in root.findall(f".//{MEI}zone"):
@@ -157,14 +181,45 @@ def load_annotation_zones(ann_path: Path, bsb_stem: str) -> tuple[list[dict[str,
             lz["width"] = lz["lrx"] - lz["ulx"]
             lz["height"] = lz["lry"] - lz["uly"]
 
+    overrides = load_zone_overrides().get(bsb_stem, {}) if zone_overrides is None else zone_overrides
     for z in raw_zones:
-        if (bsb_stem, z["zone_id"]) in KNOWN_SPURIOUS_ZONES:
+        zid = z["zone_id"]
+        if (bsb_stem, zid) in KNOWN_SPURIOUS_ZONES:
             filtered.append({**z, "reason": "known_spurious_header_box"})
             continue
-        if z["zone_id"] in merge_into and merge_into[z["zone_id"]] in by_id:
-            filtered.append({**z, "reason": f"known_split_zone_merged_into:{merge_into[z['zone_id']]}"})
+        if zid in merge_into and merge_into[zid] in by_id:
+            filtered.append({**z, "reason": f"known_split_zone_merged_into:{merge_into[zid]}"})
             continue
+        ov = overrides.get(zid)
+        if isinstance(ov, dict):
+            action = ov.get("action", "update")
+            if action == "delete":
+                filtered.append({**z, "reason": "manual_zone_override_delete"})
+                continue
+            if action in ("update", "add"):
+                z["ulx"] = int(ov["ulx"])
+                z["uly"] = int(ov["uly"])
+                z["lrx"] = int(ov["lrx"])
+                z["lry"] = int(ov["lry"])
+                z["width"] = z["lrx"] - z["ulx"]
+                z["height"] = z["lry"] - z["uly"]
         kept.append(z)
+
+    kept_ids = {z["zone_id"] for z in kept}
+    for zid, ov in overrides.items():
+        if zid in kept_ids or not isinstance(ov, dict):
+            continue
+        if ov.get("action") == "add":
+            ulx, uly, lrx, lry = int(ov["ulx"]), int(ov["uly"]), int(ov["lrx"]), int(ov["lry"])
+            kept.append({
+                "zone_id": zid,
+                "ulx": ulx,
+                "uly": uly,
+                "lrx": lrx,
+                "lry": lry,
+                "width": lrx - ulx,
+                "height": lry - uly,
+            })
     return kept, filtered
 
 
@@ -265,6 +320,7 @@ def preprocess_page_mei(
     alignment_override: dict[str, Any] | None = None,
     alignment_review_dir: Path | None = None,
     margin_threshold: float = DEFAULT_MARGIN_THRESHOLD,
+    zone_overrides: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Run all deterministic Stage 0 transforms on one page MEI and write the cleaned file."""
     ET.register_namespace("", MEI_NS)
@@ -272,7 +328,7 @@ def preprocess_page_mei(
     root.set("meiversion", "5.1+CMN")
 
     # 1. Zones -> ground-truth systems
-    zones, filtered_zones = load_annotation_zones(ann_path, bsb_stem)
+    zones, filtered_zones = load_annotation_zones(ann_path, bsb_stem, zone_overrides=zone_overrides)
     zone_systems, geom_filtered = cluster_zones_into_systems(zones)
     filtered_zones.extend(geom_filtered)
     total_zones = sum(len(s) for s in zone_systems)
@@ -600,6 +656,7 @@ def run_stage0_on_pages(
     run_gate: bool = True,
     alignment_overrides: dict[str, Any] | None = None,
     margin_threshold: float = DEFAULT_MARGIN_THRESHOLD,
+    zone_overrides: dict[str, dict[str, dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     """Run Stage 0 deterministic pre-pass across a sequence of BSB image numbers."""
     ensure_c_locale()
@@ -607,6 +664,7 @@ def run_stage0_on_pages(
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     kb_entries = load_kritische_bemerkungen()
+    resolved_zone_overrides = zone_overrides if zone_overrides is not None else load_zone_overrides()
 
     page_results: list[dict[str, Any]] = []
     carry_meter = dict(initial_meter) if initial_meter else None
@@ -642,6 +700,7 @@ def run_stage0_on_pages(
             alignment_override=(alignment_overrides or {}).get(stem),
             alignment_review_dir=out_dir / "alignment_review",
             margin_threshold=margin_threshold,
+            zone_overrides=resolved_zone_overrides.get(stem, {}),
         )
         carry_meter = info["outgoing_meter_for_next_page"]
         prev_page_num = page_num
@@ -748,6 +807,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skip-renders", action="store_true", help="Skip BSB/Verovio PNG cropping")
     parser.add_argument("--skip-gate", action="store_true", help="Skip Stage 0 deterministic gate baseline")
     parser.add_argument("--alignment-override", type=Path, help="JSON with explicit page alignments keyed by BSB stem")
+    parser.add_argument("--zone-overrides", type=Path, default=None, help="Optional JSON with manual zone bounding-box overrides")
     args = parser.parse_args(argv)
 
     overrides = None
@@ -755,6 +815,8 @@ def main(argv: list[str] | None = None) -> int:
         overrides = json.loads(args.alignment_override.read_text(encoding="utf-8"))
         if not isinstance(overrides, dict) or any(not isinstance(page, dict) for page in overrides.values()):
             parser.error("--alignment-override requires a JSON object of page alignment objects")
+
+    zone_ov = load_zone_overrides(args.zone_overrides) if args.zone_overrides is not None else None
 
     pages = parse_page_spec(args.pages)
     manifest = run_stage0_on_pages(
@@ -767,6 +829,7 @@ def main(argv: list[str] | None = None) -> int:
         render_crops=not args.skip_renders,
         run_gate=not args.skip_gate,
         alignment_overrides=overrides,
+        zone_overrides=zone_ov,
     )
     print(
         f"Stage 0 complete: {manifest['page_count']} pages, "

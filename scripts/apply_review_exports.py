@@ -1,0 +1,929 @@
+#!/usr/bin/env python3
+"""Deterministically apply Review Workbench v2/v3 exported JSON edits back to MEI & zone overrides.
+
+Transactional workflow:
+  1. Resolve the target `<surface>` strictly (explicit `--surface-id` or `meta.surface_id`
+     never silently falls back; fallback evidence must identify a unique surface) and partition
+     `<section>` via the shared lossless `group_section_measure_slices` helper so system-local
+     numbering on multi-page assembled works and intervening `<annot>`/`<dir>`/comments stay exact.
+  2. Apply `measure_mei_edits` and `system_mei_edits` with overlap-conflict guarding
+     (`--allow-overlap error|system|measure`), duplicate-xml:id check, and mixed-content-safe XML.
+  3. Apply `zone_edits` (update/add/delete) and `facs_links` respecting exact MEI `<surface>`
+     four-corner bounds (`ulx`, `uly`, `lrx`, `lry`).
+  4. Stage the updated MEI in a temp file, run `@accid.ges` regeneration, deterministic gate,
+     and (for assembled works) repository facsimile-topology & page-sequence checks BEFORE
+     committing. Stage composed `validation/zone_overrides.json` (preserving `add` semantics
+     across subsequent moves and removing deleted custom zones) and atomically commit both with
+     rollback on failure so a failed gate or write NEVER corrupts the original MEI or overrides.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import fcntl
+import json
+import re
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+from collections import Counter
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any, Iterator
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+
+import regenerate_accid_ges  # noqa: E402
+from ai_editorial_loop.dsl import MEI, MEI_NS, XML_ID  # noqa: E402
+from ai_editorial_loop.gate import run_deterministic_gate  # noqa: E402
+from ai_editorial_loop.locale_guard import ensure_c_locale  # noqa: E402
+from ai_editorial_loop.review_3pane import (  # noqa: E402
+    _indent_preserving_mixed,
+    group_section_measure_slices,
+)
+
+VALID_XML_ID_RE = re.compile(r"^[A-Za-z_][\w.-]*$")
+VALID_ZONE_ACTIONS = frozenset({"update", "add", "delete"})
+PRIMARY_CANVAS_PREFIX = "https://api.digitale-sammlungen.de/iiif/presentation/v2/bsb00023110/canvas/"
+LEGACY_EXPORTED_SECTION_TAGS = frozenset({"measure", "scoreDef", "sb", "pb"})
+
+
+@contextmanager
+def _exclusive_file_lock(lock_path: Path) -> Iterator[None]:
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(lock_path, "a+", encoding="utf-8") as fh:
+        fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+
+
+class ReviewApplyError(ValueError):
+    """Raised when a review export payload cannot be applied cleanly or safely."""
+
+
+def _local(tag: Any) -> str:
+    return tag.rsplit("}", 1)[-1] if isinstance(tag, str) else ""
+
+
+def _parse_mei_preserving_comments(path: Path) -> tuple[ET.Element, str]:
+    raw_text = path.read_text(encoding="utf-8")
+    parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))
+    try:
+        root = ET.fromstring(raw_text.encode("utf-8"), parser=parser)
+    except ET.ParseError as exc:
+        raise ReviewApplyError(f"Could not parse target MEI {path}: {exc}") from exc
+    return root, raw_text
+
+
+def _parse_section_fragment(fragment: str, label: str) -> list[ET.Element]:
+    if not isinstance(fragment, str) or not fragment.strip():
+        raise ReviewApplyError(f"{label}: empty MEI XML fragment")
+    wrapped = f'<section xmlns="{MEI_NS}">{fragment}</section>'
+    parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))
+    try:
+        sec = ET.fromstring(wrapped.encode("utf-8"), parser=parser)
+    except ET.ParseError as exc:
+        raise ReviewApplyError(f"{label}: malformed XML fragment ({exc})") from exc
+    return list(sec)
+
+
+def _select_target_surface(
+    root: ET.Element,
+    payload: dict[str, Any],
+    *,
+    surface_id_override: str | None = None,
+    required: bool = False,
+) -> ET.Element | None:
+    """Resolve the target `<surface>` strictly without silent fallback on unmatched explicit IDs."""
+    surfaces = root.findall(f".//{MEI}facsimile/{MEI}surface")
+    meta = payload.get("meta") if isinstance(payload.get("meta"), dict) else {}
+
+    explicit_sid = surface_id_override if surface_id_override is not None else (meta.get("surface_id") or "")
+    if explicit_sid:
+        matches = [s for s in surfaces if s.get(XML_ID) == explicit_sid]
+        if len(matches) == 1:
+            return matches[0]
+        if len(matches) > 1:
+            raise ReviewApplyError(f"Multiple <surface> elements share xml:id={explicit_sid!r}")
+        raise ReviewApplyError(f"Target <surface xml:id={explicit_sid!r}> not found in MEI")
+
+    if not surfaces:
+        if required:
+            raise ReviewApplyError("Target MEI has no <surface> elements")
+        return None
+    if len(surfaces) == 1:
+        return surfaces[0]
+
+    # Multi-surface fallback: collect ALL evidence (including surface_index) and require a unique intersection.
+    candidates: list[set[str]] = []
+    surface_index = meta.get("surface_index")
+    if isinstance(surface_index, int) and not isinstance(surface_index, bool):
+        if 1 <= surface_index <= len(surfaces):
+            sid_at_idx = surfaces[surface_index - 1].get(XML_ID, "")
+            if sid_at_idx:
+                candidates.append({sid_at_idx})
+        else:
+            raise ReviewApplyError(f"meta.surface_index={surface_index} out of range (1..{len(surfaces)})")
+    bsb_stem = str(meta.get("physical_bsb_stem") or meta.get("bsb_stem") or "")
+    if bsb_stem:
+        stem_hits = {
+            s.get(XML_ID, "")
+            for s in surfaces
+            if s.get(XML_ID)
+            and (
+                bsb_stem in ((s.find(f"{MEI}graphic").get("target", "") if s.find(f"{MEI}graphic") is not None else ""))
+                or bsb_stem in (s.get("corresp") or "")
+            )
+        }
+        if stem_hits:
+            candidates.append(stem_hits)
+
+    zone_edits = payload.get("zone_edits") if isinstance(payload.get("zone_edits"), dict) else {}
+    facs_links = payload.get("facs_links") if isinstance(payload.get("facs_links"), dict) else {}
+    ref_zids = {
+        zid for zid, rec in zone_edits.items()
+        if isinstance(rec, dict) and rec.get("action") in ("update", "delete")
+    } | {str(v).removeprefix("#") for v in facs_links.values() if v}
+    if ref_zids:
+        z_hits = {
+            s.get(XML_ID, "")
+            for s in surfaces
+            if s.get(XML_ID) and ({z.get(XML_ID, "") for z in s.findall(f"{MEI}zone")} & ref_zids)
+        }
+        if z_hits:
+            candidates.append(z_hits)
+
+    # Measure IDs referenced in measure_mei_edits or facs_links also pinpoint a surface via <pb>.
+    meas_edits = payload.get("measure_mei_edits") if isinstance(payload.get("measure_mei_edits"), dict) else {}
+    ref_mids = set(meas_edits.keys()) | set(facs_links.keys())
+    if ref_mids:
+        sec = root.find(f".//{MEI}section")
+        if sec is not None:
+            active_sid = ""
+            m_surfs: set[str] = set()
+            for ch in sec:
+                if not isinstance(ch.tag, str):
+                    continue
+                tag = _local(ch.tag)
+                if tag == "pb":
+                    active_sid = (ch.get("facs") or "").removeprefix("#")
+                elif tag == "measure" and ch.get(XML_ID) in ref_mids and active_sid:
+                    m_surfs.add(active_sid)
+            if m_surfs:
+                candidates.append(m_surfs)
+
+    if candidates:
+        inter = set.intersection(*candidates)
+        if len(inter) == 1:
+            only_id = next(iter(inter))
+            return next(s for s in surfaces if s.get(XML_ID) == only_id)
+        if required:
+            raise ReviewApplyError(
+                f"Ambiguous or conflicting surface evidence on multi-page MEI (candidates={sorted(inter) or [sorted(c) for c in candidates]}); pass --surface-id explicitly."
+            )
+        return None
+
+    if required:
+        raise ReviewApplyError(
+            "Cannot determine target <surface> on multi-page MEI; pass --surface-id explicitly."
+        )
+    return None
+
+
+def _check_duplicate_xml_ids(root: ET.Element) -> list[str]:
+    seen: set[str] = set()
+    dups: list[str] = []
+    for el in root.iter():
+        if not isinstance(el.tag, str):
+            continue
+        xid = el.get(XML_ID)
+        if not xid:
+            continue
+        if xid in seen:
+            dups.append(xid)
+        else:
+            seen.add(xid)
+    return dups
+
+
+def _validate_assembled_facsimile_rules(
+    root: ET.Element,
+    *,
+    primary_canvas_prefix: str = PRIMARY_CANVAS_PREFIX,
+) -> list[str]:
+    """Enforce repository validation/rules.py primary-surface facsimile topology & page-sequence invariants."""
+    errors: list[str] = []
+    music = root.find(f"{MEI}music")
+    if music is None:
+        return errors
+    all_surfaces = list(music.findall(f"{MEI}facsimile/{MEI}surface"))
+    if not all_surfaces:
+        return errors
+    primary_surfaces = [
+        s for s in all_surfaces
+        if primary_canvas_prefix and (s.get("corresp") or "").startswith(primary_canvas_prefix)
+    ]
+    surfaces = primary_surfaces if primary_surfaces else all_surfaces
+
+    surface_ids = [s.get(XML_ID, "") for s in surfaces]
+    surface_id_set = set(surface_ids)
+    zone_surface: dict[str, str] = {}
+    for s in surfaces:
+        sid = s.get(XML_ID, "")
+        for z in s.findall(f"{MEI}zone"):
+            if z.get("type") == "measure" and z.get(XML_ID):
+                zone_surface[z.get(XML_ID, "")] = sid
+
+    pagebreaks = [
+        p for p in music.iter(f"{MEI}pb")
+        if (p.get("facs") or "").removeprefix("#") in surface_id_set
+    ]
+    pb_surfs = [(p.get("facs") or "").removeprefix("#") for p in pagebreaks]
+    if pb_surfs != surface_ids:
+        errors.append(
+            f"page_sequence: expected one <pb> per <surface> in order {surface_ids}, got {pb_surfs}"
+        )
+
+    active: str | None = None
+    for el in music.iter():
+        if not isinstance(el.tag, str):
+            continue
+        if el.tag == f"{MEI}pb":
+            sid = (el.get("facs") or "").removeprefix("#")
+            if sid in surface_id_set:
+                active = sid
+                expected_n = str(surface_ids.index(sid) + 1)
+                if el.get("n") != expected_n:
+                    errors.append(
+                        f"page_number: <pb xml:id={el.get(XML_ID)!r}> has n={el.get('n')!r}, expected {expected_n!r}"
+                    )
+        elif el.tag == f"{MEI}measure":
+            mid = el.get(XML_ID, "")
+            facs = (el.get("facs") or "").split()
+            if len(facs) != 1 or facs[0].removeprefix("#") not in zone_surface:
+                errors.append(
+                    f"measure_zone: <measure xml:id={mid!r}> must reference exactly one measure zone (got {facs!r})"
+                )
+            elif zone_surface[facs[0].removeprefix("#")] != active:
+                errors.append(
+                    f"measure_page: <measure xml:id={mid!r}> references zone on surface "
+                    f"{zone_surface[facs[0].removeprefix('#')]!r}, active surface is {active!r}"
+                )
+
+    uses = Counter(
+        tok.removeprefix("#")
+        for m in music.iter(f"{MEI}measure")
+        for tok in (m.get("facs") or "").split()
+    )
+    for s in surfaces:
+        g = s.find(f"{MEI}graphic")
+        raw_box = [s.get(k) for k in ("ulx", "uly", "lrx", "lry")]
+        if None in raw_box and g is not None:
+            raw_box = ["0", "0", g.get("width"), g.get("height")]
+        try:
+            left, top, right, bottom = (float(v) for v in raw_box)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            left = top = right = bottom = None
+        for z in s.findall(f"{MEI}zone"):
+            if z.get("type") != "measure":
+                continue
+            zid = z.get(XML_ID, "")
+            cnt = uses[zid]
+            if cnt == 0:
+                errors.append(f"unused_measure_zone: zone {zid!r} is not referenced by any measure")
+            elif cnt > 1:
+                errors.append(f"shared_measure_zone: zone {zid!r} is referenced by {cnt} measures")
+            if left is not None:
+                try:
+                    ulx, uly, lrx, lry = (float(z.get(k) or 0) for k in ("ulx", "uly", "lrx", "lry"))
+                    if ulx < left or uly < top or lrx > right or lry > bottom or ulx >= lrx or uly >= lry:
+                        errors.append(
+                            f"zone_bounds: zone {zid!r} ({ulx:g},{uly:g},{lrx:g},{lry:g}) outside surface ({left:g},{top:g},{right:g},{bottom:g})"
+                        )
+                except ValueError:
+                    errors.append(f"zone_bounds: zone {zid!r} has non-numeric coordinates")
+    return errors
+
+
+def _serialize_mei_preserving_mixed(root: ET.Element, original_text: str) -> str:
+    ET.register_namespace("", MEI_NS)
+    _indent_preserving_mixed(root, space="   ")
+    pis = re.findall(r"<\?xml-model\s+.*?\?>", original_text, flags=re.S)
+    if not pis:
+        pis = [
+            '<?xml-model href="https://music-encoding.org/schema/5.1/mei-CMN.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>',
+            '<?xml-model href="https://music-encoding.org/schema/5.1/mei-CMN.rng" type="application/xml" schematypens="http://purl.oclc.org/dsdl/schematron"?>',
+        ]
+    body = ET.tostring(root, encoding="unicode")
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' + "\n".join(pis) + "\n" + body + "\n"
+
+
+def _compose_zone_overrides_data(
+    overrides_path: Path,
+    *,
+    bsb_stem: str,
+    zone_edits: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    """Compose new zone edits onto existing overrides relative to the immutable raw annotations."""
+    if not bsb_stem and zone_edits:
+        raise ReviewApplyError("Cannot persist zone overrides without physical BSB stem (pass --bsb-stem)")
+    if overrides_path.is_file():
+        raw_loaded = json.loads(overrides_path.read_text(encoding="utf-8"))
+        if not isinstance(raw_loaded, dict):
+            raise ReviewApplyError(f"Invalid zone overrides JSON: {overrides_path}")
+        if "pages" in raw_loaded:
+            data = raw_loaded
+        else:
+            # Normalize legacy flat stem -> {zone_id: ...} file accepted by Stage 0 into wrapped format
+            # without hiding or losing existing per-page entries.
+            promoted_pages = {
+                str(k): dict(v)
+                for k, v in raw_loaded.items()
+                if k != "format_version" and isinstance(v, dict)
+            }
+            data = {"format_version": 1, "pages": promoted_pages}
+    else:
+        data = {"format_version": 1, "pages": {}}
+
+    pages = data.setdefault("pages", {})
+    if not isinstance(pages, dict):
+        raise ReviewApplyError(f"Invalid pages map in {overrides_path}")
+    page_map = pages.setdefault(bsb_stem, {}) if bsb_stem else {}
+    if not isinstance(page_map, dict):
+        raise ReviewApplyError(f"Invalid page entry for {bsb_stem} in {overrides_path}")
+
+    for zid, rec in zone_edits.items():
+        new_action = rec.get("action", "update")
+        prev = page_map.get(zid)
+        prev_action = prev.get("action") if isinstance(prev, dict) else None
+
+        if new_action == "delete":
+            if prev_action == "add":
+                # Custom zone never existed in raw annotations: simply drop the override.
+                page_map.pop(zid, None)
+            else:
+                page_map[zid] = {"action": "delete"}
+        else:
+            # Moving/updating a previously added custom zone MUST keep action="add"
+            # so Stage 0 recreates it on rebuild from raw annotations.
+            effective_action = "add" if (new_action == "add" or prev_action == "add") else "update"
+            page_map[zid] = {
+                "action": effective_action,
+                "ulx": int(rec["ulx"]),
+                "uly": int(rec["uly"]),
+                "lrx": int(rec["lrx"]),
+                "lry": int(rec["lry"]),
+            }
+
+    return data
+
+
+def _extract_surface_bounds(surf: ET.Element) -> tuple[int, int, int, int]:
+    g_el = surf.find(f"{MEI}graphic")
+    gw = int(round(float(g_el.get("width") or 0))) if g_el is not None else 0
+    gh = int(round(float(g_el.get("height") or 0))) if g_el is not None else 0
+    if all(surf.get(k) is not None for k in ("ulx", "uly", "lrx", "lry")):
+        return (
+            int(round(float(surf.get("ulx") or 0))),
+            int(round(float(surf.get("uly") or 0))),
+            int(round(float(surf.get("lrx") or 0))),
+            int(round(float(surf.get("lry") or 0))),
+        )
+    return (
+        0,
+        0,
+        int(round(float(surf.get("lrx") or gw or 0))),
+        int(round(float(surf.get("lry") or gh or 0))),
+    )
+
+
+def apply_review_export(
+    *,
+    mei_in: Path,
+    payload: dict[str, Any],
+    mei_out: Path | None = None,
+    allow_overlap: str = "error",
+    surface_id: str | None = None,
+    clamp_zones: bool = False,
+    regen_accid_ges: bool = True,
+    run_gate: bool = True,
+    page_mode: bool | None = None,
+    zone_overrides_path: Path | None = None,
+    bsb_stem_override: str | None = None,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Apply exported Review Workbench v2/v3 edits transactionally to an MEI file.
+
+    Stages MEI XML, `@accid.ges`, deterministic gate, assembled-work facsimile topology
+    checks, and optional `zone_overrides.json` before committing atomically. If any step
+    fails, neither `mei_out` nor `zone_overrides_path` is modified.
+    Dry runs perform all checks in temporary storage and never commit.
+    """
+    if allow_overlap not in ("error", "system", "measure"):
+        raise ReviewApplyError(f"Invalid allow_overlap={allow_overlap!r}; expected error|system|measure")
+    if not isinstance(payload, dict):
+        raise ReviewApplyError("Review export payload must be a JSON object")
+
+    root, original_text = _parse_mei_preserving_comments(mei_in)
+    work_root = copy.deepcopy(root)
+    sec = work_root.find(f".//{MEI}section")
+    if sec is None:
+        raise ReviewApplyError(f"Target MEI has no <section>: {mei_in}")
+
+    sys_edits_raw = payload.get("system_mei_edits") or {}
+    meas_edits_raw = payload.get("measure_mei_edits") or {}
+    zone_edits_raw = payload.get("zone_edits") or {}
+    facs_links_raw = payload.get("facs_links") or {}
+
+    if not isinstance(sys_edits_raw, dict) or not isinstance(meas_edits_raw, dict):
+        raise ReviewApplyError("system_mei_edits and measure_mei_edits must be JSON objects")
+    if not isinstance(zone_edits_raw, dict) or not isinstance(facs_links_raw, dict):
+        raise ReviewApplyError("zone_edits and facs_links must be JSON objects")
+
+    surfaces = work_root.findall(f".//{MEI}facsimile/{MEI}surface")
+    needs_surface = bool(zone_edits_raw or facs_links_raw or (sys_edits_raw and len(surfaces) > 1))
+    target_surf = _select_target_surface(
+        work_root,
+        payload,
+        surface_id_override=surface_id,
+        required=needs_surface,
+    )
+    target_surface_id = target_surf.get(XML_ID, "") if target_surf is not None else None
+
+    # 1. Partition <section> via shared lossless helper scoped to target_surface_id on multi-page works.
+    measure_slices, sys_measure_lists = group_section_measure_slices(
+        sec,
+        surface_id=(target_surface_id if len(surfaces) > 1 else None),
+    )
+
+    sys_edits: dict[int, str] = {}
+    sys_edit_keys: dict[int, str] = {}
+    for sk, sv in sys_edits_raw.items():
+        try:
+            sn = int(sk)
+        except ValueError as exc:
+            raise ReviewApplyError(f"Invalid system key in system_mei_edits: {sk!r}") from exc
+        sys_edits[sn] = sv
+        sys_edit_keys[sn] = sk
+
+    meas_edits: dict[str, str] = dict(meas_edits_raw)
+
+    overlaps: list[tuple[int, list[str]]] = []
+    for sn in sorted(sys_edits):
+        if sn < 1 or sn > len(sys_measure_lists):
+            raise ReviewApplyError(
+                f"System {sn} in system_mei_edits out of range (target page has {len(sys_measure_lists)} system(s))"
+            )
+        sys_mids = set(sys_measure_lists[sn - 1])
+        hit_bars = sorted(sys_mids & set(meas_edits))
+        if hit_bars:
+            overlaps.append((sn, hit_bars))
+
+    if overlaps:
+        if allow_overlap == "error":
+            desc = "; ".join(f"System {sn} overlaps measures {bars}" for sn, bars in overlaps)
+            raise ReviewApplyError(
+                f"Overlapping system_mei_edits and measure_mei_edits ({desc}). "
+                "Reconcile in the workbench or pass --allow-overlap system|measure."
+            )
+        if allow_overlap == "system":
+            for _, bars in overlaps:
+                for mid in bars:
+                    meas_edits.pop(mid, None)
+        elif allow_overlap == "measure":
+            for sn, _ in overlaps:
+                sys_edits.pop(sn, None)
+
+    # 2. Prepare all XML replacements as non-overlapping (start, end, new_nodes) spans.
+    replacements: list[tuple[int, int, list[ET.Element], str]] = []
+
+    for sn, xml_text in sorted(sys_edits.items()):
+        mids = sys_measure_lists[sn - 1]
+        if not mids:
+            raise ReviewApplyError(f"System {sn} has no measures in {mei_in}")
+        start_idx = measure_slices[mids[0]][0]
+        end_idx = measure_slices[mids[-1]][1]
+        new_nodes = _parse_section_fragment(xml_text, f"system_mei_edits[{sn}]")
+        if not any(isinstance(n.tag, str) and _local(n.tag) == "measure" for n in new_nodes):
+            raise ReviewApplyError(f"system_mei_edits[{sn}] must contain at least one <measure>")
+        replacements.append((start_idx, end_idx, new_nodes, f"system:{sys_edit_keys[sn]}"))
+
+    for mid, xml_text in sorted(meas_edits.items()):
+        if mid not in measure_slices:
+            raise ReviewApplyError(f"measure_mei_edits[{mid!r}]: measure xml:id not found in {mei_in}")
+        start_idx, end_idx = measure_slices[mid]
+        new_nodes = _parse_section_fragment(xml_text, f"measure_mei_edits[{mid}]")
+        if not any(isinstance(n.tag, str) and _local(n.tag) == "measure" for n in new_nodes):
+            raise ReviewApplyError(f"measure_mei_edits[{mid}] must contain at least one <measure>")
+        replacements.append((start_idx, end_idx, new_nodes, f"measure:{mid}"))
+
+    replacements.sort(key=lambda r: r[0], reverse=True)
+    for i in range(len(replacements) - 1):
+        later_start = replacements[i][0]
+        earlier_end = replacements[i + 1][1]
+        if earlier_end > later_start:
+            raise ReviewApplyError(
+                f"Overlapping XML replacement spans: {replacements[i + 1][3]} and {replacements[i][3]}"
+            )
+
+    meta = payload.get("meta") if isinstance(payload.get("meta"), dict) else {}
+    legacy_version = int(meta.get("workbench_version") or 2) < 3
+    legacy_targets = payload.get("legacy_mei_edit_targets", {})
+    if not isinstance(legacy_targets, dict) or any(
+        kind not in {"systems", "measures"} or not isinstance(ids, list)
+        or not all(isinstance(target_id, str) for target_id in ids)
+        for kind, ids in legacy_targets.items()
+    ):
+        raise ReviewApplyError("legacy_mei_edit_targets must contain arrays of target IDs")
+
+    def _preserve_legacy_intervening_nodes(
+        orig_slice: list[ET.Element],
+        new_nodes: list[ET.Element],
+        target_kind: str,
+        target_id: str,
+    ) -> list[ET.Element]:
+        """For legacy v2 exports (which omitted intervening non-measure section nodes like <annot>),
+        preserve any untouched intervening section children before their original following <measure>.
+        """
+        if not legacy_version and target_id not in legacy_targets.get(target_kind + "s", []):
+            return new_nodes
+        new_ids = {el.get(XML_ID) for el in new_nodes if el.get(XML_ID)}
+        new_comments = Counter(node.text for node in new_nodes if node.tag is ET.Comment)
+        # Map each measure_id in orig_slice -> unexported non-measure nodes preceding it.
+        preserved_before: dict[str, list[ET.Element]] = {}
+        pending_extra: list[ET.Element] = []
+        for node in orig_slice:
+            if node.tag is ET.Comment:
+                if new_comments[node.text]:
+                    new_comments[node.text] -= 1
+                else:
+                    pending_extra.append(copy.deepcopy(node))
+                continue
+            if not isinstance(node.tag, str):
+                continue
+            tag = _local(node.tag)
+            if tag == "measure":
+                mid = node.get(XML_ID, "")
+                if mid and pending_extra:
+                    preserved_before[mid] = pending_extra
+                pending_extra = []
+            elif tag not in LEGACY_EXPORTED_SECTION_TAGS:
+                nid = node.get(XML_ID)
+                if not nid or nid not in new_ids:
+                    pending_extra.append(copy.deepcopy(node))
+        if not preserved_before:
+            return new_nodes
+        merged: list[ET.Element] = []
+        for node in new_nodes:
+            if isinstance(node.tag, str) and _local(node.tag) == "measure":
+                mid = node.get(XML_ID, "")
+                if mid in preserved_before:
+                    merged.extend(preserved_before.pop(mid))
+            merged.append(node)
+        for leftover in preserved_before.values():
+            merged.extend(leftover)
+        return merged
+
+    sec_children = list(sec)
+    for start_idx, end_idx, new_nodes, label in replacements:
+        target_kind, target_id = label.split(":", 1)
+        final_nodes = _preserve_legacy_intervening_nodes(
+            sec_children[start_idx:end_idx], new_nodes, target_kind, target_id
+        )
+        sec_children[start_idx:end_idx] = final_nodes
+    sec[:] = sec_children
+
+    # 3. Apply facsimile zone edits & <measure @facs> updates on target_surf.
+    zones_updated = 0
+    zones_added = 0
+    zones_deleted = 0
+    facs_updated = 0
+    stale_facs_cleared: list[str] = []
+    normalized_zone_edits: dict[str, dict[str, Any]] = {}
+
+    if zone_edits_raw or facs_links_raw:
+        if target_surf is None:
+            raise ReviewApplyError(
+                f"Could not uniquely locate target <surface> in {mei_in}; pass --surface-id explicitly."
+            )
+        min_x, min_y, max_x, max_y = _extract_surface_bounds(target_surf)
+        has_surf_bounds = max_x > min_x and max_y > min_y
+        existing_zones: dict[str, ET.Element] = {
+            z.get(XML_ID, ""): z for z in target_surf.findall(f"{MEI}zone") if z.get(XML_ID)
+        }
+        deleted_zone_ids: set[str] = set()
+
+        for zid, rec in zone_edits_raw.items():
+            if not isinstance(zid, str) or not VALID_XML_ID_RE.match(zid):
+                raise ReviewApplyError(f"zone_edits contains invalid xml:id: {zid!r}")
+            if not isinstance(rec, dict):
+                raise ReviewApplyError(f"zone_edits[{zid!r}] must be an object")
+            action = str(rec.get("action") or "update")
+            if action not in VALID_ZONE_ACTIONS:
+                raise ReviewApplyError(f"zone_edits[{zid!r}].action={action!r} is invalid")
+
+            if action == "delete":
+                if zid not in existing_zones:
+                    raise ReviewApplyError(f"zone_edits[{zid!r}]: cannot delete unknown zone")
+                target_surf.remove(existing_zones.pop(zid))
+                deleted_zone_ids.add(zid)
+                normalized_zone_edits[zid] = {"action": "delete"}
+                zones_deleted += 1
+                continue
+
+            raw_coords = [rec.get(k) for k in ("ulx", "uly", "lrx", "lry")]
+            if any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in raw_coords):
+                raise ReviewApplyError(f"zone_edits[{zid!r}] requires numeric ulx/uly/lrx/lry")
+            ulx, uly, lrx, lry = (int(round(float(v))) for v in raw_coords)  # type: ignore[arg-type]
+
+            if clamp_zones and has_surf_bounds:
+                ulx = max(min_x, min(max_x - 1, ulx))
+                uly = max(min_y, min(max_y - 1, uly))
+                lrx = max(ulx + 1, min(max_x, lrx))
+                lry = max(uly + 1, min(max_y, lry))
+
+            if ulx >= lrx or uly >= lry or (not has_surf_bounds and (ulx < 0 or uly < 0)):
+                raise ReviewApplyError(f"zone_edits[{zid!r}] has invalid bounds ({ulx},{uly},{lrx},{lry})")
+            if has_surf_bounds and (ulx < min_x or uly < min_y or lrx > max_x or lry > max_y):
+                raise ReviewApplyError(
+                    f"zone_edits[{zid!r}] ({ulx},{uly},{lrx},{lry}) exceeds surface ({min_x},{min_y},{max_x},{max_y}); pass --clamp-zones to clamp"
+                )
+
+            normalized_zone_edits[zid] = {
+                "action": action,
+                "ulx": ulx,
+                "uly": uly,
+                "lrx": lrx,
+                "lry": lry,
+            }
+            if action == "update":
+                if zid not in existing_zones:
+                    raise ReviewApplyError(f"zone_edits[{zid!r}]: unknown zone for update")
+                z_el = existing_zones[zid]
+                z_el.set("ulx", str(ulx))
+                z_el.set("uly", str(uly))
+                z_el.set("lrx", str(lrx))
+                z_el.set("lry", str(lry))
+                zones_updated += 1
+            elif action == "add":
+                if zid in existing_zones:
+                    raise ReviewApplyError(f"zone_edits[{zid!r}]: zone already exists for add")
+                z_el = ET.SubElement(
+                    target_surf,
+                    f"{MEI}zone",
+                    {
+                        XML_ID: zid,
+                        "type": "measure",
+                        "ulx": str(ulx),
+                        "uly": str(uly),
+                        "lrx": str(lrx),
+                        "lry": str(lry),
+                    },
+                )
+                existing_zones[zid] = z_el
+                zones_added += 1
+
+        all_measures = {
+            m.get(XML_ID, ""): m for m in work_root.findall(f".//{MEI}measure") if m.get(XML_ID)
+        }
+        for mid, raw_zid in facs_links_raw.items():
+            if mid not in all_measures:
+                raise ReviewApplyError(f"facs_links[{mid!r}]: measure not found in {mei_in}")
+            if not isinstance(raw_zid, str):
+                raise ReviewApplyError(f"facs_links[{mid!r}] must be a string")
+            zid = raw_zid.removeprefix("#")
+            m_el = all_measures[mid]
+            if not zid:
+                if "facs" in m_el.attrib:
+                    del m_el.attrib["facs"]
+                    facs_updated += 1
+            else:
+                if zid not in existing_zones:
+                    raise ReviewApplyError(f"facs_links[{mid!r}]: target zone {zid!r} does not exist on surface")
+                new_val = f"#{zid}"
+                if m_el.get("facs") != new_val:
+                    m_el.set("facs", new_val)
+                    facs_updated += 1
+
+        if deleted_zone_ids:
+            for mid, m_el in all_measures.items():
+                cur_facs = (m_el.get("facs") or "").split()
+                if not cur_facs:
+                    continue
+                kept = [tok for tok in cur_facs if tok.removeprefix("#") not in deleted_zone_ids]
+                if len(kept) != len(cur_facs):
+                    if kept:
+                        m_el.set("facs", " ".join(kept))
+                    else:
+                        m_el.attrib.pop("facs", None)
+                    stale_facs_cleared.append(mid)
+
+    # 4. Verify no duplicate xml:ids were introduced before staging anything to disk.
+    dup_ids = _check_duplicate_xml_ids(work_root)
+    if dup_ids:
+        raise ReviewApplyError(f"Duplicate xml:id(s) introduced after applying review edits: {dup_ids[:10]}")
+
+    # 5. Stage MEI, validate overrides config, run @accid.ges + gate + topology checks BEFORE commit.
+    out_path = Path(mei_out or mei_in).resolve()
+    serialized = _serialize_mei_preserving_mixed(work_root, original_text)
+
+    overrides_stem = ""
+    overrides_summary = None
+    if zone_overrides_path is not None and (normalized_zone_edits or dry_run):
+        overrides_stem = bsb_stem_override or str(meta.get("physical_bsb_stem") or meta.get("bsb_stem") or "")
+        if not overrides_stem and normalized_zone_edits:
+            raise ReviewApplyError("Cannot persist zone overrides without physical BSB stem (pass --bsb-stem)")
+        # Pre-validate readable overrides JSON early (re-read under exclusive lock at commit time!).
+        overrides_preview = _compose_zone_overrides_data(
+            zone_overrides_path,
+            bsb_stem=overrides_stem,
+            zone_edits=normalized_zone_edits,
+        )
+        if dry_run:
+            overrides_summary = {
+                "overrides_path": str(zone_overrides_path),
+                "bsb_stem": overrides_stem,
+                "entries": len(overrides_preview["pages"].get(overrides_stem, {})),
+            }
+
+    def _infer_is_page_mode() -> bool:
+        if page_mode is not None:
+            return page_mode
+        if len(surfaces) > 1:
+            return False
+        if work_root.find(f".//{MEI}mdiv[@decls]") is not None:
+            return False
+        if mei_in.name.endswith("_corr.mei"):
+            return False
+        return True
+
+    tmp_mei: Path | None = None
+    tmp_ov: Path | None = None
+    tmp_backup: Path | None = None
+    committed = False
+    staging_dir = None
+    try:
+        if dry_run:
+            staging_dir = tempfile.TemporaryDirectory(prefix="review-apply-")
+        else:
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8",
+            dir=staging_dir.name if staging_dir else out_path.parent, suffix=".mei.tmp", delete=False
+        ) as f_mei:
+            f_mei.write(serialized)
+            tmp_mei = Path(f_mei.name)
+
+        accid_report = None
+        if regen_accid_ges:
+            accid_report = regenerate_accid_ges.write_work({"key": out_path.stem, "file": str(tmp_mei)})
+
+        is_page = _infer_is_page_mode()
+        gate_report = None
+        facs_rule_errors: list[str] = []
+        if run_gate:
+            gate_options = {"schematron_cache_dir": None} if dry_run else {}
+            gate_report = run_deterministic_gate(tmp_mei, page_mode=is_page, **gate_options)
+            if not is_page:
+                staged_root = ET.parse(tmp_mei).getroot()
+                facs_rule_errors = _validate_assembled_facsimile_rules(staged_root)
+
+        gate_ok = True
+        if run_gate:
+            gate_ok = bool(gate_report and gate_report["passed"] and not facs_rule_errors)
+
+        if gate_ok and not dry_run:
+            if out_path.exists():
+                with tempfile.NamedTemporaryFile(
+                    mode="wb", dir=out_path.parent, suffix=".mei.bak", delete=False
+                ) as f_bak:
+                    f_bak.write(out_path.read_bytes())
+                    tmp_backup = Path(f_bak.name)
+
+            if zone_overrides_path is not None and normalized_zone_edits:
+                lock_path = zone_overrides_path.parent / f".{zone_overrides_path.name}.lock"
+                with _exclusive_file_lock(lock_path):
+                    overrides_data = _compose_zone_overrides_data(
+                        zone_overrides_path,
+                        bsb_stem=overrides_stem,
+                        zone_edits=normalized_zone_edits,
+                    )
+                    zone_overrides_path.parent.mkdir(parents=True, exist_ok=True)
+                    with tempfile.NamedTemporaryFile(
+                        mode="w", encoding="utf-8", dir=zone_overrides_path.parent, suffix=".json.tmp", delete=False
+                    ) as f_ov:
+                        f_ov.write(json.dumps(overrides_data, indent=2, ensure_ascii=False) + "\n")
+                        tmp_ov = Path(f_ov.name)
+
+                    tmp_mei.replace(out_path)
+                    tmp_mei = None
+                    try:
+                        tmp_ov.replace(zone_overrides_path)
+                        tmp_ov = None
+                    except Exception:
+                        if tmp_backup is not None and tmp_backup.exists():
+                            tmp_backup.replace(out_path)
+                            tmp_backup = None
+                        elif out_path.exists():
+                            out_path.unlink()
+                        raise
+                    overrides_summary = {
+                        "overrides_path": str(zone_overrides_path),
+                        "bsb_stem": overrides_stem,
+                        "entries": len(overrides_data["pages"].get(overrides_stem, {})),
+                    }
+            else:
+                tmp_mei.replace(out_path)
+                tmp_mei = None
+            committed = True
+    finally:
+        for p in (tmp_mei, tmp_ov, tmp_backup):
+            if p is not None and p.exists():
+                p.unlink()
+        if staging_dir is not None:
+            staging_dir.cleanup()
+
+    return {
+        "mei_in": str(mei_in),
+        "mei_out": str(out_path),
+        "committed": committed,
+        "dry_run": dry_run,
+        "target_surface_id": target_surface_id,
+        "system_mei_edits_applied": len(sys_edits),
+        "measure_mei_edits_applied": len(meas_edits),
+        "zones_updated": zones_updated,
+        "zones_added": zones_added,
+        "zones_deleted": zones_deleted,
+        "facs_links_updated": facs_updated,
+        "stale_facs_cleared": stale_facs_cleared,
+        "accid_ges": accid_report,
+        "gate_passed": (gate_ok if run_gate else None),
+        "gate_blocking_errors": (
+            (gate_report["blocking_error_count"] + len(facs_rule_errors))
+            if gate_report is not None
+            else None
+        ),
+        "gate_warnings": gate_report["warning_count"] if gate_report is not None else None,
+        "facsimile_rule_errors": facs_rule_errors,
+        "zone_overrides": overrides_summary,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    ensure_c_locale()
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--review-json", type=Path, required=True, help="Exported Review Workbench v2/v3 JSON file")
+    parser.add_argument("--mei", type=Path, required=True, help="Target Stage 3 page MEI or assembled *_corr.mei")
+    destination = parser.add_mutually_exclusive_group()
+    destination.add_argument("--out", type=Path, help="Write to a separate MEI path")
+    destination.add_argument("--in-place", action="store_true", help="Overwrite --mei in place")
+    parser.add_argument("--dry-run", action="store_true", help="Run all validation without writing MEI or zone overrides")
+    parser.add_argument(
+        "--allow-overlap",
+        choices=("error", "system", "measure"),
+        default="error",
+        help="How to handle overlapping system_mei_edits + child measure_mei_edits (default: error)",
+    )
+    parser.add_argument("--surface-id", default=None, help="Explicit <surface xml:id> when targeting a multi-page MEI")
+    parser.add_argument("--clamp-zones", action="store_true", help="Clamp out-of-bounds zone coordinates to surface bounds")
+    parser.add_argument("--zone-overrides", type=Path, default=None, help="Optional validation/zone_overrides.json to update")
+    parser.add_argument("--bsb-stem", default=None, help="Override physical BSB stem when writing --zone-overrides")
+    parser.add_argument("--skip-accid-ges", action="store_true", help="Skip @accid.ges regeneration")
+    parser.add_argument("--skip-gate", action="store_true", help="Skip deterministic gate & assembled facsimile topology checks")
+    parser.add_argument("--work-mode", action="store_true", help="Force assembled-work gate & facsimile topology checks (page_mode=False)")
+    parser.add_argument("--page-mode", action="store_true", help="Force standalone page gate mode (page_mode=True)")
+    args = parser.parse_args(argv)
+
+    if args.work_mode and args.page_mode:
+        parser.error("--work-mode and --page-mode are mutually exclusive")
+    if args.out is None and not args.in_place and not args.dry_run:
+        parser.error("Provide --out <path>, --in-place, or --dry-run")
+
+    payload = json.loads(args.review_json.read_text(encoding="utf-8"))
+    resolved_page_mode = False if args.work_mode else (True if args.page_mode else None)
+    summary = apply_review_export(
+        mei_in=args.mei.resolve(),
+        payload=payload,
+        mei_out=args.out.resolve() if args.out is not None else None,
+        allow_overlap=args.allow_overlap,
+        surface_id=args.surface_id,
+        clamp_zones=args.clamp_zones,
+        regen_accid_ges=not args.skip_accid_ges,
+        run_gate=not args.skip_gate,
+        page_mode=resolved_page_mode,
+        zone_overrides_path=args.zone_overrides,
+        bsb_stem_override=args.bsb_stem,
+        dry_run=args.dry_run,
+    )
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
+    if summary["gate_passed"] is False:
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

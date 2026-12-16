@@ -176,7 +176,7 @@ def extract_svg_layout_boxes(svg_text: str) -> dict[str, Any]:
         content_ys: list[float] = [min(sys_ys), max(sys_ys)]
         for grp in sys_el.findall(".//s:g", SVG_NS):
             grp_classes = set((grp.get("class") or "").split())
-            if not (grp_classes & {"dir", "tempo", "reh"}):
+            if not (grp_classes & {"dir", "tempo", "reh", "syl", "fing"}):
                 continue
             for text_el in grp.findall(".//s:text", SVG_NS):
                 y_attr = text_el.get("y")
@@ -245,14 +245,17 @@ def render_mei_page_and_crops(
     svgs, warnings, version = render_mei_to_svg_pages(mei_path, options=options)
 
     page_pngs: list[str] = []
+    page_svgs: list[str] = []
     system_pngs: list[dict[str, Any]] = []
     measure_pngs: dict[str, str] = {}
+    measure_svg_viewboxes: dict[str, list[float]] = {}
     global_sys = 0
     global_meas = 0
 
     for page_idx, svg_text in enumerate(svgs, start=1):
         svg_path = out_dir / f"{prefix}_p{page_idx:02d}.svg"
         svg_path.write_text(svg_text, encoding="utf-8")
+        page_svgs.append(str(svg_path))
         png_path = out_dir / f"{prefix}_p{page_idx:02d}.png"
         svg_to_png(svg_text, png_path, width=width)
         page_pngs.append(str(png_path))
@@ -297,11 +300,15 @@ def render_mei_page_and_crops(
                     )
 
                 # Include left brace/barline margin and right barline margin.
+                sys_vx1 = max(0.0, sys_box["x1"] - 750.0)
+                sys_vy1 = max(0.0, sys_box["y1"] - pad_top)
+                sys_vx2 = min(def_w, sys_box["x2"] + 350.0)
+                sys_vy2 = min(def_h, sys_box["y2"] + pad_bot)
                 crop_box = _clamp_box(
-                    (sys_box["x1"] - 750.0) * sx,
-                    (sys_box["y1"] - pad_top) * sy,
-                    (sys_box["x2"] + 350.0) * sx,
-                    (sys_box["y2"] + pad_bot) * sy,
+                    sys_vx1 * sx,
+                    sys_vy1 * sy,
+                    sys_vx2 * sx,
+                    sys_vy2 * sy,
                     img_w,
                     img_h,
                 )
@@ -313,12 +320,21 @@ def render_mei_page_and_crops(
                     global_meas += 1
                     mid = meas_box["measure_id"]
                     m_ids.append(mid)
+                    m_vx1 = max(0.0, meas_box["x1"] - 140.0)
+                    m_vx2 = min(def_w, meas_box["x2"] + 140.0)
+                    if mid:
+                        measure_svg_viewboxes[mid] = [
+                            round(m_vx1, 2),
+                            round(sys_vy1, 2),
+                            round(max(1.0, m_vx2 - m_vx1), 2),
+                            round(max(1.0, sys_vy2 - sys_vy1), 2),
+                        ]
                     if render_measures:
                         m_crop = _clamp_box(
-                            (meas_box["x1"] - 140.0) * sx,
-                            (sys_box["y1"] - pad_top) * sy,
-                            (meas_box["x2"] + 140.0) * sx,
-                            (sys_box["y2"] + pad_bot) * sy,
+                            m_vx1 * sx,
+                            sys_vy1 * sy,
+                            m_vx2 * sx,
+                            sys_vy2 * sy,
                             img_w,
                             img_h,
                         )
@@ -330,7 +346,15 @@ def render_mei_page_and_crops(
                 system_pngs.append({
                     "system": global_sys,
                     "page": page_idx,
+                    "page_system_index": i + 1,
                     "png": str(sys_png),
+                    "svg": str(svg_path),
+                    "svg_viewbox": [
+                        round(sys_vx1, 2),
+                        round(sys_vy1, 2),
+                        round(max(1.0, sys_vx2 - sys_vx1), 2),
+                        round(max(1.0, sys_vy2 - sys_vy1), 2),
+                    ],
                     "measure_ids": m_ids,
                 })
 
@@ -341,8 +365,10 @@ def render_mei_page_and_crops(
         "measure_count": global_meas,
         "warnings": warnings,
         "page_pngs": page_pngs,
+        "page_svgs": page_svgs,
         "systems": system_pngs,
         "measure_pngs": measure_pngs,
+        "measure_svg_viewboxes": measure_svg_viewboxes,
     }
 
 
@@ -564,7 +590,8 @@ def crop_facsimile_systems_and_measures(
             sy1 = min(z["uly"] for z in zones) - pad_y
             sx2 = max(z["lrx"] for z in zones) + pad_x
             sy2 = max(z["lry"] for z in zones) + pad_y
-            sys_crop = img.crop(_clamp_box(sx1, sy1, sx2, sy2, img_w, img_h))
+            sys_crop_box = _clamp_box(sx1, sy1, sx2, sy2, img_w, img_h)
+            sys_crop = img.crop(sys_crop_box)
             if sys_crop.width > max_system_width:
                 ratio = max_system_width / sys_crop.width
                 sys_crop = sys_crop.resize(
@@ -581,8 +608,9 @@ def crop_facsimile_systems_and_measures(
                 my1 = z["uly"] - 40
                 mx2 = z["lrx"] + 25
                 my2 = z["lry"] + 40
+                m_crop_box = _clamp_box(mx1, my1, mx2, my2, img_w, img_h)
                 m_png = out_dir / f"{prefix}_m{global_meas:03d}.png"
-                img.crop(_clamp_box(mx1, my1, mx2, my2, img_w, img_h)).save(m_png)
+                img.crop(m_crop_box).save(m_png)
                 mid = z.get("measure_id") or z.get("zone_id") or f"m{global_meas}"
                 measure_pngs[mid] = str(m_png)
                 m_entries.append({
@@ -590,17 +618,19 @@ def crop_facsimile_systems_and_measures(
                     "zone_id": z["zone_id"],
                     "measure_id": z.get("measure_id", ""),
                     "png": str(m_png),
+                    "bbox": list(m_crop_box),
                 })
 
             systems_out.append({
                 "system": sys_idx,
                 "png": str(sys_png),
-                "bbox": [int(sx1), int(sy1), int(sx2), int(sy2)],
+                "bbox": list(sys_crop_box),
                 "measures": m_entries,
             })
 
     return {
         "source_image": str(img_path),
+        "image_size": [img_w, img_h],
         "systems": systems_out,
         "measure_pngs": measure_pngs,
     }

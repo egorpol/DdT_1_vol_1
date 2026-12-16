@@ -1,8 +1,18 @@
-/* Interactive MEI Review Workbench (v2) client script.
+/* Interactive MEI Review Workbench (v3) client script.
  * Inlined into offline-ready HTML review dashboards by review_3pane.py.
+ * Supports:
+ *   - Bidirectional Verovio SVG hover/click <-> full MEI XML element highlighting
+ *     <-> facsimile measure bounding-box highlighting (plus textarea caret jump)
+ *   - mei-friend-style Facsimile Bounding-Box Editor (move, 8-handle resize,
+ *     optional neighbor barline snap, draw new zone, delete/unlink, reassign @facs,
+ *     undo/reset, synced between system strips and full-page facsimile view)
+ *   - Live MEI XML editing, unified diffs, atomic validated JSON export/import
  */
 (function () {
   'use strict';
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const XLINK_NS = 'http://www.w3.org/1999/xlink';
 
   const VALID_PREFS = {
     layout: new Set(['stacked', 'side']),
@@ -10,14 +20,24 @@
     raw: new Set(['hidden', 'shown']),
     code: new Set(['hidden', 'dsl', 'mei', 'both']),
     zoom: new Set(['s', 'm', 'l']),
+    zones: new Set(['off', 'view', 'edit']),
   };
 
   const VALID_GRADES = new Set(['', 'pass', 'minor', 'major']);
+  const VALID_ZONE_ACTIONS = new Set(['update', 'add', 'delete']);
+  const VALID_XML_ID_RE = /^[A-Za-z_][\w.-]*$/;
+  const VALID_AUDIO_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+  const VALID_AUDIO_SPEED_SET = new Set(VALID_AUDIO_SPEEDS);
+  const VALID_AUDIO_TIMBRES = new Set(['organ', 'harpsichord']);
 
   const EVENT_TAGS = new Set([
     'syl', 'verse', 'dir', 'fing', 'tie', 'slur', 'fermata',
     'repeatMark', 'annot', 'accid', 'clef', 'dynam', 'tempo',
     'ornam', 'trill', 'mordent', 'turn', 'pedal',
+  ]);
+
+  const SYSTEM_CONTROL_CLASSES = new Set([
+    'tie', 'slur', 'syl', 'dir', 'fermata', 'fing', 'repeatMark', 'dynam', 'tempo',
   ]);
 
   function hasOwn(obj, key) {
@@ -43,6 +63,7 @@
       raw: 'hidden',
       code: 'mei',
       zoom: 'm',
+      zones: 'view',
     };
     const merged = {};
     for (const key of Object.keys(VALID_PREFS)) {
@@ -52,6 +73,220 @@
       merged[key] = userVal;
     }
     return merged;
+  }
+
+  /* ---------- Offline Web Audio Playback Pure Helpers ---------- */
+  function sanitizeAudioPrefs(raw) {
+    const src = isPlainObject(raw) ? raw : {};
+    const rawSpeed = Number(src.speed);
+    const speed = VALID_AUDIO_SPEED_SET.has(rawSpeed) ? rawSpeed : 1;
+    const timbre = VALID_AUDIO_TIMBRES.has(src.timbre) ? src.timbre : 'organ';
+    const loop = Boolean(src.loop);
+    return { speed, timbre, loop };
+  }
+
+  function midiPitchToHz(midi) {
+    return 440 * Math.pow(2, (Number(midi) - 69) / 12);
+  }
+
+  function parseAudioData(raw) {
+    const empty = {
+      hasAudio: false,
+      staves: [],
+      measures: Object.create(null),
+      systems: Object.create(null),
+      notes: [],
+    };
+    if (!isPlainObject(raw)) return empty;
+
+    const measures = Object.create(null);
+    if (isPlainObject(raw.measures)) {
+      for (const [mid, win] of Object.entries(raw.measures)) {
+        if (Array.isArray(win) && win.length === 2) {
+          const s = Number(win[0]);
+          const e = Number(win[1]);
+          if (Number.isFinite(s) && Number.isFinite(e) && e >= s) {
+            measures[mid] = [s, e];
+          }
+        }
+      }
+    }
+
+    const systems = Object.create(null);
+    if (isPlainObject(raw.systems)) {
+      for (const [sn, win] of Object.entries(raw.systems)) {
+        if (Array.isArray(win) && win.length === 2) {
+          const s = Number(win[0]);
+          const e = Number(win[1]);
+          if (Number.isFinite(s) && Number.isFinite(e) && e >= s) {
+            systems[sn] = [s, e];
+          }
+        }
+      }
+    }
+
+    const staves = [];
+    if (Array.isArray(raw.staves)) {
+      for (const st of raw.staves) {
+        if (isPlainObject(st) && Number.isFinite(Number(st.n))) {
+          const n = Math.round(Number(st.n));
+          staves.push({ n, label: typeof st.label === 'string' && st.label ? st.label : ('Staff ' + n) });
+        }
+      }
+    }
+
+    const notes = [];
+    if (Array.isArray(raw.notes)) {
+      for (const row of raw.notes) {
+        if (!Array.isArray(row) || row.length < 6) continue;
+        const id = String(row[0] || '');
+        const measureId = String(row[1] || '');
+        const staff = Math.round(Number(row[2]));
+        const timeMs = Number(row[3]);
+        const durMs = Number(row[4]);
+        const pitch = Math.round(Number(row[5]));
+        const tiePrev = row.length >= 7 && row[6] ? String(row[6]) : '';
+        if (!id || !measureId || !Number.isFinite(staff) || !Number.isFinite(timeMs) ||
+            !Number.isFinite(durMs) || durMs <= 0 || !Number.isFinite(pitch) || pitch < 0 || pitch > 127) {
+          continue;
+        }
+        notes.push({ id, measureId, staff, timeMs, durMs, pitch, tiePrev });
+      }
+    }
+    notes.sort((a, b) => a.timeMs - b.timeMs || a.staff - b.staff || a.pitch - b.pitch || a.id.localeCompare(b.id));
+
+    return {
+      hasAudio: Boolean(raw.has_audio) && notes.length > 0,
+      staves,
+      measures,
+      systems,
+      notes,
+    };
+  }
+
+  function buildPlaybackPlan(audioData, { kind, targetId, measureIds = null, mutedStaves = null } = {}) {
+    if (!audioData || !kind || !targetId) return null;
+    const targetKey = String(targetId);
+    const isIterable = (v) => Boolean(v) && typeof v !== 'string' && typeof v[Symbol.iterator] === 'function';
+    const muted = new Set(isIterable(mutedStaves) ? [...mutedStaves].map(Number) : []);
+
+    let mList = [];
+    if (kind === 'measure') {
+      mList = [targetKey];
+    } else if (kind === 'system') {
+      if (isIterable(measureIds)) mList = [...measureIds];
+      else if (hasOwn(audioData.systems, targetKey)) {
+        const [sysStart, sysEnd] = audioData.systems[targetKey];
+        for (const [mid, win] of Object.entries(audioData.measures)) {
+          if (win[0] >= sysStart && win[1] <= sysEnd) mList.push(mid);
+        }
+      }
+    } else {
+      return null;
+    }
+
+    const mSet = new Set(mList);
+    const measureSpansRaw = [];
+    for (const mid of mList) {
+      if (hasOwn(audioData.measures, mid)) {
+        const [s, e] = audioData.measures[mid];
+        measureSpansRaw.push({ id: mid, startMs: s, endMs: e });
+      }
+    }
+
+    let winStartMs;
+    let winEndMs;
+    if (measureSpansRaw.length) {
+      winStartMs = Math.min(...measureSpansRaw.map((m) => m.startMs));
+      winEndMs = Math.max(...measureSpansRaw.map((m) => m.endMs));
+    } else if (kind === 'system' && hasOwn(audioData.systems, targetKey)) {
+      [winStartMs, winEndMs] = audioData.systems[targetKey];
+    } else if (kind === 'measure' && hasOwn(audioData.measures, targetKey)) {
+      [winStartMs, winEndMs] = audioData.measures[targetKey];
+    } else {
+      return null;
+    }
+
+    const selectedNotes = audioData.notes.filter((n) => mSet.has(n.measureId) && !muted.has(n.staff));
+    const durationMs = Math.max(0, winEndMs - winStartMs);
+    const measureSpans = measureSpansRaw
+      .map((m) => ({
+        id: m.id,
+        startMs: Math.max(0, m.startMs - winStartMs),
+        endMs: Math.max(0, m.endMs - winStartMs),
+      }))
+      .sort((a, b) => a.startMs - b.startMs);
+
+    const visualEvents = [];
+    const audioEvents = [];
+    const includedById = new Map();
+    const chainRootById = new Map();
+
+    for (const n of selectedNotes) {
+      const startMs = Math.max(0, n.timeMs - winStartMs);
+      if (startMs >= durationMs) continue;
+      const endMs = Math.min(durationMs, Math.max(startMs + 1, n.timeMs + n.durMs - winStartMs));
+      visualEvents.push({
+        id: n.id,
+        measureId: n.measureId,
+        staff: n.staff,
+        startMs,
+        endMs,
+      });
+      includedById.set(n.id, n);
+
+      const prevNote = n.tiePrev ? includedById.get(n.tiePrev) : null;
+      const rootAudio = prevNote ? chainRootById.get(prevNote.id) : null;
+      if (prevNote && rootAudio && prevNote.pitch === n.pitch && prevNote.staff === n.staff) {
+        // Tie continuation inside this playback window: sustain previous voice without re-striking.
+        rootAudio.endMs = Math.max(rootAudio.endMs, endMs);
+        chainRootById.set(n.id, rootAudio);
+      } else {
+        const ev = {
+          id: n.id,
+          measureId: n.measureId,
+          staff: n.staff,
+          pitch: n.pitch,
+          startMs,
+          endMs,
+        };
+        audioEvents.push(ev);
+        chainRootById.set(n.id, ev);
+      }
+    }
+
+    audioEvents.sort((a, b) => a.startMs - b.startMs || a.staff - b.staff || a.pitch - b.pitch);
+    return {
+      kind,
+      targetId: targetKey,
+      winStartMs,
+      winEndMs,
+      durationMs,
+      measureSpans,
+      visualEvents,
+      audioEvents,
+    };
+  }
+
+  function activePlaybackAtTime(plan, relMs) {
+    const noteIds = new Set();
+    let measureId = null;
+    if (!plan || !Number.isFinite(relMs) || relMs < 0) {
+      return { noteIds, measureId };
+    }
+    for (const ev of plan.visualEvents) {
+      if (ev.startMs <= relMs && relMs < ev.endMs) {
+        noteIds.add(ev.id);
+        if (!measureId) measureId = ev.measureId;
+      }
+    }
+    for (const span of plan.measureSpans || []) {
+      if (span.startMs <= relMs && relMs < span.endMs) {
+        measureId = span.id;
+        break;
+      }
+    }
+    return { noteIds, measureId };
   }
 
   function looksLikeGradeRecord(val) {
@@ -70,6 +305,306 @@
     return out;
   }
 
+  function cloneZoneEditsMap(src) {
+    const out = Object.create(null);
+    if (src) {
+      for (const [k, v] of Object.entries(src)) out[k] = { ...v };
+    }
+    return out;
+  }
+
+  /* ---------- Facsimile Zone Geometry & Diff Helpers ---------- */
+  function normalizeBounds(bounds) {
+    if (!bounds || typeof bounds !== 'object') {
+      return { hasBounds: false, minX: 0, minY: 0, maxX: Infinity, maxY: Infinity, width: Infinity, height: Infinity };
+    }
+    const hasFour =
+      typeof bounds.ulx === 'number' && Number.isFinite(bounds.ulx) &&
+      typeof bounds.uly === 'number' && Number.isFinite(bounds.uly) &&
+      typeof bounds.lrx === 'number' && Number.isFinite(bounds.lrx) &&
+      typeof bounds.lry === 'number' && Number.isFinite(bounds.lry) &&
+      bounds.lrx > bounds.ulx && bounds.lry > bounds.uly;
+    if (hasFour) {
+      const minX = Math.round(bounds.ulx);
+      const minY = Math.round(bounds.uly);
+      const maxX = Math.round(bounds.lrx);
+      const maxY = Math.round(bounds.lry);
+      return { hasBounds: true, minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY };
+    }
+    const hasWH =
+      typeof bounds.width === 'number' && Number.isFinite(bounds.width) && bounds.width > 0 &&
+      typeof bounds.height === 'number' && Number.isFinite(bounds.height) && bounds.height > 0;
+    if (hasWH) {
+      const maxX = Math.round(bounds.width);
+      const maxY = Math.round(bounds.height);
+      return { hasBounds: true, minX: 0, minY: 0, maxX, maxY, width: maxX, height: maxY };
+    }
+    return { hasBounds: false, minX: 0, minY: 0, maxX: Infinity, maxY: Infinity, width: Infinity, height: Infinity };
+  }
+
+  function clampZoneRect(rect, bounds, minSize = 20) {
+    const b = normalizeBounds(bounds);
+    const effMinW = b.hasBounds ? Math.min(minSize, b.width) : minSize;
+    const effMinH = b.hasBounds ? Math.min(minSize, b.height) : minSize;
+
+    let ulx = Math.round(Number(rect.ulx) || 0);
+    let uly = Math.round(Number(rect.uly) || 0);
+    let lrx = Math.round(Number(rect.lrx) || 0);
+    let lry = Math.round(Number(rect.lry) || 0);
+
+    if (ulx > lrx) [ulx, lrx] = [lrx, ulx];
+    if (uly > lry) [uly, lry] = [lry, uly];
+
+    ulx = Math.max(b.minX, ulx);
+    uly = Math.max(b.minY, uly);
+    if (b.hasBounds) {
+      ulx = Math.min(b.maxX - effMinW, ulx);
+      uly = Math.min(b.maxY - effMinH, uly);
+      lrx = Math.min(b.maxX, Math.max(ulx + effMinW, lrx));
+      lry = Math.min(b.maxY, Math.max(uly + effMinH, lry));
+    } else {
+      lrx = Math.max(ulx + effMinW, lrx);
+      lry = Math.max(uly + effMinH, lry);
+    }
+    return { ulx, uly, lrx, lry };
+  }
+
+  function applyZoneDrag(origRect, handle, dx, dy, bounds, minSize = 20) {
+    const b = normalizeBounds(bounds);
+    const effMinW = b.hasBounds ? Math.min(minSize, b.width) : minSize;
+    const effMinH = b.hasBounds ? Math.min(minSize, b.height) : minSize;
+
+    const rdx = Math.round(Number(dx) || 0);
+    const rdy = Math.round(Number(dy) || 0);
+    let { ulx, uly, lrx, lry } = origRect;
+
+    if (handle === 'move') {
+      const w = Math.max(effMinW, lrx - ulx);
+      const h = Math.max(effMinH, lry - uly);
+      let nx = ulx + rdx;
+      let ny = uly + rdy;
+      if (b.hasBounds) {
+        nx = Math.max(b.minX, Math.min(b.maxX - w, nx));
+        ny = Math.max(b.minY, Math.min(b.maxY - h, ny));
+      } else {
+        nx = Math.max(b.minX, nx);
+        ny = Math.max(b.minY, ny);
+      }
+      return { ulx: Math.round(nx), uly: Math.round(ny), lrx: Math.round(nx + w), lry: Math.round(ny + h) };
+    }
+
+    if (handle.includes('w')) {
+      ulx = Math.max(b.minX, Math.min(lrx - effMinW, ulx + rdx));
+    }
+    if (handle.includes('e')) {
+      lrx = Math.min(b.maxX, Math.max(ulx + effMinW, lrx + rdx));
+    }
+    if (handle.includes('n')) {
+      uly = Math.max(b.minY, Math.min(lry - effMinH, uly + rdy));
+    }
+    if (handle.includes('s')) {
+      lry = Math.min(b.maxY, Math.max(uly + effMinH, lry + rdy));
+    }
+    return clampZoneRect({ ulx, uly, lrx, lry }, bounds, minSize);
+  }
+
+  function allocateCustomZoneId(pageTag, takenIds) {
+    const cleanTag = String(pageTag || 'page')
+      .replace(/[^A-Za-z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 32) || 'page';
+    let n = 1;
+    let cand = 'zone_custom_' + cleanTag + '_' + n;
+    while (takenIds && takenIds.has(cand)) {
+      n++;
+      cand = 'zone_custom_' + cleanTag + '_' + n;
+    }
+    return cand;
+  }
+
+  function hashMeiText(text) {
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) {
+      hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
+    }
+    return (hash >>> 0).toString(16).padStart(8, '0');
+  }
+
+  const MEI_EDIT_KEYS = { measures: 'measure_mei_edits', systems: 'system_mei_edits' };
+
+  function reconcileSavedState(saved, baseline) {
+    const origZones = baseline?.origZones || Object.create(null);
+    const origFacsLinks = baseline?.origFacsLinks || Object.create(null);
+    const validBarIds = baseline?.validBarIds || null;
+    const validSysIds = baseline?.validSysIds || null;
+
+    const grades = Object.create(null);
+    for (const [k, v] of Object.entries(saved.grades || {})) {
+      if (!validBarIds || validBarIds.has(k)) grades[k] = v;
+    }
+    const system_grades = Object.create(null);
+    for (const [k, v] of Object.entries(saved.system_grades || {})) {
+      if (!validSysIds || validSysIds.has(k)) system_grades[k] = v;
+    }
+    const meiState = {
+      mei_edit_baselines: { measures: makeDict(), systems: makeDict() },
+      stale_mei_edits: { measures: makeDict(), systems: makeDict() },
+      legacy_mei_edit_targets: { measures: [], systems: [] },
+      stale_legacy_mei_edit_targets: { measures: [], systems: [] },
+    };
+    for (const [kind, key] of Object.entries(MEI_EDIT_KEYS)) {
+      const active = meiState[key] = makeDict();
+      const validIds = kind === 'measures' ? validBarIds : validSysIds;
+      const orig = baseline?.origMei?.[kind];
+      const stale = meiState.stale_mei_edits[kind];
+      const staleLegacy = new Set();
+      for (const [id, text] of Object.entries(saved.stale_mei_edits?.[kind] || {})) {
+        const origText = orig && hasOwn(orig, id) ? orig[id] : undefined;
+        if ((!validIds || validIds.has(id)) && typeof text === 'string' && text !== origText) {
+          stale[id] = text;
+          if (saved.stale_legacy_mei_edit_targets?.[kind]?.includes(id)) staleLegacy.add(id);
+        }
+      }
+      for (const [id, text] of Object.entries(saved[key] || {})) {
+        const origText = orig && hasOwn(orig, id) ? orig[id] : undefined;
+        if ((validIds && !validIds.has(id)) || text === origText) continue;
+        const hash = orig && hashMeiText(origText ?? '');
+        const savedHash = saved.mei_edit_baselines?.[kind]?.[id];
+        const legacy = saved.legacy_mei_edit_targets?.[kind]?.includes(id);
+        if (orig && typeof savedHash === 'string' && savedHash !== hash) {
+          stale[id] = text;
+          if (legacy) staleLegacy.add(id);
+          else staleLegacy.delete(id);
+        } else {
+          active[id] = text;
+          if (orig) meiState.mei_edit_baselines[kind][id] = hash;
+          if (legacy) meiState.legacy_mei_edit_targets[kind].push(id);
+        }
+      }
+      meiState.stale_legacy_mei_edit_targets[kind] = [...staleLegacy];
+    }
+
+    const zone_edits = Object.create(null);
+    for (const [zid, ed] of Object.entries(saved.zone_edits || {})) {
+      const existsNow = hasOwn(origZones, zid);
+      if (ed.action === 'add') {
+        if (!existsNow) {
+          zone_edits[zid] = { ...ed };
+        } else {
+          const orig = origZones[zid];
+          // If already applied with identical bounds, clear; if moved further, convert to update.
+          if (orig.ulx !== ed.ulx || orig.uly !== ed.uly || orig.lrx !== ed.lrx || orig.lry !== ed.lry) {
+            zone_edits[zid] = { action: 'update', ulx: ed.ulx, uly: ed.uly, lrx: ed.lrx, lry: ed.lry };
+          }
+        }
+      } else if (ed.action === 'delete') {
+        if (existsNow) zone_edits[zid] = { action: 'delete' };
+      } else if (ed.action === 'update') {
+        if (existsNow) {
+          const orig = origZones[zid];
+          if (orig.ulx !== ed.ulx || orig.uly !== ed.uly || orig.lrx !== ed.lrx || orig.lry !== ed.lry) {
+            zone_edits[zid] = { ...ed };
+          }
+        }
+      }
+    }
+
+    const facs_links = Object.create(null);
+    for (const [mid, zid] of Object.entries(saved.facs_links || {})) {
+      if (validBarIds && !validBarIds.has(mid)) continue;
+      const origLink = hasOwn(origFacsLinks, mid) ? (origFacsLinks[mid] || '') : '';
+      if (zid === origLink) continue;
+      if (zid) {
+        const isOrig = hasOwn(origZones, zid);
+        const isAdded = hasOwn(zone_edits, zid) && zone_edits[zid].action === 'add';
+        const isDeleted = hasOwn(zone_edits, zid) && zone_edits[zid].action === 'delete';
+        if ((!isOrig && !isAdded) || isDeleted) continue;
+      }
+      facs_links[mid] = zid;
+    }
+
+    return { grades, system_grades, ...meiState, zone_edits, facs_links };
+  }
+
+  function computeNeighborSnap(activeZones, activeZoneId, handle, origRect, newRect, bounds, snapTol = 80, minSize = 20) {
+    if (handle !== 'e' && handle !== 'w') return null;
+    const active = activeZones.find((z) => z.zone_id === activeZoneId);
+    if (!active) return null;
+    const delta = handle === 'e' ? (newRect.lrx - origRect.lrx) : (newRect.ulx - origRect.ulx);
+    if (delta === 0) return null;
+
+    let best = null;
+    let bestDist = Infinity;
+    for (const cand of activeZones) {
+      if (cand.zone_id === activeZoneId) continue;
+      const sameSys = active.system && cand.system && active.system === cand.system;
+      const overlapY = Math.min(origRect.lry, cand.lry) - Math.max(origRect.uly, cand.uly);
+      const minH = Math.max(1, Math.min(origRect.lry - origRect.uly, cand.lry - cand.uly));
+      if (!sameSys && overlapY / minH < 0.5) continue;
+
+      const dist = handle === 'e'
+        ? Math.abs(cand.ulx - origRect.lrx)
+        : Math.abs(cand.lrx - origRect.ulx);
+      if (dist <= snapTol && dist < bestDist) {
+        bestDist = dist;
+        best = cand;
+      }
+    }
+    if (!best) return null;
+    const nextRect = handle === 'e'
+      ? applyZoneDrag(best, 'w', delta, 0, bounds, minSize)
+      : applyZoneDrag(best, 'e', delta, 0, bounds, minSize);
+    return { zone_id: best.zone_id, rect: nextRect };
+  }
+
+  function formatZoneXml(zone) {
+    return (
+      '<zone xml:id="' + escAttr(zone.zone_id) +
+      '" type="measure" ulx="' + zone.ulx +
+      '" uly="' + zone.uly +
+      '" lrx="' + zone.lrx +
+      '" lry="' + zone.lry + '"/>'
+    );
+  }
+
+  function buildZoneDiffs(origZonesMap, zoneEdits, origFacsLinks, facsLinks) {
+    const diffLines = [];
+    const ids = new Set([
+      ...Object.keys(origZonesMap || {}),
+      ...Object.keys(zoneEdits || {}),
+    ]);
+    for (const zid of ids) {
+      if (!hasOwn(zoneEdits, zid)) continue;
+      const edit = zoneEdits[zid];
+      const orig = hasOwn(origZonesMap, zid) ? origZonesMap[zid] : null;
+      if (edit.action === 'delete' && orig) {
+        diffLines.push('-' + formatZoneXml(orig));
+      } else if (edit.action === 'add') {
+        diffLines.push('+' + formatZoneXml({ zone_id: zid, ...edit }));
+      } else if (edit.action === 'update' && orig) {
+        const before = formatZoneXml(orig);
+        const after = formatZoneXml({ zone_id: zid, ...edit });
+        if (before !== after) {
+          diffLines.push('-' + before);
+          diffLines.push('+' + after);
+        }
+      }
+    }
+    for (const [mid, newZid] of Object.entries(facsLinks || {})) {
+      const oldZid = hasOwn(origFacsLinks, mid) ? (origFacsLinks[mid] || '') : '';
+      if (newZid !== oldZid) {
+        diffLines.push(
+          '-<measure xml:id="' + mid + '"' + (oldZid ? ' facs="#' + oldZid + '"' : '') + '>'
+        );
+        diffLines.push(
+          '+<measure xml:id="' + mid + '"' + (newZid ? ' facs="#' + newZid + '"' : '') + '>'
+        );
+      }
+    }
+    return diffLines.join('\n');
+  }
+
+  /* ---------- Strict Import / Payload Validation ---------- */
   function validateGradeMap(raw, label, allowedKeys) {
     if (raw === undefined) return Object.create(null);
     if (!isPlainObject(raw)) {
@@ -114,15 +649,105 @@
     return out;
   }
 
+  function validateZoneEditMap(raw, validZoneIds, surfaceBounds) {
+    if (raw === undefined) return Object.create(null);
+    if (!isPlainObject(raw)) {
+      throw new Error('zone_edits must be an object');
+    }
+    const b = normalizeBounds(surfaceBounds);
+    const out = Object.create(null);
+    for (const [zid, rec] of Object.entries(raw)) {
+      if (!VALID_XML_ID_RE.test(zid)) {
+        throw new Error('zone_edits contains invalid xml:id: ' + zid);
+      }
+      if (!isPlainObject(rec)) {
+        throw new Error('zone_edits[' + zid + '] must be an object');
+      }
+      const action = rec.action || 'update';
+      if (typeof action !== 'string' || !VALID_ZONE_ACTIONS.has(action)) {
+        throw new Error('zone_edits[' + zid + '].action is invalid');
+      }
+      if (validZoneIds) {
+        if ((action === 'update' || action === 'delete') && !validZoneIds.has(zid)) {
+          throw new Error('zone_edits contains unknown zone for this review: ' + zid);
+        }
+        if (action === 'add' && validZoneIds.has(zid)) {
+          throw new Error('zone_edits[' + zid + '] cannot add an already-existing zone id');
+        }
+      }
+      if (action === 'delete') {
+        out[zid] = { action: 'delete' };
+        continue;
+      }
+      const rawCoords = ['ulx', 'uly', 'lrx', 'lry'].map((k) => rec[k]);
+      if (rawCoords.some((n) => typeof n !== 'number' || !Number.isFinite(n))) {
+        throw new Error('zone_edits[' + zid + '] requires finite JSON number ulx/uly/lrx/lry');
+      }
+      const [ulx, uly, lrx, lry] = rawCoords.map((n) => Math.round(n));
+      if (ulx >= lrx || uly >= lry || (!b.hasBounds && (ulx < 0 || uly < 0))) {
+        throw new Error('zone_edits[' + zid + '] has invalid box bounds');
+      }
+      if (b.hasBounds && (ulx < b.minX || uly < b.minY || lrx > b.maxX || lry > b.maxY)) {
+        throw new Error('zone_edits[' + zid + '] exceeds surface bounds');
+      }
+      const entry = { action, ulx, uly, lrx, lry };
+      if (rec.system !== undefined && typeof rec.system === 'number' && Number.isInteger(rec.system)) {
+        entry.system = rec.system;
+      }
+      out[zid] = entry;
+    }
+    return out;
+  }
+
+  function validateFacsLinkMap(raw, validBarIds, validZoneIds, zoneEdits) {
+    if (raw === undefined) return Object.create(null);
+    if (!isPlainObject(raw)) {
+      throw new Error('facs_links must be an object');
+    }
+    const out = Object.create(null);
+    for (const [mid, val] of Object.entries(raw)) {
+      if (validBarIds && !validBarIds.has(mid)) {
+        throw new Error('facs_links contains unknown measure key: ' + mid);
+      }
+      if (typeof val !== 'string') {
+        throw new Error('facs_links[' + mid + '] must be a zone id string');
+      }
+      const zid = val.startsWith('#') ? val.slice(1) : val;
+      if (zid) {
+        if (!VALID_XML_ID_RE.test(zid)) {
+          throw new Error('facs_links[' + mid + '] has invalid zone id: ' + zid);
+        }
+        if (validZoneIds) {
+          const isAdded = hasOwn(zoneEdits, zid) && zoneEdits[zid].action === 'add';
+          const isDeleted = hasOwn(zoneEdits, zid) && zoneEdits[zid].action === 'delete';
+          if ((!validZoneIds.has(zid) && !isAdded) || isDeleted) {
+            throw new Error('facs_links[' + mid + '] references unavailable zone: ' + zid);
+          }
+        }
+      }
+      out[mid] = zid;
+    }
+    return out;
+  }
+
   function parseImportPayload(data, expectedContext) {
     if (!isPlainObject(data)) {
       throw new Error('Review JSON must be an object');
     }
+    if (Object.keys(data).length === 0) {
+      throw new Error('Review JSON is empty. Use an explicit container such as {"grades":{}} to clear a review.');
+    }
     const expectedStem = expectedContext?.bsb_stem || '';
+    const expectedUnit = expectedContext?.unit_id || '';
     const validBarIds = expectedContext?.validBarIds || null;
     const validSysIds = expectedContext?.validSysIds || null;
+    const validZoneIds = expectedContext?.validZoneIds || null;
+    const surfaceBounds = expectedContext?.surfaceBounds || null;
 
-    const containerKeys = ['grades', 'system_grades', 'measure_mei_edits', 'system_mei_edits'];
+    const containerKeys = [
+      'grades', 'system_grades', 'measure_mei_edits', 'system_mei_edits',
+      'zone_edits', 'facs_links',
+    ];
     const hasContainerKey = containerKeys.some((k) => hasOwn(data, k));
     const entries = Object.entries(data);
     const allBareRecords = entries.length > 0 && entries.every(([, v]) => looksLikeGradeRecord(v));
@@ -133,24 +758,51 @@
         system_grades: Object.create(null),
         measure_mei_edits: Object.create(null),
         system_mei_edits: Object.create(null),
+        zone_edits: Object.create(null),
+        facs_links: Object.create(null),
       };
     }
     if (expectedStem && isPlainObject(data.meta) && typeof data.meta.bsb_stem === 'string' && data.meta.bsb_stem && data.meta.bsb_stem !== expectedStem) {
       throw new Error('Review JSON belongs to ' + data.meta.bsb_stem + ', not ' + expectedStem);
     }
+    if (expectedUnit && isPlainObject(data.meta) && typeof data.meta.unit_id === 'string' && data.meta.unit_id && data.meta.unit_id !== expectedUnit) {
+      throw new Error('Review JSON belongs to unit ' + data.meta.unit_id + ', not ' + expectedUnit);
+    }
+    const zone_edits = validateZoneEditMap(data.zone_edits, validZoneIds, surfaceBounds);
+    const facs_links = validateFacsLinkMap(data.facs_links, validBarIds, validZoneIds, zone_edits);
+    const measure_mei_edits = validateXmlEditMap(data.measure_mei_edits, 'measure_mei_edits', validBarIds);
+    const system_mei_edits = validateXmlEditMap(data.system_mei_edits, 'system_mei_edits', validSysIds);
+    const legacy = !(isPlainObject(data.meta) && Number(data.meta.workbench_version) >= 3);
+    const targets = data.legacy_mei_edit_targets;
+    if (hasOwn(data, 'legacy_mei_edit_targets') &&
+        (!isPlainObject(targets) || Object.keys(targets).some((kind) => !hasOwn(MEI_EDIT_KEYS, kind)))) {
+      throw new Error('legacy_mei_edit_targets must contain systems and/or measures');
+    }
+    const legacy_mei_edit_targets = { systems: [], measures: [] };
+    for (const [kind, edits] of Object.entries({ systems: system_mei_edits, measures: measure_mei_edits })) {
+      const ids = targets && hasOwn(targets, kind) ? targets[kind] : [];
+      if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string' && hasOwn(edits, id))) {
+        throw new Error('legacy_mei_edit_targets.' + kind + ' must list imported XML edit IDs');
+      }
+      legacy_mei_edit_targets[kind] = legacy ? Object.keys(edits) : [...new Set(ids)];
+    }
     return {
       grades: validateGradeMap(data.grades, 'grades', validBarIds),
       system_grades: validateGradeMap(data.system_grades, 'system_grades', validSysIds),
-      measure_mei_edits: validateXmlEditMap(data.measure_mei_edits, 'measure_mei_edits', validBarIds),
-      system_mei_edits: validateXmlEditMap(data.system_mei_edits, 'system_mei_edits', validSysIds),
+      measure_mei_edits,
+      system_mei_edits,
+      zone_edits,
+      facs_links,
+      ...(legacy_mei_edit_targets.systems.length || legacy_mei_edit_targets.measures.length ? { legacy_mei_edit_targets } : {}),
     };
   }
 
-  /* ---------- High-Signal, Low-DOM MEI XML Syntax Highlighter & ID Cross-Linker ---------- */
+  /* ---------- High-Signal, Full-Element MEI XML Syntax Highlighter & ID Cross-Linker ---------- */
   function highlightAttrs(attrsRaw) {
     const attrRe = /([A-Za-z_][\w:.-]*)(\s*=\s*)(?:"([^"]*)"|'([^']*)')/g;
     let res = '';
     let last = 0;
+    let xmlId = '';
     let am;
     while ((am = attrRe.exec(attrsRaw)) !== null) {
       res += escHtml(attrsRaw.slice(last, am.index));
@@ -160,13 +812,14 @@
       const rawVal = dVal !== undefined ? dVal : sVal;
       const safeVal = escHtml(rawVal);
       if (aName === 'xml:id' && rawVal) {
+        xmlId = rawVal;
         res +=
           '<span class="x-attr-align">xml:id</span>' +
           escHtml(eq) +
           quote +
           '<span class="mei-id-ref" data-ref="' + escAttr(rawVal) + '">' + safeVal + '</span>' +
           quote;
-      } else if (aName === 'startid' || aName === 'endid' || aName === 'plist') {
+      } else if (aName === 'startid' || aName === 'endid' || aName === 'plist' || aName === 'facs') {
         const linked = rawVal.split(/(\s+)/).map((part) => {
           if (part.startsWith('#') && part.length > 1) {
             const id = part.slice(1);
@@ -180,14 +833,15 @@
       }
     }
     res += escHtml(attrsRaw.slice(last));
-    return res;
+    return { html: res, xmlId };
   }
 
   function highlightMeiXml(xml) {
     if (!xml) return '<span class="muted">(No MEI XML)</span>';
-    // Highlight high-signal event/text tags, text nodes, and interactive xml:id/#ref links.
-    // Handles quoted `>` inside attribute values, unclosed comments, and bare `<` losslessly.
+    // Highlight event/text tags, text nodes, interactive xml:id/#ref/facs links,
+    // and wrap every element carrying xml:id in `<span class="x-el" data-mei-id="...">`.
     const tokenRe = /(<!--[\s\S]*?(?:-->|$)|<\/?[A-Za-z_][\w:.-]*(?:\s+(?:"[^"]*"|'[^']*'|[^<>"'])*)?\/?>|[^<]+|<)/g;
+    const stack = [];
     let out = '';
     let m;
     while ((m = tokenRe.exec(xml)) !== null) {
@@ -202,20 +856,52 @@
         }
         const [, slash, name, attrsRaw, selfClose] = tagMatch;
         const isEv = EVENT_TAGS.has(name);
-        const attrsHtml = highlightAttrs(attrsRaw);
-        if (isEv) {
-          out +=
-            '<span class="x-tag-ev">&lt;' + slash + escHtml(name) + '</span>' +
+        const { html: attrsHtml, xmlId } = slash ? { html: escHtml(attrsRaw), xmlId: '' } : highlightAttrs(attrsRaw);
+        const renderedTag = isEv
+          ? '<span class="x-tag-ev">&lt;' + slash + escHtml(name) + '</span>' +
             attrsHtml +
-            '<span class="x-tag-ev">' + selfClose + '&gt;</span>';
+            '<span class="x-tag-ev">' + selfClose + '&gt;</span>'
+          : '&lt;' + slash + escHtml(name) + attrsHtml + selfClose + '&gt;';
+
+        if (slash) {
+          out += renderedTag;
+          let matchIdx = -1;
+          for (let i = stack.length - 1; i >= 0; i--) {
+            if (stack[i].name === name) {
+              matchIdx = i;
+              break;
+            }
+          }
+          if (matchIdx !== -1) {
+            while (stack.length > matchIdx) {
+              const popped = stack.pop();
+              if (popped.hasWrapper) out += '</span>';
+            }
+          }
+        } else if (selfClose) {
+          if (xmlId) {
+            out += '<span class="x-el" data-mei-id="' + escAttr(xmlId) + '">' + renderedTag + '</span>';
+          } else {
+            out += renderedTag;
+          }
         } else {
-          out += '&lt;' + slash + escHtml(name) + attrsHtml + selfClose + '&gt;';
+          if (xmlId) {
+            out += '<span class="x-el" data-mei-id="' + escAttr(xmlId) + '">' + renderedTag;
+            stack.push({ name, hasWrapper: true });
+          } else {
+            out += renderedTag;
+            stack.push({ name, hasWrapper: false });
+          }
         }
       } else if (tok.trim()) {
         out += '<span class="x-txt">' + escHtml(tok) + '</span>';
       } else {
         out += escHtml(tok);
       }
+    }
+    while (stack.length) {
+      const popped = stack.pop();
+      if (popped.hasWrapper) out += '</span>';
     }
     return out;
   }
@@ -428,12 +1114,29 @@
         '\n# ... (' + omittedHunks + ' more hunk(s) omitted; use JSON export for full XML)'
       );
     }
-    // Single oversized hunk: truncate body lines cleanly with notice
     const flat = kept[0];
     return (
       flat.slice(0, maxLines).join('\n') +
       '\n# ... (' + (flat.length - maxLines) + ' more lines; use JSON export for full XML)'
     );
+  }
+
+  function cssEscape(val) {
+    if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') {
+      return CSS.escape(val);
+    }
+    return String(val).replace(/([^\w-])/g, '\\$1');
+  }
+
+  function svgEl(tag, attrs) {
+    const el = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        if (k === 'xlink:href') el.setAttributeNS(XLINK_NS, 'xlink:href', String(v));
+        else el.setAttribute(k, String(v));
+      }
+    }
+    return el;
   }
 
   function initWorkbench() {
@@ -452,24 +1155,113 @@
       measures: makeDict(rawOrigMei.measures),
     };
 
+    let rawFacs = globalThis.__REVIEW_FACS_DATA__;
+    if (!rawFacs) {
+      const facsEl = document.getElementById('review-facs-data');
+      if (facsEl && facsEl.textContent) {
+        try { rawFacs = JSON.parse(facsEl.textContent); } catch {}
+      }
+    }
+    const hasRawFacs = isPlainObject(rawFacs);
+
+    let rawAudio = globalThis.__REVIEW_AUDIO_DATA__;
+    if (!rawAudio) {
+      const audioEl = document.getElementById('review-audio-data');
+      if (audioEl && audioEl.textContent) {
+        try { rawAudio = JSON.parse(audioEl.textContent); } catch {}
+      }
+    }
+    const AUDIO_DATA = parseAudioData(rawAudio);
+    const FACS_DATA = hasRawFacs ? rawFacs : {
+      surface_id: '',
+      has_facsimile: false,
+      surface_bounds: { ulx: 0, uly: 0, lrx: 0, lry: 0 },
+      width: 0,
+      height: 0,
+      page_image: '',
+      system_crops: {},
+      zones: [],
+      measures: [],
+      existing_mei_ids: [],
+    };
+    const sbRaw = isPlainObject(FACS_DATA.surface_bounds) ? FACS_DATA.surface_bounds : null;
+    const SURFACE_BOUNDS = sbRaw && Number(sbRaw.lrx) > Number(sbRaw.ulx) && Number(sbRaw.lry) > Number(sbRaw.uly)
+      ? {
+          ulx: Number(sbRaw.ulx),
+          uly: Number(sbRaw.uly),
+          lrx: Number(sbRaw.lrx),
+          lry: Number(sbRaw.lry),
+          width: Number(sbRaw.lrx) - Number(sbRaw.ulx),
+          height: Number(sbRaw.lry) - Number(sbRaw.uly),
+        }
+      : {
+          ulx: 0,
+          uly: 0,
+          lrx: Number(FACS_DATA.width) || 0,
+          lry: Number(FACS_DATA.height) || 0,
+          width: Number(FACS_DATA.width) || 0,
+          height: Number(FACS_DATA.height) || 0,
+        };
+    const EXISTING_MEI_IDS = new Set(Array.isArray(FACS_DATA.existing_mei_ids) ? FACS_DATA.existing_mei_ids : []);
+    const ORIG_ZONES = Object.create(null);
+    const ORIG_FACS_LINKS = Object.create(null);
+    const MEASURE_INFO = Object.create(null);
+    for (const z of (FACS_DATA.zones || [])) {
+      if (z && z.zone_id) ORIG_ZONES[z.zone_id] = { ...z };
+    }
+    for (const m of (FACS_DATA.measures || [])) {
+      if (m && m.measure_id) {
+        MEASURE_INFO[m.measure_id] = { ...m };
+        ORIG_FACS_LINKS[m.measure_id] = m.facs_zone_id || '';
+      }
+    }
+    for (const card of document.querySelectorAll('.bar-card')) {
+      const mid = card.dataset.barId;
+      if (mid && !hasOwn(MEASURE_INFO, mid)) {
+        MEASURE_INFO[mid] = {
+          measure_id: mid,
+          measure_n: card.dataset.measureN || '',
+          system: Number(card.dataset.system) || 0,
+          facs_zone_id: '',
+        };
+      }
+    }
+
     const validBarIds = new Set([...document.querySelectorAll('.bar-card')].map((c) => c.dataset.barId));
     const validSysIds = new Set([...document.querySelectorAll('.system-block')].map((s) => s.dataset.system));
-    const importContext = { bsb_stem: META.bsb_stem, validBarIds, validSysIds };
+    const validZoneIds = new Set(Object.keys(ORIG_ZONES));
+    const importContext = {
+      bsb_stem: META.bsb_stem,
+      unit_id: META.unit_id || '',
+      validBarIds,
+      validSysIds,
+      validZoneIds: (hasRawFacs || validZoneIds.size > 0) ? validZoneIds : null,
+      surfaceBounds: SURFACE_BOUNDS.width > 0 && SURFACE_BOUNDS.height > 0 ? SURFACE_BOUNDS : null,
+    };
 
-    const STATE_KEY = 'ddt-01-review-v2:' + META.bsb_stem + ':' + META.review_id;
+    const UNIT_SEG = META.unit_id ? (META.unit_id + ':') : '';
+    const STATE_KEY = 'ddt-01-review-v2:' + META.bsb_stem + ':' + UNIT_SEG + META.review_id;
+    const FALLBACK_V2_STATE_KEY = 'ddt-01-review-v2:' + META.bsb_stem + ':' + META.review_id;
     const LEGACY_STATE_KEY = 'ddt-01-3pane-review:' + META.bsb_stem + ':' + META.review_id;
     const PREFS_KEY = 'ddt-01-review-v2-prefs';
 
-    const state = {
-      grades: Object.create(null),
-      system_grades: Object.create(null),
-      measure_mei_edits: Object.create(null),
-      system_mei_edits: Object.create(null),
-    };
+    const state = reconcileSavedState({});
     try {
-      const rawSaved = localStorage.getItem(STATE_KEY);
+      const rawSaved = localStorage.getItem(STATE_KEY) || (!UNIT_SEG ? null : localStorage.getItem(FALLBACK_V2_STATE_KEY));
       if (rawSaved) {
-        Object.assign(state, parseImportPayload(JSON.parse(rawSaved)));
+        const saved = JSON.parse(rawSaved);
+        // Local v2 and v3 snapshots shared a storage key and did not declare a version.
+        // Only file imports with known legacy provenance acquire new legacy markers.
+        const parsedSaved = parseImportPayload(saved?.measure_mei_edits || saved?.system_mei_edits
+          ? { ...saved, meta: { workbench_version: 3 } } : saved);
+        const reconciled = reconcileSavedState({ ...saved, ...parsedSaved }, {
+          origZones: ORIG_ZONES,
+          origFacsLinks: ORIG_FACS_LINKS,
+          origMei: ORIG_MEI,
+          validBarIds,
+          validSysIds,
+        });
+        Object.assign(state, reconciled);
       } else {
         const legacySaved = localStorage.getItem(LEGACY_STATE_KEY);
         if (legacySaved) {
@@ -479,26 +1271,334 @@
     } catch {}
 
     const userPrefs = {};
+    const templateScope = sanitizePrefs(null, META.defaults).scope;
+    const scopeByDefault = {};
+    let audioPrefs = sanitizeAudioPrefs(null);
     try {
       const savedPrefs = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
       if (isPlainObject(savedPrefs)) {
         for (const key of Object.keys(VALID_PREFS)) {
-          if (VALID_PREFS[key].has(savedPrefs[key])) {
+          if (key !== 'scope' && !(key === 'zones' && savedPrefs[key] === 'edit') &&
+              VALID_PREFS[key].has(savedPrefs[key])) {
             userPrefs[key] = savedPrefs[key];
           }
         }
+        for (const scope of VALID_PREFS.scope) {
+          const value = savedPrefs.scope_by_default?.[scope];
+          if (VALID_PREFS.scope.has(value)) scopeByDefault[scope] = value;
+        }
+        audioPrefs = sanitizeAudioPrefs({
+          speed: savedPrefs.audio_speed,
+          timbre: savedPrefs.audio_timbre,
+          loop: savedPrefs.audio_loop,
+        });
       }
     } catch {}
-    let prefs = sanitizePrefs(userPrefs, META.defaults);
+    let prefs = sanitizePrefs({
+      ...userPrefs,
+      scope: scopeByDefault[templateScope],
+      zones: META.defaults?.zones === 'edit' ? 'edit' : userPrefs.zones,
+    }, META.defaults);
     let appliedScope = null;
 
+    const ui = {
+      hoveredId: null,
+      hoveredMeasureId: null,
+      hoveredZoneId: null,
+      pinnedId: null,
+      pinnedMeasureId: null,
+      selectedZoneId: null,
+      drawMode: false,
+      undoStack: [],
+      hoverEls: [],
+      selectedEls: [],
+      activeItemEl: null,
+      saveFailed: false,
+      dirtySinceExport: false,
+    };
+
+    const audioRuntime = {
+      ctx: null,
+      masterGain: null,
+      organWave: null,
+      token: 0,
+      run: null,
+      mutedStaves: new Set(),
+      barPinnedOpen: false,
+      activeNoteIds: new Set(),
+      activeNoteEls: [],
+      activeMeasureId: null,
+      activeMeasureEls: [],
+    };
+
     function saveState() {
-      try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch {}
+      ui.dirtySinceExport = true;
+      const status = document.getElementById('save-status');
+      try {
+        localStorage.setItem(STATE_KEY, JSON.stringify(state));
+        ui.saveFailed = false;
+        if (status) status.textContent = 'Autosaved ' + new Date().toTimeString().slice(0, 5);
+      } catch {
+        ui.saveFailed = true;
+        if (status) status.textContent = 'Local save failed — Export JSON';
+      }
+      status?.classList.toggle('major', ui.saveFailed);
     }
     function savePrefs() {
-      try { localStorage.setItem(PREFS_KEY, JSON.stringify(userPrefs)); } catch {}
+      try {
+        localStorage.setItem(PREFS_KEY, JSON.stringify({
+          ...userPrefs,
+          scope_by_default: scopeByDefault,
+          audio_speed: audioPrefs.speed,
+          audio_timbre: audioPrefs.timbre,
+          audio_loop: audioPrefs.loop,
+        }));
+      } catch {}
     }
 
+    function setPref(key, value) {
+      prefs[key] = value;
+      if (key === 'scope') scopeByDefault[templateScope] = value;
+      else if (key !== 'zones' || value !== 'edit') userPrefs[key] = value;
+    }
+
+    if (typeof globalThis.addEventListener === 'function') {
+      globalThis.addEventListener('beforeunload', (e) => {
+        if (ui.saveFailed && ui.dirtySinceExport) {
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      });
+    }
+
+    /* ---------- Effective Zone & @facs Resolution ---------- */
+    function getEffectiveFacsZoneForMeasure(mid) {
+      if (!mid) return '';
+      const raw = hasOwn(state.facs_links, mid)
+        ? state.facs_links[mid]
+        : (hasOwn(ORIG_FACS_LINKS, mid) ? ORIG_FACS_LINKS[mid] : '');
+      if (raw && hasOwn(state.zone_edits, raw) && state.zone_edits[raw].action === 'delete') {
+        return '';
+      }
+      return raw || '';
+    }
+
+    function getLinkedMeasuresForZone(zid) {
+      const out = [];
+      for (const mid of Object.keys(MEASURE_INFO)) {
+        if (getEffectiveFacsZoneForMeasure(mid) === zid) out.push(mid);
+      }
+      return out;
+    }
+
+    function getActiveZones() {
+      const out = [];
+      const seen = new Set();
+      for (const zid of Object.keys(ORIG_ZONES)) {
+        seen.add(zid);
+        const orig = ORIG_ZONES[zid];
+        const ed = hasOwn(state.zone_edits, zid) ? state.zone_edits[zid] : null;
+        if (ed && ed.action === 'delete') continue;
+        const linked = getLinkedMeasuresForZone(zid);
+        const mid = linked[0] || '';
+        const mInfo = mid && hasOwn(MEASURE_INFO, mid) ? MEASURE_INFO[mid] : null;
+        out.push({
+          zone_id: zid,
+          ulx: ed ? ed.ulx : orig.ulx,
+          uly: ed ? ed.uly : orig.uly,
+          lrx: ed ? ed.lrx : orig.lrx,
+          lry: ed ? ed.lry : orig.lry,
+          measure_id: mid,
+          measure_n: mInfo ? mInfo.measure_n : '',
+          system: (mInfo && mInfo.system) || (ed && ed.system) || orig.system || 0,
+          isEdited: Boolean(ed),
+          isAdded: false,
+        });
+      }
+      for (const zid of Object.keys(state.zone_edits)) {
+        if (seen.has(zid)) continue;
+        const ed = state.zone_edits[zid];
+        if (!ed || ed.action !== 'add') continue;
+        const linked = getLinkedMeasuresForZone(zid);
+        const mid = linked[0] || '';
+        const mInfo = mid && hasOwn(MEASURE_INFO, mid) ? MEASURE_INFO[mid] : null;
+        out.push({
+          zone_id: zid,
+          ulx: ed.ulx,
+          uly: ed.uly,
+          lrx: ed.lrx,
+          lry: ed.lry,
+          measure_id: mid,
+          measure_n: mInfo ? mInfo.measure_n : '',
+          system: (mInfo && mInfo.system) || ed.system || 0,
+          isEdited: true,
+          isAdded: true,
+        });
+      }
+      return out;
+    }
+
+    function getZoneById(zid) {
+      return getActiveZones().find((z) => z.zone_id === zid) || null;
+    }
+
+    function pushZoneUndoSnapshot() {
+      ui.undoStack.push({
+        zone_edits: cloneZoneEditsMap(state.zone_edits),
+        facs_links: makeDict(state.facs_links),
+        selectedZoneId: ui.selectedZoneId,
+      });
+      if (ui.undoStack.length > 50) ui.undoStack.shift();
+      const undoBtn = document.getElementById('zone-undo-btn');
+      if (undoBtn) undoBtn.disabled = ui.undoStack.length === 0;
+    }
+
+    function setZoneRect(zid, rect, { systemHint = 0 } = {}) {
+      const clamped = clampZoneRect(rect, SURFACE_BOUNDS);
+      if (hasOwn(ORIG_ZONES, zid)) {
+        const orig = ORIG_ZONES[zid];
+        if (
+          clamped.ulx === orig.ulx &&
+          clamped.uly === orig.uly &&
+          clamped.lrx === orig.lrx &&
+          clamped.lry === orig.lry
+        ) {
+          delete state.zone_edits[zid];
+        } else {
+          state.zone_edits[zid] = {
+            action: 'update',
+            ulx: clamped.ulx,
+            uly: clamped.uly,
+            lrx: clamped.lrx,
+            lry: clamped.lry,
+          };
+        }
+      } else {
+        const prevSys = hasOwn(state.zone_edits, zid) ? (state.zone_edits[zid].system || 0) : 0;
+        state.zone_edits[zid] = {
+          action: 'add',
+          ulx: clamped.ulx,
+          uly: clamped.uly,
+          lrx: clamped.lrx,
+          lry: clamped.lry,
+          system: systemHint || prevSys || 0,
+        };
+      }
+    }
+
+    function setMeasureFacsLink(mid, zid) {
+      if (!mid || !hasOwn(MEASURE_INFO, mid)) return;
+      const orig = hasOwn(ORIG_FACS_LINKS, mid) ? (ORIG_FACS_LINKS[mid] || '') : '';
+      if ((zid || '') === orig) delete state.facs_links[mid];
+      else state.facs_links[mid] = zid || '';
+    }
+
+    function nextCustomZoneId() {
+      const taken = new Set([
+        ...Object.keys(ORIG_ZONES),
+        ...Object.keys(state.zone_edits),
+        ...EXISTING_MEI_IDS,
+      ]);
+      const baseTag = FACS_DATA.surface_id || META.physical_bsb_stem || META.bsb_stem || ('p' + (META.printed_page || 1));
+      const pageTag = META.unit_id ? (META.unit_id + '_' + baseTag) : baseTag;
+      return allocateCustomZoneId(pageTag, taken);
+    }
+
+    function countZoneChanges() {
+      let n = Object.keys(state.zone_edits).length;
+      for (const [mid, zid] of Object.entries(state.facs_links)) {
+        const orig = hasOwn(ORIG_FACS_LINKS, mid) ? (ORIG_FACS_LINKS[mid] || '') : '';
+        if (zid !== orig) n++;
+      }
+      return n;
+    }
+
+    function measureHasZoneEdit(mid) {
+      if (!mid) return false;
+      if (hasOwn(state.facs_links, mid)) return true;
+      const origZid = hasOwn(ORIG_FACS_LINKS, mid) ? ORIG_FACS_LINKS[mid] : '';
+      const curZid = getEffectiveFacsZoneForMeasure(mid);
+      return Boolean((origZid && hasOwn(state.zone_edits, origZid)) || (curZid && hasOwn(state.zone_edits, curZid)));
+    }
+
+    function updateInspectorBar() {
+      document.getElementById('inspector-row')?.classList.toggle('is-hidden',
+        prefs.zones !== 'edit' && !(ui.pinnedId || ui.pinnedMeasureId || ui.selectedZoneId));
+      const syncEl = document.getElementById('sync-status');
+      const clearBtn = document.getElementById('sync-clear-btn');
+      if (syncEl) {
+        const activeId = ui.hoveredId || ui.pinnedId;
+        const activeM = ui.hoveredMeasureId || ui.pinnedMeasureId;
+        const activeZ = ui.hoveredZoneId || ui.selectedZoneId || (activeM ? getEffectiveFacsZoneForMeasure(activeM) : '');
+        if (!activeId && !activeZ) {
+          syncEl.textContent = 'Hover or click score / XML / zone to cross-highlight';
+        } else {
+          const parts = [];
+          parts.push(ui.hoveredId || ui.hoveredZoneId ? 'Hover:' : 'Pinned:');
+          if (activeM && hasOwn(MEASURE_INFO, activeM) && MEASURE_INFO[activeM].measure_n) {
+            parts.push('m.' + MEASURE_INFO[activeM].measure_n);
+          }
+          if (activeId) parts.push('#' + activeId);
+          if (activeZ) parts.push('zone:' + activeZ);
+          syncEl.textContent = parts.join(' · ');
+        }
+      }
+      if (clearBtn) {
+        clearBtn.classList.toggle('is-hidden', !(ui.pinnedId || ui.selectedZoneId));
+      }
+
+      const zBar = document.getElementById('zone-toolbar');
+      if (!zBar) return;
+      const showZoneBar = prefs.zones === 'edit';
+      zBar.classList.toggle('is-hidden', !showZoneBar);
+      const undoBtn = document.getElementById('zone-undo-btn');
+      if (undoBtn) undoBtn.disabled = ui.undoStack.length === 0;
+      if (!showZoneBar) return;
+
+      const integrity = document.getElementById('zone-integrity-badge');
+      if (integrity) {
+        const unlinked = Object.keys(MEASURE_INFO).filter((mid) => !getEffectiveFacsZoneForMeasure(mid)).length;
+        const unused = getActiveZones().filter((z) => !z.measure_id).length;
+        integrity.textContent = 'Unlinked: ' + unlinked + ' · Unused: ' + unused;
+        integrity.classList.toggle('is-hidden', unlinked === 0 && unused === 0);
+      }
+
+      const z = ui.selectedZoneId ? getZoneById(ui.selectedZoneId) : null;
+      const idLbl = document.getElementById('zone-active-id');
+      const mSel = document.getElementById('zone-measure-select');
+      const inUlx = document.getElementById('zone-ulx');
+      const inUly = document.getElementById('zone-uly');
+      const inLrx = document.getElementById('zone-lrx');
+      const inLry = document.getElementById('zone-lry');
+      const resetBtn = document.getElementById('zone-reset-btn');
+      const delBtn = document.getElementById('zone-delete-btn');
+      const drawBtn = document.getElementById('zone-draw-btn');
+
+      if (drawBtn) {
+        drawBtn.classList.toggle('draw-active', ui.drawMode);
+        drawBtn.textContent = ui.drawMode ? 'Drawing… (Esc)' : '+ Draw Zone';
+      }
+      if (idLbl) idLbl.textContent = z ? z.zone_id + (z.isEdited ? ' *' : '') : 'Select a box or Draw Zone';
+
+      const disabled = !z;
+      for (const inp of [mSel, inUlx, inUly, inLrx, inLry, resetBtn, delBtn]) {
+        if (inp) inp.disabled = disabled;
+      }
+      if (z) {
+        if (mSel) mSel.value = z.measure_id || '';
+        if (inUlx) inUlx.value = String(z.ulx);
+        if (inUly) inUly.value = String(z.uly);
+        if (inLrx) inLrx.value = String(z.lrx);
+        if (inLry) inLry.value = String(z.lry);
+      } else {
+        if (mSel) mSel.value = '';
+        for (const inp of [inUlx, inUly, inLrx, inLry]) {
+          if (inp) inp.value = '';
+        }
+      }
+    }
+
+    /* ---------- View Prefs Wiring ---------- */
     function applyPrefs(persist = false) {
       prefs = sanitizePrefs(prefs, META.defaults);
       document.body.dataset.layout = prefs.layout;
@@ -506,6 +1606,11 @@
       document.body.dataset.raw = prefs.raw;
       document.body.dataset.code = prefs.code;
       document.body.dataset.zoom = prefs.zoom;
+      document.body.dataset.zones = prefs.zones;
+
+      if (prefs.zones !== 'edit' && ui.drawMode) {
+        ui.drawMode = false;
+      }
 
       for (const seg of document.querySelectorAll('.seg[data-setting]')) {
         const key = seg.dataset.setting;
@@ -530,6 +1635,15 @@
           if (b) b.setAttribute('aria-expanded', prefs.scope === 'system' ? 'false' : 'true');
         }
       }
+      const fullFacsEditBtn = document.getElementById('full-facs-edit-toggle');
+      if (fullFacsEditBtn) {
+        const isEditing = prefs.zones === 'edit';
+        fullFacsEditBtn.classList.toggle('active', isEditing);
+        fullFacsEditBtn.setAttribute('aria-pressed', isEditing ? 'true' : 'false');
+        fullFacsEditBtn.textContent = isEditing ? 'Editing Boxes (Switch to View)' : 'Enable Edit Boxes';
+      }
+      renderAllZoneOverlays();
+      updateInspectorBar();
       if (persist) savePrefs();
     }
 
@@ -537,8 +1651,7 @@
       const key = seg.dataset.setting;
       for (const btn of seg.querySelectorAll('button[data-val]')) {
         btn.addEventListener('click', () => {
-          prefs[key] = btn.dataset.val;
-          userPrefs[key] = btn.dataset.val;
+          setPref(key, btn.dataset.val);
           applyPrefs(true);
           applyFilter();
         });
@@ -548,12 +1661,12 @@
     const rawToggleBtn = document.getElementById('toggle-raw-btn');
     if (rawToggleBtn) {
       rawToggleBtn.addEventListener('click', () => {
-        prefs.raw = prefs.raw === 'shown' ? 'hidden' : 'shown';
-        userPrefs.raw = prefs.raw;
+        setPref('raw', prefs.raw === 'shown' ? 'hidden' : 'shown');
         applyPrefs(true);
       });
     }
 
+    /* ---------- Stats, Conflicts & Export ---------- */
     function findOverlappingMeiEdits() {
       const overlaps = [];
       for (const sec of document.querySelectorAll('.system-block')) {
@@ -601,6 +1714,7 @@
         else if (g === 'major') sysMajor++;
       }
       const meiEdits = Object.keys(state.measure_mei_edits).length + Object.keys(state.system_mei_edits).length;
+      const zoneEditsCount = countZoneChanges();
       return {
         total: cards.length,
         graded,
@@ -615,11 +1729,13 @@
         sys_minor: sysMinor,
         sys_major: sysMajor,
         mei_edits: meiEdits,
+        zone_edits: zoneEditsCount,
         overlapping_mei_edits: findOverlappingMeiEdits().length,
       };
     }
 
     function buildPayload() {
+      const legacy = state.legacy_mei_edit_targets;
       return {
         meta: META,
         view_settings: prefs,
@@ -630,6 +1746,9 @@
         grades: state.grades,
         system_mei_edits: state.system_mei_edits,
         measure_mei_edits: state.measure_mei_edits,
+        zone_edits: state.zone_edits,
+        facs_links: state.facs_links,
+        ...(legacy.systems.length || legacy.measures.length ? { legacy_mei_edit_targets: legacy } : {}),
       };
     }
 
@@ -640,13 +1759,23 @@
       const lines = [
         '# MEI Review: ' + META.bsb_stem + ' (DdT p. ' + META.printed_page + ') [' + META.review_id + ']',
         'Systems: ' + s.sys_graded + '/' + s.total_systems + ' graded (Pass:' + s.sys_pass + ' Minor:' + s.sys_minor + ' Major:' + s.sys_major + ') | ' +
-        'Bars: ' + s.graded + '/' + s.total + ' graded (Pass:' + s.pass + ' Minor:' + s.minor + ' Major:' + s.major + ' | Exact:' + s.exact + ') | MEI XML Edits: ' + s.mei_edits,
+        'Bars: ' + s.graded + '/' + s.total + ' graded (Pass:' + s.pass + ' Minor:' + s.minor + ' Major:' + s.major + ' | Exact:' + s.exact + ') | MEI XML Edits: ' + s.mei_edits +
+        (s.zone_edits ? ' | Zone Edits: ' + s.zone_edits : ''),
       ];
       if (overlaps.length) {
         const desc = overlaps
           .map((o) => 'System ' + o.system + ' (' + o.bars.map((b) => 'm.' + b.measure_n).join(', ') + ')')
           .join('; ');
         lines.push('WARNING: Overlapping system + measure MEI edits (reconcile before applying): ' + desc);
+      }
+
+      const zoneDiffText = buildZoneDiffs(ORIG_ZONES, state.zone_edits, ORIG_FACS_LINKS, state.facs_links);
+      if (zoneDiffText) {
+        lines.push(
+          '',
+          'Facsimile Zone & @facs Edits (' + (FACS_DATA.surface_id || META.bsb_stem) + '):',
+          '```diff\n' + zoneDiffText + '\n```'
+        );
       }
 
       const sysItems = [];
@@ -700,7 +1829,7 @@
       }
       if (barItems.length) {
         lines.push('', 'Measure-Level Issues & Edits:', ...barItems);
-      } else if (!sysItems.length) {
+      } else if (!sysItems.length && !zoneDiffText) {
         lines.push('', 'Issues & Edits: (none)');
       }
       lines.push('', 'Bar Grades: ' + barTokens.join(' '));
@@ -721,13 +1850,6 @@
       if (!statusEl) return;
       const store = kind === 'system' ? state.system_mei_edits : state.measure_mei_edits;
       const hasEdited = hasOwn(store, id);
-      if (!hasEdited) {
-        statusEl.textContent = '';
-        statusEl.className = 'xml-status';
-        return;
-      }
-      const cur = store[id];
-      const v = validateMeiFragment(cur);
       let overlapNote = '';
       if (kind === 'system') {
         const sec = drawer.closest('.system-block');
@@ -737,21 +1859,20 @@
               .map((c) => 'm.' + c.dataset.measureN)
           : [];
         if (editedBars.length) {
-          overlapNote = ' · ⚠ overlaps bar edit(s): ' + editedBars.join(', ');
+          overlapNote = '⚠ overlaps bar edit(s): ' + editedBars.join(', ');
         }
       } else {
         const card = drawer.closest('.bar-card');
         if (card && hasOwn(state.system_mei_edits, card.dataset.system)) {
-          overlapNote = ' · ⚠ overlaps System ' + card.dataset.system + ' edit';
+          overlapNote = '⚠ overlaps System ' + card.dataset.system + ' edit';
         }
       }
-      if (!v.ok) {
-        statusEl.textContent = 'XML error: ' + v.error + overlapNote;
-        statusEl.className = 'xml-status err';
-      } else {
-        statusEl.textContent = 'Modified · XML valid ✓' + overlapNote;
-        statusEl.className = 'xml-status ' + (overlapNote ? 'err' : 'ok');
-      }
+      const editing = !drawer.querySelector('[data-mei-editor]')?.classList.contains('is-hidden');
+      const v = hasEdited ? validateMeiFragment(store[id]) : null;
+      const message = v ? (v.ok ? 'Modified · XML valid ✓' : 'XML error: ' + v.error) : '';
+      const warning = (hasEdited || editing) ? overlapNote : '';
+      statusEl.textContent = [message, warning].filter(Boolean).join(' · ');
+      statusEl.className = 'xml-status' + (warning || v?.ok === false ? ' err' : v ? ' ok' : '');
     }
 
     function refreshStats() {
@@ -760,7 +1881,8 @@
         const el = document.getElementById(id);
         if (el) el.textContent = text;
       };
-      setText('stat-sys', 'Sys: ' + s.sys_graded + '/' + s.total_systems);
+      setText('stat-sys', 'Sys: ' + s.sys_graded + '/' + s.total_systems +
+        (s.sys_minor || s.sys_major ? ' (' + s.sys_minor + ' Min, ' + s.sys_major + ' Maj)' : ''));
       setText('stat-graded', 'Bars: ' + s.graded + '/' + s.total);
       setText('stat-pass', 'Pass: ' + s.pass);
       setText('stat-minor', 'Minor: ' + s.minor);
@@ -771,10 +1893,33 @@
         edPill.textContent = 'MEI Edits: ' + s.mei_edits + (s.overlapping_mei_edits ? ' (⚠ overlap)' : '');
         edPill.classList.toggle('is-hidden', s.mei_edits === 0);
       }
+      const zPill = document.getElementById('stat-zones');
+      if (zPill) {
+        zPill.textContent = 'Zones: ' + s.zone_edits + ' edited';
+        zPill.classList.toggle('is-hidden', s.zone_edits === 0);
+      }
       for (const drawer of document.querySelectorAll('.code-drawer')) {
         updateDrawerStatus(drawer);
       }
+      for (const sec of document.querySelectorAll('.system-block')) {
+        const sysEdited = hasOwn(state.system_mei_edits, sec.dataset.system);
+        const cards = [...sec.querySelectorAll('.bar-card')];
+        setStaleSvg(sec, sysEdited || cards.some((card) => hasOwn(state.measure_mei_edits, card.dataset.barId)));
+        for (const card of cards) {
+          setStaleSvg(card, sysEdited || hasOwn(state.measure_mei_edits, card.dataset.barId));
+        }
+        const conflict = state.system_grades[sec.dataset.system]?.grade === 'pass' &&
+          cards.some((card) => state.grades[card.dataset.barId]?.grade === 'major');
+        sec.querySelector('[data-sys-conflict-badge]')?.classList.toggle('is-hidden', !conflict);
+      }
+      if (audioRuntime.run) updateAudioControlsUi();
       refreshExportBox();
+    }
+
+    function setStaleSvg(item, stale) {
+      const pane = item.querySelector('.pane-edited');
+      pane?.classList.toggle('is-stale', stale);
+      pane?.querySelector('[data-stale-svg-badge]')?.classList.toggle('is-hidden', !stale);
     }
 
     async function copyTextToClipboard(text, statusEl, okMsg) {
@@ -817,7 +1962,7 @@
       }
     }
 
-    /* ---------- Code Drawer Wiring (Syntax Highlight + ID Linker + Live MEI Editor) ---------- */
+    /* ---------- Code Drawer Wiring (Syntax Highlight + Full-Element ID Linker + Live MEI Editor) ---------- */
     function getCurrentMei(kind, id) {
       if (kind === 'system') {
         return hasOwn(state.system_mei_edits, id) ? state.system_mei_edits[id] : (ORIG_MEI.systems[id] || '');
@@ -826,6 +1971,19 @@
     }
     function getOrigMei(kind, id) {
       return kind === 'system' ? (ORIG_MEI.systems[id] || '') : (ORIG_MEI.measures[id] || '');
+    }
+
+    function setMeiEdit(kind, id, text) {
+      const store = state[MEI_EDIT_KEYS[kind]];
+      const orig = ORIG_MEI[kind][id] ?? '';
+      if (text === orig) {
+        delete store[id];
+        delete state.mei_edit_baselines[kind][id];
+        state.legacy_mei_edit_targets[kind] = state.legacy_mei_edit_targets[kind].filter((target) => target !== id);
+      } else {
+        store[id] = text;
+        state.mei_edit_baselines[kind][id] = hashMeiText(orig);
+      }
     }
 
     function renderCodeDrawer(drawer, forceHighlight = false) {
@@ -860,17 +2018,892 @@
       }
     }
 
-    function highlightRefInDrawer(drawer, refId) {
-      if (!refId) return;
-      if (drawer.dataset.meiRendered !== '1') renderCodeDrawer(drawer, true);
-      for (const el of drawer.querySelectorAll('.mei-id-ref.id-hl')) el.classList.remove('id-hl');
-      const matches = [...drawer.querySelectorAll('.mei-id-ref')].filter((el) => el.dataset.ref === refId);
-      for (const el of matches) el.classList.add('id-hl');
-      if (matches.length && typeof matches[0].scrollIntoView === 'function') {
-        matches[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    function scrollElementIntoContainer(container, target) {
+      if (!container || !target) return;
+      if (typeof container.getBoundingClientRect === 'function' && typeof target.getBoundingClientRect === 'function') {
+        const cRect = container.getBoundingClientRect();
+        const tRect = target.getBoundingClientRect();
+        if (cRect.height > 0 && (tRect.top < cRect.top + 8 || tRect.bottom > cRect.bottom - 8)) {
+          container.scrollTop += (tRect.top - cRect.top) - Math.max(18, Math.floor(cRect.height * 0.25));
+        }
+      } else if (typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       }
     }
 
+    function jumpTextareaToId(editor, refId) {
+      if (!editor || editor.classList.contains('is-hidden') || !refId) return false;
+      const text = editor.value || '';
+      const escaped = refId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const hit = new RegExp('xml:id\\s*=\\s*(["\'])' + escaped + '\\1').exec(text) ||
+        new RegExp('#' + escaped + '(?![\\w.-])').exec(text);
+      if (!hit) return false;
+      const idx = hit.index;
+      const rect = editor.getBoundingClientRect?.();
+      if (!rect || !(rect.bottom <= 0 || rect.top >= globalThis.innerHeight)) {
+        editor.focus?.({ preventScroll: true });
+      }
+      if (typeof editor.setSelectionRange === 'function') {
+        editor.setSelectionRange(idx, idx + hit[0].length);
+      }
+      const lineIdx = text.slice(0, idx).split('\n').length - 1;
+      const totalLines = Math.max(1, text.split('\n').length);
+      if (typeof editor.scrollHeight === 'number' && editor.scrollHeight > 0) {
+        editor.scrollTop = Math.max(0, Math.round((lineIdx / totalLines) * editor.scrollHeight) - 60);
+      }
+      return true;
+    }
+
+    function highlightRefInDrawer(drawer, refId, { scroll = true, focusEditor = false } = {}) {
+      if (!drawer || !refId) return [];
+      if (drawer.dataset.meiRendered !== '1') renderCodeDrawer(drawer, true);
+      const esc = cssEscape(refId);
+      const elMatches = [...drawer.querySelectorAll('.x-el[data-mei-id="' + esc + '"]')];
+      const refMatches = [...drawer.querySelectorAll('.mei-id-ref[data-ref="' + esc + '"]')];
+      for (const el of elMatches) el.classList.add('xml-el-selected');
+      for (const el of refMatches) el.classList.add('id-hl');
+      const primary = elMatches[0] || refMatches[0];
+      if (scroll && primary) {
+        const view = drawer.querySelector('[data-mei-view]');
+        scrollElementIntoContainer(view, primary);
+      }
+      if (focusEditor) {
+        const editor = drawer.querySelector('[data-mei-editor]');
+        jumpTextareaToId(editor, refId);
+      }
+      return [...elMatches, ...refMatches];
+    }
+
+    /* ---------- Cross-Pane Selection & Hover Sync (Verovio SVG <-> MEI XML <-> Facsimile Zones) ---------- */
+    function inferMeasureIdForMeiId(meiId, hintDrawer) {
+      if (!meiId) return null;
+      if (hasOwn(MEASURE_INFO, meiId)) return meiId;
+      // Check SVG DOM first
+      const svgHit = document.querySelector('.verovio-svg [data-mei-id="' + cssEscape(meiId) + '"]');
+      if (svgHit) {
+        const measG = svgHit.closest('g.measure[data-mei-id]');
+        if (measG) return measG.getAttribute('data-mei-id');
+      }
+      // Check hint drawer context
+      if (hintDrawer) {
+        if (hintDrawer.dataset.targetKind === 'measure') return hintDrawer.dataset.targetId;
+        const hitEl = hintDrawer.querySelector('.x-el[data-mei-id="' + cssEscape(meiId) + '"]');
+        if (hitEl) {
+          let p = hitEl.parentElement;
+          while (p && p !== hintDrawer) {
+            if (p.classList?.contains('x-el') && hasOwn(MEASURE_INFO, p.dataset.meiId)) {
+              return p.dataset.meiId;
+            }
+            p = p.parentElement;
+          }
+        }
+      }
+      // Fallback scan over measure XML strings
+      const needle1 = 'xml:id="' + meiId + '"';
+      const needle2 = "xml:id='" + meiId + "'";
+      for (const mid of Object.keys(ORIG_MEI.measures)) {
+        const cur = getCurrentMei('measure', mid);
+        if (cur.includes(needle1) || cur.includes(needle2)) return mid;
+      }
+      return null;
+    }
+
+    function clearTrackedClasses(list, classes) {
+      for (const el of list) {
+        for (const cls of classes) el.classList.remove(cls);
+      }
+      list.length = 0;
+    }
+
+    function applyHover(meiId, measureId, zoneId) {
+      const effMeasure = measureId || (meiId ? inferMeasureIdForMeiId(meiId) : null);
+      const effZone = zoneId || (effMeasure ? getEffectiveFacsZoneForMeasure(effMeasure) : '');
+      if (ui.hoveredId === (meiId || null) && ui.hoveredMeasureId === (effMeasure || null) && ui.hoveredZoneId === (effZone || null)) {
+        return;
+      }
+      clearTrackedClasses(ui.hoverEls, ['vrv-hover', 'vrv-measure-hover', 'xml-el-hover', 'zone-hover']);
+      ui.hoveredId = meiId || null;
+      ui.hoveredMeasureId = effMeasure || null;
+      ui.hoveredZoneId = effZone || null;
+
+      if (meiId) {
+        const esc = cssEscape(meiId);
+        for (const el of document.querySelectorAll('.verovio-svg [data-mei-id="' + esc + '"]')) {
+          if (!el.classList.contains('measure')) {
+            el.classList.add('vrv-hover');
+            ui.hoverEls.push(el);
+          }
+        }
+        for (const el of document.querySelectorAll('.code-drawer[data-mei-rendered="1"] .x-el[data-mei-id="' + esc + '"]')) {
+          el.classList.add('xml-el-hover');
+          ui.hoverEls.push(el);
+        }
+      }
+      if (effMeasure) {
+        const mEsc = cssEscape(effMeasure);
+        for (const el of document.querySelectorAll('.verovio-svg g.measure[data-mei-id="' + mEsc + '"]')) {
+          el.classList.add('vrv-measure-hover');
+          ui.hoverEls.push(el);
+        }
+      }
+      if (effZone) {
+        const zEsc = cssEscape(effZone);
+        for (const el of document.querySelectorAll('.facs-zones-svg g.facs-zone[data-zone-id="' + zEsc + '"]')) {
+          el.classList.add('zone-hover');
+          ui.hoverEls.push(el);
+        }
+      }
+      updateInspectorBar();
+    }
+
+    function clearPinnedSelection() {
+      clearTrackedClasses(ui.selectedEls, ['vrv-selected', 'vrv-measure-selected', 'xml-el-selected', 'id-hl', 'zone-selected']);
+      ui.pinnedId = null;
+      ui.pinnedMeasureId = null;
+      ui.selectedZoneId = null;
+      ui.drawMode = false;
+      renderAllZoneOverlays();
+      updateInspectorBar();
+    }
+
+    function pinSelection(meiId, { measureId = null, zoneId = null, sourceDrawer = null, scrollXml = true, focusEditor = true } = {}) {
+      clearTrackedClasses(ui.selectedEls, ['vrv-selected', 'vrv-measure-selected', 'xml-el-selected', 'id-hl', 'zone-selected']);
+
+      // If user clicked a zone ID (e.g. `facs="#zone_..."`), resolve to that zone + its linked measure
+      let effZone = zoneId || '';
+      let effMei = meiId || null;
+      if (effMei && !effZone && getZoneById(effMei)) {
+        effZone = effMei;
+        const linked = getLinkedMeasuresForZone(effZone);
+        effMei = linked[0] || null;
+      }
+
+      const effMeasure = measureId || (effMei ? inferMeasureIdForMeiId(effMei, sourceDrawer) : null);
+      if (!effZone && effMeasure) {
+        effZone = getEffectiveFacsZoneForMeasure(effMeasure);
+      }
+
+      ui.pinnedId = effMei;
+      ui.pinnedMeasureId = effMeasure;
+      ui.selectedZoneId = effZone || null;
+
+      if (effMei) {
+        const esc = cssEscape(effMei);
+        for (const el of document.querySelectorAll('.verovio-svg [data-mei-id="' + esc + '"]')) {
+          if (!el.classList.contains('measure')) {
+            el.classList.add('vrv-selected');
+            ui.selectedEls.push(el);
+          }
+        }
+      }
+      if (effMeasure) {
+        const mEsc = cssEscape(effMeasure);
+        for (const el of document.querySelectorAll('.verovio-svg g.measure[data-mei-id="' + mEsc + '"]')) {
+          el.classList.add('vrv-measure-selected');
+          ui.selectedEls.push(el);
+        }
+      }
+
+      // Highlight matching XML in relevant drawers (bar drawer + system drawer)
+      const targetRef = effMei || effZone;
+      if (targetRef) {
+        const targetDrawers = new Set();
+        if (sourceDrawer) targetDrawers.add(sourceDrawer);
+        if (effMeasure) {
+          const card = document.querySelector('.bar-card[data-bar-id="' + cssEscape(effMeasure) + '"]');
+          const barDrawer = card?.querySelector('.code-drawer');
+          if (barDrawer) targetDrawers.add(barDrawer);
+          const sysNo = card?.dataset.system || (hasOwn(MEASURE_INFO, effMeasure) ? String(MEASURE_INFO[effMeasure].system) : '');
+          if (sysNo) {
+            const sysDrawer = document.querySelector('.system-block[data-system="' + cssEscape(sysNo) + '"] > .system-workspace .sys-code-drawer');
+            if (sysDrawer) targetDrawers.add(sysDrawer);
+          }
+        }
+        for (const dr of targetDrawers) {
+          const hits = highlightRefInDrawer(dr, targetRef, {
+            scroll: scrollXml,
+            focusEditor: focusEditor && dr !== sourceDrawer,
+          });
+          for (const h of hits) ui.selectedEls.push(h);
+        }
+      }
+
+      renderAllZoneOverlays();
+      if (effZone) {
+        const zEsc = cssEscape(effZone);
+        for (const el of document.querySelectorAll('.facs-zones-svg g.facs-zone[data-zone-id="' + zEsc + '"]')) {
+          el.classList.add('zone-selected');
+          ui.selectedEls.push(el);
+        }
+      }
+      updateInspectorBar();
+    }
+
+    /* ---------- Interactive Verovio SVG Decoration & Lazy Measure Cloning ---------- */
+    function decorateVerovioSvg(svg) {
+      if (!svg || typeof document.createElementNS !== 'function') return;
+      for (const mG of svg.querySelectorAll('g.measure[data-mei-id]')) {
+        if (mG.querySelector(':scope > rect.vrv-measure-box')) continue;
+        let box = null;
+        try {
+          const staves = [...mG.querySelectorAll(':scope > g.staff')];
+          if (staves.length && typeof staves[0].getBBox === 'function') {
+            const boxes = staves.map((s) => s.getBBox()).filter((b) => b && b.width > 0 && b.height > 0);
+            if (boxes.length) {
+              const left = Math.min(...boxes.map((b) => b.x));
+              const top = Math.min(...boxes.map((b) => b.y));
+              const right = Math.max(...boxes.map((b) => b.x + b.width));
+              const bottom = Math.max(...boxes.map((b) => b.y + b.height));
+              box = { x: left, y: top, width: right - left, height: bottom - top };
+            }
+          }
+          if (!box && typeof mG.getBBox === 'function') {
+            box = mG.getBBox();
+          }
+        } catch {}
+        if (box && box.width > 0 && box.height > 0) {
+          const rect = svgEl('rect', {
+            x: box.x,
+            y: box.y,
+            width: box.width,
+            height: box.height,
+            class: 'vrv-measure-box',
+          });
+          if (typeof mG.prepend === 'function') mG.prepend(rect);
+        }
+      }
+    }
+
+    function findMeiHitInSvg(target, rootSvg) {
+      let node = target;
+      while (node && node !== rootSvg) {
+        const mid = node.getAttribute?.('data-mei-id') || node.dataset?.meiId;
+        if (mid) {
+          const measG = node.closest?.('g.measure[data-mei-id]');
+          const measureId = measG ? (measG.getAttribute('data-mei-id') || measG.dataset?.meiId) : (node.classList?.contains('measure') ? mid : null);
+          return { id: mid, measureId };
+        }
+        node = node.parentElement;
+      }
+      return null;
+    }
+
+    function bindVerovioSvg(svg) {
+      if (!svg || svg.dataset.vrvBound === '1') return;
+      svg.dataset.vrvBound = '1';
+      decorateVerovioSvg(svg);
+
+      svg.addEventListener('mouseover', (e) => {
+        const hit = findMeiHitInSvg(e.target, svg);
+        if (!hit) {
+          applyHover(null, null, null);
+          return;
+        }
+        applyHover(hit.id, hit.measureId, null);
+      });
+
+      svg.addEventListener('mouseleave', () => {
+        applyHover(null, null, null);
+      });
+
+      svg.addEventListener('click', (e) => {
+        const hit = findMeiHitInSvg(e.target, svg);
+        if (!hit) return;
+        pinSelection(hit.id, { measureId: hit.measureId, scrollXml: true, focusEditor: true });
+        const card = svg.closest('.bar-card');
+        const item = card || svg.closest('.system-block');
+        const status = document.getElementById('sync-status');
+        if (status && item) {
+          const checkTarget = card
+            ? (hasOwn(state.measure_mei_edits, card.dataset.barId)
+              ? getCurrentMei('measure', card.dataset.barId)
+              : (hasOwn(state.system_mei_edits, card.dataset.system) ? getCurrentMei('system', card.dataset.system) : null))
+            : (hasOwn(state.system_mei_edits, item.dataset.system)
+              ? getCurrentMei('system', item.dataset.system)
+              : (hit.measureId && hasOwn(state.measure_mei_edits, hit.measureId) ? getCurrentMei('measure', hit.measureId) : null));
+          if (checkTarget !== null) {
+            const escaped = hit.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const idPresent = new RegExp('xml:id\\s*=\\s*(["\'])' + escaped + '\\1').test(checkTarget);
+            if (!idPresent) {
+              const notice = '#' + hit.id + ' not found in edited XML — SVG is pre-edit';
+              status.textContent = notice;
+              setTimeout(() => {
+                if (status.textContent === notice) updateInspectorBar();
+              }, 2400);
+            }
+          }
+        }
+      });
+    }
+
+    function mountBarSvg(host) {
+      if (!host || host.dataset.vrvMounted === '1' || typeof document.createElementNS !== 'function') return;
+      const mid = host.dataset.vrvMeasureId;
+      const sysNo = host.dataset.system;
+      const vb = host.dataset.viewbox;
+      if (!mid || !sysNo || !vb) return;
+      const sysSvg = document.querySelector('.verovio-svg[data-vrv-kind="system"][data-system="' + cssEscape(sysNo) + '"]');
+      if (!sysSvg) return;
+      const sysPm = sysSvg.querySelector('g.page-margin');
+      const sysG = sysSvg.querySelector('g.system');
+      const measG = sysSvg.querySelector('g.measure[data-mei-id="' + cssEscape(mid) + '"]');
+      if (!sysG || !measG) return;
+
+      const vbNums = vb.split(/\s+/).map(Number);
+      const vw = vbNums[2] || 4000;
+      const vh = vbNums[3] || 3000;
+      const barSvg = svgEl('svg', {
+        class: 'verovio-svg',
+        'data-vrv-kind': 'measure',
+        'data-system': sysNo,
+        'data-measure-id': mid,
+        viewBox: vb,
+        width: (vw / 10).toFixed(1),
+        height: (vh / 10).toFixed(1),
+      });
+      const pmClone = svgEl('g', {
+        class: 'page-margin',
+        ...(sysPm && sysPm.getAttribute('transform') ? { transform: sysPm.getAttribute('transform') } : {}),
+      });
+      const gWrap = svgEl('g', { class: 'system' });
+      // Include direct AND nested cross-bar spanning controls (ties/slurs/syl connectors under g.verse)
+      // from sibling measures in the same system, preserving any inherited ancestor transform chain
+      // and clipped cleanly by the bar SVG's viewBox + overflow:hidden.
+      for (const sibMeas of sysG.querySelectorAll(':scope > g.measure')) {
+        if (sibMeas === measG) continue;
+        for (const ctrl of sibMeas.querySelectorAll('g.tie, g.slur, g.syl')) {
+          const transforms = [];
+          for (let anc = ctrl.parentElement; anc && anc !== sysG; anc = anc.parentElement) {
+            const tr = anc.getAttribute?.('transform');
+            if (tr) transforms.unshift(tr);
+          }
+          const cloned = ctrl.cloneNode(true);
+          if (transforms.length) {
+            const wrapper = svgEl('g', { transform: transforms.join(' ') });
+            wrapper.appendChild(cloned);
+            gWrap.appendChild(wrapper);
+          } else {
+            gWrap.appendChild(cloned);
+          }
+        }
+      }
+      const measClone = measG.cloneNode(true);
+      const transientSvgClasses = [
+        'vrv-playing', 'vrv-measure-playing', 'vrv-hover', 'vrv-selected',
+        'vrv-measure-hover', 'vrv-measure-selected',
+      ];
+      for (const cls of transientSvgClasses) {
+        measClone.classList?.remove(cls);
+        for (const el of (measClone.querySelectorAll?.('.' + cls) || [])) {
+          el.classList?.remove(cls);
+        }
+      }
+      gWrap.appendChild(measClone);
+      for (const ch of sysG.children) {
+        const clsList = (ch.getAttribute('class') || '').split(/\s+/);
+        if (clsList.some((c) => SYSTEM_CONTROL_CLASSES.has(c))) {
+          gWrap.appendChild(ch.cloneNode(true));
+        }
+      }
+      pmClone.appendChild(gWrap);
+      barSvg.appendChild(pmClone);
+      host.replaceChildren(barSvg);
+      host.dataset.vrvMounted = '1';
+      bindVerovioSvg(barSvg);
+      if (audioRuntime.run) resyncPlayingHighlights();
+    }
+
+    for (const sysSvg of document.querySelectorAll('.verovio-svg[data-vrv-kind="system"]')) {
+      bindVerovioSvg(sysSvg);
+    }
+
+    const barSvgObserver = ('IntersectionObserver' in globalThis)
+      ? new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              mountBarSvg(entry.target);
+              barSvgObserver.unobserve(entry.target);
+            }
+          }
+        }, { rootMargin: '300px 0px' })
+      : null;
+
+    for (const host of document.querySelectorAll('.vrv-measure-host')) {
+      if (barSvgObserver) barSvgObserver.observe(host);
+      else mountBarSvg(host);
+    }
+
+    /* ---------- Facsimile Zone Overlay Rendering & Pointer-Event Editor ---------- */
+    function populateZoneMeasureDropdown() {
+      const sel = document.getElementById('zone-measure-select');
+      if (!sel || typeof document.createElement !== 'function') return;
+      const opts = [Object.assign(document.createElement('option'), { value: '', textContent: '(unlinked)' })];
+      for (const mid of Object.keys(MEASURE_INFO)) {
+        const info = MEASURE_INFO[mid];
+        const opt = document.createElement('option');
+        opt.value = mid;
+        opt.textContent = 'm.' + (info.measure_n || '?') + ' (Sys ' + (info.system || '?') + ' · ' + mid + ')';
+        opts.push(opt);
+      }
+      if (typeof sel.replaceChildren === 'function') sel.replaceChildren(...opts);
+    }
+
+    function parseCropBox(svg) {
+      const stage = svg.closest('.facs-stage');
+      const raw = stage?.dataset?.cropBox || '';
+      const nums = raw.split(',').map(Number);
+      if (nums.length === 4 && nums.every(Number.isFinite)) {
+        return { x1: nums[0], y1: nums[1], x2: nums[2], y2: nums[3] };
+      }
+      return { x1: 0, y1: 0, x2: SURFACE_BOUNDS.width || 1, y2: SURFACE_BOUNDS.height || 1 };
+    }
+
+    function rectsIntersect(z, box) {
+      return z.lrx > box.x1 && z.ulx < box.x2 && z.lry > box.y1 && z.uly < box.y2;
+    }
+
+    function renderZoneOverlay(svg, activeZones) {
+      if (!svg || typeof document.createElementNS !== 'function') return;
+      svg.classList.toggle('draw-mode', prefs.zones === 'edit' && ui.drawMode);
+      const scope = svg.dataset.facsScope || 'system';
+      const sysNo = Number(svg.dataset.system) || 0;
+      const crop = parseCropBox(svg);
+      const vbW = Math.max(1, crop.x2 - crop.x1);
+      const svgWidth = svg.getBoundingClientRect?.().width || 0;
+      const scale = vbW / (svgWidth > 0 ? svgWidth : 1000);
+      const handleSize = 12 * scale;
+      const hitSize = 18 * scale;
+      const labelSize = Math.max(24, Math.round(vbW / 75));
+
+      const visible = activeZones.filter((z) => {
+        if (scope === 'page') return true;
+        return z.system === sysNo || rectsIntersect(z, crop);
+      });
+
+      const frag = [];
+      let selectedGroup;
+      for (const z of visible) {
+        const isSel = ui.selectedZoneId === z.zone_id;
+        const isHov = ui.hoveredZoneId === z.zone_id;
+        const cls = ['facs-zone'];
+        if (!z.measure_id) cls.push('is-unlinked');
+        if (z.isEdited) cls.push('is-edited');
+        if (isHov) cls.push('zone-hover');
+        if (isSel) cls.push('zone-selected');
+
+        const g = svgEl('g', {
+          class: cls.join(' '),
+          'data-zone-id': z.zone_id,
+          ...(z.measure_id ? { 'data-measure-id': z.measure_id } : {}),
+        });
+        const w = Math.max(1, z.lrx - z.ulx);
+        const h = Math.max(1, z.lry - z.uly);
+        g.appendChild(svgEl('rect', {
+          class: 'facs-zone-rect',
+          x: z.ulx,
+          y: z.uly,
+          width: w,
+          height: h,
+        }));
+        const lbl = svgEl('text', {
+          class: 'facs-zone-label',
+          x: z.ulx + Math.round(labelSize * 0.35),
+          y: z.uly + Math.round(labelSize * 1.05),
+          style: 'font-size:' + labelSize + 'px',
+        });
+        lbl.textContent = z.measure_n ? 'm.' + z.measure_n : z.zone_id.slice(0, 12);
+        g.appendChild(lbl);
+
+        if (isSel && prefs.zones === 'edit') {
+          const mx = z.ulx + w / 2;
+          const my = z.uly + h / 2;
+          const handles = [
+            ['nw', z.ulx, z.uly],
+            ['n', mx, z.uly],
+            ['ne', z.lrx, z.uly],
+            ['e', z.lrx, my],
+            ['se', z.lrx, z.lry],
+            ['s', mx, z.lry],
+            ['sw', z.ulx, z.lry],
+            ['w', z.ulx, my],
+          ];
+          for (const [hName, hx, hy] of handles) {
+            for (const [className, size] of [['facs-handle', handleSize], ['facs-handle facs-handle-hit', hitSize]]) {
+              g.appendChild(svgEl('rect', {
+                class: className,
+                'data-handle': hName,
+                'data-zone-id': z.zone_id,
+                x: hx - size / 2,
+                y: hy - size / 2,
+                width: size,
+                height: size,
+              }));
+            }
+          }
+        }
+        if (isSel) selectedGroup = g;
+        else frag.push(g);
+      }
+      if (selectedGroup) frag.push(selectedGroup);
+      if (typeof svg.replaceChildren === 'function') svg.replaceChildren(...frag);
+    }
+
+    function renderAllZoneOverlays() {
+      const svgs = document.querySelectorAll('.facs-zones-svg');
+      if (!svgs.length) return;
+      const activeZones = getActiveZones();
+      for (const svg of svgs) {
+        renderZoneOverlay(svg, activeZones);
+      }
+      if (audioRuntime.run) resyncPlayingHighlights();
+    }
+
+    function eventToSvgPoint(svg, e) {
+      const { clientX, clientY } = e;
+      if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) {
+        return { x: e.offsetX ?? 0, y: e.offsetY ?? 0 };
+      }
+      if (typeof svg.createSVGPoint === 'function' && typeof svg.getScreenCTM === 'function') {
+        const ctm = svg.getScreenCTM();
+        if (ctm) {
+          const pt = svg.createSVGPoint();
+          pt.x = clientX;
+          pt.y = clientY;
+          const res = pt.matrixTransform(ctm.inverse());
+          return { x: res.x, y: res.y };
+        }
+      }
+      const rect = svg.getBoundingClientRect ? svg.getBoundingClientRect() : { left: 0, top: 0, width: 1, height: 1 };
+      const crop = parseCropBox(svg);
+      const rx = (clientX - rect.left) / Math.max(1, rect.width);
+      const ry = (clientY - rect.top) / Math.max(1, rect.height);
+      return {
+        x: crop.x1 + rx * (crop.x2 - crop.x1),
+        y: crop.y1 + ry * (crop.y2 - crop.y1),
+      };
+    }
+
+    function bindZoneOverlay(svg) {
+      if (!svg || svg.dataset.zoneBound === '1') return;
+      svg.dataset.zoneBound = '1';
+
+      let drag = null;
+
+      svg.addEventListener('mouseover', (e) => {
+        if (drag) return;
+        const zG = e.target.closest?.('g.facs-zone[data-zone-id]');
+        if (!zG) {
+          applyHover(null, null, null);
+          return;
+        }
+        const zid = zG.getAttribute('data-zone-id');
+        const mid = zG.getAttribute('data-measure-id') || null;
+        applyHover(mid, mid, zid);
+      });
+
+      svg.addEventListener('mouseleave', () => {
+        if (!drag) applyHover(null, null, null);
+      });
+
+      function cancelDrag() {
+        if (!drag) return;
+        drag.preview?.remove();
+        if (svg.hasPointerCapture?.(drag.pointerId)) svg.releasePointerCapture(drag.pointerId);
+        drag = null;
+        ui.cancelZoneDrag = null;
+      }
+
+      svg.addEventListener('pointerdown', (e) => {
+        if (ui.cancelZoneDrag || (e.button !== undefined && e.button !== 0)) return;
+        const pt = eventToSvgPoint(svg, e);
+
+        if (prefs.zones === 'edit' && ui.drawMode) {
+          e.preventDefault();
+          const preview = svgEl('rect', {
+            class: 'facs-draw-preview',
+            x: Math.round(pt.x),
+            y: Math.round(pt.y),
+            width: 1,
+            height: 1,
+          });
+          svg.appendChild(preview);
+          drag = {
+            mode: 'draw',
+            pointerId: e.pointerId,
+            startPt: pt,
+            preview,
+            systemHint: Number(svg.dataset.system) || 0,
+          };
+          ui.cancelZoneDrag = cancelDrag;
+          svg.setPointerCapture?.(e.pointerId);
+          return;
+        }
+
+        const handleEl = e.target.closest?.('.facs-handle[data-handle]');
+        const zoneG = e.target.closest?.('g.facs-zone[data-zone-id]');
+        if (!zoneG) return;
+
+        const zid = zoneG.getAttribute('data-zone-id');
+        const mid = zoneG.getAttribute('data-measure-id') || null;
+        const wasAlreadySelected = ui.selectedZoneId === zid;
+        pinSelection(mid, { measureId: mid, zoneId: zid, scrollXml: true, focusEditor: false });
+
+        if (prefs.zones !== 'edit' || (!handleEl && !wasAlreadySelected)) return;
+
+        const curZone = getZoneById(zid);
+        if (!curZone) return;
+        e.preventDefault();
+        drag = {
+          mode: handleEl ? handleEl.getAttribute('data-handle') : 'move',
+          pointerId: e.pointerId,
+          zoneId: zid,
+          startPt: pt,
+          startClientX: e.clientX,
+          startClientY: e.clientY,
+          origRect: { ulx: curZone.ulx, uly: curZone.uly, lrx: curZone.lrx, lry: curZone.lry },
+          activeZonesAtStart: getActiveZones(),
+          baseZoneEdits: cloneZoneEditsMap(state.zone_edits),
+          moved: false,
+        };
+        ui.cancelZoneDrag = cancelDrag;
+        svg.setPointerCapture?.(e.pointerId);
+      });
+
+      const applyActiveDragFromEvent = (e) => {
+        const pt = eventToSvgPoint(svg, e);
+        const dx = pt.x - drag.startPt.x;
+        const dy = pt.y - drag.startPt.y;
+        // Recompute from drag-start snapshot so returning to delta=0 or releasing Shift cleanly reverts neighbors.
+        state.zone_edits = cloneZoneEditsMap(drag.baseZoneEdits);
+        const nextRect = applyZoneDrag(drag.origRect, drag.mode, dx, dy, SURFACE_BOUNDS);
+        setZoneRect(drag.zoneId, nextRect);
+
+        const snapEnabled = Boolean(e.shiftKey || document.getElementById('zone-snap-toggle')?.checked);
+        if (snapEnabled && (drag.mode === 'e' || drag.mode === 'w')) {
+          const snap = computeNeighborSnap(
+            drag.activeZonesAtStart,
+            drag.zoneId,
+            drag.mode,
+            drag.origRect,
+            nextRect,
+            SURFACE_BOUNDS
+          );
+          if (snap) {
+            setZoneRect(snap.zone_id, snap.rect);
+          }
+        }
+      };
+
+      svg.addEventListener('pointermove', (e) => {
+        if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.pointerId)) return;
+        const pt = eventToSvgPoint(svg, e);
+
+        if (drag.mode === 'draw') {
+          const rect = clampZoneRect({
+            ulx: Math.min(drag.startPt.x, pt.x),
+            uly: Math.min(drag.startPt.y, pt.y),
+            lrx: Math.max(drag.startPt.x, pt.x),
+            lry: Math.max(drag.startPt.y, pt.y),
+          }, SURFACE_BOUNDS, 1);
+          drag.preview.setAttribute('x', String(rect.ulx));
+          drag.preview.setAttribute('y', String(rect.uly));
+          drag.preview.setAttribute('width', String(Math.max(1, rect.lrx - rect.ulx)));
+          drag.preview.setAttribute('height', String(Math.max(1, rect.lry - rect.uly)));
+          drag.lastRect = rect;
+          return;
+        }
+
+        if (!drag.moved) {
+          const hasClientPoints = [e.clientX, e.clientY, drag.startClientX, drag.startClientY].every(Number.isFinite);
+          const distance = hasClientPoints
+            ? Math.hypot(e.clientX - drag.startClientX, e.clientY - drag.startClientY)
+            : Math.hypot(pt.x - drag.startPt.x, pt.y - drag.startPt.y);
+          if (distance < 4) return;
+          pushZoneUndoSnapshot();
+          drag.moved = true;
+        }
+        applyActiveDragFromEvent(e);
+        ui.dirtySinceExport = true;
+        renderAllZoneOverlays();
+        updateInspectorBar();
+      });
+
+      const finishDrag = (e) => {
+        if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.pointerId)) return;
+        svg.releasePointerCapture?.(drag.pointerId);
+        if (drag.mode === 'draw') {
+          drag.preview.remove();
+          const r = drag.lastRect;
+          if (r && (r.lrx - r.ulx) >= 20 && (r.lry - r.uly) >= 20) {
+            pushZoneUndoSnapshot();
+            const newId = nextCustomZoneId();
+            setZoneRect(newId, r, { systemHint: drag.systemHint });
+            ui.selectedZoneId = newId;
+            ui.drawMode = false;
+            saveState();
+            refreshZoneUi();
+          }
+        } else if (drag.moved) {
+          // Recompute with release-time modifier state (e.g., if Shift was released without further pointermove).
+          if (e.type !== 'pointercancel') applyActiveDragFromEvent(e);
+          saveState();
+          refreshZoneUi();
+        }
+        drag = null;
+        ui.cancelZoneDrag = null;
+      };
+
+      svg.addEventListener('pointerup', finishDrag);
+      svg.addEventListener('pointercancel', finishDrag);
+    }
+
+    populateZoneMeasureDropdown();
+    for (const zSvg of document.querySelectorAll('.facs-zones-svg')) {
+      bindZoneOverlay(zSvg);
+    }
+    const fullFacsPanel = document.getElementById('full-page-facs-panel');
+    fullFacsPanel?.addEventListener('toggle', () => {
+      if (fullFacsPanel.open) renderAllZoneOverlays();
+    });
+    document.getElementById('full-facs-edit-toggle')?.addEventListener('click', () => {
+      setPref('zones', prefs.zones === 'edit' ? 'view' : 'edit');
+      applyPrefs(true);
+    });
+    for (const img of document.querySelectorAll('.facs-stage img')) {
+      img.addEventListener('load', () => {
+        img.closest('.facs-stage')?.querySelector('.facs-img-error')?.remove();
+        renderAllZoneOverlays();
+      });
+      img.addEventListener('error', () => {
+        const stage = img.closest('.facs-stage');
+        if (!stage || stage.querySelector('.facs-img-error')) return;
+        const msg = document.createElement('div');
+        msg.className = 'missing facs-img-error';
+        msg.textContent = 'Facsimile image failed to load: ' + (img.getAttribute('src') || '(empty src)');
+        stage.prepend(msg);
+      });
+    }
+    if (typeof globalThis.addEventListener === 'function') {
+      let resizeTimer;
+      globalThis.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          if (!ui.cancelZoneDrag) renderAllZoneOverlays();
+        }, 100);
+      });
+    }
+
+    /* ---------- Zone Inspector Controls Wiring ---------- */
+    document.getElementById('sync-clear-btn')?.addEventListener('click', clearPinnedSelection);
+
+    document.getElementById('zone-measure-select')?.addEventListener('change', (e) => {
+      const zid = ui.selectedZoneId;
+      if (!zid) return;
+      const newMid = e.target.value || '';
+      const prevZid = getEffectiveFacsZoneForMeasure(newMid);
+      pushZoneUndoSnapshot();
+      // Detach any measures currently pointing to this zone
+      for (const oldMid of getLinkedMeasuresForZone(zid)) {
+        if (oldMid !== newMid) setMeasureFacsLink(oldMid, '');
+      }
+      if (newMid) setMeasureFacsLink(newMid, zid);
+      if (prevZid && prevZid !== zid && getLinkedMeasuresForZone(prevZid).length === 0 &&
+          typeof confirm === 'function' && confirm('Delete the displaced unused zone ' + prevZid + '?')) {
+        deleteZone(prevZid);
+      }
+      saveState();
+      refreshZoneUi();
+    });
+
+    for (const [inputId, field] of [['zone-ulx', 'ulx'], ['zone-uly', 'uly'], ['zone-lrx', 'lrx'], ['zone-lry', 'lry']]) {
+      document.getElementById(inputId)?.addEventListener('change', (e) => {
+        const zid = ui.selectedZoneId;
+        const cur = zid ? getZoneById(zid) : null;
+        if (!cur) return;
+        const val = Number(e.target.value);
+        if (!Number.isFinite(val)) {
+          updateInspectorBar();
+          return;
+        }
+        pushZoneUndoSnapshot();
+        setZoneRect(zid, {
+          ulx: field === 'ulx' ? val : cur.ulx,
+          uly: field === 'uly' ? val : cur.uly,
+          lrx: field === 'lrx' ? val : cur.lrx,
+          lry: field === 'lry' ? val : cur.lry,
+        });
+        saveState();
+        refreshZoneUi();
+      });
+    }
+
+    document.getElementById('zone-draw-btn')?.addEventListener('click', () => {
+      ui.drawMode = !ui.drawMode;
+      renderAllZoneOverlays();
+      updateInspectorBar();
+    });
+
+    function undoZoneEdit() {
+      const snap = ui.undoStack.pop();
+      if (!snap) return;
+      state.zone_edits = snap.zone_edits;
+      state.facs_links = snap.facs_links;
+      ui.selectedZoneId = snap.selectedZoneId;
+      saveState();
+      refreshZoneUi();
+    }
+    document.getElementById('zone-undo-btn')?.addEventListener('click', undoZoneEdit);
+
+    document.getElementById('zone-reset-btn')?.addEventListener('click', () => {
+      const zid = ui.selectedZoneId;
+      if (!zid) return;
+      pushZoneUndoSnapshot();
+      delete state.zone_edits[zid];
+      for (const mid of Object.keys(MEASURE_INFO)) {
+        const orig = hasOwn(ORIG_FACS_LINKS, mid) ? ORIG_FACS_LINKS[mid] : '';
+        if (orig === zid || (hasOwn(state.facs_links, mid) && state.facs_links[mid] === zid)) {
+          delete state.facs_links[mid];
+        }
+      }
+      if (!hasOwn(ORIG_ZONES, zid)) ui.selectedZoneId = null;
+      saveState();
+      refreshZoneUi();
+    });
+
+    function deleteZone(zid) {
+      for (const mid of getLinkedMeasuresForZone(zid)) {
+        setMeasureFacsLink(mid, '');
+      }
+      if (hasOwn(ORIG_ZONES, zid)) {
+        state.zone_edits[zid] = { action: 'delete' };
+      } else {
+        delete state.zone_edits[zid];
+      }
+    }
+
+    function deleteSelectedZone() {
+      const zid = ui.selectedZoneId;
+      if (!zid) return;
+      pushZoneUndoSnapshot();
+      deleteZone(zid);
+      ui.selectedZoneId = null;
+      saveState();
+      refreshZoneUi();
+    }
+    document.getElementById('zone-delete-btn')?.addEventListener('click', deleteSelectedZone);
+
+    document.getElementById('zone-reset-all-btn')?.addEventListener('click', () => {
+      if (countZoneChanges() === 0) return;
+      pushZoneUndoSnapshot();
+      state.zone_edits = Object.create(null);
+      state.facs_links = Object.create(null);
+      if (ui.selectedZoneId && !hasOwn(ORIG_ZONES, ui.selectedZoneId)) ui.selectedZoneId = null;
+      ui.drawMode = false;
+      saveState();
+      refreshZoneUi();
+    });
+
+    /* ---------- Code Drawers Initialization & Reverse Sync ---------- */
     const meiObserver = ('IntersectionObserver' in globalThis)
       ? new IntersectionObserver((entries) => {
           for (const entry of entries) {
@@ -897,11 +2930,32 @@
       renderCodeDrawer(drawer, !meiObserver);
       if (meiObserver) meiObserver.observe(drawer);
 
+      view?.addEventListener('mouseover', (e) => {
+        const refEl = e.target.closest?.('.mei-id-ref[data-ref]');
+        const xmlEl = e.target.closest?.('.x-el[data-mei-id]');
+        const hitId = refEl?.dataset?.ref || xmlEl?.dataset?.meiId || null;
+        if (!hitId) {
+          applyHover(null, null, null);
+          return;
+        }
+        if (getZoneById(hitId)) {
+          const linked = getLinkedMeasuresForZone(hitId);
+          applyHover(linked[0] || null, linked[0] || null, hitId);
+        } else {
+          applyHover(hitId, inferMeasureIdForMeiId(hitId, drawer), null);
+        }
+      });
+
+      view?.addEventListener('mouseleave', () => {
+        applyHover(null, null, null);
+      });
+
       drawer.addEventListener('click', (e) => {
-        const refEl = e.target.closest('[data-ref]');
-        if (!refEl) return;
-        const ref = refEl.dataset.ref;
-        if (ref) highlightRefInDrawer(drawer, ref);
+        const refEl = e.target.closest?.('[data-ref]');
+        const xmlEl = !refEl ? e.target.closest?.('.x-el[data-mei-id]') : null;
+        const ref = refEl?.dataset?.ref || xmlEl?.dataset?.meiId;
+        if (!ref) return;
+        pinSelection(ref, { sourceDrawer: drawer, scrollXml: Boolean(refEl), focusEditor: false });
       });
 
       editBtn.addEventListener('click', () => {
@@ -912,7 +2966,9 @@
         editBtn.textContent = entering ? 'Done Editing' : (kind === 'system' ? 'Edit System MEI' : 'Edit MEI');
         if (entering) {
           editor.value = getCurrentMei(kind, id);
-          editor.focus();
+          editor.focus({ preventScroll: true });
+          if (ui.pinnedId) jumpTextareaToId(editor, ui.pinnedId);
+          updateDrawerStatus(drawer);
         } else {
           renderCodeDrawer(drawer, true);
           applyFilter();
@@ -922,9 +2978,7 @@
       editor.addEventListener('input', () => {
         const val = editor.value;
         const orig = getOrigMei(kind, id);
-        const store = kind === 'system' ? state.system_mei_edits : state.measure_mei_edits;
-        if (val === orig) delete store[id];
-        else store[id] = val;
+        setMeiEdit(kind === 'system' ? 'systems' : 'measures', id, val);
         resetBtn.classList.toggle('is-hidden', val === orig);
         const badge = kind === 'system'
           ? drawer.closest('.system-block')?.querySelector('[data-sys-edited-badge]')
@@ -939,8 +2993,7 @@
       });
 
       resetBtn.addEventListener('click', () => {
-        const store = kind === 'system' ? state.system_mei_edits : state.measure_mei_edits;
-        delete store[id];
+        setMeiEdit(kind === 'system' ? 'systems' : 'measures', id, getOrigMei(kind, id));
         renderCodeDrawer(drawer);
         saveState();
         refreshStats();
@@ -949,6 +3002,7 @@
 
       expandBtn.addEventListener('click', () => {
         const exp = view.classList.toggle('expanded');
+        editor.classList.toggle('expanded', exp);
         expandBtn.textContent = exp ? 'Collapse' : 'Expand';
       });
 
@@ -980,21 +3034,43 @@
       if (ta && ta.value !== note) ta.value = note;
     }
 
+    function gradeItem(item, grade) {
+      const isBar = item.classList.contains('bar-card');
+      const store = isBar ? state.grades : state.system_grades;
+      const id = isBar ? item.dataset.barId : item.dataset.system;
+      const note = item.querySelector(isBar ? '.bar-note' : '.sys-note').value;
+      const location = isBar ? { measure_n: item.dataset.measureN } : { bar_range: item.dataset.barRange };
+      if (!grade && !note) delete store[id];
+      else store[id] = { ...location, system: Number(item.dataset.system), grade, note };
+      if (isBar) applyCardState(item);
+      else applySystemState(item);
+      saveState();
+      refreshStats();
+      applyFilter();
+    }
+
+    function barsAreOpen(sec) {
+      return prefs.scope === 'system' ? sec.classList.contains('force-bars-open') : !sec.classList.contains('force-bars-closed');
+    }
+
+    function visibleUngradedBars(sec) {
+      if (sec.classList.contains('is-hidden') || !barsAreOpen(sec)) return [];
+      return [...sec.querySelectorAll('.bar-card')].filter((card) =>
+        !card.classList.contains('is-hidden') && !state.grades[card.dataset.barId]?.grade);
+    }
+
     for (const card of document.querySelectorAll('.bar-card')) {
       applyCardState(card);
       for (const btn of card.querySelectorAll('.grade-btn[data-grade]')) {
         btn.addEventListener('click', () => {
-          const id = card.dataset.barId;
-          const g = btn.dataset.grade;
-          const note = card.querySelector('.bar-note').value;
-          if (!g && !note) delete state.grades[id];
-          else state.grades[id] = { measure_n: card.dataset.measureN, system: Number(card.dataset.system), grade: g, note };
-          applyCardState(card);
-          saveState();
-          refreshStats();
-          applyFilter();
+          gradeItem(card, btn.dataset.grade);
         });
       }
+      card.addEventListener('click', () => {
+        const sec = card.closest('.system-block');
+        if (prefs.scope !== 'system' && !card.classList.contains('is-hidden') &&
+            !sec?.classList.contains('is-hidden') && barsAreOpen(sec)) activateItem(card);
+      });
       const barNote = card.querySelector('.bar-note');
       barNote.addEventListener('input', (e) => {
         const id = card.dataset.barId;
@@ -1014,16 +3090,12 @@
 
       for (const btn of sec.querySelectorAll('.grade-btn[data-sys-grade]')) {
         btn.addEventListener('click', () => {
-          const g = btn.dataset.sysGrade;
-          const note = sec.querySelector('.sys-note').value;
-          if (!g && !note) delete state.system_grades[sn];
-          else state.system_grades[sn] = { system: Number(sn), bar_range: sec.dataset.barRange, grade: g, note };
-          applySystemState(sec);
-          saveState();
-          refreshStats();
-          applyFilter();
+          gradeItem(sec, btn.dataset.sysGrade);
         });
       }
+      sec.addEventListener('click', () => {
+        if (prefs.scope === 'system' && !sec.classList.contains('is-hidden')) activateItem(sec);
+      });
 
       const sysNote = sec.querySelector('.sys-note');
       sysNote.addEventListener('input', (e) => {
@@ -1037,16 +3109,13 @@
       sysNote.addEventListener('blur', applyFilter);
 
       sec.querySelector('[data-action="pass-all-bars"]').addEventListener('click', () => {
-        for (const card of sec.querySelectorAll('.bar-card')) {
+        const cards = visibleUngradedBars(sec);
+        if (!cards.length) return;
+        for (const card of cards) {
           const id = card.dataset.barId;
           const prev = state.grades[id] || { measure_n: card.dataset.measureN, system: Number(sn), note: '' };
           state.grades[id] = { ...prev, grade: 'pass' };
           applyCardState(card);
-        }
-        const prevSys = state.system_grades[sn] || { system: Number(sn), bar_range: sec.dataset.barRange, note: '' };
-        if (!prevSys.grade) {
-          state.system_grades[sn] = { ...prevSys, grade: 'pass' };
-          applySystemState(sec);
         }
         saveState();
         refreshStats();
@@ -1062,17 +3131,24 @@
           const closed = sec.classList.toggle('force-bars-closed');
           toggleBarsBtn.setAttribute('aria-expanded', closed ? 'false' : 'true');
         }
+        applyFilter();
       });
     }
 
-    /* ---------- Filtering (Measure & System-Wide Aware) ---------- */
+    /* ---------- Filtering (Measure, System & Zone Aware) ---------- */
     function applyFilter() {
       const mode = document.getElementById('filter-select')?.value || 'all';
-      for (const card of document.querySelectorAll('.bar-card')) {
+      const cards = [...document.querySelectorAll('.bar-card')];
+      const systems = [...document.querySelectorAll('.system-block')];
+      for (const card of cards) {
         const id = card.dataset.barId;
         const rec = state.grades[id] || { grade: '', note: '' };
         const g = rec.grade || '';
-        const hasEditOrNote = Boolean(String(rec.note ?? '').trim() || hasOwn(state.measure_mei_edits, id));
+        const hasEditOrNote = Boolean(
+          String(rec.note ?? '').trim() ||
+          hasOwn(state.measure_mei_edits, id) ||
+          measureHasZoneEdit(id)
+        );
         let show = true;
         if (mode === 'ungraded') show = !g;
         else if (mode === 'issues') show = g === 'minor' || g === 'major';
@@ -1082,64 +3158,166 @@
         else if (mode === 'modified') show = hasEditOrNote;
         card.classList.toggle('is-hidden', !show);
       }
-      for (const sec of document.querySelectorAll('.system-block')) {
-        if (prefs.scope !== 'system' || mode === 'all') {
-          sec.classList.remove('is-hidden');
-          continue;
-        }
+      for (const sec of systems) {
         const sn = sec.dataset.system;
         const rec = state.system_grades[sn] || { grade: '', note: '' };
         const g = rec.grade || '';
         const hasSysEditOrNote = Boolean(String(rec.note ?? '').trim() || hasOwn(state.system_mei_edits, sn));
         const cards = [...sec.querySelectorAll('.bar-card')];
-        const hasChildIssue = cards.some((c) => {
-          const cg = state.grades[c.dataset.barId]?.grade || '';
-          return cg === 'minor' || cg === 'major';
-        });
-        const hasChildEditOrNote = cards.some((c) => {
-          const cid = c.dataset.barId;
-          const crec = state.grades[cid] || { note: '' };
-          return Boolean(String(crec.note ?? '').trim() || hasOwn(state.measure_mei_edits, cid));
-        });
+        const childMatches = cards.some((card) => !card.classList.contains('is-hidden'));
         let show = true;
         if (mode === 'ungraded') show = !g;
-        else if (mode === 'issues') show = g === 'minor' || g === 'major' || hasChildIssue;
+        else if (mode === 'issues') show = g === 'minor' || g === 'major';
         else if (mode === 'flagged') show = sec.dataset.flagged === '1';
         else if (mode === 'kb') show = sec.dataset.kb === '1';
         else if (mode === 'events') show = sec.dataset.events === '1';
-        else if (mode === 'modified') show = hasSysEditOrNote || hasChildEditOrNote;
+        else if (mode === 'modified') show = hasSysEditOrNote;
+        if (mode !== 'all') {
+          if (prefs.scope === 'measures') show = childMatches;
+          else if (prefs.scope === 'both' || mode === 'issues' || mode === 'modified') show ||= childMatches;
+        }
         sec.classList.toggle('is-hidden', !show);
+        const passAll = sec.querySelector('[data-action="pass-all-bars"]');
+        const ungraded = visibleUngradedBars(sec).length;
+        passAll.textContent = ungraded ? '✓ Pass ' + ungraded + ' ungraded' : '✓ 0 ungraded';
+        passAll.title = ungraded ? 'Grade ' + ungraded + ' visible ungraded bar(s) Pass' : 'No visible ungraded bars';
+        passAll.disabled = ungraded === 0;
       }
+      const visible = visibleReviewItems();
+      const visibleSystems = systems.filter((sec) => !sec.classList.contains('is-hidden')).length;
+      const sysCount = visibleSystems + '/' + systems.length + ' sys';
+      const barCount = visible.length + '/' + cards.length + ' bars';
+      const count = document.getElementById('filter-count');
+      if (count) count.textContent = prefs.scope === 'system' ? sysCount : prefs.scope === 'measures' ? barCount : barCount + ' · ' + sysCount;
+      const matchingCards = cards.filter((card) => !card.classList.contains('is-hidden')).length;
+      const empty = prefs.scope === 'measures' ? matchingCards === 0 : visibleSystems === 0;
+      document.getElementById('filter-empty-state')?.classList.toggle('is-hidden', !empty);
+      if (!visible.includes(ui.activeItemEl)) activateItem(null);
+    }
+
+    function visibleReviewItems() {
+      const systems = [...document.querySelectorAll('.system-block')].filter((sec) => !sec.classList.contains('is-hidden'));
+      if (prefs.scope === 'system') return systems;
+      return systems.filter(barsAreOpen).flatMap((sec) =>
+        [...sec.querySelectorAll('.bar-card')].filter((card) => !card.classList.contains('is-hidden')));
+    }
+
+    function activateItem(item, scroll = false) {
+      ui.activeItemEl?.classList.remove('is-kb-active');
+      ui.activeItemEl = item;
+      item?.classList.add('is-kb-active');
+      if (scroll) item?.scrollIntoView?.({ block: 'nearest' });
     }
 
     /* ---------- Keyboard Shortcuts (ignored while typing) ---------- */
     document.addEventListener('keydown', (e) => {
-      const tag = (e.target && e.target.tagName) || '';
-      if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
-      const k = e.key.toLowerCase();
-      if (k === 'l') {
-        prefs.layout = prefs.layout === 'stacked' ? 'side' : 'stacked';
-        userPrefs.layout = prefs.layout;
-        applyPrefs(true);
-      } else if (k === 'r') {
-        prefs.raw = prefs.raw === 'shown' ? 'hidden' : 'shown';
-        userPrefs.raw = prefs.raw;
-        applyPrefs(true);
-      } else if (k === 's') {
-        const order = ['both', 'system', 'measures'];
-        prefs.scope = order[(order.indexOf(prefs.scope) + 1) % order.length];
-        userPrefs.scope = prefs.scope;
-        applyPrefs(true);
-        applyFilter();
-      } else if (k === 'c') {
-        const order = ['mei', 'both', 'dsl', 'hidden'];
-        prefs.code = order[(order.indexOf(prefs.code) + 1) % order.length];
-        userPrefs.code = prefs.code;
-        applyPrefs(true);
+      if (e.key === 'Escape') {
+        if (audioRuntime.run) {
+          stopPlayback();
+          return;
+        }
+        clearPinnedSelection();
+        return;
       }
+      const target = e.target;
+      if (['TEXTAREA', 'INPUT', 'SELECT'].includes(target?.tagName) || target?.isContentEditable) return;
+      if (e.key === ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (['BUTTON', 'A', 'SUMMARY'].includes(target?.tagName)) return;
+        if (audioRuntime.run) {
+          e.preventDefault();
+          stopPlayback();
+          return;
+        }
+        const activeTarget = resolveKeyboardPlayTarget();
+        if (activeTarget) {
+          e.preventDefault();
+          playTarget(activeTarget.kind, activeTarget.targetId);
+          return;
+        }
+      }
+      const k = e.key.toLowerCase();
+      if (prefs.zones === 'edit' && k === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        undoZoneEdit();
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (prefs.zones === 'edit' && ui.selectedZoneId) {
+        if (k === 'delete' || k === 'backspace') {
+          e.preventDefault();
+          deleteSelectedZone();
+          return;
+        }
+        const directions = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };
+        const direction = hasOwn(directions, k) && directions[k];
+        const zone = direction && getZoneById(ui.selectedZoneId);
+        if (zone) {
+          e.preventDefault();
+          const step = e.shiftKey ? 10 : 1;
+          pushZoneUndoSnapshot();
+          setZoneRect(zone.zone_id, applyZoneDrag(zone, 'move', direction[0] * step, direction[1] * step, SURFACE_BOUNDS));
+          saveState();
+          refreshZoneUi();
+          return;
+        }
+      }
+
+      if (k === 'j' || k === 'k' || k === 'u') {
+        const items = visibleReviewItems();
+        if (!items.length) return;
+        const index = items.indexOf(ui.activeItemEl);
+        if (k === 'u') {
+          for (let offset = 1; offset <= items.length; offset++) {
+            const item = items[(index + offset) % items.length];
+            if (!(prefs.scope === 'system' ? item.dataset.sysGrade : item.dataset.grade)) {
+              activateItem(item, true);
+              break;
+            }
+          }
+        } else {
+          const next = index === -1 ? (k === 'k' ? items.length - 1 : 0) : index + (k === 'k' ? -1 : 1);
+          if (items[next]) activateItem(items[next], true);
+        }
+        return;
+      }
+      if ((k === 'n' || /^[0-3]$/.test(k)) && ui.activeItemEl) {
+        e.preventDefault();
+        if (k === 'n') ui.activeItemEl.querySelector(prefs.scope === 'system' ? '.sys-note' : '.bar-note')?.focus();
+        else gradeItem(ui.activeItemEl, ['', 'pass', 'minor', 'major'][Number(k)]);
+        return;
+      }
+
+      const cyclePref = (key, order) => setPref(key, order[(order.indexOf(prefs[key]) + 1) % order.length]);
+      if (k === 'l') cyclePref('layout', ['stacked', 'side']);
+      else if (k === 'r') cyclePref('raw', ['hidden', 'shown']);
+      else if (k === 's') cyclePref('scope', ['both', 'system', 'measures']);
+      else if (k === 'c') cyclePref('code', ['mei', 'both', 'dsl', 'hidden']);
+      else if (k === 'z') cyclePref('zones', ['off', 'view', 'edit']);
+      else return;
+      applyPrefs(true);
+      applyFilter();
     });
 
-    document.getElementById('filter-select')?.addEventListener('change', applyFilter);
+    const filterSelect = document.getElementById('filter-select');
+    filterSelect?.addEventListener('change', applyFilter);
+    document.getElementById('show-all-btn')?.addEventListener('click', () => {
+      filterSelect.value = 'all';
+      applyFilter();
+    });
+
+    const settingsBar = document.getElementById('settings-bar');
+    const topbar = document.querySelector('.topbar');
+    if (settingsBar && topbar) {
+      const syncTopbarHeight = () => settingsBar.style.setProperty('--topbar-height', topbar.offsetHeight + 'px');
+      if (typeof ResizeObserver === 'function') new ResizeObserver(syncTopbarHeight).observe(topbar);
+      document.getElementById('toggle-settings-btn')?.addEventListener('click', (e) => {
+        syncTopbarHeight();
+        const pinned = settingsBar.classList.toggle('is-pinned');
+        e.currentTarget.setAttribute('aria-expanded', String(pinned));
+      });
+    }
+
     document.getElementById('copy-format')?.addEventListener('change', refreshExportBox);
     document.getElementById('copy-text-btn')?.addEventListener('click', () => copyExport('text'));
     document.getElementById('copy-json-btn')?.addEventListener('click', () => copyExport('json'));
@@ -1152,58 +3330,693 @@
       }
     });
 
+    function exportFilename(iso) {
+      const stem = String(META.bsb_stem || 'page').replace(/[^a-zA-Z0-9._-]/g, '_');
+      return stem + '_review_v3_' + iso.slice(0, 19).replace(/[-:]/g, '').replace('T', '_') + '.json';
+    }
+
+    const cliBox = document.getElementById('cli-handoff-cmd');
+    function refreshCliHandoff(filename) {
+      if (!cliBox) return;
+      const quote = (arg) => "'" + String(arg).replace(/'/g, "'\\''") + "'";
+      const mei = quote(META.edited_mei_rel || 'edited.mei');
+      const html = quote(META.out_html_rel || (META.review_id || 'review') + '.html');
+      const prefix = 'LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/';
+      const overrides = '--zone-overrides validation/zone_overrides.json';
+      const apply = prefix + 'apply_review_exports.py --review-json ' + quote(filename) + ' --mei ' + mei;
+      const renderArgs = META.render_mode === 'work'
+        ? '--work-mei ' + mei + ' --work-page ' + (Number(META.surface_index) || 1)
+        : '--stage0-dir ' + quote(META.stage0_dir_rel || 'path/to/stage0') + ' --edited-mei ' + mei +
+          (META.unit_id ? ' --unit ' + quote(META.unit_id) : ' --page ' + quote(/_(\d+)$/.exec(META.physical_bsb_stem || META.bsb_stem)?.[1] || 'PAGE'));
+      const renderDefaults = Object.entries(META.defaults || {}).filter(([key, value]) => VALID_PREFS[key]?.has(value));
+      const defaultArgs = renderDefaults.map(([key, value]) => ' --default-' + key + ' ' + quote(value)).join('');
+      const scanArg = META.facs_image_rel ? ' --facs-image ' + quote(META.facs_image_rel) : '';
+      cliBox.value = [
+        apply + ' --dry-run ' + overrides,
+        apply + ' --in-place ' + overrides,
+        prefix + 'render_3pane_review.py ' + renderArgs + ' --out ' + html + defaultArgs + scanArg,
+      ].join('\n');
+    }
+    refreshCliHandoff(exportFilename(new Date().toISOString()));
+    document.getElementById('copy-cli-btn')?.addEventListener('click', async () => {
+      if (!await copyTextToClipboard(cliBox.value, document.getElementById('copy-status'), 'Copied CLI commands!')) {
+        cliBox.focus();
+        cliBox.select();
+      }
+    });
     document.getElementById('export-btn')?.addEventListener('click', () => {
       const payload = buildPayload();
       const blob = new Blob([JSON.stringify(payload, null, 2) + '\n'], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = META.bsb_stem + '_review_v2.json';
+      a.download = exportFilename(payload.exported_utc);
       a.click();
       URL.revokeObjectURL(a.href);
+      refreshCliHandoff(a.download);
+      ui.dirtySinceExport = false;
     });
 
-    document.getElementById('import-input')?.addEventListener('change', async (e) => {
+    function refreshZoneUi() {
+      renderAllZoneOverlays();
+      updateInspectorBar();
+      refreshStats();
+      applyFilter();
+    }
+
+    function refreshReviewUi() {
+      for (const card of document.querySelectorAll('.bar-card')) applyCardState(card);
+      for (const sec of document.querySelectorAll('.system-block')) applySystemState(sec);
+      for (const drawer of document.querySelectorAll('.code-drawer')) renderCodeDrawer(drawer);
+      refreshZoneUi();
+    }
+
+    function refreshStaleBanner() {
+      const banner = document.getElementById('stale-drafts-banner');
+      if (!banner) return;
+      const bars = Object.keys(state.stale_mei_edits.measures);
+      const systems = Object.keys(state.stale_mei_edits.systems);
+      banner.classList.toggle('is-hidden', !bars.length && !systems.length);
+      const groups = [
+        bars.length ? bars.length + ' bar(s) (' + bars.join(', ') + ')' : '',
+        systems.length ? systems.length + ' system(s) (' + systems.join(', ') + ')' : '',
+      ].filter(Boolean);
+      banner.querySelector('[data-stale-drafts-text]').textContent = groups.length
+        ? 'The MEI changed on disk for ' + groups.join(' and ') + '. Review the older XML drafts before using them.'
+        : '';
+    }
+
+    function resolveStaleDrafts(keep) {
+      for (const kind of Object.keys(MEI_EDIT_KEYS)) {
+        const legacyIds = state.stale_legacy_mei_edit_targets[kind];
+        if (keep) {
+          for (const [id, draft] of Object.entries(state.stale_mei_edits[kind])) {
+            state.legacy_mei_edit_targets[kind] = state.legacy_mei_edit_targets[kind].filter((target) => target !== id);
+            if (legacyIds.includes(id)) state.legacy_mei_edit_targets[kind].push(id);
+            setMeiEdit(kind, id, draft);
+          }
+        }
+        state.stale_mei_edits[kind] = makeDict();
+        state.stale_legacy_mei_edit_targets[kind] = [];
+      }
+      saveState();
+      refreshStaleBanner();
+      if (keep) refreshReviewUi();
+    }
+    document.getElementById('keep-stale-drafts-btn')?.addEventListener('click', () => resolveStaleDrafts(true));
+    document.getElementById('discard-stale-drafts-btn')?.addEventListener('click', () => resolveStaleDrafts(false));
+
+    function importCounts(snapshot) {
+      const bars = Object.values(snapshot.grades);
+      const systems = Object.values(snapshot.system_grades);
+      const fields = {
+        'Bar grades': bars.filter((rec) => rec.grade).length,
+        'Bar notes': bars.filter((rec) => rec.note).length,
+        'System grades': systems.filter((rec) => rec.grade).length,
+        'System notes': systems.filter((rec) => rec.note).length,
+        'Bar MEI XML edits': Object.keys(snapshot.measure_mei_edits).length,
+        'System MEI XML edits': Object.keys(snapshot.system_mei_edits).length,
+        'Zone edits': Object.keys(snapshot.zone_edits).length,
+        'Facsimile link edits': Object.keys(snapshot.facs_links).length,
+        'Stale XML drafts': Object.values(snapshot.stale_mei_edits || {}).reduce((n, drafts) => n + Object.keys(drafts).length, 0),
+      };
+      return fields;
+    }
+
+    const importInput = document.getElementById('import-input');
+    let importAttempt = 0;
+    document.getElementById('import-btn')?.addEventListener('click', () => importInput?.click());
+    importInput?.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      let parsed;
+      const attempt = ++importAttempt;
       try {
-        parsed = parseImportPayload(JSON.parse(await file.text()), importContext);
-      } catch (err) {
-        if (typeof alert === 'function') alert('Could not import JSON: ' + err.message);
-        e.target.value = '';
-        return;
-      }
-      const prevState = {
-        grades: makeDict(state.grades),
-        system_grades: makeDict(state.system_grades),
-        measure_mei_edits: makeDict(state.measure_mei_edits),
-        system_mei_edits: makeDict(state.system_mei_edits),
-      };
-      try {
-        state.grades = parsed.grades;
-        state.system_grades = parsed.system_grades;
-        state.measure_mei_edits = parsed.measure_mei_edits;
-        state.system_mei_edits = parsed.system_mei_edits;
-        for (const card of document.querySelectorAll('.bar-card')) applyCardState(card);
-        for (const sec of document.querySelectorAll('.system-block')) applySystemState(sec);
-        for (const drawer of document.querySelectorAll('.code-drawer')) renderCodeDrawer(drawer);
-        refreshStats();
-        applyFilter();
+        const content = await file.text();
+        if (attempt !== importAttempt) return;
+        const parsed = parseImportPayload(JSON.parse(content), importContext);
+        const current = importCounts(state);
+        const incoming = importCounts(parsed);
+        if (Object.values(current).some(Boolean) && typeof confirm === 'function') {
+          const counts = Object.entries(current).map(([label, count]) => label + ': ' + count + ' → ' + incoming[label]);
+          if (!confirm('Replace this review with the imported JSON? Current → Imported\n\n' + counts.join('\n'))) return;
+        }
+        try {
+          localStorage.setItem(STATE_KEY + ':pre-import', JSON.stringify({ saved_utc: new Date().toISOString(), state }));
+        } catch {}
+
+        const prevState = { ...state };
+        const prevZoneUi = { undoStack: [...ui.undoStack], drawMode: ui.drawMode, selectedZoneId: ui.selectedZoneId };
+        try {
+          ui.cancelZoneDrag?.();
+          // Rebase imported XML while retaining the validated zone and facs maps.
+          Object.assign(state, reconcileSavedState(parsed, { origMei: ORIG_MEI }), {
+            zone_edits: parsed.zone_edits,
+            facs_links: parsed.facs_links,
+          });
+          ui.undoStack.length = 0;
+          ui.drawMode = false;
+          if (ui.selectedZoneId && !getZoneById(ui.selectedZoneId)) ui.selectedZoneId = null;
+          refreshReviewUi();
+        } catch (err) {
+          Object.assign(state, prevState);
+          Object.assign(ui, prevZoneUi);
+          refreshReviewUi();
+          throw err;
+        }
+        if (prevZoneUi.selectedZoneId && !ui.selectedZoneId) clearPinnedSelection();
         saveState();
+        refreshStaleBanner();
       } catch (err) {
-        Object.assign(state, prevState);
-        for (const card of document.querySelectorAll('.bar-card')) applyCardState(card);
-        for (const sec of document.querySelectorAll('.system-block')) applySystemState(sec);
-        for (const drawer of document.querySelectorAll('.code-drawer')) renderCodeDrawer(drawer);
-        refreshStats();
-        applyFilter();
-        if (typeof alert === 'function') alert('Could not import JSON: ' + err.message);
+        if (attempt === importAttempt && typeof alert === 'function') alert('Could not import JSON: ' + err.message);
       } finally {
-        e.target.value = '';
+        if (attempt === importAttempt) e.target.value = '';
       }
     });
 
+    /* ---------- Offline Web Audio Playback Engine & Per-Note Highlighter ---------- */
+    function formatSpeedLabel(speed) {
+      return String(speed) + '×';
+    }
+
+    function isPlaybackTargetStale(kind, targetId) {
+      if (kind === 'measure') {
+        const sysNo = MEASURE_INFO[targetId]?.system;
+        return hasOwn(state.measure_mei_edits, targetId) ||
+          (sysNo !== undefined && hasOwn(state.system_mei_edits, String(sysNo)));
+      }
+      if (kind === 'system') {
+        const sec = document.querySelector('.system-block[data-system="' + cssEscape(String(targetId)) + '"]');
+        if (hasOwn(state.system_mei_edits, String(targetId))) return true;
+        if (!sec) return false;
+        return [...sec.querySelectorAll('.bar-card')].some((c) => hasOwn(state.measure_mei_edits, c.dataset.barId));
+      }
+      return false;
+    }
+
+    function updateAudioControlsUi() {
+      const toggleBtn = document.getElementById('toggle-audio-btn');
+      const audioRow = document.getElementById('audio-row');
+      const stopBtn = document.getElementById('audio-stop-btn');
+      const statusEl = document.getElementById('audio-status');
+      const staleEl = document.getElementById('audio-stale-badge');
+      const isPlaying = Boolean(audioRuntime.run);
+
+      if (toggleBtn) {
+        toggleBtn.textContent = (isPlaying ? '■ ' : '♪ ') + formatSpeedLabel(audioPrefs.speed);
+        toggleBtn.classList.toggle('is-playing', isPlaying);
+        const shown = isPlaying || audioRuntime.barPinnedOpen;
+        toggleBtn.setAttribute('aria-expanded', shown ? 'true' : 'false');
+      }
+      if (audioRow) {
+        audioRow.classList.toggle('is-hidden', !(AUDIO_DATA.hasAudio && (isPlaying || audioRuntime.barPinnedOpen)));
+      }
+      if (stopBtn) stopBtn.disabled = !isPlaying;
+
+      for (const btn of document.querySelectorAll('#audio-speed-seg button[data-audio-speed]')) {
+        btn.classList.toggle('active', Number(btn.dataset.audioSpeed) === audioPrefs.speed);
+      }
+      for (const btn of document.querySelectorAll('#audio-timbre-seg button[data-audio-timbre]')) {
+        btn.classList.toggle('active', btn.dataset.audioTimbre === audioPrefs.timbre);
+      }
+      const loopToggle = document.getElementById('audio-loop-toggle');
+      if (loopToggle && loopToggle.checked !== audioPrefs.loop) {
+        loopToggle.checked = audioPrefs.loop;
+      }
+
+      if (statusEl) {
+        if (isPlaying) {
+          const run = audioRuntime.run;
+          if (run.kind === 'system') {
+            const curM = audioRuntime.activeMeasureId && MEASURE_INFO[audioRuntime.activeMeasureId]?.measure_n;
+            statusEl.textContent = 'Playing Sys ' + run.targetId + (curM ? ' · m. ' + curM : '');
+          } else {
+            const mn = MEASURE_INFO[run.targetId]?.measure_n || run.targetId;
+            statusEl.textContent = 'Playing m. ' + mn + (audioPrefs.loop ? ' (Loop)' : '');
+          }
+        } else {
+          statusEl.textContent = AUDIO_DATA.hasAudio ? 'Audio ready' : 'No audio data';
+        }
+      }
+      if (staleEl) {
+        const stale = isPlaying && isPlaybackTargetStale(audioRuntime.run.kind, audioRuntime.run.targetId);
+        staleEl.classList.toggle('is-hidden', !stale);
+      }
+
+      for (const btn of document.querySelectorAll('.play-btn[data-action="play-system"]')) {
+        const active = isPlaying && audioRuntime.run.kind === 'system' && audioRuntime.run.targetId === btn.dataset.system;
+        btn.classList.toggle('is-playing', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.textContent = active ? '■ Stop' : '▶ Play Sys';
+      }
+      for (const btn of document.querySelectorAll('.play-btn[data-action="play-measure"]')) {
+        const active = isPlaying && audioRuntime.run.kind === 'measure' && audioRuntime.run.targetId === btn.dataset.measureId;
+        btn.classList.toggle('is-playing', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.textContent = active ? '■' : '▶';
+      }
+    }
+
+    function clearPlayingHighlights() {
+      clearTrackedClasses(audioRuntime.activeNoteEls, ['vrv-playing']);
+      clearTrackedClasses(audioRuntime.activeMeasureEls, ['vrv-measure-playing', 'zone-playing', 'is-playing-card']);
+      for (const cls of ['vrv-playing', 'vrv-measure-playing', 'zone-playing', 'is-playing-card']) {
+        for (const el of document.querySelectorAll('.' + cls)) {
+          el.classList?.remove(cls);
+        }
+      }
+      audioRuntime.activeNoteIds.clear();
+      audioRuntime.activeMeasureId = null;
+    }
+
+    function applyPlayingHighlights(nextNoteIds, nextMeasureId, { force = false } = {}) {
+      let notesChanged = force || nextNoteIds.size !== audioRuntime.activeNoteIds.size;
+      if (!notesChanged) {
+        for (const id of nextNoteIds) {
+          if (!audioRuntime.activeNoteIds.has(id)) {
+            notesChanged = true;
+            break;
+          }
+        }
+      }
+      if (notesChanged) {
+        clearTrackedClasses(audioRuntime.activeNoteEls, ['vrv-playing']);
+        audioRuntime.activeNoteIds = new Set(nextNoteIds);
+        for (const nid of nextNoteIds) {
+          const esc = cssEscape(nid);
+          for (const el of document.querySelectorAll('.verovio-svg [data-mei-id="' + esc + '"]')) {
+            el.classList.add('vrv-playing');
+            audioRuntime.activeNoteEls.push(el);
+          }
+        }
+      }
+
+      const measureChanged = nextMeasureId !== audioRuntime.activeMeasureId;
+      if (force || measureChanged) {
+        clearTrackedClasses(audioRuntime.activeMeasureEls, ['vrv-measure-playing', 'zone-playing', 'is-playing-card']);
+        audioRuntime.activeMeasureId = nextMeasureId || null;
+        if (nextMeasureId) {
+          const mEsc = cssEscape(nextMeasureId);
+          for (const el of document.querySelectorAll('.verovio-svg g.measure[data-mei-id="' + mEsc + '"]')) {
+            el.classList.add('vrv-measure-playing');
+            audioRuntime.activeMeasureEls.push(el);
+          }
+          const card = document.querySelector('.bar-card[data-bar-id="' + mEsc + '"]');
+          if (card) {
+            card.classList.add('is-playing-card');
+            audioRuntime.activeMeasureEls.push(card);
+          }
+          const zid = getEffectiveFacsZoneForMeasure(nextMeasureId);
+          if (zid) {
+            const zEsc = cssEscape(zid);
+            for (const el of document.querySelectorAll('.facs-zones-svg g.facs-zone[data-zone-id="' + zEsc + '"]')) {
+              el.classList.add('zone-playing');
+              audioRuntime.activeMeasureEls.push(el);
+            }
+          }
+        }
+        if (measureChanged) updateAudioControlsUi();
+      }
+    }
+
+    function resyncPlayingHighlights() {
+      if (!audioRuntime.run) return;
+      applyPlayingHighlights(audioRuntime.activeNoteIds, audioRuntime.activeMeasureId, { force: true });
+    }
+
+    function ensureAudioContext() {
+      const Ctor = globalThis.AudioContext || globalThis.webkitAudioContext;
+      if (!Ctor) return null;
+      if (!audioRuntime.ctx) {
+        const ctx = new Ctor();
+        const master = ctx.createGain();
+        master.gain.value = 0.72;
+        if (typeof ctx.createDynamicsCompressor === 'function') {
+          const comp = ctx.createDynamicsCompressor();
+          comp.threshold.value = -14;
+          comp.knee.value = 18;
+          comp.ratio.value = 4;
+          comp.attack.value = 0.005;
+          comp.release.value = 0.12;
+          master.connect(comp);
+          comp.connect(ctx.destination);
+        } else {
+          master.connect(ctx.destination);
+        }
+        if (typeof ctx.createPeriodicWave === 'function') {
+          // Warm chamber organ harmonic spectrum (8' + 4' + gentle upper partials).
+          const real = new Float32Array([0, 0, 0, 0, 0, 0, 0]);
+          const imag = new Float32Array([0, 1.0, 0.52, 0.24, 0.12, 0.06, 0.03]);
+          audioRuntime.organWave = ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+        }
+        audioRuntime.ctx = ctx;
+        audioRuntime.masterGain = master;
+      }
+      return audioRuntime.ctx;
+    }
+
+    function staffPanValue(staffNum) {
+      const staves = AUDIO_DATA.staves;
+      if (staves.length <= 1) return 0;
+      const idx = staves.findIndex((s) => s.n === staffNum);
+      if (idx < 0) return 0;
+      return -0.22 + (0.44 * idx) / (staves.length - 1);
+    }
+
+    function triggerSynthVoice(ctx, run, ev, whenSec, durSec) {
+      const freq = midiPitchToHz(ev.pitch);
+      const osc = ctx.createOscillator();
+      const filter = typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : null;
+      const gain = ctx.createGain();
+      const panner = typeof ctx.createStereoPanner === 'function' ? ctx.createStereoPanner() : null;
+
+      const isHarpsichord = audioPrefs.timbre === 'harpsichord';
+      if (isHarpsichord) {
+        osc.type = 'sawtooth';
+      } else if (audioRuntime.organWave && typeof osc.setPeriodicWave === 'function') {
+        osc.setPeriodicWave(audioRuntime.organWave);
+      } else {
+        osc.type = 'triangle';
+      }
+      osc.frequency.setValueAtTime(freq, whenSec);
+
+      const safeDur = Math.max(0.015, durSec);
+      const peak = isHarpsichord ? 0.18 : 0.14;
+      const attack = Math.min(safeDur * 0.4, isHarpsichord ? 0.005 : 0.012);
+      const release = isHarpsichord ? 0.03 : 0.035;
+      const stopAt = whenSec + safeDur + release;
+
+      gain.gain.setValueAtTime(0.0001, whenSec);
+      gain.gain.linearRampToValueAtTime(peak, whenSec + attack);
+      if (isHarpsichord) {
+        const decayTarget = Math.max(0.012, peak * Math.exp(-safeDur / 0.55));
+        gain.gain.exponentialRampToValueAtTime(decayTarget, whenSec + safeDur);
+        gain.gain.linearRampToValueAtTime(0.0001, stopAt);
+      } else {
+        gain.gain.setValueAtTime(peak, Math.max(whenSec + attack, whenSec + safeDur - 0.01));
+        gain.gain.linearRampToValueAtTime(0.0001, stopAt);
+      }
+
+      let chain = osc;
+      if (filter) {
+        filter.type = 'lowpass';
+        if (isHarpsichord) {
+          filter.frequency.setValueAtTime(Math.min(4800, freq * 7), whenSec);
+          filter.frequency.exponentialRampToValueAtTime(Math.max(700, freq * 2), whenSec + Math.min(0.6, safeDur));
+        } else {
+          filter.frequency.setValueAtTime(Math.max(1200, Math.min(3000, freq * 4.5)), whenSec);
+        }
+        chain.connect(filter);
+        chain = filter;
+      }
+      chain.connect(gain);
+      if (panner) {
+        panner.pan.setValueAtTime(staffPanValue(ev.staff), whenSec);
+        gain.connect(panner);
+        panner.connect(audioRuntime.masterGain);
+      } else {
+        gain.connect(audioRuntime.masterGain);
+      }
+
+      const voice = { osc, gain, stopAt };
+      run.voices.add(voice);
+      osc.onended = () => {
+        run.voices.delete(voice);
+        try { osc.disconnect(); } catch {}
+        try { filter?.disconnect(); } catch {}
+        try { gain.disconnect(); } catch {}
+        try { panner?.disconnect(); } catch {}
+      };
+      osc.start(whenSec);
+      osc.stop(stopAt + 0.01);
+    }
+
+    function stopRunVoices(run) {
+      if (!run || !audioRuntime.ctx) return;
+      const now = audioRuntime.ctx.currentTime;
+      for (const voice of run.voices) {
+        try {
+          voice.gain.gain.cancelScheduledValues(now);
+          voice.gain.gain.setValueAtTime(Math.max(0.0001, voice.gain.gain.value || 0.0001), now);
+          voice.gain.gain.linearRampToValueAtTime(0.0001, now + 0.025);
+          voice.osc.stop(now + 0.03);
+        } catch {}
+      }
+      run.voices.clear();
+    }
+
+    function stopPlayback() {
+      ++audioRuntime.token;
+      const run = audioRuntime.run;
+      if (run) {
+        if (run.schedTimer !== null) clearInterval(run.schedTimer);
+        if (run.rafId !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(run.rafId);
+        stopRunVoices(run);
+        audioRuntime.run = null;
+      }
+      clearPlayingHighlights();
+      updateAudioControlsUi();
+    }
+
+    function getSystemMeasureIds(sysNo) {
+      const sec = document.querySelector('.system-block[data-system="' + cssEscape(String(sysNo)) + '"]');
+      if (sec) {
+        return [...sec.querySelectorAll('.bar-card')].map((c) => c.dataset.barId).filter(Boolean);
+      }
+      return Object.keys(MEASURE_INFO).filter((mid) => String(MEASURE_INFO[mid].system) === String(sysNo));
+    }
+
+    function currentRunScorePosMs() {
+      const run = audioRuntime.run;
+      if (!run || !audioRuntime.ctx) return 0;
+      const elapsedSec = Math.max(0, audioRuntime.ctx.currentTime - run.ctxAnchorSec);
+      return Math.min(run.plan.durationMs, run.scoreAnchorMs + elapsedSec * 1000 * run.speed);
+    }
+
+    async function playTarget(kind, targetId, { startOffsetMs = 0, toggleOffIfSame = true } = {}) {
+      if (!AUDIO_DATA.hasAudio) return;
+      const key = String(targetId);
+      if (toggleOffIfSame && audioRuntime.run && audioRuntime.run.kind === kind && audioRuntime.run.targetId === key) {
+        stopPlayback();
+        return;
+      }
+      stopPlayback();
+
+      if (kind === 'measure') {
+        const card = document.querySelector('.bar-card[data-bar-id="' + cssEscape(key) + '"]');
+        const host = card?.querySelector('.vrv-measure-host');
+        if (host && host.dataset.vrvMounted !== '1') mountBarSvg(host);
+      }
+
+      const measureIds = kind === 'system' ? getSystemMeasureIds(key) : [key];
+      const plan = buildPlaybackPlan(AUDIO_DATA, {
+        kind,
+        targetId: key,
+        measureIds,
+        mutedStaves: audioRuntime.mutedStaves,
+      });
+      if (!plan || plan.durationMs <= 0) return;
+
+      const ctx = ensureAudioContext();
+      if (!ctx) {
+        const statusEl = document.getElementById('audio-status');
+        if (statusEl) statusEl.textContent = 'Web Audio API unavailable in this browser';
+        audioRuntime.barPinnedOpen = true;
+        updateAudioControlsUi();
+        return;
+      }
+
+      const token = ++audioRuntime.token;
+      try {
+        if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+          await ctx.resume();
+        }
+      } catch {
+        if (token === audioRuntime.token) stopPlayback();
+        return;
+      }
+      if (token !== audioRuntime.token) return;
+
+      const clampedOffset = Math.max(0, Math.min(plan.durationMs, Number(startOffsetMs) || 0));
+      const run = {
+        token,
+        kind,
+        targetId: key,
+        plan,
+        speed: audioPrefs.speed,
+        ctxAnchorSec: ctx.currentTime + 0.04,
+        scoreAnchorMs: clampedOffset,
+        nextAudioIdx: 0,
+        voices: new Set(),
+        schedTimer: null,
+        rafId: null,
+      };
+      // Skip notes that already finished before clampedOffset.
+      while (run.nextAudioIdx < plan.audioEvents.length && plan.audioEvents[run.nextAudioIdx].endMs <= clampedOffset) {
+        run.nextAudioIdx++;
+      }
+      audioRuntime.run = run;
+      updateAudioControlsUi();
+
+      const LOOKAHEAD_SEC = 0.15;
+      const advanceIfFinished = (now) => {
+        const scorePosMs = now < run.ctxAnchorSec
+          ? run.scoreAnchorMs
+          : run.scoreAnchorMs + (now - run.ctxAnchorSec) * 1000 * run.speed;
+        if (scorePosMs < plan.durationMs) return scorePosMs;
+        if (audioPrefs.loop) {
+          run.ctxAnchorSec = now + 0.05;
+          run.scoreAnchorMs = 0;
+          run.nextAudioIdx = 0;
+          clearPlayingHighlights();
+          return 0;
+        }
+        stopPlayback();
+        return null;
+      };
+
+      const pumpScheduler = () => {
+        if (audioRuntime.run !== run || token !== audioRuntime.token) return;
+        const now = ctx.currentTime;
+        if (advanceIfFinished(now) === null) return;
+        const horizonScoreMs = run.scoreAnchorMs + (now + LOOKAHEAD_SEC - run.ctxAnchorSec) * 1000 * run.speed;
+        while (run.nextAudioIdx < plan.audioEvents.length) {
+          const ev = plan.audioEvents[run.nextAudioIdx];
+          if (ev.startMs > horizonScoreMs) break;
+          run.nextAudioIdx++;
+          const effStartMs = Math.max(ev.startMs, run.scoreAnchorMs);
+          if (ev.endMs <= effStartMs) continue;
+          const startSec = run.ctxAnchorSec + (effStartMs - run.scoreAnchorMs) / (1000 * run.speed);
+          const endSec = run.ctxAnchorSec + (ev.endMs - run.scoreAnchorMs) / (1000 * run.speed);
+          const whenSec = Math.max(now + 0.005, startSec);
+          const remDurSec = endSec - whenSec;
+          if (remDurSec <= 0.015) continue;
+          triggerSynthVoice(ctx, run, ev, whenSec, remDurSec);
+        }
+      };
+
+      const stepFrame = () => {
+        if (audioRuntime.run !== run || token !== audioRuntime.token) return;
+        const now = ctx.currentTime;
+        const scorePosMs = advanceIfFinished(now);
+        if (scorePosMs === null) return;
+        if (run.nextAudioIdx === 0 && scorePosMs === 0) pumpScheduler();
+        const { noteIds, measureId } = activePlaybackAtTime(plan, scorePosMs);
+        applyPlayingHighlights(noteIds, measureId);
+        if (typeof requestAnimationFrame === 'function') {
+          run.rafId = requestAnimationFrame(stepFrame);
+        }
+      };
+
+      pumpScheduler();
+      run.schedTimer = setInterval(pumpScheduler, 25);
+      stepFrame();
+    }
+
+    function reanchorActivePlayback() {
+      if (!audioRuntime.run) return;
+      const { kind, targetId } = audioRuntime.run;
+      const posMs = currentRunScorePosMs();
+      playTarget(kind, targetId, { startOffsetMs: posMs, toggleOffIfSame: false });
+    }
+
+    function resolveKeyboardPlayTarget() {
+      if (!AUDIO_DATA.hasAudio) return null;
+      const item = ui.activeItemEl;
+      if (item?.classList?.contains('bar-card')) {
+        return { kind: 'measure', targetId: item.dataset.barId };
+      }
+      if (item?.classList?.contains('system-block')) {
+        return { kind: 'system', targetId: item.dataset.system };
+      }
+      if (ui.pinnedMeasureId && hasOwn(AUDIO_DATA.measures, ui.pinnedMeasureId)) {
+        return { kind: 'measure', targetId: ui.pinnedMeasureId };
+      }
+      return null;
+    }
+
+    function populateAudioStavesControls() {
+      const wrap = document.getElementById('audio-staves-wrap');
+      if (!wrap || typeof document.createElement !== 'function') return;
+      if (!AUDIO_DATA.staves.length) {
+        if (typeof wrap.replaceChildren === 'function') wrap.replaceChildren();
+        return;
+      }
+      const nodes = [];
+      const lbl = document.createElement('span');
+      lbl.className = 'ctrl-label';
+      lbl.textContent = 'Staves';
+      nodes.push(lbl);
+      for (const st of AUDIO_DATA.staves) {
+        const l = document.createElement('label');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = !audioRuntime.mutedStaves.has(st.n);
+        cb.dataset.audioStaff = String(st.n);
+        cb.addEventListener('change', () => {
+          if (cb.checked) audioRuntime.mutedStaves.delete(st.n);
+          else audioRuntime.mutedStaves.add(st.n);
+          reanchorActivePlayback();
+        });
+        l.appendChild(cb);
+        l.appendChild(document.createTextNode(' ' + st.label));
+        nodes.push(l);
+      }
+      if (typeof wrap.replaceChildren === 'function') wrap.replaceChildren(...nodes);
+    }
+
+    populateAudioStavesControls();
+    document.getElementById('toggle-audio-btn')?.addEventListener('click', () => {
+      audioRuntime.barPinnedOpen = !audioRuntime.barPinnedOpen;
+      updateAudioControlsUi();
+    });
+    document.getElementById('audio-stop-btn')?.addEventListener('click', stopPlayback);
+    for (const btn of document.querySelectorAll('#audio-speed-seg button[data-audio-speed]')) {
+      btn.addEventListener('click', () => {
+        const sp = Number(btn.dataset.audioSpeed);
+        if (!VALID_AUDIO_SPEED_SET.has(sp)) return;
+        audioPrefs.speed = sp;
+        savePrefs();
+        updateAudioControlsUi();
+        reanchorActivePlayback();
+      });
+    }
+    for (const btn of document.querySelectorAll('#audio-timbre-seg button[data-audio-timbre]')) {
+      btn.addEventListener('click', () => {
+        const tm = btn.dataset.audioTimbre;
+        if (!VALID_AUDIO_TIMBRES.has(tm)) return;
+        audioPrefs.timbre = tm;
+        savePrefs();
+        updateAudioControlsUi();
+        reanchorActivePlayback();
+      });
+    }
+    document.getElementById('audio-loop-toggle')?.addEventListener('change', (e) => {
+      audioPrefs.loop = Boolean(e.target.checked);
+      savePrefs();
+      updateAudioControlsUi();
+    });
+    for (const btn of document.querySelectorAll('.play-btn[data-action="play-system"]')) {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const sec = btn.closest('.system-block');
+        if (sec && prefs.scope === 'system') activateItem(sec);
+        playTarget('system', btn.dataset.system);
+      });
+    }
+    for (const btn of document.querySelectorAll('.play-btn[data-action="play-measure"]')) {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const card = btn.closest('.bar-card');
+        if (card && prefs.scope !== 'system') activateItem(card);
+        playTarget('measure', btn.dataset.measureId);
+      });
+    }
+    if (typeof globalThis.addEventListener === 'function') {
+      globalThis.addEventListener('pagehide', stopPlayback);
+    }
+
     applyPrefs();
+    updateAudioControlsUi();
+    refreshStaleBanner();
     refreshStats();
     applyFilter();
   }
@@ -1211,10 +4024,27 @@
   globalThis.__REVIEW_WORKBENCH_INTERNALS__ = {
     VALID_PREFS,
     VALID_GRADES,
+    VALID_ZONE_ACTIONS,
+    VALID_AUDIO_SPEEDS,
+    VALID_AUDIO_TIMBRES,
     EVENT_TAGS,
     escHtml,
     escAttr,
     sanitizePrefs,
+    sanitizeAudioPrefs,
+    midiPitchToHz,
+    parseAudioData,
+    buildPlaybackPlan,
+    activePlaybackAtTime,
+    normalizeBounds,
+    clampZoneRect,
+    applyZoneDrag,
+    computeNeighborSnap,
+    allocateCustomZoneId,
+    reconcileSavedState,
+    hashMeiText,
+    formatZoneXml,
+    buildZoneDiffs,
     parseImportPayload,
     highlightMeiXml,
     validateMeiFragment,

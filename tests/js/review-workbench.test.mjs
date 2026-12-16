@@ -1,4 +1,7 @@
-import test from 'node:test';
+import nodeTest from 'node:test';
+
+const roundTripFixture = process.argv[2] === '--legacy-export-fixture';
+const test = roundTripFixture ? () => {} : nodeTest;
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,6 +33,15 @@ test('review_workbench.js parses cleanly and exposes pure helpers without DOM', 
   assert.equal(typeof internals.buildUnifiedDiff, 'function');
   assert.equal(typeof internals.validateMeiFragment, 'function');
   assert.equal(typeof internals.sanitizePrefs, 'function');
+  assert.equal(typeof internals.normalizeBounds, 'function');
+  assert.equal(typeof internals.clampZoneRect, 'function');
+  assert.equal(typeof internals.applyZoneDrag, 'function');
+  assert.equal(typeof internals.computeNeighborSnap, 'function');
+  assert.equal(typeof internals.allocateCustomZoneId, 'function');
+  assert.equal(typeof internals.reconcileSavedState, 'function');
+  assert.equal(typeof internals.hashMeiText, 'function');
+  assert.equal(typeof internals.formatZoneXml, 'function');
+  assert.equal(typeof internals.buildZoneDiffs, 'function');
   assert.equal(typeof internals.parseImportPayload, 'function');
   assert.equal(WORKBENCH_SRC.toLowerCase().includes('</script'), false);
 });
@@ -42,7 +54,7 @@ test('highlightMeiXml handles event tags, attr whitespace, quoted lookalikes, un
 
   const xml = [
     '<!-- <note xml:id="ignored"/> -->',
-    '<measure xml:id="m1" n="1">',
+    '<measure xml:id="m1" n="1" facs="#zone_1">',
     '  <note xml:id="n1" pname="c" oct="4" data-startid="#nope" label=\'startid="#fake"\'>',
     '    <verse><syl wordpos="i">Chri</syl></verse>',
     '  </note>',
@@ -50,6 +62,13 @@ test('highlightMeiXml handles event tags, attr whitespace, quoted lookalikes, un
     '</measure>',
   ].join('\n');
   const html = highlightMeiXml(xml);
+
+  // Full-element `.x-el` wrappers surround both nested and self-closing xml:id elements
+  assert.match(html, /<span class="x-el" data-mei-id="m1">&lt;measure/);
+  assert.match(html, /<span class="x-el" data-mei-id="n1">&lt;note[\s\S]*?&lt;\/note&gt;<\/span>/);
+  assert.match(html, /<span class="x-el" data-mei-id="t1"><span class="x-tag-ev">&lt;tie<\/span>[\s\S]*?&gt;<\/span><\/span>/);
+  // facs="#zone_1" is cross-linked
+  assert.match(html, /<span class="x-attr-align">facs<\/span>="<span class="mei-id-ref" data-ref="zone_1">#zone_1<\/span>"/);
 
   // Comment keeps xml:id unlinked inside .x-cmt
   assert.match(html, /<span class="x-cmt">&lt;!-- &lt;note xml:id="ignored"\/&gt; --&gt;<\/span>/);
@@ -188,10 +207,10 @@ test('sanitizePrefs and parseImportPayload validate shapes, bare XML IDs like su
   const { sanitizePrefs, parseImportPayload } = internals;
 
   const p = sanitizePrefs(
-    { layout: 'bogus', scope: 'system', raw: 'shown', code: 'invalid', zoom: 'l' },
-    { layout: 'side', scope: 'both', raw: 'hidden', code: 'dsl', zoom: 'm' }
+    { layout: 'bogus', scope: 'system', raw: 'shown', code: 'invalid', zoom: 'l', zones: 'bogus' },
+    { layout: 'side', scope: 'both', raw: 'hidden', code: 'dsl', zoom: 'm', zones: 'edit' }
   );
-  assert.deepEqual({ ...p }, { layout: 'side', scope: 'system', raw: 'shown', code: 'dsl', zoom: 'l' });
+  assert.deepEqual({ ...p }, { layout: 'side', scope: 'system', raw: 'shown', code: 'dsl', zoom: 'l', zones: 'edit' });
 
   // v2 full payload
   const v2 = parseImportPayload({
@@ -232,6 +251,8 @@ test('sanitizePrefs and parseImportPayload validate shapes, bare XML IDs like su
   );
 
   // Invalid inputs & bad field types MUST throw (preventing silent state corruption)
+  assert.throws(() => parseImportPayload({}), /empty/);
+  assert.deepEqual({ ...parseImportPayload({ grades: {} }).grades }, {});
   assert.throws(() => parseImportPayload(null), /object/);
   assert.throws(() => parseImportPayload([]), /object/);
   assert.throws(() => parseImportPayload('str'), /object/);
@@ -281,19 +302,37 @@ class MockElement {
     this.children.push(child);
     return child;
   }
-  setAttribute(k, v) { this.attrs[k] = String(v); }
+  get parentElement() { return this.parent; }
+  appendChild(child) { return this.append(child); }
+  replaceChildren(...children) {
+    for (const child of this.children) child.parent = null;
+    this.children = [];
+    for (const child of children) this.append(child);
+  }
+  remove() {
+    this.parent.children = this.parent.children.filter((child) => child !== this);
+    this.parent = null;
+  }
+  setAttribute(k, v) {
+    this.attrs[k] = String(v);
+    if (k === 'class') this.classList = new MockClassList(v.split(' '));
+    if (k.startsWith('data-')) this.dataset[k.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = String(v);
+  }
   getAttribute(k) { return this.attrs[k] ?? null; }
   addEventListener(type, fn) {
     if (!this.listeners.has(type)) this.listeners.set(type, []);
     this.listeners.get(type).push(fn);
   }
   async dispatch(type, extra = {}) {
-    const evt = { target: this, ...extra };
+    const evt = { type, target: this, currentTarget: this, preventDefault() {}, ...extra };
     for (const fn of this.listeners.get(type) || []) {
       await fn(evt);
     }
   }
-  focus() {}
+  async click() { this.clicks = (this.clicks || 0) + 1; await this.dispatch('click'); }
+  focus(options) { (this.focusCalls ||= []).push(options); }
+  scrollIntoView(options) { this.scrolled = options; }
+  setSelectionRange(start, end) { this.selection = [start, end]; }
   select() {}
   matches(sel) {
     const parts = sel.match(/(\.[A-Za-z0-9_-]+|\[[^\]]+\]|#[A-Za-z0-9_-]+|[a-zA-Z]+)/g) || [];
@@ -333,10 +372,23 @@ class MockElement {
     return null;
   }
   querySelectorAll(sel) {
+    const tokens = sel.trim().split(/\s+/).filter((t) => t !== '>');
+    const leafSel = tokens[tokens.length - 1];
+    const ancSels = tokens.slice(0, -1);
     const out = [];
+    const matchesChain = (node) => {
+      if (!node.matches(leafSel)) return false;
+      let cur = node.parent;
+      for (let i = ancSels.length - 1; i >= 0; i--) {
+        while (cur && !cur.matches(ancSels[i])) cur = cur.parent;
+        if (!cur) return false;
+        cur = cur.parent;
+      }
+      return true;
+    };
     const walk = (node) => {
       for (const ch of node.children) {
-        if (ch.matches(sel)) out.push(ch);
+        if (matchesChain(ch)) out.push(ch);
         walk(ch);
       }
     };
@@ -518,6 +570,7 @@ test('workbench DOM wiring handles atomic import rollback, empty-string edit, ov
   meiEditor1.value = '<measure xml:id="m1" n="1">\n  <note pname="d"/>\n</measure>';
   await meiEditor1.dispatch('input');
   await sysEditBtn.dispatch('click');
+  assert.match(sysStatus.textContent, /overlaps bar edit/);
   sysEditor.value = '<measure xml:id="m1" n="1">\n  <note pname="e"/>\n</measure>';
   await sysEditor.dispatch('input');
   assert.match(doc.getElementById('stat-edits').textContent, /MEI Edits: 2 \(⚠ overlap\)/);
@@ -565,8 +618,10 @@ test('workbench DOM wiring handles atomic import rollback, empty-string edit, ov
   await filterSelect.dispatch('change');
   assert.equal(sec1.classList.contains('is-hidden'), false);
   await passAllBtn.dispatch('click');
-  assert.equal(card1.dataset.grade, 'pass');
-  assert.equal(sec1.dataset.sysGrade, 'pass');
+  assert.equal(card1.dataset.grade, 'minor');
+  assert.equal(sec1.dataset.sysGrade, '');
+  assert.equal(passAllBtn.textContent, '✓ 0 ungraded');
+  assert.equal(passAllBtn.disabled, true);
 
   doc.dispatchKey('l');
   assert.equal(body.dataset.layout, 'stacked');
@@ -574,6 +629,1273 @@ test('workbench DOM wiring handles atomic import rollback, empty-string edit, ov
   assert.equal(body.dataset.raw, 'shown');
   doc.dispatchKey('c');
   assert.equal(body.dataset.code, 'both');
+  doc.dispatchKey('z');
+  assert.equal(body.dataset.zones, 'edit');
+  doc.dispatchKey('z');
+  assert.equal(body.dataset.zones, 'off');
+  doc.dispatchKey('z');
+  assert.equal(body.dataset.zones, 'view');
   doc.dispatchKey('l', { target: { tagName: 'TEXTAREA' } });
   assert.equal(body.dataset.layout, 'stacked');
 });
+
+test('zone geometry, neighbor snapping, XML diffs, and strict v3 zone_edits/facs_links import validation', () => {
+  const { internals } = loadInternals();
+  const {
+    clampZoneRect,
+    applyZoneDrag,
+    computeNeighborSnap,
+    formatZoneXml,
+    buildZoneDiffs,
+    parseImportPayload,
+  } = internals;
+
+  const bounds = { width: 1000, height: 800 };
+
+  // Clamping handles reversed corners, negatives, minSize, and page bounds
+  assert.deepEqual(
+    { ...clampZoneRect({ ulx: -20, uly: 795, lrx: 10, lry: 798 }, bounds, 20) },
+    { ulx: 0, uly: 780, lrx: 20, lry: 800 }
+  );
+
+  // Move preserves exact width & height when clamped against right/bottom edge
+  const orig = { ulx: 200, uly: 100, lrx: 500, lry: 300 };
+  assert.deepEqual({ ...applyZoneDrag(orig, 'move', 700, 600, bounds) }, { ulx: 700, uly: 600, lrx: 1000, lry: 800 });
+  assert.deepEqual({ ...applyZoneDrag(orig, 'move', -400, -400, bounds) }, { ulx: 0, uly: 0, lrx: 300, lry: 200 });
+
+  // 8-handle resize clamps against opposite edge (minSize=20) and bounds
+  assert.deepEqual({ ...applyZoneDrag(orig, 'nw', 400, 250, bounds, 20) }, { ulx: 480, uly: 280, lrx: 500, lry: 300 });
+  assert.deepEqual({ ...applyZoneDrag(orig, 'se', 800, 900, bounds, 20) }, { ulx: 200, uly: 100, lrx: 1000, lry: 800 });
+
+  // Neighbor barline snapping adjusts adjacent box in same system within tolerance
+  const activeZones = [
+    { zone_id: 'z1', ulx: 100, uly: 100, lrx: 400, lry: 300, system: 1 },
+    { zone_id: 'z2', ulx: 390, uly: 105, lrx: 700, lry: 295, system: 1 },
+    { zone_id: 'z3', ulx: 100, uly: 400, lrx: 400, lry: 600, system: 2 },
+  ];
+  const dragged = applyZoneDrag(activeZones[0], 'e', 30, 0, bounds);
+  const snap = computeNeighborSnap(activeZones, 'z1', 'e', activeZones[0], dragged, bounds, 80, 20);
+  assert.equal(snap.zone_id, 'z2');
+  assert.deepEqual({ ...snap.rect }, { ulx: 420, uly: 105, lrx: 700, lry: 295 });
+  // Vertical handle does not snap horizontal neighbors
+  assert.equal(computeNeighborSnap(activeZones, 'z1', 's', activeZones[0], dragged, bounds), null);
+
+  // Zone XML formatting and unified diff builder
+  assert.equal(
+    formatZoneXml({ zone_id: 'z1', ulx: 10, uly: 20, lrx: 300, lry: 400 }),
+    '<zone xml:id="z1" type="measure" ulx="10" uly="20" lrx="300" lry="400"/>'
+  );
+  const diff = buildZoneDiffs(
+    {
+      z1: { zone_id: 'z1', ulx: 100, uly: 100, lrx: 400, lry: 300 },
+      z2: { zone_id: 'z2', ulx: 400, uly: 100, lrx: 700, lry: 300 },
+    },
+    {
+      z1: { action: 'update', ulx: 110, uly: 100, lrx: 420, lry: 300 },
+      z2: { action: 'delete' },
+      zone_custom_1: { action: 'add', ulx: 420, uly: 100, lrx: 710, lry: 300 },
+    },
+    { m1: 'z1', m2: 'z2' },
+    { m2: 'zone_custom_1' }
+  );
+  assert.match(diff, /-<zone xml:id="z1" type="measure" ulx="100" uly="100" lrx="400" lry="300"\/>/);
+  assert.match(diff, /\+<zone xml:id="z1" type="measure" ulx="110" uly="100" lrx="420" lry="300"\/>/);
+  assert.match(diff, /-<zone xml:id="z2"/);
+  assert.match(diff, /\+<zone xml:id="zone_custom_1"/);
+  assert.match(diff, /-<measure xml:id="m2" facs="#z2">/);
+  assert.match(diff, /\+<measure xml:id="m2" facs="#zone_custom_1">/);
+
+  // v3 import validation: accepts valid zone_edits + facs_links pointing to added zone
+  const ctx = {
+    bsb_stem: 'bsb00023110_00082',
+    validBarIds: new Set(['m1', 'm2']),
+    validSysIds: new Set(['1']),
+    validZoneIds: new Set(['z1', 'z2']),
+    surfaceBounds: bounds,
+  };
+  const ok = parseImportPayload({
+    zone_edits: {
+      z1: { action: 'update', ulx: 110, uly: 100, lrx: 420, lry: 300 },
+      z2: { action: 'delete' },
+      zone_custom_1: { action: 'add', ulx: 420, uly: 100, lrx: 710, lry: 300 },
+    },
+    facs_links: { m2: '#zone_custom_1' },
+  }, ctx);
+  assert.equal(ok.zone_edits.z1.ulx, 110);
+  assert.equal(ok.zone_edits.z2.action, 'delete');
+  assert.equal(ok.facs_links.m2, 'zone_custom_1');
+
+  // Negative controls: reject unknown/duplicate/out-of-bounds zones, coerced non-numbers, empty validZoneIds, and links to deleted zones
+  assert.throws(() => parseImportPayload({ zone_edits: { z999: { action: 'update', ulx: 0, uly: 0, lrx: 100, lry: 100 } } }, ctx), /unknown zone/);
+  assert.throws(() => parseImportPayload({ zone_edits: { z1: { action: 'add', ulx: 0, uly: 0, lrx: 100, lry: 100 } } }, ctx), /already-existing/);
+  assert.throws(() => parseImportPayload({ zone_edits: { z1: { action: 'update', ulx: 500, uly: 0, lrx: 400, lry: 100 } } }, ctx), /invalid box bounds/);
+  assert.throws(() => parseImportPayload({ zone_edits: { z1: { action: 'update', ulx: 0, uly: 0, lrx: 1500, lry: 100 } } }, ctx), /exceeds surface bounds/);
+  assert.throws(() => parseImportPayload({ zone_edits: { z1: { action: 'update', ulx: null, uly: false, lrx: '150', lry: [200] } } }, ctx), /finite JSON number/);
+  assert.throws(
+    () => parseImportPayload({ zone_edits: { z1: { action: 'update', ulx: 0, uly: 0, lrx: 100, lry: 100 } } }, { ...ctx, validZoneIds: new Set() }),
+    /unknown zone/
+  );
+  assert.throws(() => parseImportPayload({
+    zone_edits: { z2: { action: 'delete' } },
+    facs_links: { m2: 'z2' },
+  }, ctx), /unavailable zone/);
+
+  // Non-zero surface origin bounds are enforced in clampZoneRect, applyZoneDrag, and parseImportPayload
+  const shiftedBounds = { ulx: 100, uly: 50, lrx: 1100, lry: 850 };
+  assert.deepEqual(
+    { ...clampZoneRect({ ulx: 20, uly: 10, lrx: 200, lry: 200 }, shiftedBounds, 20) },
+    { ulx: 100, uly: 50, lrx: 200, lry: 200 }
+  );
+  assert.throws(
+    () => parseImportPayload({ zone_edits: { z1: { action: 'update', ulx: 50, uly: 60, lrx: 200, lry: 200 } } }, { ...ctx, surfaceBounds: shiftedBounds }),
+    /exceeds surface bounds/
+  );
+
+  // Page-scoped custom zone IDs avoid collisions across pages, split-canon units, and existing MEI IDs
+  const { allocateCustomZoneId, reconcileSavedState } = internals;
+  const p1Id = allocateCustomZoneId('surface_p25', new Set(['zone_custom_surface_p25_1']));
+  const p2Id = allocateCustomZoneId('surface_p26', new Set([p1Id]));
+  assert.equal(p1Id, 'zone_custom_surface_p25_2');
+  assert.equal(p2Id, 'zone_custom_surface_p26_1');
+  assert.notEqual(p1Id, p2Id);
+  const c3Id = allocateCustomZoneId('part1_14_canon_03_surface_00098', new Set());
+  const c4Id = allocateCustomZoneId('part1_14_canon_04_surface_00098', new Set());
+  assert.notEqual(c3Id, c4Id);
+
+  // Split-canon unit_id mismatch is rejected even when bsb_stem matches
+  assert.throws(
+    () => parseImportPayload(
+      { meta: { bsb_stem: 'bsb00023110_00098', unit_id: 'part1_14_canon_03' }, system_grades: { '1': { grade: 'pass', note: '' } } },
+      { ...ctx, bsb_stem: 'bsb00023110_00098', unit_id: 'part1_14_canon_04' }
+    ),
+    /belongs to unit part1_14_canon_03/
+  );
+
+  // Reconciling localStorage after a regenerated dashboard drops already-applied zone edits while keeping grades
+  const reconciled = reconcileSavedState(
+    {
+      grades: { m1: { grade: 'pass', note: 'keep' } },
+      system_grades: {},
+      measure_mei_edits: {},
+      system_mei_edits: {},
+      zone_edits: {
+        z_added_now_present: { action: 'add', ulx: 10, uly: 20, lrx: 100, lry: 200 },
+        z_deleted_already_gone: { action: 'delete' },
+        z_still_pending: { action: 'update', ulx: 50, uly: 50, lrx: 250, lry: 250 },
+      },
+      facs_links: {
+        m1: 'z_added_now_present',
+      },
+    },
+    {
+      origZones: {
+        z_added_now_present: { zone_id: 'z_added_now_present', ulx: 10, uly: 20, lrx: 100, lry: 200 },
+        z_still_pending: { zone_id: 'z_still_pending', ulx: 40, uly: 50, lrx: 250, lry: 250 },
+      },
+      origFacsLinks: { m1: 'z_added_now_present' },
+      validBarIds: new Set(['m1']),
+      validSysIds: new Set(['1']),
+    }
+  );
+  assert.equal(reconciled.grades.m1.note, 'keep');
+  assert.equal('z_added_now_present' in reconciled.zone_edits, false);
+  assert.equal('z_deleted_already_gone' in reconciled.zone_edits, false);
+  assert.equal(reconciled.zone_edits.z_still_pending.ulx, 50);
+  assert.equal('m1' in reconciled.facs_links, false);
+});
+
+test('selecting an unlinked measure clears previously selected zone in Zone Inspector', async () => {
+  const root = new MockElement('html');
+  const body = root.append(new MockElement('body'));
+  for (const id of ['stat-sys', 'stat-graded', 'stat-pass', 'stat-minor', 'stat-major', 'stat-edits', 'stat-zones', 'stat-acc', 'copy-status', 'sync-status', 'zone-active-id']) {
+    body.append(new MockElement('span', { id }));
+  }
+  const zoneToolbar = body.append(new MockElement('div', { id: 'zone-toolbar', classes: ['is-hidden'] }));
+  const ulxInput = zoneToolbar.append(new MockElement('input', { id: 'zone-ulx' }));
+  const delBtn = zoneToolbar.append(new MockElement('button', { id: 'zone-delete-btn' }));
+  body.append(new MockElement('select', { id: 'filter-select', value: 'all' }));
+  body.append(new MockElement('textarea', { id: 'export-text' }));
+
+  const sec1 = body.append(new MockElement('section', {
+    classes: ['system-block'],
+    dataset: { system: '1', barRange: 'mm. 1–2', flagged: '0', kb: '0', events: '0' },
+  }));
+  sec1.append(new MockElement('button', { dataset: { action: 'pass-all-bars' } }));
+  sec1.append(new MockElement('button', { dataset: { action: 'toggle-sys-bars' } }));
+  sec1.append(new MockElement('textarea', { classes: ['sys-note'] }));
+
+  const makeCard = (mid, mn) => {
+    const card = sec1.append(new MockElement('article', {
+      classes: ['bar-card'],
+      dataset: { barId: mid, measureN: mn, system: '1', flagged: '0', kb: '0', events: '0' },
+    }));
+    card.append(new MockElement('textarea', { classes: ['bar-note'] }));
+    const dr = card.append(new MockElement('div', { classes: ['code-drawer'], dataset: { targetKind: 'measure', targetId: mid } }));
+    const pre = dr.append(new MockElement('pre', { dataset: { meiView: '' } }));
+    const refSpan = pre.append(new MockElement('span', { classes: ['mei-id-ref'], dataset: { ref: mid } }));
+    dr.append(new MockElement('textarea', { classes: ['is-hidden'], dataset: { meiEditor: '' } }));
+    dr.append(new MockElement('button', { dataset: { action: 'toggle-edit' } }));
+    dr.append(new MockElement('button', { classes: ['is-hidden'], dataset: { action: 'reset-mei' } }));
+    dr.append(new MockElement('button', { dataset: { action: 'expand-mei' } }));
+    dr.append(new MockElement('button', { dataset: { action: 'copy-mei' } }));
+    dr.append(new MockElement('span', { dataset: { xmlStatus: '' } }));
+    return { dr, refSpan };
+  };
+  const c1 = makeCard('m1', '1');
+  const c2 = makeCard('m2', '2');
+
+  const doc = {
+    body,
+    getElementById: (id) => root.querySelector('#' + id),
+    querySelectorAll: (sel) => root.querySelectorAll(sel),
+    querySelector: (sel) => root.querySelector(sel),
+    addEventListener: () => {},
+  };
+  loadInternals({
+    document: doc,
+    localStorage: { getItem: () => null, setItem: () => {} },
+    __REVIEW_META__: {
+      review_id: 'unlink_test',
+      bsb_stem: 'bsb00023110_00082',
+      printed_page: 62,
+      total_systems: 1,
+      total_bars: 2,
+      defaults: { layout: 'stacked', scope: 'both', raw: 'hidden', code: 'mei', zoom: 'm', zones: 'edit' },
+    },
+    __REVIEW_ORIG_MEI__: {
+      systems: { '1': '<measure xml:id="m1" n="1" facs="#z1"/><measure xml:id="m2" n="2"/>' },
+      measures: { m1: '<measure xml:id="m1" n="1" facs="#z1"/>', m2: '<measure xml:id="m2" n="2"/>' },
+    },
+    __REVIEW_FACS_DATA__: {
+      surface_id: 'surface_1',
+      has_facsimile: true,
+      surface_bounds: { ulx: 0, uly: 0, lrx: 1000, lry: 800 },
+      width: 1000,
+      height: 800,
+      zones: [{ zone_id: 'z1', ulx: 10, uly: 20, lrx: 200, lry: 200, measure_id: 'm1', measure_n: '1', system: 1 }],
+      measures: [
+        { measure_id: 'm1', measure_n: '1', system: 1, facs_zone_id: 'z1' },
+        { measure_id: 'm2', measure_n: '2', system: 1, facs_zone_id: '' },
+      ],
+    },
+  });
+
+  // Pin m1 (linked to z1) -> Zone Inspector selects z1
+  await c1.dr.dispatch('click', { target: c1.refSpan });
+  assert.equal(doc.getElementById('zone-active-id').textContent, 'z1');
+  assert.equal(ulxInput.value, '10');
+  assert.equal(delBtn.disabled, false);
+
+  // Pin m2 (unlinked!) -> Zone Inspector MUST clear z1 and disable Reset/Delete
+  await c2.dr.dispatch('click', { target: c2.refSpan });
+  assert.match(doc.getElementById('zone-active-id').textContent, /Select a box/);
+  assert.equal(ulxInput.value, '');
+  assert.equal(delBtn.disabled, true);
+});
+
+const STATE_KEY = 'ddt-01-review-v2:fixture:fixture';
+const PREFS_KEY = 'ddt-01-review-v2-prefs';
+
+function fixture({
+  storage = new Map(), scope = 'both', zones = 'view', confirm, failSave = false, originals,
+  measureGroups = [['m1', 'm2', 'm3', 'm4'], ['m5']],
+} = {}) {
+  const root = new MockElement('html');
+  const body = root.append(new MockElement('body'));
+  const $ = (id) => root.querySelector('#' + id);
+  const el = (parent, tag, options) => parent.append(new MockElement(tag, options));
+  for (const [tag, id] of [
+    ['div', 'inspector-row'], ['div', 'sync-status'], ['span', 'save-status'], ['span', 'filter-count'],
+    ['span', 'stat-sys'], ['select', 'filter-select'], ['select', 'copy-format'], ['textarea', 'export-text'],
+    ['button', 'show-all-btn'], ['button', 'import-btn'], ['input', 'import-input'], ['button', 'export-btn'],
+    ['div', 'filter-empty-state'], ['div', 'stale-drafts-banner'], ['button', 'keep-stale-drafts-btn'],
+    ['button', 'discard-stale-drafts-btn'], ['textarea', 'cli-handoff-cmd'], ['div', 'zone-toolbar'],
+  ]) el(body, tag, { id });
+  $('filter-select').value = 'all';
+  $('copy-format').value = 'json';
+  el($('stale-drafts-banner'), 'span', { dataset: { staleDraftsText: '' } });
+  for (const [tag, id] of [
+    ['input', 'zone-ulx'], ['button', 'zone-undo-btn'], ['button', 'zone-draw-btn'],
+    ['select', 'zone-measure-select'], ['span', 'zone-active-id'], ['span', 'zone-integrity-badge'],
+  ]) el($('zone-toolbar'), tag, { id });
+
+  const overlay = el(body, 'svg', { classes: ['facs-zones-svg'], dataset: { facsScope: 'page' } });
+  overlay.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 });
+
+  const buildDrawer = (item, kind, id) => {
+    const pane = el(item, 'figure', { classes: ['pane-edited'] });
+    const badge = el(pane, 'span', { classes: ['is-hidden'], dataset: { staleSvgBadge: '' } });
+    const drawer = el(item, 'div', { classes: ['code-drawer'], dataset: { targetKind: kind, targetId: id } });
+    const view = el(drawer, 'pre', { dataset: { meiView: '' } });
+    const editor = el(drawer, 'textarea', { classes: ['is-hidden'], dataset: { meiEditor: '' } });
+    const status = el(drawer, 'span', { dataset: { xmlStatus: '' } });
+    const button = (action) => el(drawer, 'button', { dataset: { action } });
+    button('copy-mei');
+    return { drawer, pane, badge, view, editor, status, edit: button('toggle-edit'), reset: button('reset-mei'), expand: button('expand-mei') };
+  };
+
+  const systems = [];
+  const cards = {};
+  const orig = { systems: {}, measures: {} };
+  const measureInfo = [];
+  for (const [index, mids] of measureGroups.entries()) {
+    const sn = String(index + 1);
+    const item = el(body, 'section', { classes: ['system-block'], dataset: { system: sn, barRange: 'fixture' } });
+    const bulk = el(item, 'button', { dataset: { action: 'pass-all-bars' } });
+    el(item, 'button', { dataset: { action: 'toggle-sys-bars' } });
+    const note = el(item, 'textarea', { classes: ['sys-note'] });
+    const conflict = el(item, 'span', { dataset: { sysConflictBadge: '' } });
+    systems.push({ item, bulk, note, conflict, ...buildDrawer(item, 'system', sn) });
+    orig.systems[sn] = '';
+    for (const [barIndex, mid] of mids.entries()) {
+      const mn = String(barIndex + 1);
+      const itemCard = el(item, 'article', {
+        classes: ['bar-card'], dataset: { barId: mid, measureN: mn, system: sn, flagged: barIndex < 3 ? '1' : '0' },
+      });
+      const note = el(itemCard, 'textarea', { classes: ['bar-note'] });
+      cards[mid] = { item: itemCard, note, ...buildDrawer(itemCard, 'measure', mid) };
+      orig.measures[mid] = '<measure xml:id="' + mid + '"><note xml:id="n.1" /></measure>';
+      orig.systems[sn] += orig.measures[mid];
+      measureInfo.push({ measure_id: mid, measure_n: mn, system: Number(sn),
+        facs_zone_id: { m1: 'z1', m2: 'z2' }[mid] || '' });
+    }
+  }
+
+  const score = el(systems[0].pane, 'svg', { classes: ['verovio-svg'], dataset: { vrvKind: 'system', system: '1' } });
+  const scoreMeasure = el(score, 'g', { classes: ['measure'], dataset: { meiId: measureGroups[0][0] } });
+  const scoreNote = el(scoreMeasure, 'g', { dataset: { meiId: 'n.1' } });
+  const doc = {
+    body,
+    getElementById: $,
+    querySelectorAll: (sel) => root.querySelectorAll(sel),
+    querySelector: (sel) => root.querySelector(sel),
+    createElement: (tag) => {
+      const item = new MockElement(tag);
+      if (tag === 'a') item.click = () => { doc.downloaded = item.download; };
+      return item;
+    },
+    createElementNS: (_, tag) => new MockElement(tag),
+    addEventListener: (type, cb) => root.addEventListener(type, cb),
+  };
+  const windowListeners = new Map();
+  loadInternals({
+    document: doc,
+    innerHeight: 600,
+    addEventListener: (type, cb) => windowListeners.set(type, cb),
+    confirm,
+    setTimeout: () => 1,
+    localStorage: {
+      getItem: (key) => storage.get(key) || null,
+      setItem: (key, value) => {
+        if (failSave && key === STATE_KEY) throw new Error('Storage quota');
+        storage.set(key, value);
+      },
+    },
+    __REVIEW_META__: {
+      bsb_stem: 'fixture', review_id: 'fixture', workbench_version: 3,
+      defaults: { scope, zones, code: 'mei' },
+      render_mode: 'work', edited_mei_rel: "a'b.mei", surface_index: 2,
+    },
+    __REVIEW_ORIG_MEI__: originals || orig,
+    __REVIEW_FACS_DATA__: {
+      surface_id: 'fixture', has_facsimile: true, width: 1000, height: 1000,
+      zones: [
+        { zone_id: 'z1', ulx: 100, uly: 100, lrx: 250, lry: 300, system: 1 },
+        { zone_id: 'z2', ulx: 230, uly: 100, lrx: 400, lry: 300, system: 1 },
+      ],
+      measures: measureInfo,
+    },
+  });
+  const fileInput = $('import-input');
+  return {
+    $, body, systems, cards, orig, overlay, score, scoreNote, doc, storage, windowListeners,
+    payload: () => JSON.parse($('export-text').value),
+    saved: () => JSON.parse(storage.get(STATE_KEY) || "null"),
+    key: (key, extra) => root.dispatch('keydown', { key, target: body, ...extra }),
+    filter: async (value) => {
+      $('filter-select').value = value;
+      await $('filter-select').dispatch('change');
+    },
+    importJson: async (data) => {
+      fileInput.value = 'fixture.json';
+      fileInput.files = [{ text: async () => JSON.stringify(data) }];
+      await fileInput.dispatch('change');
+    },
+  };
+}
+
+test('bulk pass only grades visible ungraded bars, with live filter counts and explicit system grades', async () => {
+  const f = fixture();
+  const [sys, other] = f.systems;
+  await f.importJson({ grades: { m1: { grade: 'minor' }, m2: { grade: 'major' } } });
+  await f.filter('flagged');
+  assert.equal(other.item.classList.contains('is-hidden'), false);
+  assert.equal(sys.bulk.disabled, false);
+  assert.equal(sys.bulk.textContent, '✓ Pass 1 ungraded');
+  assert.match(sys.bulk.title, /1 visible/);
+  await sys.bulk.dispatch('click');
+  const saved = f.saved();
+  assert.equal(saved.grades.m1.grade, 'minor');
+  assert.equal(saved.grades.m2.grade, 'major');
+  assert.equal(saved.grades.m3.grade, 'pass');
+  assert.equal(saved.grades.m4, undefined);
+  assert.equal(saved.system_grades['1'], undefined);
+  assert.equal(sys.bulk.textContent, '✓ 0 ungraded');
+  assert.equal(sys.bulk.disabled, true);
+  await sys.bulk.dispatch('click');
+  assert.deepEqual(f.saved(), saved);
+  await f.filter('issues');
+  assert.equal(other.item.classList.contains('is-hidden'), true);
+  assert.match(f.$('filter-count').textContent, /2\/5 bars/);
+  await f.filter('events');
+  assert.equal(f.$('filter-empty-state').classList.contains('is-hidden'), false);
+  await f.$('show-all-btn').dispatch('click');
+  assert.equal(f.$('filter-empty-state').classList.contains('is-hidden'), true);
+
+  const measures = fixture({ scope: 'measures' });
+  await measures.importJson({ system_grades: { '2': { grade: 'major' } }, grades: { m1: { grade: 'major' } } });
+  await measures.filter('issues');
+  assert.equal(measures.systems[1].item.classList.contains('is-hidden'), true);
+  assert.equal(measures.$('filter-count').textContent, '1/5 bars');
+  // Manually collapsing matching systems in Bars Only scope must NOT trigger filter-empty-state
+  await measures.systems[0].item.querySelector('[data-action="toggle-sys-bars"]').dispatch('click');
+  assert.equal(measures.$('filter-empty-state').classList.contains('is-hidden'), true);
+});
+
+test('saved XML reconciles applied edits, quarantines drift through reloads, and lets reviewers keep or discard drafts', async () => {
+  const { hashMeiText, reconcileSavedState } = loadInternals().internals;
+  const older = '<measure xml:id="m1" n="old"/>';
+  const newer = '<measure xml:id="m1" n="new"/>';
+  const origMei = { measures: { m1: newer }, systems: { '1': '<measure/>' } };
+  const saved = {
+    measure_mei_edits: { m1: older },
+    system_mei_edits: { '1': origMei.systems['1'] },
+    mei_edit_baselines: { measures: { m1: hashMeiText('<measure xml:id="m1"/>') } },
+  };
+  const reconciled = reconcileSavedState(saved, { origMei });
+  assert.equal(reconciled.system_mei_edits['1'], undefined);
+  assert.equal(reconciled.measure_mei_edits.m1, undefined);
+  assert.equal(reconciled.stale_mei_edits.measures.m1, older);
+  assert.equal(reconcileSavedState({ measure_mei_edits: { m1: older } }, { origMei }).mei_edit_baselines.measures.m1, hashMeiText(newer));
+  // Prototype property IDs on plain origMei objects must not throw
+  const protoRec = reconcileSavedState(
+    { measure_mei_edits: { hasOwnProperty: '<measure xml:id="hasOwnProperty"/>' } },
+    { origMei: { measures: {}, systems: {} } }
+  );
+  assert.equal(protoRec.measure_mei_edits.hasOwnProperty, '<measure xml:id="hasOwnProperty"/>');
+
+  const open = (draft, originals = origMei) => fixture({
+    storage: new Map([[STATE_KEY, JSON.stringify(draft)]]), originals,
+  });
+  const alreadyApplied = open(saved, { ...origMei, measures: { m1: older } });
+  assert.deepEqual(alreadyApplied.payload().measure_mei_edits, {});
+  assert.equal(alreadyApplied.$('stale-drafts-banner').classList.contains('is-hidden'), true);
+
+  const f = open(saved);
+  assert.equal(f.$('stale-drafts-banner').classList.contains('is-hidden'), false);
+  assert.match(f.$('stale-drafts-banner').querySelector('[data-stale-drafts-text]').textContent, /1 bar\(s\) \(m1\)/);
+  assert.deepEqual(f.payload().measure_mei_edits, {});
+  f.cards.m1.note.value = 'Review note';
+  await f.cards.m1.note.dispatch('input');
+  const reloaded = open(f.saved());
+  assert.equal(reloaded.$('stale-drafts-banner').classList.contains('is-hidden'), false);
+  await reloaded.$('keep-stale-drafts-btn').dispatch('click');
+  assert.equal(reloaded.payload().measure_mei_edits.m1, older);
+  assert.equal(reloaded.saved().mei_edit_baselines.measures.m1, hashMeiText(newer));
+  assert.equal(reloaded.payload().mei_edit_baselines, undefined);
+  assert.equal(reloaded.$('stale-drafts-banner').classList.contains('is-hidden'), true);
+
+  const discard = open(saved);
+  await discard.$('discard-stale-drafts-btn').dispatch('click');
+  assert.deepEqual(discard.saved().stale_mei_edits.measures, {});
+  assert.deepEqual(discard.payload().measure_mei_edits, {});
+  assert.equal(discard.$('stale-drafts-banner').classList.contains('is-hidden'), true);
+});
+
+async function zonePointer(f, type, x, y = 16, zid = 'z1') {
+  const target = f.overlay.querySelector('g[data-zone-id="' + zid + '"]')?.querySelector('.facs-zone-rect') || f.overlay;
+  await f.overlay.dispatch(type, { target, button: 0, pointerId: 1, clientX: x, clientY: y });
+}
+
+test('zone gestures use a client-pixel threshold, select first, layer handles above siblings, and undo only once', async () => {
+  const f = fixture({ zones: 'edit' });
+  assert.equal(f.$('zone-undo-btn').disabled, true);
+  await zonePointer(f, 'pointerdown', 15);
+  await zonePointer(f, 'pointermove', 18);
+  await zonePointer(f, 'pointerup', 18);
+  assert.match(f.$('zone-active-id').textContent, /z1/);
+  assert.equal(f.saved(), null);
+  const selected = f.overlay.children.at(-1);
+  assert.equal(selected.dataset.zoneId, 'z1');
+  assert.equal(Number(selected.querySelector('.facs-handle').getAttribute('width')), 120);
+  assert.equal(Number(selected.querySelector('.facs-handle-hit').getAttribute('width')), 180);
+
+  await zonePointer(f, 'pointerdown', 15);
+  await zonePointer(f, 'pointermove', 18);
+  await zonePointer(f, 'pointerup', 18);
+  assert.equal(f.saved(), null);
+  assert.equal(f.$('zone-undo-btn').disabled, true);
+
+  await zonePointer(f, 'pointerdown', 15);
+  await zonePointer(f, 'pointermove', 20);
+  await zonePointer(f, 'pointermove', 21);
+  await zonePointer(f, 'pointerup', 21);
+  assert.equal(f.saved().zone_edits.z1.ulx, 160);
+  assert.equal(f.$('zone-undo-btn').disabled, false);
+  await f.$('zone-undo-btn').dispatch('click');
+  assert.deepEqual(f.saved().zone_edits, {});
+  assert.equal(f.$('zone-undo-btn').disabled, true);
+});
+
+test('import button opens the chooser, cancel preserves drafts and undo, confirmed import backs up and clears undo', async () => {
+  const prompts = [];
+  let proceed = false;
+  const f = fixture({ zones: 'edit', confirm: (message) => { prompts.push(message); return proceed; } });
+  await f.$('import-btn').dispatch('click');
+  assert.equal(f.$('import-input').clicks, 1);
+  await zonePointer(f, 'pointerdown', 15);
+  await f.key('ArrowRight');
+  await f.cards.m1.item.dispatch('click');
+  await f.key('2');
+  f.cards.m1.note.value = 'local review';
+  await f.cards.m1.note.dispatch('input');
+  const before = f.saved();
+  const incoming = {
+    grades: { m2: { grade: 'pass' }, m3: { grade: 'major', note: 'new' } },
+    system_grades: { '2': { grade: '', note: 'system note' } },
+    measure_mei_edits: { m2: '<measure xml:id="m2" label="draft"/>' },
+    zone_edits: { z1: { action: 'delete' } },
+    facs_links: { m1: '' },
+  };
+  await f.importJson(incoming);
+  assert.match(prompts[0], /Bar grades: 1 → 2/);
+  assert.match(prompts[0], /System notes: 0 → 1/);
+  assert.match(prompts[0], /Bar MEI XML edits: 0 → 1/);
+  assert.match(prompts[0], /Zone edits: 1 → 1\nFacsimile link edits: 0 → 1/);
+  assert.deepEqual(f.saved(), before);
+  assert.equal(f.cards.m1.note.value, 'local review');
+  assert.equal(f.$('zone-undo-btn').disabled, false);
+  assert.equal(f.storage.has(STATE_KEY + ':pre-import'), false);
+  assert.equal(f.$('import-input').value, '');
+
+  proceed = true;
+  await f.$('zone-draw-btn').dispatch('click');
+  await f.importJson(incoming);
+  const backup = JSON.parse(f.storage.get(STATE_KEY + ':pre-import'));
+  assert.ok(Number.isFinite(Date.parse(backup.saved_utc)));
+  assert.deepEqual(backup.state, before);
+  assert.equal(f.cards.m2.item.dataset.grade, 'pass');
+  assert.equal(f.$('zone-undo-btn').disabled, true);
+  assert.match(f.$('zone-active-id').textContent, /Select a box/);
+  assert.equal(f.$('zone-draw-btn').classList.contains('draw-active'), false);
+  await f.$('zone-undo-btn').dispatch('click');
+  await f.key('z', { ctrlKey: true });
+  assert.deepEqual(f.saved().zone_edits, incoming.zone_edits);
+});
+
+async function mixedLegacyExport(f, legacyFragment, nativeFragment) {
+  await f.importJson({ meta: { workbench_version: 2 }, system_mei_edits: { '1': legacyFragment } });
+  assert.deepEqual(f.payload().legacy_mei_edit_targets, { systems: ['1'], measures: [] });
+  const [legacy, native] = f.systems;
+  await legacy.edit.dispatch('click');
+  legacy.editor.value = legacyFragment.replace('<measure ', '<measure label="v3 follow-up" ');
+  await legacy.editor.dispatch('input');
+  await native.edit.dispatch('click');
+  native.editor.value = nativeFragment;
+  await native.editor.dispatch('input');
+  assert.deepEqual(f.payload().legacy_mei_edit_targets, { systems: ['1'], measures: [] });
+  return f.payload();
+}
+
+test('v2 XML imports remain tagged after editing and v3 re-import, and clear their provenance on reset or exact revert', async () => {
+  const f = fixture();
+  const [legacy] = f.systems;
+  const payload = await mixedLegacyExport(f, '<measure xml:id="m1"/>', '<measure xml:id="m5"/>');
+  await f.importJson(payload);
+  assert.deepEqual(f.payload().legacy_mei_edit_targets.systems, ['1']);
+  await legacy.reset.dispatch('click');
+  assert.equal(f.payload().legacy_mei_edit_targets, undefined);
+
+  await f.importJson({ measure_mei_edits: { m1: '<measure xml:id="m1" label="legacy"/>' } });
+  assert.deepEqual(f.payload().legacy_mei_edit_targets.measures, ['m1']);
+  f.cards.m1.editor.value = f.orig.measures.m1;
+  await f.cards.m1.editor.dispatch('input');
+  assert.equal(f.payload().legacy_mei_edit_targets, undefined);
+  assert.deepEqual(f.saved().mei_edit_baselines.measures, {});
+
+  const { parseImportPayload } = loadInternals().internals;
+  assert.throws(() => parseImportPayload({
+    ...payload, legacy_mei_edit_targets: { systems: ['3'] },
+  }), /must list imported XML edit IDs/);
+});
+
+test('local save failures warn on unload until a timestamped export covers the current edits', async () => {
+  const f = fixture({ failSave: true });
+  const unload = f.windowListeners.get('beforeunload');
+  const event = { preventDefault() { this.prevented = true; } };
+  unload(event);
+  assert.equal(event.prevented, undefined);
+  f.cards.m1.note.value = 'unsaved';
+  await f.cards.m1.note.dispatch('input');
+  assert.match(f.$('save-status').textContent, /Local save failed — Export JSON/);
+  assert.equal(f.$('save-status').classList.contains('major'), true);
+  unload(event);
+  assert.equal(event.prevented, true);
+  assert.equal(event.returnValue, '');
+  await f.$('export-btn').dispatch('click');
+  assert.match(f.doc.downloaded, /^fixture_review_v3_\d{8}_\d{6}\.json$/);
+  assert.match(f.$('cli-handoff-cmd').value, new RegExp(f.doc.downloaded.replace('.', '\\.')));
+  assert.match(f.$('cli-handoff-cmd').value, /--work-page 2/);
+  assert.match(f.$('cli-handoff-cmd').value, /--dry-run --zone-overrides/);
+  assert.match(f.$('cli-handoff-cmd').value, /--in-place --zone-overrides/);
+  event.prevented = false;
+  unload(event);
+  assert.equal(event.prevented, false);
+});
+
+test('XML expansion, linked stale panes, missing SVG IDs, and viewport-safe caret jumps', async () => {
+  const f = fixture();
+  const [sys] = f.systems;
+  const bar = f.cards.m1;
+  await bar.edit.dispatch('click');
+  await bar.expand.dispatch('click');
+  assert.equal(bar.view.classList.contains('expanded'), true);
+  assert.equal(bar.editor.classList.contains('expanded'), true);
+  await bar.expand.dispatch('click');
+  assert.equal(bar.editor.classList.contains('expanded'), false);
+  bar.editor.value = '<measure xml:id="m1"><note xml:id  =  \'n.1\'/></measure>';
+  await bar.editor.dispatch('input');
+  assert.equal(bar.badge.classList.contains('is-hidden'), false);
+  assert.equal(sys.pane.classList.contains('is-stale'), true);
+  assert.equal(f.cards.m2.pane.classList.contains('is-stale'), false);
+
+  bar.editor.focusCalls = [];
+  bar.editor.getBoundingClientRect = () => ({ top: 650, bottom: 950 });
+  await f.score.dispatch('click', { target: f.scoreNote });
+  assert.equal(bar.editor.focusCalls.length, 0);
+  assert.equal(bar.editor.value.slice(...bar.editor.selection), "xml:id  =  'n.1'");
+  bar.editor.getBoundingClientRect = () => ({ top: 100, bottom: 300 });
+  await f.score.dispatch('click', { target: f.scoreNote });
+  assert.equal(bar.editor.focusCalls.at(-1).preventScroll, true);
+
+  // Live missing-ID check inspects edited XML text even when stale <pre> DOM still contains the old .x-el
+  sys.view.append(new MockElement('span', { classes: ['x-el'], dataset: { meiId: 'n.1' } }));
+  await sys.edit.dispatch('click');
+  assert.match(sys.status.textContent, /overlaps bar edit/);
+  sys.editor.value = '<measure xml:id="m1"/>';
+  await sys.editor.dispatch('input');
+  assert.equal(f.cards.m2.pane.classList.contains('is-stale'), true);
+  await f.score.dispatch('click', { target: f.scoreNote });
+  assert.match(f.$('sync-status').textContent, /#n\.1 not found in edited XML — SVG is pre-edit/);
+  // Re-adding the ID clears the missing-ID notice path
+  sys.editor.value = '<measure xml:id="m1"><note xml:id="n.1"/></measure>';
+  await sys.editor.dispatch('input');
+  await f.score.dispatch('click', { target: f.scoreNote });
+  assert.doesNotMatch(f.$('sync-status').textContent, /not found in edited XML/);
+});
+
+test('keyboard navigation grades active bars or systems, focuses notes, and edits zones only outside controls', async () => {
+  const f = fixture({ zones: 'edit' });
+  await f.key('j');
+  assert.equal(f.cards.m1.item.classList.contains('is-kb-active'), true);
+  assert.equal(f.cards.m1.item.scrolled.block, 'nearest');
+  await f.key('1');
+  assert.equal(f.cards.m1.item.dataset.grade, 'pass');
+  await f.key('J');
+  await f.key('2');
+  assert.equal(f.cards.m2.item.dataset.grade, 'minor');
+  await f.key('k');
+  await f.key('3');
+  assert.equal(f.cards.m1.item.dataset.grade, 'major');
+  await f.key('0');
+  await f.key('u');
+  assert.equal(f.cards.m3.item.classList.contains('is-kb-active'), true);
+  await f.cards.m5.item.dispatch('click');
+  await f.key('1');
+  await f.key('u');
+  assert.equal(f.cards.m1.item.classList.contains('is-kb-active'), true);
+  let prevented = false;
+  await f.key('n', { preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(f.cards.m1.note.focusCalls.length, 1);
+  await f.key('3', { target: { isContentEditable: true } });
+  assert.equal(f.cards.m1.item.dataset.grade, '');
+
+  await f.key('s');
+  await f.systems[1].item.dispatch('click');
+  await f.key('3');
+  assert.equal(f.systems[1].item.dataset.sysGrade, 'major');
+  await f.key('n');
+  assert.equal(f.systems[1].note.focusCalls.length, 1);
+  assert.match(f.$('stat-sys').textContent, /1\/2 \(0 Min, 1 Maj\)/);
+
+  await f.importJson({ grades: { m1: { grade: 'major' } }, system_grades: { '1': { grade: 'pass' } } });
+  assert.equal(f.systems[0].conflict.classList.contains('is-hidden'), false);
+  await zonePointer(f, 'pointerdown', 15);
+  await f.key('ArrowRight', { shiftKey: true, target: f.$('zone-ulx') });
+  assert.deepEqual(f.saved().zone_edits, {});
+  await f.key('ArrowRight', { shiftKey: true });
+  await f.key('ArrowDown');
+  assert.equal(f.saved().zone_edits.z1.ulx, 110);
+  assert.equal(f.saved().zone_edits.z1.uly, 101);
+  await f.key('z', { ctrlKey: true });
+  assert.equal(f.saved().zone_edits.z1.uly, 100);
+  await f.key('Delete');
+  assert.equal(f.saved().zone_edits.z1.action, 'delete');
+  await f.key('z', { metaKey: true });
+  assert.equal(f.saved().zone_edits.z1.ulx, 110);
+});
+
+test('draw and relink offers to delete the displaced box and undoes both changes together', async () => {
+  const prompts = [];
+  const f = fixture({ zones: 'edit', confirm: (message) => { prompts.push(message); return true; } });
+  assert.match(f.$('zone-integrity-badge').textContent, /Unlinked: 3 · Unused: 0/);
+  await f.$('zone-draw-btn').dispatch('click');
+  await zonePointer(f, 'pointerdown', 55, 55);
+  await zonePointer(f, 'pointermove', 75, 75);
+  await zonePointer(f, 'pointerup', 75, 75);
+  const newZone = Object.keys(f.saved().zone_edits)[0];
+  assert.match(f.$('zone-integrity-badge').textContent, /Unused: 1/);
+  const select = f.$('zone-measure-select');
+  select.value = 'm1';
+  await select.dispatch('change');
+  assert.match(prompts[0], /displaced unused zone z1/);
+  assert.equal(f.saved().zone_edits.z1.action, 'delete');
+  assert.equal(f.saved().facs_links.m1, newZone);
+  assert.match(f.$('zone-integrity-badge').textContent, /Unused: 0/);
+  await f.$('zone-undo-btn').dispatch('click');
+  assert.equal(f.saved().zone_edits.z1, undefined);
+  assert.deepEqual(f.saved().facs_links, {});
+  assert.equal(f.saved().zone_edits[newZone].action, 'add');
+});
+
+test('view preferences never restore Edit Boxes and store scope by template default', async () => {
+  const storage = new Map([[PREFS_KEY, JSON.stringify({ zones: 'edit', scope: 'measures' })]]);
+  const keyboard = fixture({ storage });
+  assert.equal(keyboard.body.dataset.zones, 'view');
+  assert.equal(keyboard.body.dataset.scope, 'both');
+  assert.equal(keyboard.$('inspector-row').classList.contains('is-hidden'), true);
+  await keyboard.key('z');
+  assert.equal(keyboard.body.dataset.zones, 'edit');
+  assert.equal(keyboard.$('inspector-row').classList.contains('is-hidden'), false);
+  assert.notEqual(JSON.parse(storage.get(PREFS_KEY)).zones, 'edit');
+  await keyboard.key('s');
+  await keyboard.key('s');
+  assert.equal(JSON.parse(storage.get(PREFS_KEY)).scope_by_default.both, 'measures');
+  const canon = fixture({ storage, scope: 'system' });
+  assert.equal(canon.body.dataset.scope, 'system');
+  assert.equal(canon.body.dataset.zones, 'view');
+  assert.equal(fixture({ storage, zones: 'edit' }).body.dataset.zones, 'edit');
+  assert.equal(fixture({ storage }).body.dataset.scope, 'measures');
+});
+
+test('offline audio playback helpers chain ties in system view, sound tied-in notes in bar view, and respect muted staves', () => {
+  const {
+    sanitizeAudioPrefs,
+    midiPitchToHz,
+    parseAudioData,
+    buildPlaybackPlan,
+    activePlaybackAtTime,
+  } = loadInternals().internals;
+
+  assert.deepEqual({ ...sanitizeAudioPrefs({ speed: 1.5, timbre: 'harpsichord', loop: true }) }, {
+    speed: 1.5, timbre: 'harpsichord', loop: true,
+  });
+  assert.deepEqual({ ...sanitizeAudioPrefs({ speed: 9, timbre: 'kazoo', loop: 0 }) }, {
+    speed: 1, timbre: 'organ', loop: false,
+  });
+  assert.equal(Math.round(midiPitchToHz(69)), 440);
+  assert.ok(Math.abs(midiPitchToHz(60) - 261.6256) < 0.01);
+
+  const audio = parseAudioData({
+    has_audio: true,
+    staves: [{ n: 1, label: 'S1 (G2)' }, { n: 2, label: 'S2 (F4)' }],
+    measures: { m1: [1000, 3000], m2: [3000, 5000] },
+    systems: { '1': [1000, 5000] },
+    notes: [
+      // Opening rest 1000..1500, then 3-note tie chain n1 -> n2 -> n3 across m1/m2 on staff 1
+      ['n1', 'm1', 1, 1500, 1500, 60],
+      ['n2', 'm2', 1, 3000, 1000, 60, 'n1'],
+      ['n3', 'm2', 1, 4000, 1000, 60, 'n2'],
+      // Staff 2 note in m1 + open circular-repeat note (no tiePrev) in m2
+      ['b1', 'm1', 2, 1000, 2000, 48],
+      ['b2', 'm2', 2, 3000, 2000, 55],
+    ],
+  });
+  assert.equal(audio.hasAudio, true);
+
+  // Full system playback: n1->n2->n3 merges into 1 sustained audio event, while all 3 noteheads stay visually separate
+  const sysPlan = buildPlaybackPlan(audio, { kind: 'system', targetId: '1', measureIds: ['m1', 'm2'] });
+  assert.equal(sysPlan.durationMs, 4000);
+  assert.equal(sysPlan.visualEvents.length, 5);
+  assert.equal(sysPlan.audioEvents.length, 3);
+  const tiedChain = sysPlan.audioEvents.find((e) => e.id === 'n1');
+  assert.equal(tiedChain.startMs, 500);
+  assert.equal(tiedChain.endMs, 4000);
+
+  // Visual tracking during opening rest (relMs=200: b1 sounds on S2, m1 active) and across tie boundary
+  const at200 = activePlaybackAtTime(sysPlan, 200);
+  assert.equal(at200.measureId, 'm1');
+  assert.deepEqual([...at200.noteIds], ['b1']);
+  const at2500 = activePlaybackAtTime(sysPlan, 2500);
+  assert.equal(at2500.measureId, 'm2');
+  assert.deepEqual([...at2500.noteIds].sort(), ['b2', 'n2']);
+  const at3500 = activePlaybackAtTime(sysPlan, 3500);
+  assert.deepEqual([...at3500.noteIds].sort(), ['b2', 'n3']);
+
+  // Single-bar playback of m2: n2's predecessor n1 is outside m2, so n2 DOES sound and sustains into n3!
+  const m2Plan = buildPlaybackPlan(audio, { kind: 'measure', targetId: 'm2' });
+  assert.equal(m2Plan.durationMs, 2000);
+  assert.equal(m2Plan.audioEvents.length, 2);
+  const m2Tie = m2Plan.audioEvents.find((e) => e.id === 'n2');
+  assert.equal(m2Tie.startMs, 0);
+  assert.equal(m2Tie.endMs, 2000);
+
+  // Muting staff 2 removes staff 2 from both audio and visual events
+  const mutedPlan = buildPlaybackPlan(audio, { kind: 'system', targetId: '1', measureIds: ['m1', 'm2'], mutedStaves: new Set([2]) });
+  assert.equal(mutedPlan.audioEvents.length, 1);
+  assert.equal(mutedPlan.visualEvents.every((e) => e.staff === 1), true);
+  assert.equal(activePlaybackAtTime(mutedPlan, 200).measureId, 'm1'); // rest-only start still identifies m1!
+
+  // Short trailing 128th note preserves exact measure timemap window without stretching durationMs
+  const shortAudio = parseAudioData({
+    has_audio: true,
+    staves: [{ n: 1, label: 'S1' }],
+    measures: { m_short: [0, 500] },
+    systems: { '1': [0, 500] },
+    notes: [['n_128', 'm_short', 1, 484, 16, 72]],
+  });
+  const shortPlan = buildPlaybackPlan(shortAudio, { kind: 'measure', targetId: 'm_short' });
+  assert.equal(shortPlan.durationMs, 500);
+  assert.equal(shortPlan.visualEvents[0].startMs, 484);
+  assert.equal(shortPlan.visualEvents[0].endMs, 500);
+  assert.equal(shortPlan.audioEvents[0].endMs, 500);
+});
+
+test('offline audio DOM player handles play/stop, speed, timbre, staff mute, stale XML badge, Space/Esc, and loop', async () => {
+  const root = new MockElement('html');
+  const body = root.append(new MockElement('body'));
+  const $ = (id) => root.querySelector('#' + id);
+  const storage = new Map();
+  for (const id of [
+    'stat-sys', 'stat-graded', 'stat-pass', 'stat-minor', 'stat-major', 'stat-edits', 'stat-zones', 'stat-acc',
+    'save-status', 'sync-status', 'zone-active-id', 'zone-integrity-badge', 'filter-count', 'copy-status',
+  ]) {
+    body.append(new MockElement('span', { id }));
+  }
+  body.append(new MockElement('div', { id: 'inspector-row', classes: ['is-hidden'] }));
+  body.append(new MockElement('div', { id: 'zone-toolbar', classes: ['is-hidden'] }));
+  body.append(new MockElement('select', { id: 'filter-select', value: 'all' }));
+  body.append(new MockElement('textarea', { id: 'export-text' }));
+  body.append(new MockElement('textarea', { id: 'cli-handoff-cmd' }));
+  const toggleAudioBtn = body.append(new MockElement('button', { id: 'toggle-audio-btn', textContent: '♪ 1×' }));
+  const audioRow = body.append(new MockElement('div', { id: 'audio-row', classes: ['is-hidden'] }));
+  const stopBtn = audioRow.append(new MockElement('button', { id: 'audio-stop-btn' }));
+  const audioStatus = audioRow.append(new MockElement('span', { id: 'audio-status' }));
+  const audioStale = audioRow.append(new MockElement('span', { id: 'audio-stale-badge', classes: ['is-hidden'] }));
+  const speedSeg = audioRow.append(new MockElement('div', { id: 'audio-speed-seg' }));
+  const speedBtns = {};
+  for (const sp of ['0.5', '1', '2']) {
+    speedBtns[sp] = speedSeg.append(new MockElement('button', { dataset: { audioSpeed: sp } }));
+  }
+  const timbreSeg = audioRow.append(new MockElement('div', { id: 'audio-timbre-seg' }));
+  const organBtn = timbreSeg.append(new MockElement('button', { dataset: { audioTimbre: 'organ' } }));
+  const harpBtn = timbreSeg.append(new MockElement('button', { dataset: { audioTimbre: 'harpsichord' } }));
+  const loopCb = audioRow.append(new MockElement('input', { id: 'audio-loop-toggle' }));
+  loopCb.checked = false;
+  const stavesWrap = audioRow.append(new MockElement('div', { id: 'audio-staves-wrap' }));
+
+  const sec1 = body.append(new MockElement('section', {
+    classes: ['system-block'],
+    dataset: { system: '1', barRange: 'm. 1', flagged: '0', kb: '0', events: '0' },
+  }));
+  const playSysBtn = sec1.append(new MockElement('button', { classes: ['play-btn'], dataset: { action: 'play-system', system: '1' } }));
+  sec1.append(new MockElement('button', { dataset: { action: 'pass-all-bars' } }));
+  sec1.append(new MockElement('button', { dataset: { action: 'toggle-sys-bars' } }));
+  sec1.append(new MockElement('textarea', { classes: ['sys-note'] }));
+
+  const svg = sec1.append(new MockElement('svg', { classes: ['verovio-svg'], dataset: { vrvKind: 'system', system: '1' } }));
+  const measG = svg.append(new MockElement('g', { classes: ['measure'], dataset: { meiId: 'm1' } }));
+  const note1 = measG.append(new MockElement('g', { classes: ['note'], dataset: { meiId: 'n1' } }));
+  const note2 = measG.append(new MockElement('g', { classes: ['note'], dataset: { meiId: 'n2' } }));
+
+  const card1 = sec1.append(new MockElement('article', {
+    classes: ['bar-card'],
+    dataset: { barId: 'm1', measureN: '1', system: '1', flagged: '0', kb: '0', events: '0' },
+  }));
+  const playM1Btn = card1.append(new MockElement('button', { classes: ['play-btn'], dataset: { action: 'play-measure', measureId: 'm1' } }));
+  card1.append(new MockElement('textarea', { classes: ['bar-note'] }));
+
+  const scheduledOscs = [];
+  let fakeNow = 10.0;
+  let rafCallback = null;
+  let intervalCallback = null;
+
+  class FakeAudioParam {
+    constructor() { this.value = 0; this.events = []; }
+    setValueAtTime(v, t) { this.value = v; this.events.push(['set', v, t]); }
+    linearRampToValueAtTime(v, t) { this.events.push(['lin', v, t]); }
+    exponentialRampToValueAtTime(v, t) { this.events.push(['exp', v, t]); }
+    cancelScheduledValues(t) { this.events.push(['cancel', t]); }
+  }
+  class FakeAudioContext {
+    constructor() { this.state = 'running'; this.destination = {}; }
+    get currentTime() { return fakeNow; }
+    async resume() { this.state = 'running'; }
+    createGain() { return { gain: new FakeAudioParam(), connect() {}, disconnect() {} }; }
+    createOscillator() {
+      const osc = {
+        type: 'sine',
+        frequency: new FakeAudioParam(),
+        startedAt: null,
+        stoppedAt: null,
+        setPeriodicWave() { this.usedWave = true; },
+        connect() {},
+        disconnect() {},
+        start(t) { this.startedAt = t; },
+        stop(t) { this.stoppedAt = t; },
+      };
+      scheduledOscs.push(osc);
+      return osc;
+    }
+    createPeriodicWave() { return { wave: 'organ' }; }
+    createBiquadFilter() { return { type: 'lowpass', frequency: new FakeAudioParam(), connect() {}, disconnect() {} }; }
+    createStereoPanner() { return { pan: new FakeAudioParam(), connect() {}, disconnect() {} }; }
+  }
+
+  const doc = {
+    body,
+    getElementById: $,
+    querySelectorAll: (sel) => root.querySelectorAll(sel),
+    querySelector: (sel) => root.querySelector(sel),
+    createElement: (tag) => new MockElement(tag),
+    createTextNode: (txt) => new MockElement('#text', { textContent: txt }),
+    addEventListener: (type, cb) => root.addEventListener(type, cb),
+  };
+
+  loadInternals({
+    document: doc,
+    AudioContext: FakeAudioContext,
+    requestAnimationFrame: (cb) => { rafCallback = cb; return 1; },
+    cancelAnimationFrame: () => { rafCallback = null; },
+    setInterval: (cb) => { intervalCallback = cb; return 1; },
+    clearInterval: () => { intervalCallback = null; },
+    localStorage: {
+      getItem: (k) => storage.get(k) || null,
+      setItem: (k, v) => storage.set(k, v),
+    },
+    __REVIEW_META__: {
+      review_id: 'audio_dom_test',
+      bsb_stem: 'bsb00023110_00082',
+      printed_page: 62,
+      total_systems: 1,
+      total_bars: 1,
+      has_audio: true,
+      defaults: { layout: 'stacked', scope: 'both', raw: 'hidden', code: 'mei', zoom: 'm', zones: 'view' },
+    },
+    __REVIEW_ORIG_MEI__: {
+      systems: { '1': '<measure xml:id="m1" n="1"/>' },
+      measures: { m1: '<measure xml:id="m1" n="1"/>' },
+    },
+    __REVIEW_FACS_DATA__: {
+      surface_id: 's1', has_facsimile: false, width: 100, height: 100,
+      zones: [], measures: [{ measure_id: 'm1', measure_n: '1', system: 1, facs_zone_id: '' }],
+    },
+    __REVIEW_AUDIO_DATA__: {
+      has_audio: true,
+      staves: [{ n: 1, label: 'S1 (G2)' }, { n: 2, label: 'S2 (F4)' }],
+      measures: { m1: [0, 1000] },
+      systems: { '1': [0, 1000] },
+      notes: [
+        ['n1', 'm1', 1, 0, 500, 69],
+        ['n2', 'm1', 2, 500, 500, 57],
+      ],
+    },
+  });
+
+  // Staff mute checkboxes populated from AUDIO_DATA.staves
+  const staffCbs = stavesWrap.querySelectorAll('input');
+  assert.equal(staffCbs.length, 2);
+  assert.equal(audioRow.classList.contains('is-hidden'), true);
+
+  // Start playing measure m1
+  await playM1Btn.dispatch('click', { stopPropagation() {} });
+  assert.equal(audioRow.classList.contains('is-hidden'), false);
+  assert.equal(playM1Btn.classList.contains('is-playing'), true);
+  assert.equal(stopBtn.disabled, false);
+  assert.match(audioStatus.textContent, /Playing m\. 1/);
+  assert.equal(note1.classList.contains('vrv-playing'), true);
+  assert.equal(note2.classList.contains('vrv-playing'), false);
+  assert.equal(measG.classList.contains('vrv-measure-playing'), true);
+  assert.equal(card1.classList.contains('is-playing-card'), true);
+  assert.equal(scheduledOscs.length, 1);
+  assert.equal(scheduledOscs[0].usedWave, true);
+  assert.equal(Math.round(scheduledOscs[0].frequency.value), 440);
+
+  // Advance clock into second note (0.6s after anchor at 10.04s -> 600ms -> n2 lights up)
+  fakeNow = 10.64;
+  intervalCallback?.();
+  rafCallback?.();
+  assert.equal(note1.classList.contains('vrv-playing'), false);
+  assert.equal(note2.classList.contains('vrv-playing'), true);
+  assert.equal(scheduledOscs.length, 2);
+
+  // Switch speed to 2x & timbre to harpsichord mid-playback -> persists in localStorage and re-anchors
+  await speedBtns['2'].dispatch('click');
+  assert.equal(toggleAudioBtn.textContent, '■ 2×');
+  assert.equal(JSON.parse(storage.get(PREFS_KEY)).audio_speed, 2);
+  await harpBtn.dispatch('click');
+  assert.equal(harpBtn.classList.contains('active'), true);
+  assert.equal(organBtn.classList.contains('active'), false);
+  assert.equal(JSON.parse(storage.get(PREFS_KEY)).audio_timbre, 'harpsichord');
+
+  // Enable loop and advance past duration -> stays playing and resets highlight to beat 1
+  loopCb.checked = true;
+  await loopCb.dispatch('change');
+  fakeNow += 2.0;
+  rafCallback?.();
+  assert.equal(playM1Btn.classList.contains('is-playing'), true);
+  assert.equal(note1.classList.contains('vrv-playing'), true);
+
+  // Mute Staff 1 mid-playback -> re-anchors and unhighlights Staff 1 note n1
+  staffCbs[0].checked = false;
+  await staffCbs[0].dispatch('change');
+  assert.equal(note1.classList.contains('vrv-playing'), false);
+  staffCbs[0].checked = true;
+  await staffCbs[0].dispatch('change');
+
+  // Escape stops playback cleanly and clears all playing classes
+  await root.dispatch('keydown', { key: 'Escape', target: body });
+  assert.equal(playM1Btn.classList.contains('is-playing'), false);
+  assert.equal(note1.classList.contains('vrv-playing'), false);
+  assert.equal(measG.classList.contains('vrv-measure-playing'), false);
+  assert.equal(card1.classList.contains('is-playing-card'), false);
+
+  // Space starts playback on active item (m1) and stops it on second Space
+  let spacePrevented = false;
+  await root.dispatch('keydown', { key: ' ', target: body, preventDefault() { spacePrevented = true; } });
+  assert.equal(spacePrevented, true);
+  assert.equal(playM1Btn.classList.contains('is-playing'), true);
+  await root.dispatch('keydown', { key: ' ', target: body, preventDefault() {} });
+  assert.equal(playM1Btn.classList.contains('is-playing'), false);
+
+  // Play Sys button also works & toggling off when finished (non-loop) clears cleanly
+  loopCb.checked = false;
+  await loopCb.dispatch('change');
+  await playSysBtn.dispatch('click', { stopPropagation() {} });
+  assert.equal(playSysBtn.classList.contains('is-playing'), true);
+  assert.equal(audioStale.classList.contains('is-hidden'), true);
+  fakeNow += 5.0;
+  intervalCallback?.();
+  assert.equal(playSysBtn.classList.contains('is-playing'), false);
+  assert.equal(stopBtn.disabled, true);
+});
+
+test('offline audio handles delayed scheduler callbacks, overlay redraws, and lazy bar SVG mounts during playback', async () => {
+  const root = new MockElement('html');
+  const body = root.append(new MockElement('body'));
+  const $ = (id) => root.querySelector('#' + id);
+  const storage = new Map();
+  for (const id of [
+    'stat-sys', 'stat-graded', 'stat-pass', 'stat-minor', 'stat-major', 'stat-edits', 'stat-zones', 'stat-acc',
+    'save-status', 'sync-status', 'zone-active-id', 'zone-integrity-badge', 'filter-count', 'copy-status',
+  ]) {
+    body.append(new MockElement('span', { id }));
+  }
+  body.append(new MockElement('div', { id: 'inspector-row', classes: ['is-hidden'] }));
+  body.append(new MockElement('div', { id: 'zone-toolbar', classes: ['is-hidden'] }));
+  body.append(new MockElement('select', { id: 'filter-select', value: 'all' }));
+  body.append(new MockElement('textarea', { id: 'export-text' }));
+  body.append(new MockElement('textarea', { id: 'cli-handoff-cmd' }));
+  body.append(new MockElement('button', { id: 'toggle-audio-btn', textContent: '♪ 1×' }));
+  const audioRow = body.append(new MockElement('div', { id: 'audio-row', classes: ['is-hidden'] }));
+  const stopBtn = audioRow.append(new MockElement('button', { id: 'audio-stop-btn' }));
+  audioRow.append(new MockElement('span', { id: 'audio-status' }));
+  audioRow.append(new MockElement('span', { id: 'audio-stale-badge', classes: ['is-hidden'] }));
+  audioRow.append(new MockElement('div', { id: 'audio-speed-seg' }));
+  audioRow.append(new MockElement('div', { id: 'audio-timbre-seg' }));
+  const loopCb = audioRow.append(new MockElement('input', { id: 'audio-loop-toggle' }));
+  loopCb.checked = false;
+  audioRow.append(new MockElement('div', { id: 'audio-staves-wrap' }));
+
+  const fullPanel = body.append(new MockElement('details', { id: 'full-page-facs-panel' }));
+  const pageStage = fullPanel.append(new MockElement('div', { classes: ['facs-stage'], dataset: { facsScope: 'page', cropBox: '0,0,1000,1000' } }));
+  const pageZoneSvg = pageStage.append(new MockElement('svg', { classes: ['facs-zones-svg'], dataset: { facsScope: 'page' } }));
+
+  const sec1 = body.append(new MockElement('section', {
+    classes: ['system-block'],
+    dataset: { system: '1', barRange: 'm. 1', flagged: '0', kb: '0', events: '0' },
+  }));
+  const playSysBtn = sec1.append(new MockElement('button', { classes: ['play-btn'], dataset: { action: 'play-system', system: '1' } }));
+  sec1.append(new MockElement('button', { dataset: { action: 'pass-all-bars' } }));
+  sec1.append(new MockElement('button', { dataset: { action: 'toggle-sys-bars' } }));
+  sec1.append(new MockElement('textarea', { classes: ['sys-note'] }));
+
+  const sysSvg = sec1.append(new MockElement('svg', { classes: ['verovio-svg'], dataset: { vrvKind: 'system', system: '1' } }));
+  const sysPm = sysSvg.append(new MockElement('g', { classes: ['page-margin'] }));
+  const sysG = sysPm.append(new MockElement('g', { classes: ['system'] }));
+  const measG = sysG.append(new MockElement('g', { classes: ['measure'], dataset: { meiId: 'm1' } }));
+  const sysNote1 = measG.append(new MockElement('g', { classes: ['note'], dataset: { meiId: 'n1' } }));
+  measG.append(new MockElement('g', { classes: ['note'], dataset: { meiId: 'n2' } }));
+
+  const card1 = sec1.append(new MockElement('article', {
+    classes: ['bar-card'],
+    dataset: { barId: 'm1', measureN: '1', system: '1', flagged: '0', kb: '0', events: '0' },
+  }));
+  card1.append(new MockElement('textarea', { classes: ['bar-note'] }));
+  const barHost = card1.append(new MockElement('div', {
+    classes: ['vrv-wrap', 'vrv-measure-host'],
+    dataset: { vrvMeasureId: 'm1', system: '1', viewbox: '0 0 1000 500' },
+  }));
+
+  // Give MockElement deep cloneNode support for mountBarSvg testing
+  const cloneMock = (node) => {
+    const copy = new MockElement(node.tagName.toLowerCase(), {
+      id: node.id,
+      classes: [...node.classList._set],
+      dataset: { ...node.dataset },
+      attrs: { ...node.attrs },
+      value: node.value,
+    });
+    copy.textContent = node.textContent;
+    for (const ch of node.children) copy.append(cloneMock(ch));
+    copy.cloneNode = () => cloneMock(copy);
+    return copy;
+  };
+  measG.cloneNode = () => cloneMock(measG);
+
+  const scheduled = [];
+  let fakeNow = 10.0;
+  let rafCallback = null;
+  let intervalCallback = null;
+  let ioCallbacks = [];
+
+  class FakeAudioParam {
+    constructor() { this.value = 0; }
+    setValueAtTime(v) { this.value = v; }
+    linearRampToValueAtTime() {}
+    exponentialRampToValueAtTime() {}
+    cancelScheduledValues() {}
+  }
+  class FakeAudioContext {
+    constructor() { this.state = 'running'; this.destination = {}; }
+    get currentTime() { return fakeNow; }
+    async resume() { this.state = 'running'; }
+    createGain() { return { gain: new FakeAudioParam(), connect() {}, disconnect() {} }; }
+    createOscillator() {
+      const osc = {
+        frequency: new FakeAudioParam(),
+        start(t) { this.startedAt = t; },
+        stop(t) { this.stoppedAt = t; },
+        connect() {},
+        disconnect() {},
+      };
+      scheduled.push(osc);
+      return osc;
+    }
+  }
+  class FakeIntersectionObserver {
+    constructor(cb) { ioCallbacks.push(cb); }
+    observe() {}
+    unobserve() {}
+  }
+
+  const doc = {
+    body,
+    getElementById: $,
+    querySelectorAll: (sel) => root.querySelectorAll(sel),
+    querySelector: (sel) => root.querySelector(sel),
+    createElement: (tag) => new MockElement(tag),
+    createElementNS: (_, tag) => new MockElement(tag),
+    createTextNode: (txt) => new MockElement('#text', { textContent: txt }),
+    addEventListener: (type, cb) => root.addEventListener(type, cb),
+  };
+
+  loadInternals({
+    document: doc,
+    AudioContext: FakeAudioContext,
+    IntersectionObserver: FakeIntersectionObserver,
+    requestAnimationFrame: (cb) => { rafCallback = cb; return 1; },
+    cancelAnimationFrame: () => { rafCallback = null; },
+    setInterval: (cb) => { intervalCallback = cb; return 1; },
+    clearInterval: () => { intervalCallback = null; },
+    localStorage: { getItem: (k) => storage.get(k) || null, setItem: (k, v) => storage.set(k, v) },
+    __REVIEW_META__: {
+      review_id: 'audio_edge_test',
+      bsb_stem: 'bsb00023110_00082',
+      printed_page: 62,
+      total_systems: 1,
+      total_bars: 1,
+      has_audio: true,
+      defaults: { layout: 'stacked', scope: 'both', raw: 'hidden', code: 'mei', zoom: 'm', zones: 'view' },
+    },
+    __REVIEW_ORIG_MEI__: {
+      systems: { '1': '<measure xml:id="m1" n="1"/>' },
+      measures: { m1: '<measure xml:id="m1" n="1"/>' },
+    },
+    __REVIEW_FACS_DATA__: {
+      surface_id: 's1', has_facsimile: true, width: 1000, height: 1000,
+      zones: [{ zone_id: 'z1', ulx: 10, uly: 10, lrx: 200, lry: 200, system: 1 }],
+      measures: [{ measure_id: 'm1', measure_n: '1', system: 1, facs_zone_id: 'z1' }],
+    },
+    __REVIEW_AUDIO_DATA__: {
+      has_audio: true,
+      staves: [{ n: 1, label: 'S1' }],
+      measures: { m1: [0, 1000] },
+      systems: { '1': [0, 1000] },
+      notes: [
+        ['n1', 'm1', 1, 0, 200, 60],
+        ['n2', 'm1', 1, 300, 200, 62],
+        ['n3', 'm1', 1, 500, 500, 64],
+      ],
+    },
+  });
+
+  // 1. Start Play Sys: n1 scheduled at 10.04s, zone z1 highlighted, bar SVG not yet mounted
+  await playSysBtn.dispatch('click', { stopPropagation() {} });
+  assert.equal(scheduled.length, 1);
+  assert.equal(sysNote1.classList.contains('vrv-playing'), true);
+  assert.equal(pageZoneSvg.querySelector('g.facs-zone').classList.contains('zone-playing'), true);
+
+  // 2. Redrawing facsimile overlays (opening full-page panel) preserves .zone-playing on the newly built node
+  fullPanel.open = true;
+  await fullPanel.dispatch('toggle');
+  const redrawnZone = pageZoneSvg.querySelector('g.facs-zone');
+  assert.equal(redrawnZone.classList.contains('zone-playing'), true);
+
+  // 3. Lazy-mounting bar SVG mid-playback highlights the mounted bar SVG AND Stop clears both system and bar SVGs
+  ioCallbacks[0]?.([{ isIntersecting: true, target: barHost }]);
+  const mountedMeas = barHost.querySelector('g.measure');
+  const mountedNote1 = barHost.querySelector('g.note');
+  assert.equal(mountedMeas.classList.contains('vrv-measure-playing'), true);
+  assert.equal(mountedNote1.classList.contains('vrv-playing'), true);
+
+  // 4. Delayed scheduler callback: jump fakeNow to 10.94s (n2 ended at 10.54s -> MUST be skipped; n3 ends at 11.04s -> MUST end at <= 11.09s, NOT 11.49s!)
+  fakeNow = 10.94;
+  intervalCallback?.();
+  assert.equal(scheduled.length, 2); // n2 skipped, only n3 scheduled!
+  assert.ok(scheduled[1].startedAt >= 10.944 && scheduled[1].startedAt <= 10.95);
+  assert.ok(scheduled[1].stoppedAt <= 11.10, 'late note must not overrun its score end time: ' + scheduled[1].stoppedAt);
+
+  // 5. Delayed callback past duration in loop mode wraps cleanly without firing stale notes from iteration 1
+  loopCb.checked = true;
+  await loopCb.dispatch('change');
+  fakeNow = 15.0;
+  intervalCallback?.();
+  assert.equal(scheduled.length, 3); // fresh iteration-2 n1 scheduled at ~15.05s
+  assert.ok(scheduled[2].startedAt >= 15.04 && scheduled[2].startedAt <= 15.06);
+
+  // 6. Stop clears .vrv-playing, .vrv-measure-playing, and .zone-playing across BOTH system SVG, mounted bar SVG, and redrawn overlay
+  await stopBtn.dispatch('click');
+  assert.equal(sysNote1.classList.contains('vrv-playing'), false);
+  assert.equal(mountedNote1.classList.contains('vrv-playing'), false);
+  assert.equal(mountedMeas.classList.contains('vrv-measure-playing'), false);
+  assert.equal(pageZoneSvg.querySelector('g.facs-zone').classList.contains('zone-playing'), false);
+});
+
+if (roundTripFixture) {
+  const input = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+  const f = fixture({ originals: input.originals, measureGroups: input.measureGroups });
+  const payload = await mixedLegacyExport(f, input.legacyFragment, input.nativeFragment);
+  fs.writeFileSync(process.argv[4], JSON.stringify(payload));
+}
