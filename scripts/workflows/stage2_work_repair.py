@@ -1,0 +1,248 @@
+"""Stage 2 whole-work closed-loop parallel vision repair workflow for Scheidt Tabulatura Nova.
+
+Runs Stage 2 vision repair across all pages/units of a work in a single `run_workflow` call,
+eliminating per-page coordinator turns while preserving full per-page persistence and resume.
+
+Run via Antigravity `run_workflow` with Args:
+  {
+    "stage0_dir": "validation/runs/part2_01_fuga_contraria/stage0",
+    "out_dir": "validation/runs/part2_01_fuga_contraria/stage2",
+    "pages": [109, 110, 111, 112, 113, 114],   # optional; omit to process all stage2_ready manifest entries
+    "units": [],                                # optional; explicit unit_ids for multi-unit pages (e.g. canons)
+    "max_rounds": 3,
+    "model": "inherit",
+    "max_parallel_pages": 3,                    # <=0 runs all pages in one wave
+    "resume": true,                             # skip units whose *_stage2_report.json already converged
+    "stage3_dir": "validation/runs/part2_01_fuga_contraria/stage3"  # optional; builds Stage 3 audit packets
+  }
+"""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(WORKSPACES[0])
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+
+from ai_editorial_loop.stage2_workflow_common import (
+    STANDING_INSTRUCTIONS,
+    SYSTEM_REPAIR_SCHEMA,
+    build_retry_prompt,
+    build_round1_prompt,
+    compact_page_outcome,
+    compute_next_round_systems,
+    finalize_page_stage2,
+    is_unit_already_converged,
+    run_apply_and_gate,
+    select_manifest_units,
+)
+
+PYTHON = str(ROOT / ".venv" / "bin" / "python")
+
+STAGE0_DIR = ROOT / args["stage0_dir"]
+OUT_DIR = ROOT / args["out_dir"]
+PAGES = [int(p) for p in args.get("pages", [])] if args.get("pages") else None
+UNITS = [str(u) for u in args.get("units", [])] if args.get("units") else None
+MAX_ROUNDS = int(args.get("max_rounds", 3))
+MODEL = str(args.get("model", "inherit"))
+SOFT_LINT_CAP = int(args.get("soft_lint_max_verify_rounds", 1))
+MAX_PARALLEL_PAGES = int(args.get("max_parallel_pages", 3))
+RESUME = bool(args.get("resume", True))
+STAGE3_DIR = (ROOT / args["stage3_dir"]) if args.get("stage3_dir") else None
+
+manifest_path = STAGE0_DIR / "stage0_manifest.json"
+manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+selected_units = select_manifest_units(
+    manifest,
+    pages=PAGES,
+    units=UNITS,
+    manifest_path=manifest_path,
+)
+OUT_DIR.mkdir(parents=True, exist_ok=True)
+
+
+async def repair_single_unit(page_rec: dict) -> dict:
+    page_num = int(page_rec["bsb_image_number"])
+    bsb_stem = page_rec["bsb_stem"]
+    unit_id = page_rec.get("unit_id")
+    unit_stem = unit_id or bsb_stem
+
+    if RESUME:
+        existing = is_unit_already_converged(OUT_DIR, unit_stem)
+        if existing is not None:
+            log(f"[{unit_stem}] Skipping — already converged in {OUT_DIR / (unit_stem + '_stage2_report.json')}")
+            return compact_page_outcome(existing, skipped=True)
+
+    current_mei = Path(page_rec["stage0_mei"])
+    bundles = json.loads(Path(page_rec["bundles_json"]).read_text(encoding="utf-8"))
+    sys_agents = {
+        b["system"]: agent(
+            STANDING_INSTRUCTIONS,
+            schema=SYSTEM_REPAIR_SCHEMA,
+            role=f"Sys {b['system']} Vision Editor ({unit_stem})",
+            model=MODEL,
+        )
+        for b in bundles
+    }
+
+    history = []
+    active_systems = [b["system"] for b in bundles]
+    current_bundles = {b["system"]: b for b in bundles}
+    last_summary = None
+    prior_summary_path = None
+    noop_stopped_systems = set()
+
+    try:
+        for round_num in range(1, MAX_ROUNDS + 1):
+            round_label = f"iter{round_num}"
+            log(f"[{unit_stem}] Round {round_num}: repairing {len(active_systems)} system(s): {active_systems}")
+
+            if round_num == 1:
+                results = await parallel(
+                    active_systems,
+                    lambda s: sys_agents[s](build_round1_prompt(current_bundles[s])),
+                )
+            else:
+                reasons_map = last_summary["retry_reasons"]
+                results = await parallel(
+                    active_systems,
+                    lambda s: sys_agents[s](build_retry_prompt(current_bundles[s], reasons_map.get(str(s), []), round_num)),
+                )
+
+            edits_by_sys = {str(s): res for s, res in zip(active_systems, results)}
+            summary, summary_path = run_apply_and_gate(
+                root=ROOT,
+                python_bin=PYTHON,
+                page_num=page_num,
+                unit_stem=unit_stem,
+                unit_arg=str(unit_id) if unit_id else None,
+                stage0_dir=STAGE0_DIR,
+                out_dir=OUT_DIR,
+                base_mei=current_mei,
+                edits_by_sys=edits_by_sys,
+                round_label=round_label,
+                prior_summary_path=prior_summary_path,
+                soft_lint_max_verify_rounds=SOFT_LINT_CAP,
+            )
+            prior_summary = last_summary
+            history.append(summary)
+            last_summary = summary
+            prior_summary_path = summary_path
+
+            next_active, newly_noop = compute_next_round_systems(
+                summary,
+                round_num=round_num,
+                attempted_systems=active_systems,
+                prior_summary=prior_summary,
+            )
+            noop_stopped_systems.update(newly_noop)
+
+            log(
+                f"[{unit_stem}] Round {round_num} gate: passed={summary['gate_passed']} "
+                f"blocking={summary['blocking_error_count']} "
+                f"suppressed={summary.get('suppressed_retry_warnings')} "
+                f"retry={next_active} noop_stopped={newly_noop}"
+            )
+
+            current_mei = Path(summary["out_mei"])
+            updated_bundles = json.loads(Path(summary["bundles_json"]).read_text(encoding="utf-8"))
+            current_bundles = {b["system"]: b for b in updated_bundles}
+            active_systems = next_active
+
+            if not active_systems:
+                break
+    finally:
+        # Release per-page vision agents promptly before the next wave begins.
+        sys_agents.clear()
+
+    final_report = finalize_page_stage2(
+        OUT_DIR,
+        bsb_stem=bsb_stem,
+        unit_stem=unit_stem,
+        page_num=page_num,
+        current_mei=current_mei,
+        history=history,
+        last_summary=last_summary,
+        active_systems=active_systems,
+        noop_stopped_systems=noop_stopped_systems,
+    )
+    return compact_page_outcome(final_report, skipped=False)
+
+
+# Run pages/units in bounded concurrent waves so completed pages persist on disk even if a later wave errors.
+wave_size = len(selected_units) if MAX_PARALLEL_PAGES <= 0 else max(1, MAX_PARALLEL_PAGES)
+waves = [selected_units[i:i + wave_size] for i in range(0, len(selected_units), wave_size)]
+
+outcomes = []
+for wave_idx, wave in enumerate(waves, start=1):
+    labels = [r.get("unit_id") or r["bsb_stem"] for r in wave]
+    phase(f"Stage 2 Work Repair — Wave {wave_idx}/{len(waves)} ({', '.join(labels)})")
+    wave_results = await parallel(wave, repair_single_unit)
+    outcomes.extend(wave_results)
+
+stage3_packets = []
+if STAGE3_DIR is not None:
+    phase("Build Stage 3 Audit Packets")
+    cmd = [
+        PYTHON,
+        str(ROOT / "scripts" / "build_stage3_audit_packet.py"),
+        "--stage2-dir", str(OUT_DIR),
+        "--stage3-dir", str(STAGE3_DIR),
+    ]
+    unit_ids = [r["unit_id"] for r in selected_units if r.get("unit_id")]
+    page_nums = [str(int(r["bsb_image_number"])) for r in selected_units if not r.get("unit_id")]
+    if page_nums:
+        cmd.extend(["--pages", *page_nums])
+    if unit_ids:
+        cmd.extend(["--units", *unit_ids])
+    env = dict(os.environ)
+    env["LC_NUMERIC"] = "C"
+    proc = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, env=env)
+    if proc.returncode != 0:
+        raise RuntimeError(f"build_stage3_audit_packet.py failed (rc={proc.returncode}):\n{proc.stderr}")
+    stage3_packets = [line.removeprefix("Wrote ").strip() for line in proc.stdout.splitlines() if line.startswith("Wrote ")]
+    log(f"Built {len(stage3_packets)} Stage 3 audit packet(s) in {STAGE3_DIR}")
+
+work_report = {
+    "stage0_dir": str(STAGE0_DIR),
+    "out_dir": str(OUT_DIR),
+    "units_total": len(outcomes),
+    "units_converged": sum(1 for o in outcomes if o["converged"]),
+    "units_completed": sum(1 for o in outcomes if o.get("completed")),
+    "units_skipped": sum(1 for o in outcomes if o["skipped"]),
+    "total_rounds_executed": sum(int(o["rounds_executed"]) for o in outcomes if not o["skipped"]),
+    "all_converged": all(o["converged"] for o in outcomes),
+    "all_completed": all(o.get("completed") for o in outcomes),
+    "stage3_packets": stage3_packets,
+    "units": outcomes,
+}
+work_report_path = OUT_DIR / "stage2_work_report.json"
+work_report_path.write_text(json.dumps(work_report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+print(json.dumps({
+    "work_report": str(work_report_path),
+    "units_total": work_report["units_total"],
+    "units_converged": work_report["units_converged"],
+    "units_completed": work_report["units_completed"],
+    "units_skipped": work_report["units_skipped"],
+    "total_rounds_executed": work_report["total_rounds_executed"],
+    "all_converged": work_report["all_converged"],
+    "all_completed": work_report["all_completed"],
+    "stage3_packets_count": len(stage3_packets),
+    "units": [
+        {
+            "unit_id": o["unit_id"],
+            "page": o["page"],
+            "skipped": o["skipped"],
+            "rounds": o["rounds_executed"],
+            "converged": o["converged"],
+            "completed": o.get("completed"),
+            "stopped_reason": o["stopped_reason"],
+            "blocking": o["blocking_errors"],
+            "remaining_retry": o["remaining_retry_systems"],
+        }
+        for o in outcomes
+    ],
+}, indent=2))

@@ -100,6 +100,99 @@ def _scan_residual_artifacts(
             })
     return issues
 
+METCON_FALSE_IGNORED_CHECKS = frozenset({"layer_duration_underfull", "layer_duration_overfull"})
+SOFT_LINT_VERIFY_ONCE_CHECKS = frozenset({"octave_displacement", "same_staff_unison"})
+
+
+def _collect_metcon_false_targets(mei_path: Path) -> tuple[set[str], set[str], set[str], set[str]]:
+    """Return (metcon_false_mids, metcon_false_mns, metcon_false_desc_ids, all_xml_ids)."""
+    root = ET.parse(mei_path).getroot()
+    mids: set[str] = set()
+    mns: set[str] = set()
+    desc_ids: set[str] = set()
+    all_ids: set[str] = set()
+    for el in root.iter():
+        xid = el.get(XML_ID, "")
+        if xid:
+            all_ids.add(xid)
+    for m in root.iter(f"{MEI}measure"):
+        if (m.get("metcon") or "").strip().lower() != "false":
+            continue
+        mid = m.get(XML_ID, "")
+        mn = m.get("n", "")
+        if mid:
+            mids.add(mid)
+            desc_ids.add(mid)
+        if mn:
+            mns.add(mn)
+        for el in m.iter():
+            xid = el.get(XML_ID, "")
+            if xid:
+                desc_ids.add(xid)
+    return mids, mns, desc_ids, all_ids
+
+
+def _is_metcon_false_duration_warning(
+    item: dict[str, Any],
+    *,
+    metcon_false_mids: set[str],
+    metcon_false_mns: set[str],
+    metcon_false_desc_ids: set[str],
+    all_mei_ids: set[str] | None = None,
+) -> bool:
+    """Return True if a CAMAT duration warning targets an intentional @metcon='false' measure."""
+    if item.get("stage") != "camat_consistency":
+        return False
+    if item.get("severity") == "error":
+        return False
+    if item.get("check") not in METCON_FALSE_IGNORED_CHECKS:
+        return False
+    mid = str(item.get("measure_id") or "")
+    xid = str(item.get("xml_id") or "")
+    mn = str(item.get("measure_n") or "")
+    if mid:
+        if mid in metcon_false_mids:
+            return True
+        if all_mei_ids and mid in all_mei_ids:
+            return False
+    if xid:
+        if xid in metcon_false_desc_ids:
+            return True
+        if all_mei_ids and xid in all_mei_ids:
+            return False
+    if mn and mn in metcon_false_mns:
+        return True
+    ctx = str(item.get("context") or "")
+    return '@metcon="false"' in ctx or "@metcon='false'" in ctx
+
+
+def _soft_lint_key(sys_no: int, item: dict[str, Any]) -> str:
+    """Stable per-(system, check, measure_n, staff_n) key for soft musical_lint verify caps."""
+    return "|".join((
+        str(sys_no),
+        str(item.get("check") or ""),
+        str(item.get("measure_n") or ""),
+        str(item.get("staff_n") or ""),
+    ))
+
+
+def compute_soft_lint_verify_counts(
+    prior_summary: dict[str, Any] | None,
+    executed_systems: set[int],
+) -> dict[str, int]:
+    """Advance per-warning verify counts for soft lint items whose system actually ran this round."""
+    if not prior_summary:
+        return {}
+    counts: dict[str, int] = {
+        str(k): int(v) for k, v in (prior_summary.get("soft_lint_verify_counts") or {}).items()
+    }
+    for key in prior_summary.get("prompted_soft_lint_keys") or ():
+        parts = str(key).split("|", 1)
+        if parts and parts[0].isdigit() and int(parts[0]) in executed_systems:
+            counts[str(key)] = counts.get(str(key), 0) + 1
+    return counts
+
+
 def _map_warnings_to_systems(
     gate_report: dict[str, Any],
     bundles: list[dict[str, Any]],
@@ -118,21 +211,100 @@ def _map_warnings_to_systems(
         w
         for w in gate_report.get("warnings", [])
         if w.get("stage") in ("camat_consistency", "musical_lint", "accid_ges")
+        and w.get("severity") != "info"
     ]
     for item in all_items:
         mn = str(item.get("measure_n") or "")
-        xid = str(item.get("measure_id") or item.get("xml_id") or "")
-        sys_no = mid_to_sys.get(xid) or mn_to_sys.get(mn) or 0
+        mid = str(item.get("measure_id") or "")
+        xid = str(item.get("xml_id") or "")
+        sys_no = mid_to_sys.get(mid) or mid_to_sys.get(xid) or mn_to_sys.get(mn) or 0
         by_sys.setdefault(sys_no, []).append({
             "severity": item.get("severity"),
             "stage": item.get("stage"),
             "check": item.get("check"),
+            "measure_id": mid,
+            "xml_id": xid,
             "measure_n": mn,
             "staff_n": item.get("staff_n", ""),
             "layer_n": item.get("layer_n", ""),
+            "context": item.get("context", ""),
             "message": item.get("message", ""),
         })
     return by_sys
+
+
+def classify_retry_systems(
+    *,
+    num_systems: int,
+    gate_by_sys: dict[int, list[dict[str, Any]]],
+    residual_artifacts: dict[int, list[dict[str, Any]]],
+    patch_errors: dict[int, str],
+    low_conf_systems: set[int],
+    metcon_false_mids: set[str],
+    metcon_false_mns: set[str],
+    metcon_false_desc_ids: set[str],
+    all_mei_ids: set[str] | None = None,
+    soft_lint_verify_counts: dict[str, int] | None = None,
+    soft_lint_max_verify_rounds: int = 1,
+) -> dict[str, Any]:
+    """Classify per-system retry reasons with @metcon='false' filtering and soft-lint verify caps."""
+    verify_counts = dict(soft_lint_verify_counts or {})
+    retry_reasons: dict[str, list[str]] = {}
+    blocking_systems: set[int] = set()
+    prompted_soft_lint_keys: set[str] = set()
+    suppressed = {
+        "metcon_false_duration": 0,
+        "soft_lint_capped": 0,
+    }
+
+    for sys_no in range(1, num_systems + 1):
+        reasons: list[str] = []
+        if sys_no in patch_errors:
+            blocking_systems.add(sys_no)
+            reasons.append(f"PATCH_ERROR: {patch_errors[sys_no]}")
+        for item in gate_by_sys.get(sys_no, []):
+            if item.get("severity") == "error":
+                blocking_systems.add(sys_no)
+            if _is_metcon_false_duration_warning(
+                item,
+                metcon_false_mids=metcon_false_mids,
+                metcon_false_mns=metcon_false_mns,
+                metcon_false_desc_ids=metcon_false_desc_ids,
+                all_mei_ids=all_mei_ids,
+            ):
+                suppressed["metcon_false_duration"] += 1
+                continue
+            if (
+                item.get("stage") == "musical_lint"
+                and item.get("severity") != "error"
+                and item.get("check") in SOFT_LINT_VERIFY_ONCE_CHECKS
+            ):
+                skey = _soft_lint_key(sys_no, item)
+                if soft_lint_max_verify_rounds >= 0 and verify_counts.get(skey, 0) >= soft_lint_max_verify_rounds:
+                    suppressed["soft_lint_capped"] += 1
+                    continue
+                prompted_soft_lint_keys.add(skey)
+            reasons.append(
+                f"{item['stage']}/{item['check']} m.{item['measure_n']} "
+                f"st.{item['staff_n']} l.{item['layer_n']}: {item['message']}"
+            )
+        for art in residual_artifacts.get(sys_no, []):
+            if art.get("kind") == "unresolved_placeholder":
+                blocking_systems.add(sys_no)
+            reasons.append(f"{art['kind']}: {art['message']}")
+        if sys_no in low_conf_systems:
+            reasons.append("agent_low_confidence: at least one measure marked confidence=low")
+        if reasons:
+            retry_reasons[str(sys_no)] = reasons
+
+    return {
+        "retry_reasons": retry_reasons,
+        "systems_needing_retry": sorted(int(k) for k in retry_reasons.keys()),
+        "blocking_systems": sorted(blocking_systems),
+        "suppressed_retry_warnings": suppressed,
+        "prompted_soft_lint_keys": sorted(prompted_soft_lint_keys),
+        "soft_lint_verify_counts": dict(sorted(verify_counts.items())),
+    }
 
 
 def main() -> int:
@@ -146,6 +318,17 @@ def main() -> int:
     ap.add_argument("--out-mei", required=True, help="Output MEI path")
     ap.add_argument("--out-dir", required=True, help="Directory for renders, gate JSON, bundles, and summary")
     ap.add_argument("--round-label", default="iter1", help="Label for output artifacts (e.g. iter1, iter2)")
+    ap.add_argument(
+        "--prior-summary",
+        default=None,
+        help="Optional previous-round *_summary.json used to cap soft musical_lint retries to 1 verify round",
+    )
+    ap.add_argument(
+        "--soft-lint-max-verify-rounds",
+        type=int,
+        default=1,
+        help="Max verify rounds for octave_displacement/same_staff_unison warnings (default: 1; <0 disables cap)",
+    )
     args = ap.parse_args()
 
     stage0_dir = Path(args.stage0_dir).resolve()
@@ -249,7 +432,8 @@ def main() -> int:
     bundles_path = out_dir / f"{unit_stem}_{args.round_label}_bundles.json"
     bundles_path.write_text(json.dumps(bundles, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    # Step 5: Compute per-system retry reasons.
+    # Step 5: Compute per-system retry reasons (ignoring @metcon='false' duration warnings
+    # and capping soft musical_lint checks to 1 verify round).
     residual_artifacts = _scan_residual_artifacts(
         out_mei,
         zone_systems,
@@ -260,23 +444,29 @@ def main() -> int:
         },
     )
     gate_by_sys = _map_warnings_to_systems(gate_report, bundles)
+    metcon_false_mids, metcon_false_mns, metcon_false_desc_ids, all_mei_ids = _collect_metcon_false_targets(out_mei)
+    prior_summary = (
+        json.loads(Path(args.prior_summary).read_text(encoding="utf-8"))
+        if args.prior_summary and Path(args.prior_summary).is_file()
+        else None
+    )
+    executed_systems = {int(k) for k in system_edits_raw.keys() if str(k).isdigit()}
+    soft_lint_verify_counts = compute_soft_lint_verify_counts(prior_summary, executed_systems)
 
-    retry_reasons: dict[str, list[str]] = {}
-    for sys_no in range(1, len(zone_systems) + 1):
-        reasons: list[str] = []
-        if sys_no in patch_errors:
-            reasons.append(f"PATCH_ERROR: {patch_errors[sys_no]}")
-        for item in gate_by_sys.get(sys_no, []):
-            reasons.append(
-                f"{item['stage']}/{item['check']} m.{item['measure_n']} "
-                f"st.{item['staff_n']} l.{item['layer_n']}: {item['message']}"
-            )
-        for art in residual_artifacts.get(sys_no, []):
-            reasons.append(f"{art['kind']}: {art['message']}")
-        if sys_no in low_conf_systems:
-            reasons.append("agent_low_confidence: at least one measure marked confidence=low")
-        if reasons:
-            retry_reasons[str(sys_no)] = reasons
+    retry_info = classify_retry_systems(
+        num_systems=len(zone_systems),
+        gate_by_sys=gate_by_sys,
+        residual_artifacts=residual_artifacts,
+        patch_errors=patch_errors,
+        low_conf_systems=low_conf_systems,
+        metcon_false_mids=metcon_false_mids,
+        metcon_false_mns=metcon_false_mns,
+        metcon_false_desc_ids=metcon_false_desc_ids,
+        all_mei_ids=all_mei_ids,
+        soft_lint_verify_counts=soft_lint_verify_counts,
+        soft_lint_max_verify_rounds=args.soft_lint_max_verify_rounds,
+    )
+    retry_reasons = retry_info["retry_reasons"]
 
     # Also catch page-level blocking errors (sys_no == 0).
     page_blocking = [
@@ -310,7 +500,11 @@ def main() -> int:
             s for s, items in residual_artifacts.items() if any(i["kind"] == "residual_artic" for i in items)
         ],
         "page_blocking_errors": page_blocking,
-        "systems_needing_retry": sorted(int(k) for k in retry_reasons.keys()),
+        "blocking_systems": retry_info["blocking_systems"],
+        "suppressed_retry_warnings": retry_info["suppressed_retry_warnings"],
+        "prompted_soft_lint_keys": retry_info["prompted_soft_lint_keys"],
+        "soft_lint_verify_counts": retry_info["soft_lint_verify_counts"],
+        "systems_needing_retry": retry_info["systems_needing_retry"],
         "retry_reasons": retry_reasons,
     }
     summary_path = out_dir / f"{unit_stem}_{args.round_label}_summary.json"

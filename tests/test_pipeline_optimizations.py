@@ -1,0 +1,788 @@
+"""Tests for the 6 Pre-Part-II pipeline optimizations:
+
+1. Ignore @metcon="false" duration warnings in stage2_apply_and_gate.py
+2. Cap octave_displacement / same_staff_unison retries to 1 verify round
+3. Safe Round>=2 no-op stop in Stage 2 workflows
+4. Whole-work Stage 2 repair workflow & stdlib workflow helpers
+5. Isolated Stage 3b zoomed-PNG adjudication batching & patch-plan aggregation
+6. Bundled post-Stage-3 finalization in scripts/publish_work.py
+"""
+from __future__ import annotations
+
+import ast
+import importlib.util
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+
+import publish_work as pw
+import stage2_apply_and_gate as s2g
+from ai_editorial_loop import stage2_workflow_common as s2c
+from ai_editorial_loop import stage3_adjudication_common as s3c
+
+
+# ---------------------------------------------------------------------------
+# Optimization 1 & 2: @metcon="false" filter & soft-lint 1-verify-round cap
+# ---------------------------------------------------------------------------
+
+def test_metcon_false_duration_warnings_ignored_but_normal_and_non_duration_retained(tmp_path: Path) -> None:
+    mei = tmp_path / "sample.mei"
+    mei.write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<mei xmlns="http://www.music-encoding.org/ns/mei">\n'
+        '  <music><body><mdiv><score><section>\n'
+        '    <measure xml:id="m1" n="1" metcon="false">\n'
+        '      <staff n="1"><layer xml:id="m1_s1_l1" n="1"/></staff>\n'
+        '    </measure>\n'
+        '    <measure xml:id="m2" n="2">\n'
+        '      <staff n="1"><layer xml:id="m2_s1_l1" n="1"/></staff>\n'
+        '    </measure>\n'
+        '  </section></score></mdiv></body></music>\n'
+        '</mei>\n',
+        encoding="utf-8",
+    )
+    mids, mns, desc_ids, all_ids = s2g._collect_metcon_false_targets(mei)
+    assert mids == {"m1"}
+    assert mns == {"1"}
+    assert {"m1", "m1_s1_l1"} <= desc_ids
+    assert "m2_s1_l1" not in desc_ids
+
+    bundles = [
+        {"system": 1, "measures": [{"measure_id": "m1", "measure_n": "1"}]},
+        {"system": 2, "measures": [{"measure_id": "m2", "measure_n": "2"}]},
+    ]
+    gate_report = {
+        "blocking_errors": [],
+        "warnings": [
+            # Suppressed: duration warning on @metcon="false" measure m1
+            {
+                "stage": "camat_consistency",
+                "severity": "warning",
+                "check": "layer_duration_underfull",
+                "xml_id": "m1_s1_l1",
+                "measure_n": "1",
+                "staff_n": "1",
+                "layer_n": "1",
+                "message": "Layer is underfull against the active meter.",
+                "context": 'Measure carries @metcon="false"; intentional anacrusis.',
+            },
+            # Ignored info item (never triggers retry)
+            {
+                "stage": "camat_consistency",
+                "severity": "info",
+                "check": "missing_instrdef",
+                "xml_id": "sdef1",
+                "measure_n": "1",
+                "message": "No instrDef",
+            },
+            # Retained: duration warning on normal measure m2 (no @metcon="false")
+            {
+                "stage": "camat_consistency",
+                "severity": "warning",
+                "check": "layer_duration_overfull",
+                "xml_id": "m2_s1_l1",
+                "measure_n": "2",
+                "staff_n": "1",
+                "layer_n": "1",
+                "message": "Layer is overfull against the active meter.",
+                "context": "",
+            },
+        ],
+    }
+    gate_by_sys = s2g._map_warnings_to_systems(gate_report, bundles)
+    res = s2g.classify_retry_systems(
+        num_systems=2,
+        gate_by_sys=gate_by_sys,
+        residual_artifacts={},
+        patch_errors={},
+        low_conf_systems=set(),
+        metcon_false_mids=mids,
+        metcon_false_mns=mns,
+        metcon_false_desc_ids=desc_ids,
+        all_mei_ids=all_ids,
+    )
+    assert res["systems_needing_retry"] == [2]
+    assert res["suppressed_retry_warnings"]["metcon_false_duration"] == 1
+    assert "1" not in res["retry_reasons"]
+    assert any("layer_duration_overfull" in r for r in res["retry_reasons"]["2"])
+
+    # Adversarial control 1: non-duration warning on @metcon="false" m1 is NOT suppressed
+    gate_report_non_dur = {
+        "blocking_errors": [
+            {
+                "stage": "camat_consistency",
+                "severity": "error",
+                "check": "broken_internal_reference",
+                "measure_id": "m1",
+                "measure_n": "1",
+                "message": "Broken tie ref",
+            }
+        ],
+        "warnings": [],
+    }
+    res2 = s2g.classify_retry_systems(
+        num_systems=2,
+        gate_by_sys=s2g._map_warnings_to_systems(gate_report_non_dur, bundles),
+        residual_artifacts={},
+        patch_errors={},
+        low_conf_systems=set(),
+        metcon_false_mids=mids,
+        metcon_false_mns=mns,
+        metcon_false_desc_ids=desc_ids,
+        all_mei_ids=all_ids,
+    )
+    assert res2["systems_needing_retry"] == [1]
+    assert res2["blocking_systems"] == [1]
+
+    # Adversarial control 2: an xml_id belonging to normal measure m2 is NOT suppressed even if measure_n collides
+    colliding_item = {
+        "stage": "camat_consistency",
+        "severity": "warning",
+        "check": "layer_duration_underfull",
+        "xml_id": "m2_s1_l1",
+        "measure_n": "1",
+        "context": "",
+    }
+    assert not s2g._is_metcon_false_duration_warning(
+        colliding_item,
+        metcon_false_mids=mids,
+        metcon_false_mns=mns,
+        metcon_false_desc_ids=desc_ids,
+        all_mei_ids=all_ids,
+    )
+
+
+def test_real_data_courante_00076_metcon_false_suppresses_all_wasted_retries() -> None:
+    """Replay real Part I Courante 00076 iter1 gate report: all 12 @metcon='false' warnings suppress."""
+    gate_path = ROOT / "validation/runs/part1_08_courante/stage2/bsb00023110_00076_iter1_gate.json"
+    mei_path = ROOT / "validation/runs/part1_08_courante/stage2/bsb00023110_00076_iter1.mei"
+    bundles_path = ROOT / "validation/runs/part1_08_courante/stage2/bsb00023110_00076_iter1_bundles.json"
+    if not (gate_path.is_file() and mei_path.is_file() and bundles_path.is_file()):
+        pytest.skip("Part I Courante stage2 run artifacts not present")
+
+    gate_report = json.loads(gate_path.read_text(encoding="utf-8"))
+    bundles = json.loads(bundles_path.read_text(encoding="utf-8"))
+    mids, mns, desc_ids, all_ids = s2g._collect_metcon_false_targets(mei_path)
+    gate_by_sys = s2g._map_warnings_to_systems(gate_report, bundles)
+    res = s2g.classify_retry_systems(
+        num_systems=len(bundles),
+        gate_by_sys=gate_by_sys,
+        residual_artifacts={},
+        patch_errors={},
+        low_conf_systems=set(),
+        metcon_false_mids=mids,
+        metcon_false_mns=mns,
+        metcon_false_desc_ids=desc_ids,
+        all_mei_ids=all_ids,
+    )
+    assert res["suppressed_retry_warnings"]["metcon_false_duration"] == 12
+    assert res["systems_needing_retry"] == []
+
+
+def test_soft_lint_capped_to_one_verify_round_with_new_finding_control() -> None:
+    bundles = [
+        {"system": 1, "measures": [{"measure_id": "m1", "measure_n": "1"}, {"measure_id": "m2", "measure_n": "2"}]},
+        {"system": 2, "measures": [{"measure_id": "m3", "measure_n": "3"}]},
+    ]
+    r1_gate = {
+        "blocking_errors": [],
+        "warnings": [
+            {
+                "stage": "musical_lint",
+                "severity": "warning",
+                "check": "octave_displacement",
+                "measure_n": "1",
+                "staff_n": "2",
+                "message": "F3 -> E2 -> G3",
+            },
+            {
+                "stage": "musical_lint",
+                "severity": "warning",
+                "check": "same_staff_unison",
+                "measure_n": "3",
+                "staff_n": "2",
+                "message": "Unison G3",
+            },
+        ],
+    }
+
+    # Round 1: both systems get prompted for their 1 verify round.
+    r1 = s2g.classify_retry_systems(
+        num_systems=2,
+        gate_by_sys=s2g._map_warnings_to_systems(r1_gate, bundles),
+        residual_artifacts={},
+        patch_errors={},
+        low_conf_systems=set(),
+        metcon_false_mids=set(),
+        metcon_false_mns=set(),
+        metcon_false_desc_ids=set(),
+        soft_lint_verify_counts={},
+        soft_lint_max_verify_rounds=1,
+    )
+    assert r1["systems_needing_retry"] == [1, 2]
+    assert set(r1["prompted_soft_lint_keys"]) == {
+        "1|octave_displacement|1|2",
+        "2|same_staff_unison|3|2",
+    }
+
+    # Round 2: suppose ONLY system 1 actually ran (system 2 was not executed) AND system 1 still has
+    # m.1 octave_displacement PLUS a brand-new octave_displacement on m.2 AND final_barline_inside_work.
+    r2_counts = s2g.compute_soft_lint_verify_counts(r1, executed_systems={1})
+    assert r2_counts == {"1|octave_displacement|1|2": 1}
+
+    r2_gate = {
+        "blocking_errors": [],
+        "warnings": [
+            *r1_gate["warnings"],
+            {
+                "stage": "musical_lint",
+                "severity": "warning",
+                "check": "octave_displacement",
+                "measure_n": "2",
+                "staff_n": "2",
+                "message": "newly introduced leap",
+            },
+            {
+                "stage": "musical_lint",
+                "severity": "warning",
+                "check": "final_barline_inside_work",
+                "measure_n": "1",
+                "staff_n": "",
+                "message": "right='end' before end",
+            },
+        ],
+    }
+    r2 = s2g.classify_retry_systems(
+        num_systems=2,
+        gate_by_sys=s2g._map_warnings_to_systems(r2_gate, bundles),
+        residual_artifacts={},
+        patch_errors={},
+        low_conf_systems=set(),
+        metcon_false_mids=set(),
+        metcon_false_mns=set(),
+        metcon_false_desc_ids=set(),
+        soft_lint_verify_counts=r2_counts,
+        soft_lint_max_verify_rounds=1,
+    )
+    # m.1 octave_displacement was capped; m.2 octave_displacement + final_barline_inside_work remain;
+    # system 2 was NOT executed in Round 2 so its same_staff_unison was NOT prematurely capped.
+    assert r2["suppressed_retry_warnings"]["soft_lint_capped"] == 1
+    assert r2["systems_needing_retry"] == [1, 2]
+    assert not any("octave_displacement m.1 " in msg for msg in r2["retry_reasons"]["1"])
+    assert any("octave_displacement m.2 " in msg for msg in r2["retry_reasons"]["1"])
+    assert any("final_barline_inside_work" in msg for msg in r2["retry_reasons"]["1"])
+
+    # Round 3: both systems ran in Round 2 (m.2 and m.3); if only those soft lints remain, both cap cleanly.
+    r3_counts = s2g.compute_soft_lint_verify_counts(r2, executed_systems={1, 2})
+    r3 = s2g.classify_retry_systems(
+        num_systems=2,
+        gate_by_sys=s2g._map_warnings_to_systems(r1_gate, bundles),
+        residual_artifacts={},
+        patch_errors={},
+        low_conf_systems=set(),
+        metcon_false_mids=set(),
+        metcon_false_mns=set(),
+        metcon_false_desc_ids=set(),
+        soft_lint_verify_counts=r3_counts,
+        soft_lint_max_verify_rounds=1,
+    )
+    assert r3["systems_needing_retry"] == []
+    assert r3["suppressed_retry_warnings"]["soft_lint_capped"] == 2
+
+
+# ---------------------------------------------------------------------------
+# Optimization 3 & 4: Stage 2 no-op stop & whole-work workflow helpers
+# ---------------------------------------------------------------------------
+
+def test_compute_next_round_systems_noop_stop_and_safety_guards() -> None:
+    prior_summary = {
+        "retry_reasons": {
+            "1": ["musical_lint/final_barline_inside_work m.12 st. l.: right='end'"],
+            "2": ["camat_consistency/layer_duration_underfull m.4 st.1 l.1: underfull"],
+            "3": ["relaxng/relaxng: bad attr"],
+            "4": ["PATCH_ERROR: bad token"],
+            "5": ["musical_lint/octave_displacement m.2 st.2 l.: leap"],
+        }
+    }
+    summary = {
+        "systems_needing_retry": [1, 2, 3, 4, 5],
+        "ops_per_system": {"1": 0, "2": 2, "3": 0, "4": 0, "5": 0},
+        "blocking_systems": [3],
+        "patch_errors": {"4": "DSLSyntaxError: bad token"},
+        "retry_reasons": {
+            "1": ["musical_lint/final_barline_inside_work m.12 st. l.: right='end'"],
+            "2": ["camat_consistency/layer_duration_underfull m.4 st.1 l.1: underfull"],
+            "3": ["relaxng/relaxng: bad attr"],
+            "4": ["PATCH_ERROR: bad token"],
+            # System 5 has a BRAND-NEW warning not present in prior_summary -> MUST NOT no-op-stop!
+            "5": [
+                "musical_lint/octave_displacement m.2 st.2 l.: leap",
+                "camat_consistency/layer_duration_overfull m.3 st.1 l.1: newly introduced",
+            ],
+        },
+        "gate_passed": False,
+    }
+    # Round 1: NEVER no-op-stops even when ops == 0.
+    nxt1, stopped1 = s2c.compute_next_round_systems(
+        summary, round_num=1, attempted_systems=[1, 2, 3, 4, 5], prior_summary=prior_summary
+    )
+    assert nxt1 == [1, 2, 3, 4, 5]
+    assert stopped1 == []
+
+    # Round 2: System 1 (0 ops, warning-only, exact same reason as prior round) stops;
+    # System 2 (2 ops), System 3 (blocking), System 4 (patch error), and System 5 (new reason) MUST continue!
+    nxt2, stopped2 = s2c.compute_next_round_systems(
+        summary, round_num=2, attempted_systems=[1, 2, 3, 4, 5], prior_summary=prior_summary
+    )
+    assert stopped2 == [1]
+    assert nxt2 == [2, 3, 4, 5]
+
+
+def test_stage2_manifest_selection_resume_and_finalize(tmp_path: Path) -> None:
+    manifest = {
+        "pages": [
+            {"bsb_image_number": 98, "bsb_stem": "bsb00023110_00098", "unit_id": "canon_01", "stage2_ready": True},
+            {"bsb_image_number": 98, "bsb_stem": "bsb00023110_00098", "unit_id": "canon_02", "stage2_ready": True},
+            {"bsb_image_number": 109, "bsb_stem": "bsb00023110_00109", "stage2_ready": True},
+            {"bsb_image_number": 110, "bsb_stem": "bsb00023110_00110", "stage2_ready": True, "unit_id": "u_110"},
+            {"bsb_image_number": 111, "bsb_stem": "bsb00023110_00111", "alignment_needs_review": True, "stage2_ready": False},
+        ]
+    }
+    # Multi-unit page: pages=[98] selects ALL sibling units; duplicate page numbers dedupe cleanly.
+    sel_multi = s2c.select_manifest_units(manifest, pages=[98, 109, 109])
+    assert [r.get("unit_id") or r["bsb_stem"] for r in sel_multi] == ["canon_01", "canon_02", "bsb00023110_00109"]
+    # Single-page selector rejects ambiguous multi-unit page when unit is omitted.
+    with pytest.raises(RuntimeError, match="has 2 units"):
+        s2c.select_manifest_units(manifest, page=98)
+
+    sel = s2c.select_manifest_units(manifest, pages=[109, 110])
+    assert [r["bsb_image_number"] for r in sel] == [109, 110]
+    assert [r["bsb_stem"] for r in s2c.select_manifest_units(manifest, units=["u_110", "u_110"])] == ["bsb00023110_00110"]
+    with pytest.raises(RuntimeError, match="needs alignment review"):
+        s2c.select_manifest_units(manifest, pages=[111])
+
+    out_dir = tmp_path / "stage2"
+    cur_mei = tmp_path / "iter2.mei"
+    cur_mei.write_text("<mei/>", encoding="utf-8")
+
+    # 1. No-op stop with remaining verified warning keeps converged=False, sets completed=True & stopped_reason="noop_stop",
+    #    and allows resume to skip the completed gate-passed unit.
+    rep = s2c.finalize_page_stage2(
+        out_dir,
+        bsb_stem="bsb00023110_00109",
+        unit_stem="bsb00023110_00109",
+        page_num=109,
+        current_mei=cur_mei,
+        history=[{"round_label": "iter1"}, {"round_label": "iter2", "gate_passed": True}],
+        last_summary={"gate_passed": True, "blocking_error_count": 0, "systems_needing_retry": [2]},
+        active_systems=[],
+        noop_stopped_systems={2},
+    )
+    assert rep["converged"] is False
+    assert rep["completed"] is True
+    assert rep["stopped_reason"] == "noop_stop"
+    assert rep["noop_stopped_systems"] == [2]
+    assert s2c.is_unit_already_converged(out_dir, "bsb00023110_00109") is not None
+
+    # 2. Clean convergence sets converged=True, completed=True, stopped_reason="clean".
+    rep_clean = s2c.finalize_page_stage2(
+        out_dir,
+        bsb_stem="bsb00023110_00110",
+        unit_stem="bsb00023110_00110",
+        page_num=110,
+        current_mei=cur_mei,
+        history=[{"round_label": "iter1", "gate_passed": True}],
+        last_summary={"gate_passed": True, "blocking_error_count": 0, "systems_needing_retry": []},
+        active_systems=[],
+        noop_stopped_systems=set(),
+    )
+    assert rep_clean["converged"] is True
+    assert rep_clean["completed"] is True
+    assert rep_clean["stopped_reason"] == "clean"
+
+    # 3. Page-level blocking error reports stopped_reason="page_blocking_error" (not "max_rounds").
+    rep_block = s2c.finalize_page_stage2(
+        out_dir,
+        bsb_stem="bsb00023110_00112",
+        unit_stem="bsb00023110_00112",
+        page_num=112,
+        current_mei=cur_mei,
+        history=[{"round_label": "iter1", "gate_passed": False}],
+        last_summary={"gate_passed": False, "blocking_error_count": 1, "systems_needing_retry": []},
+        active_systems=[],
+        noop_stopped_systems=set(),
+    )
+    assert rep_block["converged"] is False
+    assert rep_block["completed"] is False
+    assert rep_block["stopped_reason"] == "page_blocking_error"
+
+    # Legacy pre-canon stage2 reports without top-level unit_id must still resume cleanly.
+    legacy = dict(rep_clean)
+    legacy.pop("unit_id", None)
+    compact = s2c.compact_page_outcome(legacy, skipped=True)
+    assert compact["unit_id"] == "bsb00023110_00110"
+    assert compact["skipped"] is True
+
+
+def test_workflow_scripts_parse_and_common_modules_are_pure_stdlib() -> None:
+    """Verify all workflow scripts compile with top-level await and common helpers import under system python3."""
+    for wf in (
+        ROOT / "scripts/workflows/stage2_page_repair.py",
+        ROOT / "scripts/workflows/stage2_work_repair.py",
+        ROOT / "scripts/workflows/stage3_visual_audit.py",
+        ROOT / "scripts/workflows/stage3_adjudicate_findings.py",
+    ):
+        src = wf.read_text(encoding="utf-8")
+        compile(src, str(wf), "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+
+    sys_py = shutil.which("python3")
+    if sys_py:
+        proc = subprocess.run(
+            [
+                sys_py,
+                "-c",
+                "import sys; sys.path.insert(0, 'scripts'); "
+                "import ai_editorial_loop.stage2_workflow_common as a; "
+                "import ai_editorial_loop.stage3_adjudication_common as b; "
+                "print('STDLIB_OK', bool(a.SYSTEM_REPAIR_SCHEMA), bool(b.ADJUDICATION_SCHEMA))",
+            ],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc.returncode == 0, proc.stderr
+        assert "STDLIB_OK True True" in proc.stdout
+
+
+# ---------------------------------------------------------------------------
+# Optimization 5: Isolated Stage 3b zoomed-PNG adjudication
+# ---------------------------------------------------------------------------
+
+def test_stage3_adjudication_real_data_grouping_neighbors_and_aggregation(tmp_path: Path) -> None:
+    s3_dir = ROOT / "validation/runs/part1_13_ich_ruf_zu_dir/stage3"
+    s2_dir = ROOT / "validation/runs/part1_13_ich_ruf_zu_dir/stage2"
+    if not (s3_dir / "stage3_audit_findings.json").is_file():
+        pytest.skip("Part I No. 13 Stage 3 artifacts not present")
+
+    slices = s3c.load_stage3_findings(s3_dir)
+    bundle_idx = s3c.load_stage2_bundle_index(s2_dir, s3_dir)
+    batches, total_findings = s3c.build_adjudication_batches(slices, bundle_idx, batch_size=8)
+    assert total_findings >= 3
+    assert batches
+
+    # Verify bsb00023110_00095 m.26 (pitch + tie) merged into ONE measure-group with prev/next tie neighbors.
+    m26 = next(
+        m for b in batches for m in b["measures"]
+        if b["stem"] == "bsb00023110_00095" and m["measure_n"] == "26"
+    )
+    assert len(m26["findings"]) == 2
+    assert m26["facs_measure_png"]
+    assert m26["verovio_measure_png"]
+    assert m26["dsl_with_ids"]
+    rel_ns = {nb["relation"]: nb["measure_n"] for nb in m26["neighbor_crops"]}
+    assert rel_ns == {"prev": "25", "next": "27"}
+
+    # Fallback packet parser works even with stage2_dir=None.
+    pkt_idx = s3c.load_stage2_bundle_index(None, s3_dir)
+    assert "bsb00023110_00095" in pkt_idx
+    assert "26" in pkt_idx["bsb00023110_00095"]["by_mn"]
+
+    # Verify batch chunking and aggregation safety (false_positive ops dropped; escalations preserved).
+    small_batches, _ = s3c.build_adjudication_batches(slices, bundle_idx, batch_size=1)
+    assert len(small_batches) >= 2
+
+    mock_results = [
+        {
+            "batch_id": batches[0]["batch_id"],
+            "stem": "bsb00023110_00095",
+            "batch_notes": "Checked all zoomed crops.",
+            "decisions": [
+                {
+                    "measure_id": m26["measure_id"],
+                    "measure_n": "26",
+                    "system": 3,
+                    "verdict": "confirmed",
+                    "confidence": "high",
+                    "evidence": "Zoomed BSB m.26 clearly shows c5:4 tied across system break.",
+                    "layer_duration_check": "S1 L1 = 4.0q, L2 = mRest",
+                    "ops": [{"op": "set_pitch", "note_id": "n1", "pname": "c", "oct": 5}],
+                },
+                {
+                    "measure_id": "kpq00lr",
+                    "measure_n": "27",
+                    "system": 4,
+                    "verdict": "false_positive",
+                    "confidence": "high",
+                    "evidence": "Printed score already matches.",
+                    "layer_duration_check": "unchanged",
+                    # Planted stray op on false_positive MUST be ignored by aggregator!
+                    "ops": [{"op": "set_pitch", "note_id": "should_ignore", "pname": "d", "oct": 5}],
+                },
+                {
+                    "measure_id": "ambig_m",
+                    "measure_n": "99",
+                    "system": 5,
+                    "verdict": "needs_coordinator_review",
+                    "confidence": "low",
+                    "evidence": "Ink smudge over accidental on beat 3.",
+                    "layer_duration_check": "unchanged",
+                    "ops": [],
+                },
+            ],
+        }
+    ]
+    out_s3 = tmp_path / "stage3_out"
+    rollup = s3c.aggregate_adjudications(
+        mock_results,
+        batches=batches,
+        total_input_findings=total_findings,
+        stage3_dir=out_s3,
+    )
+    assert rollup["counts_by_verdict"]["confirmed"] == 1
+    assert rollup["counts_by_verdict"]["false_positive"] == 1
+    assert rollup["counts_by_verdict"]["needs_coordinator_review"] == 1
+    assert rollup["confirmed_ops_by_unit"] == {"bsb00023110_00095": 1}
+    assert len(rollup["escalations"]) == 1
+    assert rollup["escalations"][0]["measure_n"] == "99"
+
+    ops_file = Path(rollup["per_unit_ops_files"]["bsb00023110_00095"])
+    ops_payload = json.loads(ops_file.read_text(encoding="utf-8"))
+    assert len(ops_payload["ops"]) == 1
+    assert ops_payload["ops"][0]["note_id"] == "n1"
+
+
+# ---------------------------------------------------------------------------
+# Optimization 6: Bundled post-Stage-3 finalization in scripts/publish_work.py
+# ---------------------------------------------------------------------------
+
+def test_publish_work_validation_and_manifest_upserts(tmp_path: Path) -> None:
+    # Reject invalid viewer work_id (site/viewer.js ^[a-z0-9_]+$).
+    with pytest.raises(ValueError, match="Invalid work_id"):
+        pw._validate_spec(
+            {
+                "work_key": "part2_01_fuga",
+                "work_id": "part2-01",
+                "label": "Part II, No. 1",
+                "title": "Fuga Contraria",
+                "catalogue": "SSWV 127",
+                "pages": [109],
+                "stage3_dir": str(tmp_path),
+            },
+            skip_assemble=False,
+        )
+
+    # Upsert editorial-works.json preserves existing human review & corrected status.
+    ed_path = tmp_path / "editorial-works.json"
+    ed_path.write_text(
+        json.dumps({
+            "format_version": 1,
+            "works": [
+                {
+                    "key": "part1_01_wir_glaeuben_all",
+                    "file": "01_scheidt_tabulatura_nova_final/part1_01_wir_glaeuben_all_corr.mei",
+                    "final_file": "01_scheidt_tabulatura_nova_final/part1_01_wir_glaeuben_all.mei",
+                    "catalogue": "SSWV 102",
+                    "consulted_sources": ["src.ddt1892"],
+                    "printed_page_range": {"from": "5", "to": "10"},
+                    "primary_canvas_prefix": pw.DEFAULT_CANVAS_PREFIX,
+                    "staff_roles": {"1": "organ_upper", "2": "organ_lower"},
+                    "editorial_status": "corrected",
+                    "review": {"reviewer": "Egor Polyakov", "date": "2026-12-14"},
+                    "annotation_reviews": {"kb_01": "accepted"},
+                }
+            ],
+        }),
+        encoding="utf-8",
+    )
+    act_upd = pw.upsert_work_manifest(
+        ed_path,
+        work_key="part1_01_wir_glaeuben_all",
+        rel_file="01_scheidt_tabulatura_nova_final/part1_01_wir_glaeuben_all_corr.mei",
+        rel_final_file="01_scheidt_tabulatura_nova_final/part1_01_wir_glaeuben_all.mei",
+        catalogue="SSWV 102",
+        printed_from="5",
+        printed_to="10",
+        staff_roles={"1": "organ_upper", "2": "organ_lower"},
+        consulted_sources=["src.ddt1892"],
+        primary_canvas_prefix=pw.DEFAULT_CANVAS_PREFIX,
+    )
+    assert act_upd == "update"
+    saved = json.loads(ed_path.read_text(encoding="utf-8"))["works"][0]
+    assert saved["editorial_status"] == "corrected"
+    assert saved["review"]["reviewer"] == "Egor Polyakov"
+    assert saved["annotation_reviews"] == {"kb_01": "accepted"}
+
+    # Insert new work into a temp copy of scripts/build_site.py (both keyboard and 3-staff open-score).
+    bs_copy = tmp_path / "build_site.py"
+    shutil.copyfile(ROOT / "scripts/build_site.py", bs_copy)
+    act_ins = pw.upsert_build_site_works(
+        bs_copy,
+        work_key="part2_01_fuga_contraria",
+        work_id="part2_01",
+        label="Part II, No. 1",
+        composer="Samuel Scheidt",
+        title="1. Fuga Contraria",
+        catalogue="SSWV 127",
+        printed_from="89",
+        printed_to="94",
+        staff_roles={"1": "organ_upper", "2": "organ_lower"},
+    )
+    assert act_ins == "insert"
+
+    # Duplicate work_id on a different key is rejected loudly.
+    with pytest.raises(ValueError, match="already used"):
+        pw.upsert_build_site_works(
+            bs_copy,
+            work_key="part2_02_other",
+            work_id="part2_01",
+            label="Part II, No. 2",
+            composer="Samuel Scheidt",
+            title="Other",
+            catalogue="SSWV 128",
+            printed_from="95",
+            printed_to="96",
+            staff_roles={"1": "organ_upper", "2": "organ_lower"},
+        )
+
+    # Open-score 3-staff pedaliter entry formats with _open_score_parts([...]) and imports cleanly.
+    act_open = pw.upsert_build_site_works(
+        bs_copy,
+        work_key="part3_19_pedaliter",
+        work_id="part3_19",
+        label="Part III, No. 19",
+        composer="Samuel Scheidt",
+        title="Modus ludendi pleno Organo pedaliter",
+        catalogue="SSWV 156",
+        printed_from="222",
+        printed_to="223",
+        staff_roles={"1": "organ_upper", "2": "organ_lower", "3": "organ_pedal"},
+    )
+    assert act_open == "insert"
+    assert '_open_score_parts(["organ_upper", "organ_lower", "organ_pedal"])' in bs_copy.read_text(encoding="utf-8")
+
+    # Update-path duplicate work_id colliding with a LATER entry in WORKS MUST raise ValueError!
+    with pytest.raises(ValueError, match="already used"):
+        pw.upsert_build_site_works(
+            bs_copy,
+            work_key="part2_01_fuga_contraria",
+            work_id="part3_19",
+            label="Part II, No. 1",
+            composer="Samuel Scheidt",
+            title="1. Fuga Contraria",
+            catalogue="SSWV 127",
+            printed_from="89",
+            printed_to="94",
+            staff_roles={"1": "organ_upper", "2": "organ_lower"},
+        )
+
+    # Single-line empty `WORKS = []` inserts cleanly too.
+    empty_bs = tmp_path / "empty_build_site.py"
+    empty_bs.write_text("DEFAULT_KEYBOARD_PARTS = []\nWORKS = []\n", encoding="utf-8")
+    assert (
+        pw.upsert_build_site_works(
+            empty_bs,
+            work_key="w1",
+            work_id="w1",
+            label="W1",
+            composer="Samuel Scheidt",
+            title="Test",
+            catalogue="SSWV 1",
+            printed_from="1",
+            printed_to="1",
+            staff_roles={"1": "organ_upper", "2": "organ_lower"},
+        )
+        == "insert"
+    )
+    ast.parse(empty_bs.read_text(encoding="utf-8"))
+
+    spec = importlib.util.spec_from_file_location("tmp_build_site", bs_copy)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    by_key = {w["key"]: w for w in mod.WORKS}
+    assert by_key["part2_01_fuga_contraria"]["id"] == "part2_01"
+    assert len(by_key["part3_19_pedaliter"]["parts"]) == 3
+
+
+def test_publish_work_end_to_end_real_stage3_page_in_tmp_root(tmp_path: Path) -> None:
+    """End-to-end integration test of publish_work on real Courante 00076 Stage 3 MEI inside tmp_path."""
+    real_s3_mei = ROOT / "validation/runs/part1_08_courante/stage3/bsb00023110_00076_stage3.mei"
+    if not real_s3_mei.is_file():
+        pytest.skip("Real Part I Courante Stage 3 MEI not present")
+
+    # Stage a minimal isolated repo root in tmp_path.
+    fake_root = tmp_path / "repo"
+    (fake_root / "scripts").mkdir(parents=True)
+    (fake_root / "validation").mkdir(parents=True)
+    (fake_root / "site").mkdir(parents=True)
+    (fake_root / "01_scheidt_tabulatura_nova_final").mkdir(parents=True)
+    s3_dir = fake_root / "stage3"
+    s3_dir.mkdir(parents=True)
+
+    shutil.copyfile(real_s3_mei, s3_dir / "bsb00023110_00076_stage3.mei")
+    shutil.copyfile(ROOT / "scripts/build_site.py", fake_root / "scripts/build_site.py")
+    for site_file in ("index.html", "viewer.css", "viewer.js", "player.js", "sound-choice.js", "tempo-map.js"):
+        shutil.copyfile(ROOT / "site" / site_file, fake_root / "site" / site_file)
+
+    empty_manifest = {"format_version": 1, "review_only": True, "works": []}
+    (fake_root / "validation/editorial-works.json").write_text(json.dumps(empty_manifest, indent=2), encoding="utf-8")
+    (fake_root / "validation/works.json").write_text(json.dumps(empty_manifest, indent=2), encoding="utf-8")
+
+    spec = {
+        "work_key": "part2_99_courante_smoke",
+        "work_id": "part2_99",
+        "label": "Part II, No. 99",
+        "title": "Courante (Smoke Test)",
+        "catalogue": "SSWV 999",
+        "pages": [76],
+        "stage3_dir": str(s3_dir),
+        "staff_roles": {"1": "organ_upper", "2": "organ_lower"},
+    }
+
+    # 1. Dry-run writes nothing.
+    dry = pw.publish_work(spec, root=fake_root, dry_run=True)
+    assert dry["dry_run"] is True
+    assert dry["steps"]["manifests"]["build_site"] == "insert"
+    assert not (fake_root / "01_scheidt_tabulatura_nova_final/part2_99_courante_smoke_corr.mei").exists()
+
+    # 2. Full publish (skip_reports=True to keep test fast; exercises rest polish, assembly,
+    #    0 exact SVG rest collisions, full work-mode gate, all 3 manifests, and build_site!).
+    out = pw.publish_work(
+        spec,
+        root=fake_root,
+        skip_reports=True,
+        site_out=tmp_path / "_site_out",
+    )
+    assert out["steps"]["page_rest_fix"][0]["exact_svg_collisions"] == 0
+    assert out["steps"]["assemble"]["total_measures"] > 0
+    assert out["steps"]["work_rest_fix"]["exact_svg_collisions"] == 0
+    assert out["steps"]["work_gate"]["passed"] is True
+    assert out["steps"]["work_gate"]["blocking_error_count"] == 0
+    assert out["steps"]["manifests"] == {
+        "editorial_works": "insert",
+        "works": "insert",
+        "build_site": "insert",
+    }
+    assert out["steps"]["build_site"]["works_with_mei"] == 1
+    assert (tmp_path / "_site_out/mei/part2_99_courante_smoke_corr.mei").is_file()
+
+    # 3. Second run is strictly idempotent ("update" across all 3 manifests).
+    out2 = pw.publish_work(
+        spec,
+        root=fake_root,
+        skip_reports=True,
+        skip_site=True,
+    )
+    assert out2["steps"]["manifests"] == {
+        "editorial_works": "update",
+        "works": "update",
+        "build_site": "update",
+    }

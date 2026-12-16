@@ -1,0 +1,519 @@
+"""Pure-stdlib shared helpers for Stage 2 vision repair workflows (single-page and whole-work).
+
+Kept strictly standard-library-only so Antigravity `run_workflow` scripts (which execute under
+system `python3`) and `.venv/bin/python` pytest suites can both import this module directly.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import uuid
+from pathlib import Path
+from typing import Any
+
+SYSTEM_REPAIR_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "system": {"type": "integer"},
+        "measures": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "measure_id": {"type": "string"},
+                    "measure_n": {"type": "string"},
+                    "edit_mode": {"type": "string", "enum": ["none", "ops", "dsl"]},
+                    "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
+                    "issues_found": {"type": "array", "items": {"type": "string"}},
+                    "ops": {
+                        "type": "array",
+                        "items": {"type": "object"},
+                    },
+                },
+                "required": ["measure_id", "measure_n", "edit_mode", "confidence", "issues_found", "ops"],
+            },
+        },
+        "system_notes": {"type": "string"},
+    },
+    "required": ["system", "measures", "system_notes"],
+}
+
+STANDING_INSTRUCTIONS = """You are a musicological MEI 5.1 engraver & OMR proofreader for a scholarly digital edition of Samuel Scheidt's Tabulatura Nova (DdT Vol. 1, ed. Max Seiffert, 1892, BSB bsb00023110).
+
+CRITICAL RULES:
+1. You are READ-ONLY. Never modify any file on disk and never run shell commands. Only use `read_file` to inspect the provided PNG images, then call `finish` with your strict JSON patch proposal.
+2. You MUST inspect EVERY provided image via `read_file`:
+   - First read `facs_system_png` (BSB 1892 print) and `verovio_system_png` (current MEI render) side by side.
+   - Then read EVERY individual zoomed `facs_measure_png` in your system at full native scan resolution before finalizing pitches, accidentals, dots, beams, rests, and ties!
+3. Check EVERY measure in your system, EVEN if Stage 0 reports `findings: []`! Raw OMR frequently drops breve rests, drops whole voices, substitutes `<mSpace>` for `<mRest/>`, shifts pitches by a diatonic step, swaps voices, misses ties/accidentals, or hallucinates stray `>` accents (`<artic>`).
+
+4. For is_placeholder=true, transcribe the whole printed bar from its own facsimile crop with replace_measure_dsl. The placeholder rests are scaffolding. omr_dropped marks a bar absent from the raw OMR.
+5. omr_merged_source and omr_merged_continuation identify the two printed bars captured as one raw OMR measure. Use paired_measure_id to find the other bar. When repairing a merged pair, rewrite BOTH bars from their respective crops in the same round, checking their durations and ties across the new barline.
+
+CLEF & STAFF LANDMARKS (double-check every single notehead against the ACTIVE clef!):
+- `G2` (treble clef):
+  lines bottom-to-top = e4, g4, b4, d5, f5; spaces = f4, a4, c5, e5.
+  Below staff: space = d4, 1st ledger line = c4, space below 1st ledger = b3, 2nd ledger line = a3, space below 2nd ledger = g3.
+  Above staff: space = g5, 1st ledger line = a5.
+- `F4` (bass clef):
+  lines bottom-to-top = g2, b2, d3, f3, a3; spaces = a2, c3, e3, g3.
+  Above staff: space = b3, 1st ledger line = c4, space above 1st ledger = d4, 2nd ledger line = e4.
+  Below staff: space = f2, 1st ledger line = e2, space below 1st ledger = d2, 2nd ledger line = c2.
+- `C1` (soprano clef — bottom line 1 = c4! Standard on upper voice(s) of Part I No. 14 *Canones aliquot*):
+  lines bottom-to-top = c4, e4, g4, b4, d5; spaces = d4, f4, a4, c5.
+  Above staff: space = e5, 1st ledger line = f5, space above 1st ledger = g5.
+  Below staff: space = b3, 1st ledger line = a3, space below 1st ledger = g3.
+- `C2` (mezzo-soprano clef — 2nd line = c4):
+  lines bottom-to-top = a3, c4, e4, g4, b4; spaces = b3, d4, f4, a4.
+- `C3` (alto clef — middle line = c4! Very common on Staff 2 in Scheidt's Fantasias/Fugues and Canons):
+  lines bottom-to-top = f3, a3, c4, e4, g4; spaces = g3, b3, d4, f4.
+  Above staff: space = a4, 1st ledger line = b4, space above 1st ledger = c5.
+  Below staff: space = e3, 1st ledger line = d3, space below 1st ledger = c3, 2nd ledger line = b2, space below 2nd ledger = a2.
+- `C4` (tenor clef — 4th line = c4! Standard on Tenor/Cantus-firmus staves in Canons):
+  lines bottom-to-top = d3, f3, a3, c4, e4; spaces = e3, g3, b3, d4.
+  Above staff: space = f4, 1st ledger line = g4. Below staff: space = c3, 1st ledger line = b2, space below 1st ledger = a2.
+
+METER & VOICE-LEADING CONVENTIONS (DdT 1892 faithful edition):
+- In cut time `¢` (`4/2`), EVERY active layer MUST sum to EXACTLY 8.0 quarter-notes:
+  `breve`=8, `1`=4, `2.`=3, `2`=2, `4.`=1.5, `4`=1, `8.`=0.75, `8`=0.5, `16`=0.25, `32`=0.125.
+- In common time `C` (`4/4`), EVERY active layer MUST sum to EXACTLY 4.0 quarter-notes (watch 16th/32nd-note subdivisions carefully: four 16ths = 1 quarter, eight 32nds = 1 quarter, `8.` + `16` = 1 quarter, `4.` + `8` = 2 quarters).
+- In triple proportion `¢3` (`6/4`, e.g., *Passamezzo* 12. Variatio), EVERY active layer MUST sum to EXACTLY 6.0 quarter-notes (`1.`=6, `1`=4, `2.`=3, `2`=2, `4.`=1.5, `4`=1, `8`=0.5; typically two compound dotted-half beats of 3 quarters each).
+- In triple proportion `C3` (`3/4`, e.g., *Couranten* SSWV 109–110), EVERY active layer in a full bar MUST sum to EXACTLY 3.0 quarter-notes (`2.`=3, `2`=2, `4.`=1.5, `4`=1, `8`=0.5, `16`=0.25). Incomplete anacrusis or cadence bars at section/repeat boundaries (e.g., 1.0 quarter pickup after `||:` or 2.0 quarter closing bar before `:||` / `||`) MUST preserve their exact printed duration (do NOT pad them to 3.0 quarters), carry `"metcon": "false"`, and preserve their printed barlines (`"left": "rptstart"`, `"right": "rptend"` / `"end"`).
+- Split-across-system-break bars MUST carry `"metcon": "false"` on BOTH halves (plus `"right": "invis"` on the first half); final `dur="long"` bars exceeding the meter MUST also carry `"metcon": "false"`.
+- Full-measure silence: ALWAYS encode `"mRest"` (NOT `"r:breve"`, NOT `"mSpace"`, and NEVER `"r:1"` for a full `4/2` bar!) — both for whole-staff silence AND for a single silent polyphonic voice whose sibling voice plays on the same staff. If the facsimile prints TWO stacked whole-bar rests on one silent staff (e.g., Tenor and Bass both explicitly resting), encode `["mRest", "mRest"]`!
+- Half-bar whole rests in `4/2` (covering beats 1–4 or beats 5–8): encode semantically as `"r:1"` (4 quarters).
+- Voice count matches the facsimile in each passage/Versus (NEVER invent phantom silent voices that are not printed!): e.g., 4-voice fugues/Versus have Staff 1 L1=Soprano stems UP, L2=Alto stems DOWN; Staff 2 L1=Tenor stems UP, L2=Bass stems DOWN; 2-voice bicinia use 1 layer per staff; 3-voice passages use 1+2 or 2+1 layers matching the print. Do NOT use `<space>` or `<mSpace>` elements anywhere! If an active voice enters mid-bar, pad its opening with explicit printed rests (`r:2`, `r:4`, etc.) matching the facsimile.
+- Open-score 3- and 4-staff canons (e.g., *Canones aliquot*): include ALL active staves (`"1"`, `"2"`, `"3"` or `"1"`, `"2"`, `"3"`, `"4"`) in `replace_measure_dsl`'s `staff_dsl` dict, typically 1 monophonic layer per staff! Notice raw OMR misread `C1` clefs as `G2`, so EVERY note on a `C1` staff is likely shifted in raw OMR — read every single pitch directly from the zoomed BSB measure crop against the `C1` landmarks above! Ignore printed lyrics, segno marks (`𝄋`), and parenthesized editorial `(♭)` above the staff during Stage 2 (they are attached deterministically in a dedicated post-Stage-2 pass); focus 100% on exact pitches, written accidentals, rhythms, dots, rests, beams, ties, fermatas, and barlines (`rptend`, `dbl`, `end`).
+- Barlines: check the right barline at every section/Versus/work ending (e.g. `"right": "dbl"` or `"right": "end"` or `"right": "rptend"`) and include `"right"` in `replace_measure_dsl` whenever Stage 0 missed or misread a double/repeat/final barline!
+- Cross-staff engraving (diplomatic fidelity): When a low Alto passage (Staff 1 Layer 2) is printed on the lower/bass staff, keep it in Staff 1 Layer 2 for 4-voice continuity and tag those notes with `@s2:up` (and any cross-staff rest with `@s2`), e.g. `[g3:8@s2:up f3:8@s2:up] g3:4@s2:up` — and if Tenor simultaneously shares that beat on Staff 2 Layer 1, tag those Tenor notes `:down` to prevent stem collisions! Similarly, if high Tenor (Staff 2 Layer 1) is printed on the upper/treble staff, tag it `@s1:down`.
+- Mid-measure clef changes (e.g., Staff 2 switching `F4` ↔ `C3` or `F4` ↔ `G2`): preserve and verify every printed mid-measure clef using `clef(C3)` / `clef(F4)` / `clef(G2)` / `clef(C4)` inside Layer 1 of that staff at the exact beat where the clef appears (do NOT duplicate it into Layer 2), and read all subsequent pitches on BOTH layers of that staff in the NEW clef! Check `incoming_state.clefs` carefully at the start of every system.
+- Kritische Bemerkungen: ALWAYS encode Max Seiffert's printed 1892 DdT score faithfully; NEVER silently alter pitches/rhythms to the 1624 variant mentioned in a *Kritische Bemerkung*!
+- Accidentals & Key Signature: Check `incoming_state.key_sig` carefully (e.g. `1f` = B-flat in the key signature). Include `#`, `b`, or `n` in DSL ONLY when an accidental glyph is visibly printed right before that notehead in the facsimile! Under `1f`, an ordinary un-accidentalized B-flat is written `b4` (NOT `bb4`), a printed natural is `bn4`, a printed cautionary flat on B is `bb4`, and a printed E-flat is `eb4`. Unprinted key-signature and bar-carried accidentals are computed automatically into `@accid.ges` by the gate.
+- Beams: Beam notes with `[ ... ]` matching the printed beam groupings in the facsimile (e.g., `[b3:8 a3:8]`, `[d4:8 c4:8 bb3:8]`). Unbeamed flagged eighths stay outside brackets (e.g., `r:8 f3:8 [g3:8 a3:8]` or `e3:8 d3:8`).
+- Ties:
+  * Intra-bar tie: `g4:2~ g4:8` or `g4:2~ [g4:8 f4:8 e4:8 d4:8]`
+  * Outgoing cross-bar tie across right barline (including last bar of your system!): trailing `~` (e.g., `a3:1~`, `c4:4~`).
+  * Incoming cross-bar tie across left barline (including first bar of your system!): leading `~` (e.g., `~a3:4`, `~c4:4`).
+  Our compiler links cross-bar and cross-system ties automatically!
+- Chords `(p1 p2):dur`: Use ONLY when one single voice shares a stem/note-column for simultaneous notes; NEVER merge two distinct voices with opposing stems into a chord.
+- Stray OMR `<artic>` (hallucinated `>` accents): Remove them (either via `replace_measure_dsl`, which outputs clean notation with zero stray artics, or via `delete_event`).
+
+ALLOWED PATCH OPERATIONS (exact JSON schemas):
+1. PREFERRED for any bar with >2 errors, swapped voices, missing voice layers, phantom `<space>`/`<mSpace>`, or stray `<artic>`:
+   `{"op": "replace_measure_dsl", "measure_id": "<mid>", "staff_dsl": {"1": ["<L1 DSL>", "<L2 DSL>"], "2": ["<L1 DSL>", "<L2 DSL>"]}}`
+   (Use a 1-element list like `["mRest"]` when a staff has only 1 layer. Optional `"right": "dbl"|"end"|"rptend"|"rptboth"|"single"|"invis"` and/or `"left": "rptstart"|"single"` only if changing barlines; optional `"metcon": "false"` on intentional incomplete anacrusis/closing bars, split-across-system-break bars, or final `dur="long"` bars.)
+2. Single-layer rewrite:
+   `{"op": "replace_layer_dsl", "measure_id": "<mid>", "staff_n": "1", "layer_n": "2", "dsl": "<DSL>"}`
+3. Surgical typed ops (use ONLY when the bar already has clean layers, zero `<space>`, zero stray `<artic>`, and needs <=2 pinpoint fixes):
+   - `{"op": "set_pitch", "note_id": "<id>", "pname": "f", "oct": 4}` (optional `"accid": "s"|"f"|"n"|null`)
+   - `{"op": "set_dur", "event_id": "<id>", "dur": "2", "dots": 0}`
+   - `{"op": "set_accid", "note_id": "<id>", "accid": "s"|"f"|"n"|null}`
+   - `{"op": "set_cross_staff", "event_ids": ["<id1>", "<id2>"], "staff_n": "2", "stem_dir": "up"}` (optional `"ploc"`, `"oloc"` for rests)
+   - `{"op": "replace_with_mrest", "measure_id": "<mid>", "staff_n": "2"}`
+   - `{"op": "add_tie", "startid": "<id1>", "endid": "<id2>"}`
+   - `{"op": "remove_tie", "startid": "<id1>", "endid": "<id2>"}`
+   - `{"op": "delete_event", "event_id": "<id>"}`
+   - `{"op": "add_slur", "startid": "<id1>", "endid": "<id2>", "staff_n": "1", "curvedir": "above"|"below"}`
+   - `{"op": "remove_slur", "slur_id": "<id>"}`
+   - `{"op": "add_dir", "measure_id": "<mid>", "staff_n": "1", "tstamp": "1", "place": "above"|"below", "text": "Imitatio Violistica."}`
+   - `{"op": "add_fermata", "measure_id": "<mid>", "staff_n": "1", "startid": "<id>"}`
+
+DSL TOKEN SYNTAX QUICK REFERENCE:
+- Note: `[~]<a-g>[#|b|n|##|bb]<0-8>:<dur>[.|..][~][@s1|@s2][@fermata][:up|:down]`
+  Valid `<dur>`: `long`, `breve`, `1`, `2`, `4`, `8`, `16`, `32`, `64`.
+- Rest: `r:<dur>[.|..][@s1|@s2][@fermata]` or `mRest[@fermata]`
+- Beam: `[c4:8 d4:8 e4:8 f4:8]`
+- Tuplet: `[tuplet(3:2)[a4:8 bb4:8 c5:8]]` (beamed triplet = 1 quarter), `[tuplet(6:4)[d5:16 c5:16 d5:16 c5:16 b4:16 c5:16]]` (beamed sextuplet = 1 quarter), or unbeamed sesquialtera/quarter-note triplets where each half-bar (= 2.0 quarters) holds 3 triplet quarters: `tuplet(3:2)[r:4 c4:4 d4:4]`, `tuplet(3:2)[a4:2 d4:4]`, or a single dotted half occupying a triplet half-bar `tuplet(3:2)[d3:2.]` (note: a resting half-bar uses normal `r:2`, while a sounding dotted half against triplets uses `tuplet(3:2)[d3:2.]` so the bar sums to exact 4.0 quarters). When a bar prints `3` on beat 1 and continues in triplets/sextuplets, encode EVERY triplet group with `tuplet(3:2)` or `tuplet(6:4)` so the bar sums to exact 4.0 quarters!
+- Chord: `(d4 f#4):2`
+- Mid-bar clef: `clef(G2)`, `clef(F4)`, `clef(C3)`, `clef(C4)`
+
+DOUBLE-CHECK ARITHMETIC BEFORE CALLING `finish`:
+Before emitting any `replace_measure_dsl` or `replace_layer_dsl`, mentally sum the quarter-note duration of EVERY layer in EVERY measure and confirm each equals 8.0 (in `4/2`), 4.0 (in `4/4`), 6.0 (in `6/4`), or 3.0 (in `3/4`; except explicit `@metcon="false"` incomplete anacrusis/closing bars, split bars, or final `dur="long"` bars)!
+"""
+
+
+def build_round1_prompt(bundle: dict[str, Any]) -> str:
+    sys_no = bundle["system"]
+    lines = [
+        f"Repair System {sys_no} of {bundle['bsb_stem']} (printed p. {bundle['printed_page']}, {bundle['measure_count']} measures).",
+        "",
+        "IMAGES TO INSPECT VIA read_file (READ ALL OF THEM):",
+        f"- Full BSB facsimile system crop: {bundle['crops']['facs_system_png']}",
+        f"- Current Stage-0 Verovio system crop: {bundle['crops']['verovio_system_png']}",
+    ]
+    for m in bundle["measures"]:
+        mc = m.get("crops", {})
+        lines.append(f"- Zoomed BSB measure m.{m['measure_n']} ({m['measure_id']}): {mc.get('facs_measure_png')}")
+    lines.append("")
+    lines.append(f"INCOMING RUNNING STATE: {json.dumps(bundle['incoming_state'])}")
+    if bundle.get("kritische_bemerkungen"):
+        lines.append(
+            f"SEIFFERT KRITISCHE BEMERKUNGEN ON THIS SYSTEM: {json.dumps(bundle['kritische_bemerkungen'], ensure_ascii=False)}"
+        )
+    lines.append("")
+    lines.append("CURRENT STAGE-0 MEASURE DIGESTS:")
+    for m in bundle["measures"]:
+        digest = {
+            "measure_n": m["measure_n"],
+            "measure_id": m["measure_id"],
+            **{
+                field: m.get(field)
+                for field in (
+                    "is_placeholder",
+                    "omr_dropped",
+                    "omr_merged_source",
+                    "omr_merged_continuation",
+                    "paired_measure_id",
+                    "alignment_op",
+                )
+            },
+            "meter": m["meter"],
+            "clefs_entering": m["clefs_entering"],
+            "right_barline": m["right_barline"],
+            "dsl_with_ids": m["dsl_with_ids"],
+            "layer_fills": m["layer_fills"],
+            "stray_artics": m.get("stray_artics", []),
+            "findings": m.get("findings", []),
+        }
+        lines.append(json.dumps(digest, ensure_ascii=False))
+    lines.append("")
+    lines.append(
+        "Return JSON matching the schema with an entry for every measure in this system (in order). "
+        "Verify every pitch, octave, accidental, rhythm, rest, beam, tie (including cross-bar ties at system edges!), "
+        "and voice layer against the zoomed BSB measure crops."
+    )
+    return "\n".join(lines)
+
+
+def build_retry_prompt(bundle: dict[str, Any], reasons: list[str], round_num: int) -> str:
+    sys_no = bundle["system"]
+    lines = [
+        f"RETRY ROUND {round_num} for System {sys_no} of {bundle['bsb_stem']}.",
+        "Your previous patch batch still has deterministic gate / residual issues or low-confidence bars:",
+    ]
+    for r in reasons:
+        lines.append(f"  - {r}")
+    lines.append("")
+    lines.append("INSPECT THE NEWLY RENDERED VEROVIO CROP SIDE BY SIDE WITH THE BSB FACSIMILE VIA read_file:")
+    lines.append(f"- BSB facsimile system crop: {bundle['crops']['facs_system_png']}")
+    lines.append(f"- NEWLY RENDERED Verovio system crop: {bundle['crops']['verovio_system_png']}")
+    for m in bundle["measures"]:
+        mc = m.get("crops", {})
+        if mc.get("verovio_measure_png"):
+            lines.append(
+                f"- m.{m['measure_n']} ({m['measure_id']}): facs={mc.get('facs_measure_png')} | verovio={mc.get('verovio_measure_png')}"
+            )
+    lines.append("")
+    lines.append("UPDATED MEASURE DIGESTS AFTER PREVIOUS ROUND:")
+    for m in bundle["measures"]:
+        digest = {
+            "measure_n": m["measure_n"],
+            "measure_id": m["measure_id"],
+            **{
+                field: m.get(field)
+                for field in (
+                    "is_placeholder",
+                    "omr_dropped",
+                    "omr_merged_source",
+                    "omr_merged_continuation",
+                    "paired_measure_id",
+                    "alignment_op",
+                )
+            },
+            "dsl_with_ids": m["dsl_with_ids"],
+            "layer_fills": m["layer_fills"],
+            "stray_artics": m.get("stray_artics", []),
+            "findings": m.get("findings", []),
+        }
+        lines.append(json.dumps(digest, ensure_ascii=False))
+    lines.append("")
+    lines.append(
+        "Fix every remaining diagnostic AND fix any visual mismatch you spot between the new Verovio render and the BSB facsimile. "
+        "Rewrite both bars of any merged pair you repair in this round. For other bars, emit ops only when "
+        "changes are needed (use edit_mode='none' and ops=[] for bars that are visually and rhythmically exact). "
+        "Remember: verify every layer sums to 8.0 quarters in 4/2, 4.0 in 4/4, 6.0 in 6/4, or 3.0 in 3/4 (except intentional @metcon='false' bars), zero <space>/<mSpace>, zero stray <artic>."
+    )
+    return "\n".join(lines)
+
+
+def select_manifest_units(
+    manifest: dict[str, Any],
+    *,
+    page: int | None = None,
+    unit: str | None = None,
+    pages: list[int] | None = None,
+    units: list[str] | None = None,
+    manifest_path: Path | str = "stage0_manifest.json",
+) -> list[dict[str, Any]]:
+    """Resolve one or more Stage 0 manifest entries and verify every selected entry is stage2_ready.
+
+    Multi-unit pages (e.g. Part I No. 14 canons sharing one BSB image) return all sibling entries
+    when selected via ``pages=[...]``; single-page selection via ``page=P`` raises if multiple
+    units share that page so callers explicitly pass ``unit`` or use ``stage2_work_repair.py``.
+    Duplicate requested pages/units are deduplicated preserving order.
+    """
+    entries = list(manifest.get("pages", []))
+    selected: list[dict[str, Any]] = []
+    seen_keys: set[tuple[str, int]] = set()
+
+    def _add(rec: dict[str, Any]) -> None:
+        ukey = (str(rec.get("unit_id") or rec.get("bsb_stem") or ""), int(rec.get("bsb_image_number", 0)))
+        if ukey not in seen_keys:
+            seen_keys.add(ukey)
+            selected.append(rec)
+
+    if units:
+        for req in units:
+            rec = next(
+                (p for p in entries if p.get("unit_id") == req or p.get("bsb_stem") == req),
+                None,
+            )
+            if rec is None:
+                raise RuntimeError(f"Unit {req!r} not found in {manifest_path}")
+            _add(rec)
+    elif unit:
+        rec = next(
+            (p for p in entries if p.get("unit_id") == unit or p.get("bsb_stem") == unit),
+            None,
+        )
+        if rec is None:
+            raise RuntimeError(f"Unit {unit!r} not found in {manifest_path}")
+        _add(rec)
+    elif pages:
+        for pno in pages:
+            pno_int = int(pno)
+            matches = [p for p in entries if int(p["bsb_image_number"]) == pno_int]
+            if not matches:
+                raise RuntimeError(f"Page {pno_int} not found in {manifest_path}")
+            for rec in matches:
+                _add(rec)
+    elif page is not None:
+        pno_int = int(page)
+        matches = [p for p in entries if int(p["bsb_image_number"]) == pno_int]
+        if not matches:
+            raise RuntimeError(f"Page {pno_int} not found in {manifest_path}")
+        if len(matches) > 1:
+            unit_names = [str(m.get("unit_id") or m.get("bsb_stem")) for m in matches]
+            raise RuntimeError(
+                f"Page {pno_int} has {len(matches)} units ({', '.join(unit_names)}) in {manifest_path}; "
+                "pass explicit `unit` for single-unit repair or use `stage2_work_repair.py`."
+            )
+        _add(matches[0])
+    else:
+        for rec in entries:
+            _add(rec)
+
+    if not selected:
+        raise RuntimeError(f"No Stage 0 entries matched selection in {manifest_path}")
+
+    for rec in selected:
+        if rec.get("alignment_needs_review") is True or rec.get("stage2_ready") is False:
+            review = rec.get("alignment_review_json") or "the Stage 0 alignment diagnostics"
+            label = rec.get("unit_id") or rec.get("bsb_stem") or rec.get("bsb_image_number")
+            raise RuntimeError(
+                f"Unit {label} needs alignment review ({review}). Rerun Stage 0 with --alignment-override."
+            )
+    return selected
+
+
+def compute_next_round_systems(
+    summary: dict[str, Any],
+    *,
+    round_num: int,
+    attempted_systems: list[int] | set[int],
+    prior_summary: dict[str, Any] | None = None,
+) -> tuple[list[int], list[int]]:
+    """Compute which systems should run in the next round, applying safe Round>=2 no-op stops.
+
+    A system is no-op-stopped only when ALL of the following hold:
+      1. ``round_num >= 2`` (Round 1 has not yet shown post-Round-1 diagnostics to the agent).
+      2. The system was attempted in this round and emitted 0 ops.
+      3. The system has no blocking error and no patch error.
+      4. Every remaining retry reason for the system was ALREADY presented in ``prior_summary``
+         (never suppresses newly introduced warnings or newly prompted soft-lint findings).
+    Returns ``(next_active_systems, newly_noop_stopped_systems)``.
+    """
+    candidates = [int(s) for s in summary.get("systems_needing_retry", [])]
+    if round_num < 2 or not candidates:
+        return candidates, []
+
+    attempted = {int(s) for s in attempted_systems}
+    ops_per_sys = summary.get("ops_per_system") or {}
+    blocking = {int(s) for s in summary.get("blocking_systems", [])}
+    blocking.update(int(k) for k in (summary.get("patch_errors") or {}).keys() if str(k).isdigit())
+    cur_reasons_map = summary.get("retry_reasons") or {}
+    prior_reasons_map = (prior_summary or {}).get("retry_reasons") or {}
+
+    next_active: list[int] = []
+    noop_stopped: list[int] = []
+    for sys_no in candidates:
+        attempted_ops = int(ops_per_sys.get(str(sys_no), 0))
+        cur_reasons = set(cur_reasons_map.get(str(sys_no), ()))
+        prior_reasons = set(prior_reasons_map.get(str(sys_no), ()))
+        reasons_unchanged = (
+            prior_summary is None
+            or (bool(cur_reasons) and cur_reasons.issubset(prior_reasons))
+        )
+        if (
+            sys_no in attempted
+            and attempted_ops == 0
+            and sys_no not in blocking
+            and reasons_unchanged
+        ):
+            noop_stopped.append(sys_no)
+        else:
+            next_active.append(sys_no)
+    return next_active, noop_stopped
+
+
+def is_unit_already_converged(out_dir: Path, unit_stem: str) -> dict[str, Any] | None:
+    """Return existing Stage 2 report if this unit already completed (clean or gate-passed noop_stop)."""
+    report_path = out_dir / f"{unit_stem}_stage2_report.json"
+    if not report_path.is_file():
+        return None
+    try:
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    final_mei = Path(report.get("final_mei") or "")
+    canonical_mei = out_dir / f"{unit_stem}_stage2.mei"
+    gate_passed = bool((report.get("final_summary") or {}).get("gate_passed"))
+    done = (
+        report.get("converged") is True
+        or report.get("completed") is True
+        or (report.get("stopped_reason") == "noop_stop" and gate_passed)
+    )
+    if done and (final_mei.is_file() or canonical_mei.is_file()):
+        if not final_mei.is_file() and canonical_mei.is_file():
+            report = dict(report)
+            report["final_mei"] = str(canonical_mei)
+        return report
+    return None
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def run_apply_and_gate(
+    *,
+    root: Path,
+    python_bin: str,
+    page_num: int,
+    unit_stem: str,
+    unit_arg: str | None,
+    stage0_dir: Path,
+    out_dir: Path,
+    base_mei: Path,
+    edits_by_sys: dict[str, Any],
+    round_label: str,
+    prior_summary_path: Path | None = None,
+    soft_lint_max_verify_rounds: int = 1,
+) -> tuple[dict[str, Any], Path]:
+    """Run scripts/stage2_apply_and_gate.py for one round and return (summary_dict, summary_path)."""
+    edits_path = out_dir / f"{unit_stem}_{round_label}_edits.json"
+    _atomic_write_text(edits_path, json.dumps(edits_by_sys, indent=2, ensure_ascii=False) + "\n")
+    out_mei = out_dir / f"{unit_stem}_{round_label}.mei"
+    cmd = [
+        python_bin,
+        str(root / "scripts" / "stage2_apply_and_gate.py"),
+        "--page", str(page_num),
+        "--stage0-dir", str(stage0_dir),
+        "--base-mei", str(base_mei),
+        "--system-edits-json", str(edits_path),
+        "--out-mei", str(out_mei),
+        "--out-dir", str(out_dir),
+        "--round-label", round_label,
+        "--soft-lint-max-verify-rounds", str(soft_lint_max_verify_rounds),
+    ]
+    if unit_arg:
+        cmd.extend(["--unit", str(unit_arg)])
+    if prior_summary_path is not None and prior_summary_path.is_file():
+        cmd.extend(["--prior-summary", str(prior_summary_path)])
+
+    env = dict(os.environ)
+    env["LC_NUMERIC"] = "C"
+    env.setdefault("MPLCONFIGDIR", str(root / ".venv" / ".mplconfig"))
+    proc = subprocess.run(cmd, cwd=str(root), capture_output=True, text=True, env=env)
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"stage2_apply_and_gate.py failed ({unit_stem} {round_label}, rc={proc.returncode}):\n"
+            f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+        )
+    summary_path = out_dir / f"{unit_stem}_{round_label}_summary.json"
+    return json.loads(summary_path.read_text(encoding="utf-8")), summary_path
+
+
+def finalize_page_stage2(
+    out_dir: Path,
+    *,
+    bsb_stem: str,
+    unit_stem: str,
+    page_num: int,
+    current_mei: Path,
+    history: list[dict[str, Any]],
+    last_summary: dict[str, Any] | None,
+    active_systems: list[int],
+    noop_stopped_systems: set[int] | list[int],
+) -> dict[str, Any]:
+    """Write canonical {unit_stem}_stage2.mei and {unit_stem}_stage2_report.json."""
+    final_mei = out_dir / f"{unit_stem}_stage2.mei"
+    _atomic_write_text(final_mei, current_mei.read_text(encoding="utf-8"))
+
+    gate_passed = bool(last_summary and last_summary.get("gate_passed"))
+    remaining_raw = list((last_summary or {}).get("systems_needing_retry") or [])
+    noop_list = sorted(int(s) for s in noop_stopped_systems)
+    converged = gate_passed and len(active_systems) == 0 and len(remaining_raw) == 0 and len(noop_list) == 0
+    completed = gate_passed and len(active_systems) == 0
+
+    if converged:
+        stopped_reason = "clean"
+    elif completed and noop_list:
+        stopped_reason = "noop_stop"
+    elif len(active_systems) == 0 and not gate_passed:
+        stopped_reason = "page_blocking_error"
+    else:
+        stopped_reason = "max_rounds"
+
+    final_report = {
+        "bsb_stem": bsb_stem,
+        "unit_id": unit_stem,
+        "page": page_num,
+        "rounds_executed": len(history),
+        "converged": converged,
+        "completed": completed,
+        "stopped_reason": stopped_reason,
+        "noop_stopped_systems": noop_list,
+        "final_mei": str(final_mei),
+        "final_summary": last_summary,
+        "history": history,
+    }
+    report_path = out_dir / f"{unit_stem}_stage2_report.json"
+    _atomic_write_text(report_path, json.dumps(final_report, indent=2, ensure_ascii=False) + "\n")
+    return final_report
+
+
+def compact_page_outcome(report: dict[str, Any], *, skipped: bool = False) -> dict[str, Any]:
+    """Return a concise per-page summary dict for workflow stdout rollups."""
+    last_summary = report.get("final_summary") or {}
+    return {
+        "bsb_stem": report["bsb_stem"],
+        "unit_id": report.get("unit_id") or report["bsb_stem"],
+        "page": report["page"],
+        "skipped": skipped,
+        "rounds_executed": report["rounds_executed"],
+        "converged": report["converged"],
+        "completed": report.get("completed", bool(report["converged"])),
+        "stopped_reason": report.get("stopped_reason", "clean" if report["converged"] else "max_rounds"),
+        "noop_stopped_systems": report.get("noop_stopped_systems", []),
+        "final_mei": report["final_mei"],
+        "blocking_errors": last_summary.get("blocking_error_count"),
+        "camat_warnings": last_summary.get("camat_warning_count"),
+        "lint_warnings": last_summary.get("musical_lint_warning_count"),
+        "suppressed_retry_warnings": last_summary.get("suppressed_retry_warnings"),
+        "remaining_retry_systems": last_summary.get("systems_needing_retry"),
+    }
