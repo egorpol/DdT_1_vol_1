@@ -773,6 +773,132 @@ def extract_facsimile_details(
     }
 
 
+def _extract_default_instrument(root: ET.Element) -> tuple[str, int | None, str]:
+    """Read opening <scoreDef> <instrDef midi.instrnum> to pick an offline synth default.
+
+    Prefers explicit per-staff ``<staffDef>/<instrDef>`` elements (as written by
+    ``assemble_work_mei.py``). Falls back to a parent ``<staffGrp>/<instrDef>`` while
+    ignoring the raw ``musiconn.scoresearch`` OMR placeholder
+    (``midi.instrnum="0"`` with ``midi.volume="77%"`` on ``<staffGrp>``).
+    """
+    opening = root.find(f".//{MEI}music//{MEI}scoreDef")
+    if opening is None:
+        opening = root.find(f".//{MEI}scoreDef")
+    if opening is None:
+        return ("organ", None, "")
+
+    instr = None
+    for sdef in opening.iter(f"{MEI}staffDef"):
+        instr = sdef.find(f"{MEI}instrDef")
+        if instr is not None:
+            break
+
+    if instr is None:
+        parents = {child: parent for parent in opening.iter() for child in parent}
+        for sdef in opening.iter(f"{MEI}staffDef"):
+            parent = parents.get(sdef)
+            if parent is None:
+                continue
+            cand = parent.find(f"{MEI}instrDef")
+            if cand is None:
+                continue
+            # Raw OMR MusicXML->MEI emits a placeholder <instrDef midi.instrnum="0" midi.volume="77%"/> on <staffGrp>.
+            if (cand.get("midi.instrnum") or "").strip() == "0" and (cand.get("midi.volume") or "").strip() == "77%":
+                continue
+            instr = cand
+            break
+
+    if instr is None:
+        return ("organ", None, "")
+
+    raw_prog = (instr.get("midi.instrnum") or "").strip()
+    if not raw_prog:
+        return ("organ", None, "")
+    try:
+        prog = int(raw_prog)
+    except ValueError:
+        return ("organ", None, "")
+    if prog < 0 or prog > 127:
+        return ("organ", None, "")
+    if prog == 6:
+        return ("harpsichord", prog, "Harpsichord (GM 6)")
+    if 0 <= prog <= 5:
+        label = "Piano (GM 0)" if prog == 0 else f"Piano (GM {prog})"
+        return ("piano", prog, label)
+    if 16 <= prog <= 20:
+        label = "Church organ (GM 19)" if prog == 19 else f"Organ (GM {prog})"
+        return ("organ", prog, label)
+    return ("organ", prog, f"GM {prog}")
+
+
+def _extract_page_tempo_metadata(
+    tm: list[dict[str, Any]],
+    measures_out: dict[str, list[int]],
+) -> tuple[float, bool]:
+    """Compute opening base quarter-note BPM and multi-tempo flag for the reviewed page."""
+    if measures_out:
+        page_start_ms = min(w[0] for w in measures_out.values())
+        page_end_ms = max(w[1] for w in measures_out.values())
+    else:
+        page_start_ms = 0
+        page_end_ms = max((int(round(float(e.get("tstamp", 0) or 0))) for e in tm), default=0)
+
+    opening_tempo: float | None = None
+    in_page_tempos: list[tuple[int, float]] = []
+    for entry in tm:
+        t_raw = entry.get("tempo")
+        if t_raw is None:
+            continue
+        try:
+            t_val = float(t_raw)
+        except (TypeError, ValueError):
+            continue
+        if not (t_val > 0 and t_val == t_val and t_val != float("inf")):
+            continue
+        ts = int(round(float(entry.get("tstamp", 0) or 0)))
+        if ts <= page_start_ms:
+            opening_tempo = t_val
+        elif ts < page_end_ms:
+            in_page_tempos.append((ts, t_val))
+
+    if opening_tempo is None:
+        cutoff_ms = in_page_tempos[0][0] if in_page_tempos else page_end_ms
+        in_range_pts: list[tuple[float, float]] = []
+        all_pts: list[tuple[float, float]] = []
+        for entry in tm:
+            q_raw = entry.get("qstamp")
+            t_raw = entry.get("tstamp")
+            if q_raw is None or t_raw is None:
+                continue
+            try:
+                q_val = float(q_raw)
+                t_ms = float(t_raw)
+            except (TypeError, ValueError):
+                continue
+            all_pts.append((q_val, t_ms))
+            if page_start_ms <= t_ms <= cutoff_ms:
+                in_range_pts.append((q_val, t_ms))
+
+        pts = in_range_pts if len(in_range_pts) >= 2 else all_pts
+        if len(pts) >= 2:
+            dq = pts[-1][0] - pts[0][0]
+            dt = pts[-1][1] - pts[0][1]
+            if dq > 0 and dt > 0:
+                opening_tempo = (dq / (dt / 1000.0)) * 60.0
+
+    base_bpm = opening_tempo if (opening_tempo is not None and opening_tempo > 0) else 120.0
+    if abs(base_bpm - round(base_bpm)) < 0.05:
+        base_bpm = float(round(base_bpm))
+    else:
+        base_bpm = round(base_bpm, 2)
+
+    distinct_tempos: list[float] = [base_bpm]
+    for _, t_val in in_page_tempos:
+        if all(abs(t_val - prev) > 0.05 for prev in distinct_tempos):
+            distinct_tempos.append(t_val)
+    return base_bpm, len(distinct_tempos) > 1
+
+
 def extract_audio_data(
     edited_mei: Path | None,
     bundles: list[dict[str, Any]],
@@ -786,6 +912,11 @@ def extract_audio_data(
     """
     empty: dict[str, Any] = {
         "has_audio": False,
+        "base_bpm": 120.0,
+        "has_tempo_changes": False,
+        "default_timbre": "organ",
+        "encoded_program": None,
+        "encoded_instrument_label": "",
         "staves": [],
         "measures": {},
         "systems": {},
@@ -980,9 +1111,16 @@ def extract_audio_data(
         {"n": sn, "label": staff_labels.get(sn, f"Staff {sn}")}
         for sn in sorted(present_staves)
     ]
+    base_bpm, has_tempo_changes = _extract_page_tempo_metadata(tm, measures_out)
+    default_timbre, encoded_program, encoded_instrument_label = _extract_default_instrument(root)
 
     return {
         "has_audio": bool(notes_out),
+        "base_bpm": base_bpm,
+        "has_tempo_changes": has_tempo_changes,
+        "default_timbre": default_timbre,
+        "encoded_program": encoded_program,
+        "encoded_instrument_label": encoded_instrument_label,
         "staves": staves_out,
         "measures": measures_out,
         "systems": systems_out,
@@ -1086,6 +1224,22 @@ def build_3pane_review_html(
     audio_measure_windows = audio_data.get("measures") or {}
     audio_system_windows = audio_data.get("systems") or {}
     has_audio = bool(audio_data.get("has_audio"))
+    audio_base_bpm = float(audio_data.get("base_bpm") or 120.0)
+    audio_bpm_val = max(1, round(audio_base_bpm))
+    audio_bpm_min = max(1, round(audio_base_bpm * 0.25))
+    audio_bpm_max = max(audio_bpm_min + 1, round(audio_base_bpm * 3.0))
+    audio_default_timbre = str(audio_data.get("default_timbre") or "organ")
+    audio_encoded_instr_label = str(audio_data.get("encoded_instrument_label") or "")
+    audio_timbre_title = (
+        f"Offline Web Audio synthesis · MEI encoded: {audio_encoded_instr_label}"
+        if audio_encoded_instr_label
+        else "Offline Web Audio synthesis (default: Organ)"
+    )
+    audio_bpm_title = (
+        "Effective quarter-note BPM scaled from opening encoded tempo (page has tempo changes)"
+        if audio_data.get("has_tempo_changes")
+        else f"Effective quarter-note BPM (100% = ♩ {audio_bpm_val})"
+    )
 
     raw_crops = raw_crops or {}
     edited_crops = edited_crops or {}
@@ -1504,13 +1658,13 @@ def build_3pane_review_html(
     justify-content: space-between;
   }}
   .settings-bar.is-pinned {{
-    position: sticky; top: var(--topbar-height, 60px); z-index: 19;
+    position: sticky; top: var(--topbar-height, 112px); z-index: 19;
     background: var(--surface-soft); border-bottom: 1px solid var(--line);
   }}
   .topbar-row.row-settings {{
     border-top: 1px solid #eceae2;
     background: var(--surface-soft);
-    padding: 6px 16px;
+    padding-block: 6px;
     justify-content: flex-start;
     gap: 8px 14px;
   }}
@@ -1518,14 +1672,15 @@ def build_3pane_review_html(
   .title-block .muted {{ font-size: 0.78rem; }}
   #filter-select {{ max-width: 175px; }}
   #filter-count {{ max-width: 130px; }}
+  .topbar-row > .ctrl-group, .topbar-row .seg {{ max-width: 100%; flex-wrap: wrap; }}
   @media (min-width: 1100px) {{
-    .topbar > .topbar-row:first-child {{ flex-wrap: nowrap; gap: 8px; padding: 6px 12px; }}
-    .topbar .title-block {{ flex: 1 1 230px; min-width: 115px; }}
+    .topbar > .topbar-row:first-child {{ gap: 8px; padding-block: 6px; }}
+    .topbar .title-block {{ flex: 1 1 160px; min-width: 115px; }}
     .title-block h1, .title-block .muted {{ overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }}
-    .topbar .stats {{ flex: 1 1 390px; gap: 3px; line-height: 1.25; }}
+    .topbar .stats {{ flex: 1 1 240px; min-width: 0; gap: 3px; line-height: 1.25; }}
     .topbar .stats .pill {{ padding: 2px 6px; white-space: nowrap; }}
     .topbar .save-status {{ max-width: 145px; line-height: 1.25; }}
-    .topbar .io-controls {{ flex-wrap: nowrap; white-space: nowrap; }}
+    .topbar .io-controls {{ white-space: nowrap; }}
   }}
   .stats {{
     display: flex; flex-wrap: wrap; gap: 6px;
@@ -1551,14 +1706,14 @@ def build_3pane_review_html(
   .workbench-banner button {{ margin-left: 6px; }}
   .stale-svg-badge {{ color: var(--minor); background: var(--minor-bg); padding: 0 5px; border-radius: 4px; }}
   .pane-edited.is-stale {{ border-color: #fcd34d; }}
-  .system-block, .bar-card {{ scroll-margin-top: 84px; }}
+  .system-block, .bar-card {{ scroll-margin-top: calc(var(--topbar-height, 112px) + 12px); }}
   .is-kb-active {{ outline: 2px solid var(--accent); outline-offset: 2px; }}
 
   /* Sticky Inspector & Zone Editor Row */
   .topbar-row.row-inspector {{
     border-top: 1px solid #eceae2;
     background: #fcfcfa;
-    padding: 5px 16px;
+    padding-block: 5px;
     justify-content: space-between;
     gap: 6px 12px;
     font-size: 0.78rem;
@@ -1571,11 +1726,13 @@ def build_3pane_review_html(
     background: #eef2ff; color: #1e3a8a; border: 1px solid #bfdbfe;
   }}
   .zone-toolbar {{
-    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%;
   }}
   .zone-toolbar label {{
     display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-weight: 600; font-size: 0.74rem;
+    max-width: 100%;
   }}
+  #zone-measure-select {{ min-width: 0; }}
   .zone-num {{
     width: 62px; font: 11.5px/1.3 var(--mono); padding: 2px 4px;
     border: 1px solid var(--line-strong); border-radius: 4px; background: #fff; color: var(--text);
@@ -1585,12 +1742,13 @@ def build_3pane_review_html(
   .zone-toolbar .mini-btn.draw-active {{ background: #0284c7; color: #fff; border-color: #0284c7; }}
 
   .io-controls {{ display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }}
-  .io-controls button, #toggle-settings-btn {{
+  .io-controls button, #toggle-settings-btn, #toggle-audio-btn {{
     font: inherit; font-size: 0.8rem; padding: 4px 9px; border-radius: 6px;
     border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer;
     font-weight: 500; color: var(--text);
   }}
-  .io-controls button:hover, #toggle-settings-btn:hover {{ background: #f1f0ea; }}
+  .io-controls button:hover, #toggle-settings-btn:hover, #toggle-audio-btn:hover {{ background: #f1f0ea; }}
+  #toggle-audio-btn {{ white-space: nowrap; font-variant-numeric: tabular-nums; }}
   .io-controls button.primary {{ background: var(--accent); border-color: var(--accent); color: #fff; }}
   .io-controls button.primary:hover {{ background: #1e40af; }}
 
@@ -1643,6 +1801,7 @@ def build_3pane_review_html(
   .export-panel summary {{ cursor: pointer; font-weight: 600; font-size: 0.88rem; user-select: none; }}
   .export-bar {{ display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 6px; }}
   .export-bar button, .export-bar select {{
+    max-width: 100%;
     font: inherit; font-size: 0.8rem; padding: 3px 9px; border-radius: 5px;
     border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer;
   }}
@@ -1764,14 +1923,32 @@ def build_3pane_review_html(
     border-color: #059669; box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.16);
   }}
   .row-audio {{
-    border-top: 1px solid #e7e5dc; padding-top: 5px;
-    background: #f3faf7; margin: 2px -14px -6px; padding: 5px 14px 6px;
-    gap: 8px 12px;
+    border-top: 1px solid #e7e5dc;
+    background: #f3faf7; padding-block: 5px;
+    gap: 5px 12px; justify-content: flex-start;
+  }}
+  .audio-tempo-group {{
+    gap: 4px 6px;
+  }}
+  .row-audio .seg button {{ padding-inline: 6px; }}
+  .row-audio > .audio-transport {{ flex-wrap: nowrap; }}
+  .audio-tempo-slider {{
+    width: 112px; accent-color: #059669; cursor: pointer; margin: 0;
+  }}
+  .audio-num-wrap {{
+    display: inline-flex; align-items: center; gap: 2px;
+    font-size: 0.76rem; color: var(--muted); white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }}
+  .audio-num {{
+    width: 52px; font: 11.5px/1.3 var(--mono); padding: 2px 4px;
+    border: 1px solid var(--line-strong); border-radius: 4px;
+    background: #fff; color: var(--text); text-align: right;
   }}
   .audio-status {{
     font-size: 0.74rem; font-weight: 600; color: #065f46;
     background: #d1fae5; border: 1px solid #a7f3d0; border-radius: 999px;
-    padding: 2px 9px; white-space: nowrap;
+    padding: 2px 7px; overflow-wrap: anywhere;
   }}
   .audio-staves {{
     display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px;
@@ -1781,6 +1958,7 @@ def build_3pane_review_html(
     display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
     font-size: 0.74rem; user-select: none;
   }}
+  .row-audio input[type="checkbox"] {{ margin: 0; }}
   #toggle-audio-btn.is-playing {{
     background: #059669; color: #fff; border-color: #059669;
   }}
@@ -1940,6 +2118,7 @@ def build_3pane_review_html(
 
   /* Measure Card */
   .bar-card {{
+    min-width: 0;
     border: 1px solid var(--line); border-radius: 7px; padding: 9px 10px;
     background: var(--surface-soft); display: flex; flex-direction: column; gap: 6px;
   }}
@@ -1951,7 +2130,7 @@ def build_3pane_review_html(
   }}
   .bar-title {{ display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 0.85rem; }}
 
-  .grade-buttons {{ display: inline-flex; gap: 3px; }}
+  .grade-buttons {{ display: inline-flex; flex-wrap: wrap; gap: 3px; }}
   .grade-btn {{
     padding: 2px 8px; border-radius: 5px; border: 1px solid var(--line-strong);
     background: #fff; cursor: pointer; font-weight: 600; font-size: 0.76rem; color: var(--text);
@@ -2095,7 +2274,7 @@ def build_3pane_review_html(
         <option value="modified">Edited MEI / Zones / Notes</option>
       </select>
       <span class="muted" id="filter-count" aria-live="polite"></span>
-      <button type="button" id="toggle-audio-btn" class="{'is-hidden' if not has_audio else ''}" aria-controls="audio-row" aria-expanded="false" title="Show offline audio playback controls (speed, timbre, loop, staff mute)">♪ 1×</button>
+      <button type="button" id="toggle-audio-btn" class="{'is-hidden' if not has_audio else ''}" aria-controls="audio-row" aria-expanded="{'true' if has_audio else 'false'}" title="Show or hide offline audio &amp; tempo controls (slider, %, BPM, sound, loop, staff mute)">♪ 100% · ♩{audio_bpm_val}</button>
       <button type="button" id="toggle-settings-btn" aria-controls="settings-bar" aria-expanded="false">View ▾</button>
     </div>
     <div class="io-controls">
@@ -2133,32 +2312,45 @@ def build_3pane_review_html(
       <button type="button" class="mini-btn" id="zone-reset-all-btn" title="Reset all bounding-box edits">Reset All</button>
     </div>
   </div>
-  <div class="topbar-row row-audio is-hidden" id="audio-row" role="region" aria-label="Audio playback controls">
-    <button type="button" class="mini-btn" id="audio-stop-btn" disabled title="Stop playback (Esc)">■ Stop</button>
-    <span class="audio-status" id="audio-status" aria-live="polite">Audio ready</span>
-    <span class="sys-badge badge-warn is-hidden" id="audio-stale-badge">Pre-edit audio</span>
-    <div class="ctrl-group">
-      <span class="ctrl-label">Speed</span>
-      <div class="seg" id="audio-speed-seg" role="group" aria-label="Playback speed">
+  <div class="topbar-row row-audio{' is-hidden' if not has_audio else ''}" id="audio-row" role="region" aria-label="Audio playback controls">
+    <div class="ctrl-group audio-transport">
+      <button type="button" class="mini-btn" id="audio-stop-btn" disabled title="Stop playback (Esc)">■ Stop</button>
+      <span class="audio-status" id="audio-status" aria-live="polite">Audio ready</span>
+      <span class="sys-badge badge-warn is-hidden" id="audio-stale-badge">Pre-edit audio</span>
+    </div>
+    <div class="ctrl-group audio-tempo-group">
+      <span class="ctrl-label">Tempo</span>
+      <input type="range" id="audio-tempo-slider" class="audio-tempo-slider" min="25" max="300" step="1" value="100" aria-label="Playback tempo percentage">
+      <label class="audio-num-wrap" title="Playback tempo percentage (25–300%)">
+        <input type="number" id="audio-tempo-pct" class="audio-num" min="25" max="300" step="1" value="100" aria-label="Tempo percent"> %
+      </label>
+      <label class="audio-num-wrap" title="{html.escape(audio_bpm_title, quote=True)}">
+        ♩=<input type="number" id="audio-tempo-bpm" class="audio-num" min="{audio_bpm_min}" max="{audio_bpm_max}" step="1" value="{audio_bpm_val}" aria-label="Tempo BPM">
+      </label>
+      <div class="seg" id="audio-speed-seg" role="group" aria-label="Playback speed presets">
         <button type="button" data-audio-speed="0.5">0.5×</button>
         <button type="button" data-audio-speed="0.75">0.75×</button>
         <button type="button" data-audio-speed="1" class="active">1×</button>
         <button type="button" data-audio-speed="1.25">1.25×</button>
         <button type="button" data-audio-speed="1.5">1.5×</button>
         <button type="button" data-audio-speed="2">2×</button>
+        <button type="button" data-audio-speed="3">3×</button>
       </div>
     </div>
     <div class="ctrl-group">
-      <span class="ctrl-label">Timbre</span>
-      <div class="seg" id="audio-timbre-seg" role="group" aria-label="Synth timbre">
-        <button type="button" data-audio-timbre="organ" class="active">Organ</button>
-        <button type="button" data-audio-timbre="harpsichord">Harpsichord</button>
+      <span class="ctrl-label">Sound</span>
+      <div class="seg" id="audio-timbre-seg" role="group" aria-label="Playback instrument" title="{html.escape(audio_timbre_title, quote=True)}">
+        <button type="button" data-audio-timbre="organ"{' class="active"' if audio_default_timbre == 'organ' else ''}>Organ</button>
+        <button type="button" data-audio-timbre="harpsichord"{' class="active"' if audio_default_timbre == 'harpsichord' else ''}>Harpsichord</button>
+        <button type="button" data-audio-timbre="piano"{' class="active"' if audio_default_timbre == 'piano' else ''}>Piano</button>
       </div>
     </div>
-    <label class="audio-loop-label" title="Loop the currently playing bar or system">
-      <input type="checkbox" id="audio-loop-toggle"> Loop
-    </label>
-    <div class="audio-staves" id="audio-staves-wrap" aria-label="Mute or solo staves"></div>
+    <div class="ctrl-group">
+      <label class="audio-loop-label" title="Loop the currently playing bar or system">
+        <input type="checkbox" id="audio-loop-toggle"> Loop
+      </label>
+      <div class="audio-staves" id="audio-staves-wrap" aria-label="Mute or solo staves"></div>
+    </div>
   </div>
 </header>
 <nav class="settings-bar" id="settings-bar" aria-label="View controls">
@@ -2207,7 +2399,7 @@ def build_3pane_review_html(
       </div>
     </div>
     <span class="shortcut-hint" title="Keyboard shortcuts (disabled while typing)">
-      <kbd>J</kbd>/<kbd>K</kbd> Navigate · <kbd>U</kbd> Ungraded · <kbd>1</kbd>–<kbd>3</kbd>/<kbd>0</kbd> Grade/Clear · <kbd>Space</kbd> Play/Stop · <kbd>N</kbd> Note · <kbd>Esc</kbd> Stop / Clear
+      <kbd>J</kbd>/<kbd>K</kbd> Navigate · <kbd>U</kbd> Ungraded · <kbd>1</kbd>–<kbd>3</kbd>/<kbd>0</kbd> Grade/Clear · <kbd>Space</kbd> Play/Stop · <kbd>[</kbd>/<kbd>]</kbd>/<kbd>\\</kbd> Tempo · <kbd>N</kbd> Note · <kbd>Esc</kbd> Stop / Clear
       <span title="Edit Boxes: Ctrl+Z or Cmd+Z to undo, Delete to remove, arrows to nudge, Shift+arrows for 10 px">· Box keys</span>
       <span title="L Layout · S Scope · Z Zones · R Raw · C Code">· View keys</span>
     </span>

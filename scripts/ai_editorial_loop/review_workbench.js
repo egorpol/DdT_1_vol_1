@@ -26,9 +26,11 @@
   const VALID_GRADES = new Set(['', 'pass', 'minor', 'major']);
   const VALID_ZONE_ACTIONS = new Set(['update', 'add', 'delete']);
   const VALID_XML_ID_RE = /^[A-Za-z_][\w.-]*$/;
-  const VALID_AUDIO_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+  const AUDIO_MIN_SPEED = 0.25;
+  const AUDIO_MAX_SPEED = 3.0;
+  const VALID_AUDIO_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
   const VALID_AUDIO_SPEED_SET = new Set(VALID_AUDIO_SPEEDS);
-  const VALID_AUDIO_TIMBRES = new Set(['organ', 'harpsichord']);
+  const VALID_AUDIO_TIMBRES = new Set(['organ', 'harpsichord', 'piano']);
 
   const EVENT_TAGS = new Set([
     'syl', 'verse', 'dir', 'fing', 'tie', 'slur', 'fermata',
@@ -76,11 +78,21 @@
   }
 
   /* ---------- Offline Web Audio Playback Pure Helpers ---------- */
-  function sanitizeAudioPrefs(raw) {
+  function clampAudioSpeed(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return 1;
+    const clamped = Math.max(AUDIO_MIN_SPEED, Math.min(AUDIO_MAX_SPEED, n));
+    return Math.round(clamped * 10000) / 10000;
+  }
+
+  function sanitizeAudioPrefs(raw, fallbackTimbre = 'organ') {
     const src = isPlainObject(raw) ? raw : {};
+    const defaultTimbre = VALID_AUDIO_TIMBRES.has(fallbackTimbre) ? fallbackTimbre : 'organ';
     const rawSpeed = Number(src.speed);
-    const speed = VALID_AUDIO_SPEED_SET.has(rawSpeed) ? rawSpeed : 1;
-    const timbre = VALID_AUDIO_TIMBRES.has(src.timbre) ? src.timbre : 'organ';
+    const speed = (Number.isFinite(rawSpeed) && rawSpeed >= AUDIO_MIN_SPEED && rawSpeed <= AUDIO_MAX_SPEED)
+      ? Math.round(rawSpeed * 10000) / 10000
+      : 1;
+    const timbre = VALID_AUDIO_TIMBRES.has(src.timbre) ? src.timbre : defaultTimbre;
     const loop = Boolean(src.loop);
     return { speed, timbre, loop };
   }
@@ -92,6 +104,10 @@
   function parseAudioData(raw) {
     const empty = {
       hasAudio: false,
+      baseBpm: 120,
+      hasTempoChanges: false,
+      defaultTimbre: 'organ',
+      encodedInstrumentLabel: '',
       staves: [],
       measures: Object.create(null),
       systems: Object.create(null),
@@ -155,8 +171,19 @@
     }
     notes.sort((a, b) => a.timeMs - b.timeMs || a.staff - b.staff || a.pitch - b.pitch || a.id.localeCompare(b.id));
 
+    const rawBaseBpm = Number(raw.base_bpm);
+    const baseBpm = Number.isFinite(rawBaseBpm) && rawBaseBpm > 0 ? rawBaseBpm : 120;
+    const defaultTimbre = VALID_AUDIO_TIMBRES.has(raw.default_timbre) ? raw.default_timbre : 'organ';
+    const encodedInstrumentLabel = typeof raw.encoded_instrument_label === 'string'
+      ? raw.encoded_instrument_label
+      : '';
+
     return {
       hasAudio: Boolean(raw.has_audio) && notes.length > 0,
+      baseBpm,
+      hasTempoChanges: Boolean(raw.has_tempo_changes),
+      defaultTimbre,
+      encodedInstrumentLabel,
       staves,
       measures,
       systems,
@@ -1273,7 +1300,10 @@
     const userPrefs = {};
     const templateScope = sanitizePrefs(null, META.defaults).scope;
     const scopeByDefault = {};
-    let audioPrefs = sanitizeAudioPrefs(null);
+    const defaultAudioTimbre = AUDIO_DATA.defaultTimbre || 'organ';
+    let userSelectedTimbre = null;
+    let audioBarOpen = true;
+    let audioPrefs = sanitizeAudioPrefs(null, defaultAudioTimbre);
     try {
       const savedPrefs = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
       if (isPlainObject(savedPrefs)) {
@@ -1287,11 +1317,20 @@
           const value = savedPrefs.scope_by_default?.[scope];
           if (VALID_PREFS.scope.has(value)) scopeByDefault[scope] = value;
         }
+        if (savedPrefs.audio_timbre_explicit === true && VALID_AUDIO_TIMBRES.has(savedPrefs.audio_timbre)) {
+          userSelectedTimbre = savedPrefs.audio_timbre;
+        } else if (savedPrefs.audio_timbre_explicit === undefined && savedPrefs.audio_timbre === 'harpsichord') {
+          // Legacy v3 always persisted audio_timbre:'organ' by default; only 'harpsichord' implies an explicit legacy pick.
+          userSelectedTimbre = 'harpsichord';
+        }
+        if (typeof savedPrefs.audio_bar_open === 'boolean') {
+          audioBarOpen = savedPrefs.audio_bar_open;
+        }
         audioPrefs = sanitizeAudioPrefs({
           speed: savedPrefs.audio_speed,
-          timbre: savedPrefs.audio_timbre,
+          timbre: userSelectedTimbre || defaultAudioTimbre,
           loop: savedPrefs.audio_loop,
-        });
+        }, defaultAudioTimbre);
       }
     } catch {}
     let prefs = sanitizePrefs({
@@ -1321,10 +1360,13 @@
       ctx: null,
       masterGain: null,
       organWave: null,
+      pianoWave: null,
       token: 0,
       run: null,
+      reanchorTimer: null,
       mutedStaves: new Set(),
-      barPinnedOpen: false,
+      barOpen: audioBarOpen,
+      barDismissedForRun: false,
       activeNoteIds: new Set(),
       activeNoteEls: [],
       activeMeasureId: null,
@@ -1346,13 +1388,18 @@
     }
     function savePrefs() {
       try {
-        localStorage.setItem(PREFS_KEY, JSON.stringify({
+        const next = {
           ...userPrefs,
           scope_by_default: scopeByDefault,
           audio_speed: audioPrefs.speed,
-          audio_timbre: audioPrefs.timbre,
           audio_loop: audioPrefs.loop,
-        }));
+          audio_bar_open: audioRuntime.barOpen,
+        };
+        if (userSelectedTimbre) {
+          next.audio_timbre = userSelectedTimbre;
+          next.audio_timbre_explicit = true;
+        }
+        localStorage.setItem(PREFS_KEY, JSON.stringify(next));
       } catch {}
     }
 
@@ -1521,6 +1568,16 @@
       return Boolean((origZid && hasOwn(state.zone_edits, origZid)) || (curZid && hasOwn(state.zone_edits, curZid)));
     }
 
+    const topbar = document.querySelector('.topbar');
+    const settingsBar = document.getElementById('settings-bar');
+    const canObserveHeight = typeof ResizeObserver === 'function';
+    function syncTopbarHeight() {
+      if (!topbar) return;
+      const height = topbar.offsetHeight + 'px';
+      document.documentElement.style.setProperty('--topbar-height', height);
+      settingsBar?.style.setProperty('--topbar-height', height);
+    }
+
     function updateInspectorBar() {
       document.getElementById('inspector-row')?.classList.toggle('is-hidden',
         prefs.zones !== 'edit' && !(ui.pinnedId || ui.pinnedMeasureId || ui.selectedZoneId));
@@ -1547,6 +1604,11 @@
         clearBtn.classList.toggle('is-hidden', !(ui.pinnedId || ui.selectedZoneId));
       }
 
+      updateZoneToolbar();
+      if (!canObserveHeight) syncTopbarHeight();
+    }
+
+    function updateZoneToolbar() {
       const zBar = document.getElementById('zone-toolbar');
       if (!zBar) return;
       const showZoneBar = prefs.zones === 'edit';
@@ -2786,6 +2848,7 @@
     if (typeof globalThis.addEventListener === 'function') {
       let resizeTimer;
       globalThis.addEventListener('resize', () => {
+        if (!canObserveHeight) syncTopbarHeight();
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(() => {
           if (!ui.cancelZoneDrag) renderAllZoneOverlays();
@@ -3235,6 +3298,19 @@
           return;
         }
       }
+      if (AUDIO_DATA.hasAudio && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key === '[' || e.key === ']') {
+          e.preventDefault();
+          const stepPct = e.key === ']' ? 10 : -10;
+          setAudioSpeed((speedToPercent(audioPrefs.speed) + stepPct) / 100);
+          return;
+        }
+        if (e.key === '\\') {
+          e.preventDefault();
+          setAudioSpeed(1);
+          return;
+        }
+      }
       const k = e.key.toLowerCase();
       if (prefs.zones === 'edit' && k === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
         e.preventDefault();
@@ -3306,11 +3382,8 @@
       applyFilter();
     });
 
-    const settingsBar = document.getElementById('settings-bar');
-    const topbar = document.querySelector('.topbar');
+    if (topbar && canObserveHeight) new ResizeObserver(syncTopbarHeight).observe(topbar);
     if (settingsBar && topbar) {
-      const syncTopbarHeight = () => settingsBar.style.setProperty('--topbar-height', topbar.offsetHeight + 'px');
-      if (typeof ResizeObserver === 'function') new ResizeObserver(syncTopbarHeight).observe(topbar);
       document.getElementById('toggle-settings-btn')?.addEventListener('click', (e) => {
         syncTopbarHeight();
         const pinned = settingsBar.classList.toggle('is-pinned');
@@ -3493,8 +3566,14 @@
     });
 
     /* ---------- Offline Web Audio Playback Engine & Per-Note Highlighter ---------- */
-    function formatSpeedLabel(speed) {
-      return String(speed) + '×';
+    function speedToPercent(speed) {
+      return Math.round(Math.round(speed * 10000) / 100);
+    }
+
+    function formatTempoSummary(speed, baseBpm) {
+      const pct = speedToPercent(speed);
+      const bpm = Math.max(1, Math.round(baseBpm * speed));
+      return pct + '% · ♩' + bpm;
     }
 
     function isPlaybackTargetStale(kind, targetId) {
@@ -3518,21 +3597,36 @@
       const stopBtn = document.getElementById('audio-stop-btn');
       const statusEl = document.getElementById('audio-status');
       const staleEl = document.getElementById('audio-stale-badge');
+      const sliderEl = document.getElementById('audio-tempo-slider');
+      const pctEl = document.getElementById('audio-tempo-pct');
+      const bpmEl = document.getElementById('audio-tempo-bpm');
       const isPlaying = Boolean(audioRuntime.run);
+      const pct = speedToPercent(audioPrefs.speed);
+      const bpm = Math.max(1, Math.round(AUDIO_DATA.baseBpm * audioPrefs.speed));
+      const minBpm = Math.max(1, Math.round(AUDIO_DATA.baseBpm * AUDIO_MIN_SPEED));
+      const maxBpm = Math.max(minBpm + 1, Math.round(AUDIO_DATA.baseBpm * AUDIO_MAX_SPEED));
+      const shown = AUDIO_DATA.hasAudio && (audioRuntime.barOpen || (isPlaying && !audioRuntime.barDismissedForRun));
 
       if (toggleBtn) {
-        toggleBtn.textContent = (isPlaying ? '■ ' : '♪ ') + formatSpeedLabel(audioPrefs.speed);
+        toggleBtn.textContent = (isPlaying ? '▶ ' : '♪ ') + formatTempoSummary(audioPrefs.speed, AUDIO_DATA.baseBpm);
         toggleBtn.classList.toggle('is-playing', isPlaying);
-        const shown = isPlaying || audioRuntime.barPinnedOpen;
         toggleBtn.setAttribute('aria-expanded', shown ? 'true' : 'false');
       }
       if (audioRow) {
-        audioRow.classList.toggle('is-hidden', !(AUDIO_DATA.hasAudio && (isPlaying || audioRuntime.barPinnedOpen)));
+        audioRow.classList.toggle('is-hidden', !shown);
       }
       if (stopBtn) stopBtn.disabled = !isPlaying;
 
+      if (sliderEl) sliderEl.value = String(pct);
+      if (pctEl && document.activeElement !== pctEl) pctEl.value = String(pct);
+      if (bpmEl) {
+        bpmEl.min = String(minBpm);
+        bpmEl.max = String(maxBpm);
+        if (document.activeElement !== bpmEl) bpmEl.value = String(bpm);
+      }
+
       for (const btn of document.querySelectorAll('#audio-speed-seg button[data-audio-speed]')) {
-        btn.classList.toggle('active', Number(btn.dataset.audioSpeed) === audioPrefs.speed);
+        btn.classList.toggle('active', Math.abs(Number(btn.dataset.audioSpeed) - audioPrefs.speed) < 0.0005);
       }
       for (const btn of document.querySelectorAll('#audio-timbre-seg button[data-audio-timbre]')) {
         btn.classList.toggle('active', btn.dataset.audioTimbre === audioPrefs.timbre);
@@ -3560,6 +3654,7 @@
         const stale = isPlaying && isPlaybackTargetStale(audioRuntime.run.kind, audioRuntime.run.targetId);
         staleEl.classList.toggle('is-hidden', !stale);
       }
+      if (!canObserveHeight) syncTopbarHeight();
 
       for (const btn of document.querySelectorAll('.play-btn[data-action="play-system"]')) {
         const active = isPlaying && audioRuntime.run.kind === 'system' && audioRuntime.run.targetId === btn.dataset.system;
@@ -3666,6 +3761,10 @@
           const real = new Float32Array([0, 0, 0, 0, 0, 0, 0]);
           const imag = new Float32Array([0, 1.0, 0.52, 0.24, 0.12, 0.06, 0.03]);
           audioRuntime.organWave = ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+          // Mellow hammer-struck piano spectrum (strong fundamental, smooth upper rolloff).
+          const pReal = new Float32Array([0, 0, 0, 0, 0, 0, 0]);
+          const pImag = new Float32Array([0, 1.0, 0.42, 0.18, 0.08, 0.035, 0.015]);
+          audioRuntime.pianoWave = ctx.createPeriodicWave(pReal, pImag, { disableNormalization: false });
         }
         audioRuntime.ctx = ctx;
         audioRuntime.masterGain = master;
@@ -3688,10 +3787,14 @@
       const gain = ctx.createGain();
       const panner = typeof ctx.createStereoPanner === 'function' ? ctx.createStereoPanner() : null;
 
-      const isHarpsichord = audioPrefs.timbre === 'harpsichord';
+      const timbre = audioPrefs.timbre;
+      const isHarpsichord = timbre === 'harpsichord';
+      const isPiano = timbre === 'piano';
       if (isHarpsichord) {
         osc.type = 'sawtooth';
-      } else if (audioRuntime.organWave && typeof osc.setPeriodicWave === 'function') {
+      } else if (isPiano && audioRuntime.pianoWave && typeof osc.setPeriodicWave === 'function') {
+        osc.setPeriodicWave(audioRuntime.pianoWave);
+      } else if (!isPiano && audioRuntime.organWave && typeof osc.setPeriodicWave === 'function') {
         osc.setPeriodicWave(audioRuntime.organWave);
       } else {
         osc.type = 'triangle';
@@ -3699,15 +3802,19 @@
       osc.frequency.setValueAtTime(freq, whenSec);
 
       const safeDur = Math.max(0.015, durSec);
-      const peak = isHarpsichord ? 0.18 : 0.14;
-      const attack = Math.min(safeDur * 0.4, isHarpsichord ? 0.005 : 0.012);
-      const release = isHarpsichord ? 0.03 : 0.035;
+      const peak = isHarpsichord ? 0.18 : isPiano ? 0.20 : 0.14;
+      const attack = Math.min(safeDur * 0.4, isPiano ? 0.004 : isHarpsichord ? 0.005 : 0.012);
+      const release = isPiano ? 0.05 : isHarpsichord ? 0.03 : 0.035;
       const stopAt = whenSec + safeDur + release;
 
       gain.gain.setValueAtTime(0.0001, whenSec);
       gain.gain.linearRampToValueAtTime(peak, whenSec + attack);
       if (isHarpsichord) {
         const decayTarget = Math.max(0.012, peak * Math.exp(-safeDur / 0.55));
+        gain.gain.exponentialRampToValueAtTime(decayTarget, whenSec + safeDur);
+        gain.gain.linearRampToValueAtTime(0.0001, stopAt);
+      } else if (isPiano) {
+        const decayTarget = Math.max(0.008, peak * Math.exp(-safeDur / 1.15));
         gain.gain.exponentialRampToValueAtTime(decayTarget, whenSec + safeDur);
         gain.gain.linearRampToValueAtTime(0.0001, stopAt);
       } else {
@@ -3721,6 +3828,9 @@
         if (isHarpsichord) {
           filter.frequency.setValueAtTime(Math.min(4800, freq * 7), whenSec);
           filter.frequency.exponentialRampToValueAtTime(Math.max(700, freq * 2), whenSec + Math.min(0.6, safeDur));
+        } else if (isPiano) {
+          filter.frequency.setValueAtTime(Math.min(4200, freq * 6), whenSec);
+          filter.frequency.exponentialRampToValueAtTime(Math.max(650, freq * 1.8), whenSec + Math.min(0.9, safeDur));
         } else {
           filter.frequency.setValueAtTime(Math.max(1200, Math.min(3000, freq * 4.5)), whenSec);
         }
@@ -3763,8 +3873,17 @@
       run.voices.clear();
     }
 
+    function clearReanchorTimer() {
+      if (audioRuntime.reanchorTimer !== null) {
+        clearTimeout(audioRuntime.reanchorTimer);
+        audioRuntime.reanchorTimer = null;
+      }
+    }
+
     function stopPlayback() {
       ++audioRuntime.token;
+      clearReanchorTimer();
+      audioRuntime.barDismissedForRun = false;
       const run = audioRuntime.run;
       if (run) {
         if (run.schedTimer !== null) clearInterval(run.schedTimer);
@@ -3819,7 +3938,7 @@
       if (!ctx) {
         const statusEl = document.getElementById('audio-status');
         if (statusEl) statusEl.textContent = 'Web Audio API unavailable in this browser';
-        audioRuntime.barPinnedOpen = true;
+        audioRuntime.barOpen = true;
         updateAudioControlsUi();
         return;
       }
@@ -3853,6 +3972,7 @@
       while (run.nextAudioIdx < plan.audioEvents.length && plan.audioEvents[run.nextAudioIdx].endMs <= clampedOffset) {
         run.nextAudioIdx++;
       }
+      audioRuntime.barDismissedForRun = false;
       audioRuntime.run = run;
       updateAudioControlsUi();
 
@@ -3912,10 +4032,30 @@
     }
 
     function reanchorActivePlayback() {
+      clearReanchorTimer();
       if (!audioRuntime.run) return;
       const { kind, targetId } = audioRuntime.run;
       const posMs = currentRunScorePosMs();
       playTarget(kind, targetId, { startOffsetMs: posMs, toggleOffIfSame: false });
+    }
+
+    function setAudioSpeed(nextSpeed, { reanchorMode = 'immediate' } = {}) {
+      const sp = clampAudioSpeed(nextSpeed);
+      audioPrefs.speed = sp;
+      savePrefs();
+      updateAudioControlsUi();
+      clearReanchorTimer();
+      if (!audioRuntime.run) return;
+      if (reanchorMode === 'debounced') {
+        audioRuntime.reanchorTimer = setTimeout(() => {
+          audioRuntime.reanchorTimer = null;
+          if (audioRuntime.run && audioRuntime.run.speed !== audioPrefs.speed) {
+            reanchorActivePlayback();
+          }
+        }, 80);
+      } else if (audioRuntime.run.speed !== audioPrefs.speed) {
+        reanchorActivePlayback();
+      }
     }
 
     function resolveKeyboardPlayTarget() {
@@ -3965,24 +4105,58 @@
 
     populateAudioStavesControls();
     document.getElementById('toggle-audio-btn')?.addEventListener('click', () => {
-      audioRuntime.barPinnedOpen = !audioRuntime.barPinnedOpen;
+      const isPlaying = Boolean(audioRuntime.run);
+      const shown = AUDIO_DATA.hasAudio && (audioRuntime.barOpen || (isPlaying && !audioRuntime.barDismissedForRun));
+      if (shown) {
+        audioRuntime.barOpen = false;
+        audioRuntime.barDismissedForRun = isPlaying;
+      } else {
+        audioRuntime.barOpen = true;
+        audioRuntime.barDismissedForRun = false;
+      }
+      savePrefs();
       updateAudioControlsUi();
     });
     document.getElementById('audio-stop-btn')?.addEventListener('click', stopPlayback);
+    const tempoSlider = document.getElementById('audio-tempo-slider');
+    if (tempoSlider) {
+      tempoSlider.addEventListener('input', () => {
+        setAudioSpeed(Number(tempoSlider.value) / 100, { reanchorMode: 'debounced' });
+      });
+      tempoSlider.addEventListener('change', () => {
+        setAudioSpeed(Number(tempoSlider.value) / 100, { reanchorMode: 'immediate' });
+      });
+    }
+    const tempoPct = document.getElementById('audio-tempo-pct');
+    if (tempoPct) {
+      tempoPct.addEventListener('change', () => {
+        const raw = tempoPct.value === '' ? NaN : Number(tempoPct.value);
+        const pct = Number.isFinite(raw) ? Math.round(raw) : speedToPercent(audioPrefs.speed);
+        setAudioSpeed(pct / 100, { reanchorMode: 'immediate' });
+        tempoPct.value = String(speedToPercent(audioPrefs.speed));
+      });
+    }
+    const tempoBpm = document.getElementById('audio-tempo-bpm');
+    if (tempoBpm) {
+      tempoBpm.addEventListener('change', () => {
+        const raw = tempoBpm.value === '' ? NaN : Number(tempoBpm.value);
+        const bpm = Number.isFinite(raw) ? Math.round(raw) : Math.round(AUDIO_DATA.baseBpm * audioPrefs.speed);
+        setAudioSpeed(bpm / AUDIO_DATA.baseBpm, { reanchorMode: 'immediate' });
+        tempoBpm.value = String(Math.max(1, Math.round(AUDIO_DATA.baseBpm * audioPrefs.speed)));
+      });
+    }
     for (const btn of document.querySelectorAll('#audio-speed-seg button[data-audio-speed]')) {
       btn.addEventListener('click', () => {
         const sp = Number(btn.dataset.audioSpeed);
-        if (!VALID_AUDIO_SPEED_SET.has(sp)) return;
-        audioPrefs.speed = sp;
-        savePrefs();
-        updateAudioControlsUi();
-        reanchorActivePlayback();
+        if (!Number.isFinite(sp)) return;
+        setAudioSpeed(sp, { reanchorMode: 'immediate' });
       });
     }
     for (const btn of document.querySelectorAll('#audio-timbre-seg button[data-audio-timbre]')) {
       btn.addEventListener('click', () => {
         const tm = btn.dataset.audioTimbre;
         if (!VALID_AUDIO_TIMBRES.has(tm)) return;
+        userSelectedTimbre = tm;
         audioPrefs.timbre = tm;
         savePrefs();
         updateAudioControlsUi();
@@ -4019,18 +4193,22 @@
     refreshStaleBanner();
     refreshStats();
     applyFilter();
+    syncTopbarHeight();
   }
 
   globalThis.__REVIEW_WORKBENCH_INTERNALS__ = {
     VALID_PREFS,
     VALID_GRADES,
     VALID_ZONE_ACTIONS,
+    AUDIO_MIN_SPEED,
+    AUDIO_MAX_SPEED,
     VALID_AUDIO_SPEEDS,
     VALID_AUDIO_TIMBRES,
     EVENT_TAGS,
     escHtml,
     escAttr,
     sanitizePrefs,
+    clampAudioSpeed,
     sanitizeAudioPrefs,
     midiPitchToHz,
     parseAudioData,

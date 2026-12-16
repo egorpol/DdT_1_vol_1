@@ -1090,6 +1090,44 @@ def test_stage_page_recrops_changed_mei_zone_with_surface_scaling(tmp_path):
     assert '</header>\n<nav class="settings-bar" id="settings-bar"' in text
 
 
+def test_audio_topbar_layout_on_rendered_page(tmp_path):
+    import re
+    from lxml import html
+
+    manifest = s0.run_stage0_on_pages(
+        [25], corpus_dir=CORPUS, out_dir=tmp_path, render_crops=False, run_gate=False,
+    )
+    page = manifest["pages"][0]
+    mei = Path(page["stage0_mei"])
+    bundles = build_page_system_bundles(
+        mei, printed_page=5, bsb_stem=page["bsb_stem"], zone_systems=page["zone_systems"],
+    )
+    out = build_3pane_review_html(
+        title="Page 00025", bsb_stem=page["bsb_stem"], printed_page=5, bundles=bundles,
+        raw_crops=None, edited_crops=None, raw_dsl_by_measure={}, gate_report={},
+        out_html=tmp_path / "review.html", edited_mei_path=mei,
+    )
+    doc = html.fromstring(out.read_bytes())
+    row, = doc.xpath('//header[@class="topbar"]/div[@id="audio-row"]')
+    assert row.classes == {"topbar-row", "row-audio"}
+    assert [group.xpath(".//*[@id]/@id") for group in row] == [
+        ["audio-stop-btn", "audio-status", "audio-stale-badge"],
+        ["audio-tempo-slider", "audio-tempo-pct", "audio-tempo-bpm", "audio-speed-seg"],
+        ["audio-timbre-seg"], ["audio-loop-toggle", "audio-staves-wrap"],
+    ]
+
+    css = doc.findtext("head/style")
+    row_rule = re.search(r"\.row-audio\s*\{([^}]+)\}", css)[1]
+    # Keep the shared centered margins and horizontal gutter from .topbar-row.
+    assert not re.search(r"\b(?:margin[^:]*|padding|padding-(?:inline[^:]*|left|right)):", row_rule)
+    shared = re.search(r"\.topbar-row\s*\{([^}]+)\}", css)[1]
+    assert all(rule in shared for rule in ("max-width: 1920px", "margin: 0 auto", "padding: 8px 16px", "flex-wrap: wrap"))
+    assert not re.search(r"\.topbar-row:first-child\s*\{[^}]*(flex-wrap:\s*nowrap|padding:)", css)
+    assert re.search(r'\.row-audio input\[type="checkbox"\]\s*\{\s*margin: 0;', css)
+    assert re.search(r"#toggle-settings-btn, #toggle-audio-btn\s*\{[^}]*border:", css)
+    assert "scroll-margin-top: calc(var(--topbar-height, 112px) + 12px)" in css
+
+
 def test_rel_src_preserves_in_repo_symlink_for_http_serving(tmp_path):
     """_rel_src must keep in-repo symlinks inside the web root instead of dereferencing above it."""
     from ai_editorial_loop.review_3pane import _rel_src
@@ -1127,11 +1165,14 @@ def test_extract_audio_data_ties_accid_ges_multipage_and_html_hooks(tmp_path):
         mids = measure_ids if measure_ids is not None else all_mids
         return [{"system": 1, "measures": [{"measure_id": mid, "measure_n": str(i + 1)} for i, mid in enumerate(mids)]}]
 
-    # 1. Keyboard page with @accid.ges (b4 flat -> MIDI 70)
+    # 1. Keyboard page with @accid.ges (b4 flat -> MIDI 70) and OMR placeholder <instrDef midi.instrnum="0" midi.volume="77%"/> ignored -> Organ default
     mei_82 = ROOT / "validation/runs/part1_10_ach_du_feiner_reiter/stage3/bsb00023110_00082_stage3.mei"
     if mei_82.is_file():
         a82 = extract_audio_data(mei_82, _bundles_for_measures(mei_82))
         assert a82["has_audio"] is True
+        assert a82["default_timbre"] == "organ"
+        assert a82["encoded_program"] is None
+        assert a82["encoded_instrument_label"] == ""
         assert len(a82["measures"]) == 28
         assert len(a82["notes"]) == 605
         assert [s["n"] for s in a82["staves"]] == [1, 2]
@@ -1195,7 +1236,7 @@ def test_extract_audio_data_ties_accid_ges_multipage_and_html_hooks(tmp_path):
     assert len(a_short["notes"]) == 1 and a_short["notes"][0][0] == "n_128"
     assert a_short["notes"][0][4] < 40 and a_short["notes"][0][3] + a_short["notes"][0][4] <= 500
 
-    # 5. Rendered HTML includes audio JSON payload, controls, and zero duplicate DOM IDs
+    # 5. Rendered HTML includes audio JSON payload, visible tempo/sound controls, and zero duplicate DOM IDs
     canon4 = ROOT / "01_scheidt_tabulatura_nova_final/part1_14_canon_04_corr.mei"
     fake_scan = tmp_path / "c4_scan.jpg"
     Image.new("RGB", (2800, 3800), "white").save(fake_scan)
@@ -1205,10 +1246,106 @@ def test_extract_audio_data_ties_accid_ges_multipage_and_html_hooks(tmp_path):
         "--facs-image", str(fake_scan), "--out", str(out_html),
     ]) == 0
     txt = out_html.read_text(encoding="utf-8")
-    for hook in ('id="review-audio-data"', 'id="audio-row"', 'id="toggle-audio-btn"', 'data-action="play-system"', 'data-action="play-measure"'):
-        assert hook in txt
+    for hook in (
+        'id="review-audio-data"',
+        'class="topbar-row row-audio" id="audio-row"',
+        'id="toggle-audio-btn"',
+        'id="audio-tempo-slider"',
+        'id="audio-tempo-pct"',
+        'id="audio-tempo-bpm"',
+        'data-audio-speed="3"',
+        'data-audio-timbre="piano"',
+        'data-action="play-system"',
+        'data-action="play-measure"',
+    ):
+        assert hook in txt, f"Missing expected audio UI hook: {hook}"
     audio_payload = json.loads(txt.split('id="review-audio-data">', 1)[1].split("</script>", 1)[0])
     assert audio_payload["has_audio"] is True and len(audio_payload["notes"]) > 0
+    assert audio_payload["base_bpm"] == 120.0
+    assert audio_payload["has_tempo_changes"] is False
+    assert audio_payload["default_timbre"] == "organ"
+    assert audio_payload["encoded_program"] == 19
+    assert audio_payload["encoded_instrument_label"] == "Church organ (GM 19)"
     body_no_script = re.sub(r"<script\b[^>]*>[\s\S]*?</script>", "", txt)
     all_dom_ids = re.findall(r'(?<![\w-])id="([^"]+)"', body_no_script)
     assert len(all_dom_ids) == len(set(all_dom_ids))
+
+    # 6. Encoded <tempo> and <instrDef> metadata extraction (single tempo, mid-page change, multi-page carry-over)
+    tempo_mei = tmp_path / "tempo_and_instr.mei"
+    tempo_mei.write_text("""<?xml version="1.0" encoding="UTF-8"?>
+<mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.1+CMN">
+  <meiHead><fileDesc><titleStmt><title>Tempo</title></titleStmt><pubStmt/></fileDesc></meiHead>
+  <music><body><mdiv><score>
+    <scoreDef><staffGrp><staffDef n="1" lines="5" clef.shape="G" clef.line="2" meter.count="2" meter.unit="4">
+      <instrDef midi.channel="0" midi.instrnum="6"/>
+    </staffDef></staffGrp></scoreDef>
+    <section>
+      <measure xml:id="tm1" n="1">
+        <staff n="1"><layer n="1"><note xml:id="tn1" pname="c" oct="5" dur="4"/><note xml:id="tn2" pname="d" oct="5" dur="4"/></layer></staff>
+        <tempo tstamp="1" midi.bpm="84">Andante</tempo>
+      </measure>
+      <measure xml:id="tm2" n="2">
+        <staff n="1"><layer n="1"><note xml:id="tn3" pname="e" oct="5" dur="4"/><note xml:id="tn4" pname="f" oct="5" dur="4"/></layer></staff>
+        <tempo tstamp="1" midi.bpm="144">Allegro</tempo>
+      </measure>
+      <measure xml:id="tm3" n="3">
+        <staff n="1"><layer n="1"><note xml:id="tn5" pname="g" oct="5" dur="2"/></layer></staff>
+      </measure>
+    </section>
+  </score></mdiv></body></music>
+</mei>""", encoding="utf-8")
+    a_full = extract_audio_data(tempo_mei, _bundles_for_measures(tempo_mei))
+    assert a_full["base_bpm"] == 84.0
+    assert a_full["has_tempo_changes"] is True
+    assert a_full["default_timbre"] == "harpsichord"
+    assert a_full["encoded_program"] == 6
+    assert a_full["encoded_instrument_label"] == "Harpsichord (GM 6)"
+
+    # Page slice starting at tm3 inherits 144 BPM from earlier measure and has no mid-page tempo change
+    a_p2 = extract_audio_data(tempo_mei, _bundles_for_measures(tempo_mei, ["tm3"]))
+    assert a_p2["base_bpm"] == 144.0
+    assert a_p2["has_tempo_changes"] is False
+
+    # Piano GM 0 on parent <staffGrp> <instrDef>
+    piano_mei = tmp_path / "piano_instr.mei"
+    piano_mei.write_text("""<?xml version="1.0" encoding="UTF-8"?>
+<mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.1+CMN">
+  <meiHead><fileDesc><titleStmt><title>Piano</title></titleStmt><pubStmt/></fileDesc></meiHead>
+  <music><body><mdiv><score>
+    <scoreDef><staffGrp>
+      <instrDef midi.channel="0" midi.instrnum="0"/>
+      <staffDef n="1" lines="5" clef.shape="G" clef.line="2" meter.count="2" meter.unit="4"/>
+    </staffGrp></scoreDef>
+    <section>
+      <measure xml:id="pm1" n="1">
+        <staff n="1"><layer n="1"><note xml:id="pn1" pname="c" oct="5" dur="2"/></layer></staff>
+      </measure>
+    </section>
+  </score></mdiv></body></music>
+</mei>""", encoding="utf-8")
+    a_piano = extract_audio_data(piano_mei, _bundles_for_measures(piano_mei))
+    assert a_piano["default_timbre"] == "piano"
+    assert a_piano["encoded_program"] == 0
+    assert a_piano["encoded_instrument_label"] == "Piano (GM 0)"
+
+    # Raw OMR MusicXML->MEI placeholder (<instrDef midi.instrnum="0" midi.volume="77%"/> on <staffGrp>) falls back to Organ
+    omr_placeholder_mei = tmp_path / "omr_placeholder_instr.mei"
+    omr_placeholder_mei.write_text("""<?xml version="1.0" encoding="UTF-8"?>
+<mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.1+CMN">
+  <meiHead><fileDesc><titleStmt><title>OMR</title></titleStmt><pubStmt/></fileDesc></meiHead>
+  <music><body><mdiv><score>
+    <scoreDef><staffGrp>
+      <instrDef midi.channel="0" midi.instrnum="0" midi.volume="77%"/>
+      <staffDef n="1" lines="5" clef.shape="G" clef.line="2" meter.count="2" meter.unit="4"/>
+    </staffGrp></scoreDef>
+    <section>
+      <measure xml:id="om1" n="1">
+        <staff n="1"><layer n="1"><note xml:id="on1" pname="c" oct="5" dur="2"/></layer></staff>
+      </measure>
+    </section>
+  </score></mdiv></body></music>
+</mei>""", encoding="utf-8")
+    a_omr = extract_audio_data(omr_placeholder_mei, _bundles_for_measures(omr_placeholder_mei))
+    assert a_omr["default_timbre"] == "organ"
+    assert a_omr["encoded_program"] is None
+    assert a_omr["encoded_instrument_label"] == ""

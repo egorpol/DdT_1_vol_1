@@ -1369,6 +1369,52 @@ test('draw and relink offers to delete the displaced box and undoes both changes
   assert.equal(f.saved().zone_edits[newZone].action, 'add');
 });
 
+test('sticky offsets track initial, audio and inspector heights without ResizeObserver', async () => {
+  const root = new MockElement('html');
+  const body = root.append(new MockElement('body'));
+  const header = body.append(new MockElement('header', { classes: ['topbar'] }));
+  const settings = body.append(new MockElement('nav', { id: 'settings-bar' }));
+  const toggle = header.append(new MockElement('button', { id: 'toggle-audio-btn' }));
+  const audio = header.append(new MockElement('div', { id: 'audio-row' }));
+  const inspector = header.append(new MockElement('div', { id: 'inspector-row' }));
+  const toolbar = inspector.append(new MockElement('div', { id: 'zone-toolbar' }));
+  Object.defineProperty(header, 'offsetHeight', {
+    get() {
+      return 40 + (audio.classList.contains('is-hidden') ? 0 : 32)
+        + (inspector.classList.contains('is-hidden') ? 0 : 20)
+        + (toolbar.classList.contains('is-hidden') ? 0 : 24);
+    },
+  });
+  for (const el of [root, settings]) {
+    el.style = { setProperty(name, value) { this[name] = value; } };
+  }
+  loadInternals({
+    document: {
+      body, documentElement: root,
+      getElementById: (id) => root.querySelector('#' + id),
+      querySelector: (sel) => root.querySelector(sel),
+      querySelectorAll: (sel) => root.querySelectorAll(sel),
+      addEventListener: (type, cb) => root.addEventListener(type, cb),
+    },
+    __REVIEW_META__: { defaults: { zones: 'view' } },
+    __REVIEW_ORIG_MEI__: {},
+    __REVIEW_AUDIO_DATA__: { has_audio: true, notes: [['n1', 'm1', 1, 0, 100, 60]] },
+  });
+  function expectHeight(px) {
+    assert.equal(root.style['--topbar-height'], px);
+    assert.equal(settings.style['--topbar-height'], px);
+  }
+  expectHeight('72px');
+  await toggle.click();
+  expectHeight('40px');
+  await root.dispatch('keydown', { key: 'z', target: body });
+  expectHeight('84px');
+  await toggle.click();
+  expectHeight('116px');
+  await root.dispatch('keydown', { key: 'z', target: body });
+  expectHeight('72px');
+});
+
 test('view preferences never restore Edit Boxes and store scope by template default', async () => {
   const storage = new Map([[PREFS_KEY, JSON.stringify({ zones: 'edit', scope: 'measures' })]]);
   const keyboard = fixture({ storage });
@@ -1391,6 +1437,7 @@ test('view preferences never restore Edit Boxes and store scope by template defa
 
 test('offline audio playback helpers chain ties in system view, sound tied-in notes in bar view, and respect muted staves', () => {
   const {
+    clampAudioSpeed,
     sanitizeAudioPrefs,
     midiPitchToHz,
     parseAudioData,
@@ -1398,17 +1445,32 @@ test('offline audio playback helpers chain ties in system view, sound tied-in no
     activePlaybackAtTime,
   } = loadInternals().internals;
 
+  assert.equal(clampAudioSpeed(0.1), 0.25);
+  assert.equal(clampAudioSpeed(4.5), 3);
+  assert.equal(clampAudioSpeed(123 / 120), 1.025);
+  assert.equal(clampAudioSpeed('bad'), 1);
+
   assert.deepEqual({ ...sanitizeAudioPrefs({ speed: 1.5, timbre: 'harpsichord', loop: true }) }, {
     speed: 1.5, timbre: 'harpsichord', loop: true,
   });
+  assert.deepEqual({ ...sanitizeAudioPrefs({ speed: 1.37, timbre: 'piano', loop: false }) }, {
+    speed: 1.37, timbre: 'piano', loop: false,
+  });
   assert.deepEqual({ ...sanitizeAudioPrefs({ speed: 9, timbre: 'kazoo', loop: 0 }) }, {
     speed: 1, timbre: 'organ', loop: false,
+  });
+  assert.deepEqual({ ...sanitizeAudioPrefs({ speed: 0.1 }, 'harpsichord') }, {
+    speed: 1, timbre: 'harpsichord', loop: false,
   });
   assert.equal(Math.round(midiPitchToHz(69)), 440);
   assert.ok(Math.abs(midiPitchToHz(60) - 261.6256) < 0.01);
 
   const audio = parseAudioData({
     has_audio: true,
+    base_bpm: 96,
+    has_tempo_changes: true,
+    default_timbre: 'harpsichord',
+    encoded_instrument_label: 'Harpsichord (GM 6)',
     staves: [{ n: 1, label: 'S1 (G2)' }, { n: 2, label: 'S2 (F4)' }],
     measures: { m1: [1000, 3000], m2: [3000, 5000] },
     systems: { '1': [1000, 5000] },
@@ -1423,6 +1485,10 @@ test('offline audio playback helpers chain ties in system view, sound tied-in no
     ],
   });
   assert.equal(audio.hasAudio, true);
+  assert.equal(audio.baseBpm, 96);
+  assert.equal(audio.hasTempoChanges, true);
+  assert.equal(audio.defaultTimbre, 'harpsichord');
+  assert.equal(audio.encodedInstrumentLabel, 'Harpsichord (GM 6)');
 
   // Full system playback: n1->n2->n3 merges into 1 sustained audio event, while all 3 noteheads stay visually separate
   const sysPlan = buildPlaybackPlan(audio, { kind: 'system', targetId: '1', measureIds: ['m1', 'm2'] });
@@ -1488,19 +1554,23 @@ test('offline audio DOM player handles play/stop, speed, timbre, staff mute, sta
   body.append(new MockElement('select', { id: 'filter-select', value: 'all' }));
   body.append(new MockElement('textarea', { id: 'export-text' }));
   body.append(new MockElement('textarea', { id: 'cli-handoff-cmd' }));
-  const toggleAudioBtn = body.append(new MockElement('button', { id: 'toggle-audio-btn', textContent: '♪ 1×' }));
-  const audioRow = body.append(new MockElement('div', { id: 'audio-row', classes: ['is-hidden'] }));
+  const toggleAudioBtn = body.append(new MockElement('button', { id: 'toggle-audio-btn', textContent: '♪ 100% · ♩120' }));
+  const audioRow = body.append(new MockElement('div', { id: 'audio-row' }));
   const stopBtn = audioRow.append(new MockElement('button', { id: 'audio-stop-btn' }));
   const audioStatus = audioRow.append(new MockElement('span', { id: 'audio-status' }));
   const audioStale = audioRow.append(new MockElement('span', { id: 'audio-stale-badge', classes: ['is-hidden'] }));
+  const tempoSlider = audioRow.append(new MockElement('input', { id: 'audio-tempo-slider', value: '100' }));
+  const tempoPct = audioRow.append(new MockElement('input', { id: 'audio-tempo-pct', value: '100' }));
+  const tempoBpm = audioRow.append(new MockElement('input', { id: 'audio-tempo-bpm', value: '120' }));
   const speedSeg = audioRow.append(new MockElement('div', { id: 'audio-speed-seg' }));
   const speedBtns = {};
-  for (const sp of ['0.5', '1', '2']) {
+  for (const sp of ['0.5', '1', '2', '3']) {
     speedBtns[sp] = speedSeg.append(new MockElement('button', { dataset: { audioSpeed: sp } }));
   }
   const timbreSeg = audioRow.append(new MockElement('div', { id: 'audio-timbre-seg' }));
   const organBtn = timbreSeg.append(new MockElement('button', { dataset: { audioTimbre: 'organ' } }));
   const harpBtn = timbreSeg.append(new MockElement('button', { dataset: { audioTimbre: 'harpsichord' } }));
+  const pianoBtn = timbreSeg.append(new MockElement('button', { dataset: { audioTimbre: 'piano' } }));
   const loopCb = audioRow.append(new MockElement('input', { id: 'audio-loop-toggle' }));
   loopCb.checked = false;
   const stavesWrap = audioRow.append(new MockElement('div', { id: 'audio-staves-wrap' }));
@@ -1549,7 +1619,7 @@ test('offline audio DOM player handles play/stop, speed, timbre, staff mute, sta
         frequency: new FakeAudioParam(),
         startedAt: null,
         stoppedAt: null,
-        setPeriodicWave() { this.usedWave = true; },
+        setPeriodicWave(w) { this.usedWave = w; },
         connect() {},
         disconnect() {},
         start(t) { this.startedAt = t; },
@@ -1558,7 +1628,7 @@ test('offline audio DOM player handles play/stop, speed, timbre, staff mute, sta
       scheduledOscs.push(osc);
       return osc;
     }
-    createPeriodicWave() { return { wave: 'organ' }; }
+    createPeriodicWave(real, imag) { return { wave: imag[2] > 0.5 ? 'organ' : 'piano' }; }
     createBiquadFilter() { return { type: 'lowpass', frequency: new FakeAudioParam(), connect() {}, disconnect() {} }; }
     createStereoPanner() { return { pan: new FakeAudioParam(), connect() {}, disconnect() {} }; }
   }
@@ -1613,10 +1683,22 @@ test('offline audio DOM player handles play/stop, speed, timbre, staff mute, sta
     },
   });
 
-  // Staff mute checkboxes populated from AUDIO_DATA.staves
+  // Staff mute checkboxes populated from AUDIO_DATA.staves; audio bar is visible by default
   const staffCbs = stavesWrap.querySelectorAll('input');
   assert.equal(staffCbs.length, 2);
+  assert.equal(audioRow.classList.contains('is-hidden'), false);
+  assert.equal(toggleAudioBtn.textContent, '♪ 100% · ♩120');
+  assert.equal(tempoSlider.value, '100');
+  assert.equal(tempoPct.value, '100');
+  assert.equal(tempoBpm.value, '120');
+
+  // Toggle audio bar closed and open again (persists audio_bar_open)
+  await toggleAudioBtn.dispatch('click');
   assert.equal(audioRow.classList.contains('is-hidden'), true);
+  assert.equal(JSON.parse(storage.get(PREFS_KEY)).audio_bar_open, false);
+  await toggleAudioBtn.dispatch('click');
+  assert.equal(audioRow.classList.contains('is-hidden'), false);
+  assert.equal(JSON.parse(storage.get(PREFS_KEY)).audio_bar_open, true);
 
   // Start playing measure m1
   await playM1Btn.dispatch('click', { stopPropagation() {} });
@@ -1629,7 +1711,7 @@ test('offline audio DOM player handles play/stop, speed, timbre, staff mute, sta
   assert.equal(measG.classList.contains('vrv-measure-playing'), true);
   assert.equal(card1.classList.contains('is-playing-card'), true);
   assert.equal(scheduledOscs.length, 1);
-  assert.equal(scheduledOscs[0].usedWave, true);
+  assert.equal(scheduledOscs[0].usedWave?.wave, 'organ');
   assert.equal(Math.round(scheduledOscs[0].frequency.value), 440);
 
   // Advance clock into second note (0.6s after anchor at 10.04s -> 600ms -> n2 lights up)
@@ -1640,14 +1722,59 @@ test('offline audio DOM player handles play/stop, speed, timbre, staff mute, sta
   assert.equal(note2.classList.contains('vrv-playing'), true);
   assert.equal(scheduledOscs.length, 2);
 
-  // Switch speed to 2x & timbre to harpsichord mid-playback -> persists in localStorage and re-anchors
+  // Switch speed to 2x (does NOT clobber unset audio_timbre), then continuous slider/BPM & timbre to harpsichord/piano
   await speedBtns['2'].dispatch('click');
-  assert.equal(toggleAudioBtn.textContent, '■ 2×');
+  assert.equal(toggleAudioBtn.textContent, '▶ 200% · ♩240');
+  assert.equal(tempoSlider.value, '200');
+  assert.equal(tempoPct.value, '200');
+  assert.equal(tempoBpm.value, '240');
   assert.equal(JSON.parse(storage.get(PREFS_KEY)).audio_speed, 2);
+  assert.equal(JSON.parse(storage.get(PREFS_KEY)).audio_timbre, undefined);
+
+  // Continuous tempo slider (135% -> non-preset value, BPM = 162) & exact 1-BPM input (123 BPM)
+  tempoSlider.value = '135';
+  await tempoSlider.dispatch('input');
+  assert.equal(tempoPct.value, '135');
+  assert.equal(tempoBpm.value, '162');
+  assert.equal(speedBtns['1'].classList.contains('active'), false);
+  assert.equal(speedBtns['2'].classList.contains('active'), false);
+  await tempoSlider.dispatch('change');
+  assert.equal(JSON.parse(storage.get(PREFS_KEY)).audio_speed, 1.35);
+
+  tempoBpm.value = '123';
+  await tempoBpm.dispatch('change');
+  assert.equal(tempoBpm.value, '123');
+  assert.equal(tempoPct.value, '103');
+  assert.equal(JSON.parse(storage.get(PREFS_KEY)).audio_speed, 1.025);
+
+  // Out-of-range / blank percent inputs clamp or restore cleanly
+  tempoPct.value = '999';
+  await tempoPct.dispatch('change');
+  assert.equal(tempoPct.value, '300');
+  assert.equal(speedBtns['3'].classList.contains('active'), true);
+  tempoPct.value = '';
+  await tempoPct.dispatch('change');
+  assert.equal(tempoPct.value, '300');
+
+  // Keyboard shortcuts [, ], \ adjust and reset tempo
+  await root.dispatch('keydown', { key: '\\', target: body, preventDefault() {} });
+  assert.equal(tempoPct.value, '100');
+  await root.dispatch('keydown', { key: ']', target: body, preventDefault() {} });
+  assert.equal(tempoPct.value, '110');
+  await root.dispatch('keydown', { key: '[', target: body, preventDefault() {} });
+  assert.equal(tempoPct.value, '100');
+
   await harpBtn.dispatch('click');
   assert.equal(harpBtn.classList.contains('active'), true);
   assert.equal(organBtn.classList.contains('active'), false);
   assert.equal(JSON.parse(storage.get(PREFS_KEY)).audio_timbre, 'harpsichord');
+  assert.equal(JSON.parse(storage.get(PREFS_KEY)).audio_timbre_explicit, true);
+
+  await pianoBtn.dispatch('click');
+  assert.equal(pianoBtn.classList.contains('active'), true);
+  assert.equal(harpBtn.classList.contains('active'), false);
+  assert.equal(JSON.parse(storage.get(PREFS_KEY)).audio_timbre, 'piano');
+  assert.equal(scheduledOscs.at(-1)?.usedWave?.wave, 'piano');
 
   // Enable loop and advance past duration -> stays playing and resets highlight to beat 1
   loopCb.checked = true;
@@ -1689,6 +1816,182 @@ test('offline audio DOM player handles play/stop, speed, timbre, staff mute, sta
   intervalCallback?.();
   assert.equal(playSysBtn.classList.contains('is-playing'), false);
   assert.equal(stopBtn.disabled, true);
+});
+
+test('offline audio honors MEI default_timbre, custom base_bpm scaling, and persisted audio_bar_open state', async () => {
+  const root = new MockElement('html');
+  const body = root.append(new MockElement('body'));
+  const $ = (id) => root.querySelector('#' + id);
+  const PREFS_KEY = 'ddt-01-review-v2-prefs';
+  // Legacy v3 prefs always stored bare audio_timbre:'organ'; it must NOT override MEI default_timbre:'harpsichord'
+  const storage = new Map([
+    [PREFS_KEY, JSON.stringify({ audio_speed: 1.5, audio_timbre: 'organ', audio_bar_open: false })],
+  ]);
+  for (const id of [
+    'stat-sys', 'stat-graded', 'stat-pass', 'stat-minor', 'stat-major', 'stat-edits', 'stat-zones', 'stat-acc',
+    'save-status', 'sync-status', 'zone-active-id', 'zone-integrity-badge', 'filter-count', 'copy-status',
+  ]) {
+    body.append(new MockElement('span', { id }));
+  }
+  body.append(new MockElement('div', { id: 'inspector-row', classes: ['is-hidden'] }));
+  body.append(new MockElement('div', { id: 'zone-toolbar', classes: ['is-hidden'] }));
+  body.append(new MockElement('select', { id: 'filter-select', value: 'all' }));
+  body.append(new MockElement('textarea', { id: 'export-text' }));
+  body.append(new MockElement('textarea', { id: 'cli-handoff-cmd' }));
+  const toggleAudioBtn = body.append(new MockElement('button', { id: 'toggle-audio-btn' }));
+  const audioRow = body.append(new MockElement('div', { id: 'audio-row' }));
+  const stopBtn = audioRow.append(new MockElement('button', { id: 'audio-stop-btn' }));
+  audioRow.append(new MockElement('span', { id: 'audio-status' }));
+  audioRow.append(new MockElement('span', { id: 'audio-stale-badge', classes: ['is-hidden'] }));
+  const tempoSlider = audioRow.append(new MockElement('input', { id: 'audio-tempo-slider', value: '100' }));
+  const tempoPct = audioRow.append(new MockElement('input', { id: 'audio-tempo-pct', value: '100' }));
+  const tempoBpm = audioRow.append(new MockElement('input', { id: 'audio-tempo-bpm', value: '84' }));
+  audioRow.append(new MockElement('div', { id: 'audio-speed-seg' }));
+  const timbreSeg = audioRow.append(new MockElement('div', { id: 'audio-timbre-seg' }));
+  const organBtn = timbreSeg.append(new MockElement('button', { dataset: { audioTimbre: 'organ' } }));
+  const harpBtn = timbreSeg.append(new MockElement('button', { dataset: { audioTimbre: 'harpsichord' } }));
+  const pianoBtn = timbreSeg.append(new MockElement('button', { dataset: { audioTimbre: 'piano' } }));
+  audioRow.append(new MockElement('input', { id: 'audio-loop-toggle' }));
+  audioRow.append(new MockElement('div', { id: 'audio-staves-wrap' }));
+  const sec1 = body.append(new MockElement('section', {
+    classes: ['system-block'],
+    dataset: { system: '1', barRange: 'm. 1', flagged: '0', kb: '0', events: '0' },
+  }));
+  sec1.append(new MockElement('button', { dataset: { action: 'pass-all-bars' } }));
+  sec1.append(new MockElement('button', { dataset: { action: 'toggle-sys-bars' } }));
+  sec1.append(new MockElement('textarea', { classes: ['sys-note'] }));
+  const card1 = sec1.append(new MockElement('article', {
+    classes: ['bar-card'],
+    dataset: { barId: 'm1', measureN: '1', system: '1', flagged: '0', kb: '0', events: '0' },
+  }));
+  const playM1Btn = card1.append(new MockElement('button', { classes: ['play-btn'], dataset: { action: 'play-measure', measureId: 'm1' } }));
+  card1.append(new MockElement('textarea', { classes: ['bar-note'] }));
+
+  class MiniAudioParam {
+    constructor() { this.value = 0; }
+    setValueAtTime(v) { this.value = v; }
+    linearRampToValueAtTime() {}
+    exponentialRampToValueAtTime() {}
+    cancelScheduledValues() {}
+  }
+  class MiniAudioContext {
+    constructor() { this.state = 'running'; this.destination = {}; }
+    get currentTime() { return 1.0; }
+    async resume() { this.state = 'running'; }
+    createGain() { return { gain: new MiniAudioParam(), connect() {}, disconnect() {} }; }
+    createOscillator() { return { frequency: new MiniAudioParam(), start() {}, stop() {}, connect() {}, disconnect() {} }; }
+  }
+
+  const doc = {
+    body,
+    getElementById: $,
+    querySelectorAll: (sel) => root.querySelectorAll(sel),
+    querySelector: (sel) => root.querySelector(sel),
+    createElement: (tag) => new MockElement(tag),
+    createTextNode: (txt) => new MockElement('#text', { textContent: txt }),
+    addEventListener: (type, cb) => root.addEventListener(type, cb),
+  };
+
+  loadInternals({
+    document: doc,
+    AudioContext: MiniAudioContext,
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+    setInterval: () => 1,
+    clearInterval: () => {},
+    localStorage: { getItem: (k) => storage.get(k) || null, setItem: (k, v) => storage.set(k, v) },
+    __REVIEW_META__: {
+      review_id: 'audio_mei_default_test',
+      bsb_stem: 'bsb00023110_00082',
+      printed_page: 62,
+      total_systems: 1,
+      total_bars: 1,
+      has_audio: true,
+      defaults: { layout: 'stacked', scope: 'both', raw: 'hidden', code: 'mei', zoom: 'm', zones: 'view' },
+    },
+    __REVIEW_ORIG_MEI__: {
+      systems: { '1': '<measure xml:id="m1" n="1"/>' },
+      measures: { m1: '<measure xml:id="m1" n="1"/>' },
+    },
+    __REVIEW_FACS_DATA__: {
+      surface_id: 's1', has_facsimile: false, width: 100, height: 100,
+      zones: [], measures: [{ measure_id: 'm1', measure_n: '1', system: 1, facs_zone_id: '' }],
+    },
+    __REVIEW_AUDIO_DATA__: {
+      has_audio: true,
+      base_bpm: 84,
+      default_timbre: 'harpsichord',
+      encoded_instrument_label: 'Harpsichord (GM 6)',
+      staves: [{ n: 1, label: 'S1' }],
+      measures: { m1: [0, 1000] },
+      systems: { '1': [0, 1000] },
+      notes: [['n1', 'm1', 1, 0, 500, 69]],
+    },
+  });
+
+  // 1. Saved audio_bar_open:false starts collapsed; bare legacy audio_timbre:'organ' yields to MEI 'harpsichord'; 1.5x * 84 = 126 BPM
+  assert.equal(audioRow.classList.contains('is-hidden'), true);
+  assert.equal(toggleAudioBtn.textContent, '♪ 150% · ♩126');
+  assert.equal(tempoSlider.value, '150');
+  assert.equal(tempoPct.value, '150');
+  assert.equal(tempoBpm.value, '126');
+  assert.equal(tempoBpm.min, '21');
+  assert.equal(tempoBpm.max, '252');
+  assert.equal(harpBtn.classList.contains('active'), true);
+  assert.equal(organBtn.classList.contains('active'), false);
+  assert.equal(pianoBtn.classList.contains('active'), false);
+
+  // 2. Starting playback while barOpen:false auto-reveals audioRow (Stop/status visible), and Stop collapses it back!
+  await playM1Btn.dispatch('click', { stopPropagation() {} });
+  assert.equal(audioRow.classList.contains('is-hidden'), false);
+  assert.equal(toggleAudioBtn.textContent, '▶ 150% · ♩126');
+  // Clicking toggle button during playback can dismiss the bar cleanly and re-open it
+  await toggleAudioBtn.dispatch('click');
+  assert.equal(audioRow.classList.contains('is-hidden'), true);
+  await toggleAudioBtn.dispatch('click');
+  assert.equal(audioRow.classList.contains('is-hidden'), false);
+  // Collapse again, then stop -> stays collapsed
+  await toggleAudioBtn.dispatch('click');
+  await stopBtn.dispatch('click');
+  assert.equal(audioRow.classList.contains('is-hidden'), true);
+  assert.equal(JSON.parse(storage.get(PREFS_KEY)).audio_bar_open, false);
+
+  // 3. Explicit audio_timbre_explicit:true ('organ') DOES override MEI 'harpsichord' on reload
+  const storageExplicit = new Map([
+    [PREFS_KEY, JSON.stringify({ audio_timbre: 'organ', audio_timbre_explicit: true })],
+  ]);
+  loadInternals({
+    document: doc,
+    localStorage: { getItem: (k) => storageExplicit.get(k) || null, setItem: (k, v) => storageExplicit.set(k, v) },
+    __REVIEW_META__: {
+      review_id: 'audio_explicit_test',
+      bsb_stem: 'bsb00023110_00082',
+      printed_page: 62,
+      total_systems: 1,
+      total_bars: 1,
+      has_audio: true,
+      defaults: { layout: 'stacked', scope: 'both', raw: 'hidden', code: 'mei', zoom: 'm', zones: 'view' },
+    },
+    __REVIEW_ORIG_MEI__: {
+      systems: { '1': '<measure xml:id="m1" n="1"/>' },
+      measures: { m1: '<measure xml:id="m1" n="1"/>' },
+    },
+    __REVIEW_FACS_DATA__: {
+      surface_id: 's1', has_facsimile: false, width: 100, height: 100,
+      zones: [], measures: [{ measure_id: 'm1', measure_n: '1', system: 1, facs_zone_id: '' }],
+    },
+    __REVIEW_AUDIO_DATA__: {
+      has_audio: true,
+      base_bpm: 84,
+      default_timbre: 'harpsichord',
+      staves: [{ n: 1, label: 'S1' }],
+      measures: { m1: [0, 1000] },
+      systems: { '1': [0, 1000] },
+      notes: [['n1', 'm1', 1, 0, 500, 69]],
+    },
+  });
+  assert.equal(organBtn.classList.contains('active'), true);
+  assert.equal(harpBtn.classList.contains('active'), false);
 });
 
 test('offline audio handles delayed scheduler callbacks, overlay redraws, and lazy bar SVG mounts during playback', async () => {
