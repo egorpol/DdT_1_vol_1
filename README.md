@@ -14,7 +14,7 @@ View it in the browser (with synchronized BSB facsimile and keyboard/organ MIDI 
 | Encoding            | MEI 5.1, Common Music Notation customization (`5.1+CMN`)                                                     |
 | Editorial unit      | One MEI file per complete work                                                                               |
 | Facsimile alignment | IIIF-linked surfaces with measure-level zones                                                                |
-| Current state       | 18 of 46 numbered works (`29` of `57` SSWV works: *Erster Theil* complete + *Zweiter Theil* Nos. 1–4) assembled: `SSWV 102` human-verified (`corrected`); `SSWV 103`–`SSWV 130` AI-audited and under human review |
+| Current state       | 18 of 46 numbered works (`29` of `57` SSWV works: *Erster Theil* complete + *Zweiter Theil* Nos. 1–4) assembled: `SSWV 102` and `SSWV 120` human-verified (`corrected`); `SSWV 103`–`119`, `SSWV 121`–`130` AI-audited and under human review (`SSWV 103` p. 11 verified) |
 
 ## Source edition
 
@@ -62,7 +62,7 @@ Preceded by Scheidt's *Vorreden* (pp. 3–4, BSB `00023–00024`) and followed b
 | Part I, No. 14.3 | *14.3. Canon contrarius in 5. Cantio sacra* | SSWV 117 | 78 | `00098` | 8 | `part1_14_canon_03` | `ai-audited-pending-human-review` |
 | Part I, No. 14.4 | *14.4. Canon in 5. Cantio sacra* | SSWV 118 | 78 | `00098` | 9 | `part1_14_canon_04` | `ai-audited-pending-human-review` |
 | Part I, No. 14.5 | *14.5. Canon super ut, re, mi, fa, sol, la* | SSWV 119 | 79 | `00099` | 36 | `part1_14_canon_05` | `ai-audited-pending-human-review` |
-| Part I, No. 14.6 | *14.6. Canon ad decimam ad Basin sine pausis. Cantio sacra (Es spricht der Unweisen Mund wohl)* | SSWV 120 | 80 | `00100` | 14 | `part1_14_canon_06` | `ai-audited-pending-human-review` |
+| Part I, No. 14.6 | *14.6. Canon ad decimam ad Basin sine pausis. Cantio sacra (Es spricht der Unweisen Mund wohl)* | SSWV 120 | 80 | `00100` | 14 | `part1_14_canon_06` | `corrected` |
 | Part I, No. 14.7 | *14.7. Canon modo superiori ad decimam sine pausis. Cantio sacra (Vater unser im Himmelreich)* | SSWV 121 | 80 | `00100` | 14 | `part1_14_canon_07` | `ai-audited-pending-human-review` |
 | Part I, No. 14.8 | *14.8. Canon in unisono. Magnificat 8. Toni* | SSWV 122 | 81 | `00101` | 13 | `part1_14_canon_08` | `ai-audited-pending-human-review` |
 | Part I, No. 14.9 | *14.9. Canon in 5. Magnificat 8. Toni* | SSWV 123 | 81 | `00101` | 12 | `part1_14_canon_09` | `ai-audited-pending-human-review` |
@@ -120,7 +120,7 @@ Status terms are used as follows:
 
 - `pending`: no complete work-level MEI has been assembled.
 - `ai-audited-pending-human-review`: assembled work-level MEI verified through Stage 2 vision editing, Stage 3 independent visual audit, deterministic MEI/CAMAT/Verovio gates, and rest-placement optimization; human score and MIDI proofreading is in progress.
-- `corrected`: human score proofreading and MIDI playback review against DdT 1892 and consistency checks are complete (`SSWV 102` verified by Egor Polyakov).
+- `corrected`: human score proofreading and MIDI playback review against DdT 1892 and consistency checks are complete (`SSWV 102`, `SSWV 120` verified by Egor Polyakov).
 - `finalized`: metadata, editorial review, validation, and publication naming are complete.
 
 The work lists in [`validation/`](validation/README.md) record the same terms in `editorial_status`.

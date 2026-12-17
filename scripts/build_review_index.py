@@ -312,6 +312,36 @@ def extract_review_meta(html_path: Path) -> dict[str, Any]:
     return json.loads(m.group(1))
 
 
+def _lookup_tracked_page_review(
+    page_reviews: Any,
+    *,
+    review_id: str,
+    bsb_stem: str,
+    printed_page: Any,
+) -> dict[str, Any] | None:
+    """Resolve a tracked per-page human review entry from a manifest work object."""
+    if not isinstance(page_reviews, dict) or not page_reviews:
+        return None
+    page_key = str(printed_page) if printed_page is not None else ""
+    raw = None
+    for candidate in (review_id, bsb_stem, page_key):
+        if candidate and isinstance(page_reviews.get(candidate), dict):
+            raw = page_reviews[candidate]
+            break
+    if raw is None:
+        return None
+    return {
+        "status": str(raw.get("status") or ""),
+        "reviewer": str(raw.get("reviewer") or ""),
+        "date": str(raw.get("date") or ""),
+        "systems_passed": int(raw.get("systems_passed") or 0),
+        "systems_total": int(raw.get("systems_total") or 0),
+        "issues": int(raw.get("issues") or 0),
+        "mei_edits": int(raw.get("mei_edits") or 0),
+        "notes": str(raw.get("notes") or ""),
+    }
+
+
 def collect_index_data(root: Path = ROOT, out_html: Path | None = None) -> dict[str, Any]:
     """Collect work catalog metadata and discovered Review Workbench v3 HTML pages."""
     manifest_path = root / "validation" / "editorial-works.json"
@@ -334,6 +364,7 @@ def collect_index_data(root: Path = ROOT, out_html: Path | None = None) -> dict[
         part_key = m_part.group(1) if m_part else "other"
         part_label, part_subtitle = PART_TITLES.get(part_key, (part_key.title(), ""))
 
+        work_page_reviews = w.get("page_reviews") or {}
         html_files = sorted(stage3_dir.glob(f"review_{key}_p*_*.html")) if stage3_dir.is_dir() else []
         pages_out: list[dict[str, Any]] = []
         for idx, hp in enumerate(html_files, start=1):
@@ -343,12 +374,21 @@ def collect_index_data(root: Path = ROOT, out_html: Path | None = None) -> dict[
             page_sys = int(meta.get("total_systems") or 0)
             total_bars += page_bars
             total_systems += page_sys
+            review_id = meta.get("review_id") or hp.stem
+            bsb_stem = meta.get("bsb_stem") or ""
+            printed_page = meta.get("printed_page")
+            tracked_review = _lookup_tracked_page_review(
+                work_page_reviews,
+                review_id=review_id,
+                bsb_stem=bsb_stem,
+                printed_page=printed_page,
+            )
             pages_out.append({
                 "page_idx": int(meta.get("surface_index") or idx),
-                "printed_page": meta.get("printed_page"),
-                "bsb_stem": meta.get("bsb_stem") or "",
+                "printed_page": printed_page,
+                "bsb_stem": bsb_stem,
                 "unit_id": meta.get("unit_id") or "",
-                "review_id": meta.get("review_id") or hp.stem,
+                "review_id": review_id,
                 "href": rel_href,
                 "render_mode": meta.get("render_mode") or "",
                 "workbench_version": int(meta.get("workbench_version") or 0),
@@ -360,6 +400,7 @@ def collect_index_data(root: Path = ROOT, out_html: Path | None = None) -> dict[
                 "gate_warnings": int(meta.get("gate_warnings") or 0),
                 "has_audio": bool(meta.get("has_audio", False)),
                 "has_interactive_svg": bool(meta.get("has_interactive_svg", False)),
+                "tracked_review": tracked_review,
             })
         pages_out.sort(key=lambda p: (p["page_idx"], p["href"]))
 
@@ -797,7 +838,8 @@ def build_review_index_html(
     </div>
     <div class="summary-pills">
       <span class="pill" id="sum-works">{data["total_works"]} works · {data["total_pages"]} pages</span>
-      <span class="pill accent" id="sum-bars">Bars graded: 0 / {data["total_bars"]}</span>
+      <span class="pill accent" id="sum-systems">Systems: 0 / {data["total_systems"]}</span>
+      <span class="pill accent" id="sum-bars">Bars: 0 / {data["total_bars"]}</span>
       <span class="pill pass is-hidden" id="sum-pages-done">Pages complete: 0</span>
       <span class="pill minor is-hidden" id="sum-issues">Issues: 0</span>
       <span class="pill edit is-hidden" id="sum-edits">Pending edits: 0</span>
@@ -828,7 +870,7 @@ def build_review_index_html(
 
   <details class="help-box">
     <summary>Workflow commands (serve locally, apply exported review JSON, refresh index)</summary>
-    <pre># 1. Serve repository root (shared localStorage origin across index + all 100 workbench pages)
+    <pre># 1. Serve repository root (shared localStorage origin across index + all {data["total_pages"]} workbench pages)
 .venv/bin/python -m http.server 8000
 # Open: http://localhost:8000/validation/runs/index.html
 
@@ -871,6 +913,8 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
     const out = {{
       graded: 0,
       passed: 0,
+      sysGraded: 0,
+      sysPassed: 0,
       minor: 0,
       major: 0,
       meiEdits: 0,
@@ -894,8 +938,9 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
       }}
       for (const entry of Object.values(saved.system_grades || {{}})) {{
         const g = (entry && typeof entry === 'object') ? entry.grade : entry;
-        if (g === 'minor') out.minor++;
-        else if (g === 'major') out.major++;
+        if (g === 'pass') {{ out.sysGraded++; out.sysPassed++; }}
+        else if (g === 'minor') {{ out.sysGraded++; out.minor++; }}
+        else if (g === 'major') {{ out.sysGraded++; out.major++; }}
       }}
       out.meiEdits = Object.keys(saved.measure_mei_edits || {{}}).length
         + Object.keys(saved.system_mei_edits || {{}}).length;
@@ -907,6 +952,54 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
     return out;
   }}
 
+  function evaluatePageState(work, page, prog) {{
+    const totalBars = Number(page.total_bars || 0);
+    const totalSystems = Number(page.total_systems || 0);
+    const totalEdits = prog.meiEdits + prog.zoneEdits;
+    const hasBlocking = prog.minor > 0 || prog.major > 0 || totalEdits > 0;
+    const tr = page.tracked_review && typeof page.tracked_review === 'object' ? page.tracked_review : null;
+    const trackedPass = Boolean(
+      tr
+      && tr.status === 'pass'
+      && Number(tr.issues || 0) === 0
+      && Number(tr.mei_edits || 0) === 0
+    );
+    const workCorrected = work.editorial_status === 'corrected';
+    const localBarsDone = totalBars > 0 && prog.passed >= totalBars;
+    const localSystemsDone = totalSystems > 0 && prog.sysPassed >= totalSystems;
+    const isTrackedVerified = workCorrected || trackedPass;
+    const isDone = !hasBlocking && (localBarsDone || localSystemsDone || isTrackedVerified);
+
+    let effBars = Math.min(prog.graded, totalBars);
+    let effSys = Math.min(prog.sysGraded, totalSystems);
+    if (isDone) {{
+      effBars = totalBars;
+      effSys = totalSystems;
+    }} else {{
+      if (tr && Number(tr.systems_passed || 0) > effSys) {{
+        effSys = Math.min(Number(tr.systems_passed || 0), totalSystems);
+      }}
+      if (totalSystems > 0 && effSys > 0) {{
+        const sysBarEquiv = Math.round((effSys / totalSystems) * totalBars);
+        if (sysBarEquiv > effBars) effBars = Math.min(sysBarEquiv, totalBars);
+      }}
+    }}
+    return {{
+      totalBars,
+      totalSystems,
+      totalEdits,
+      hasBlocking,
+      trackedPass,
+      workCorrected,
+      isTrackedVerified,
+      localBarsDone,
+      localSystemsDone,
+      isDone,
+      effBars,
+      effSys,
+    }};
+  }}
+
   function render() {{
     const container = document.getElementById('parts-container');
     const emptyEl = document.getElementById('empty-state');
@@ -914,6 +1007,8 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
 
     let totGraded = 0;
     let totBars = 0;
+    let totSysGraded = 0;
+    let totSystems = 0;
     let totPagesDone = 0;
     let totIssues = 0;
     let totEdits = 0;
@@ -922,29 +1017,36 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
     const enriched = WORKS.map((w) => {{
       const pages = (w.pages || []).map((p) => {{
         const prog = readPageProgress(p);
-        const totalBars = Number(p.total_bars || 0);
-        const isDone = totalBars > 0 && prog.graded >= totalBars && prog.minor === 0 && prog.major === 0;
-        totGraded += Math.min(prog.graded, totalBars);
-        totBars += totalBars;
-        if (isDone) totPagesDone++;
+        const ev = evaluatePageState(w, p, prog);
+        totGraded += ev.effBars;
+        totBars += ev.totalBars;
+        totSysGraded += ev.effSys;
+        totSystems += ev.totalSystems;
+        if (ev.isDone) totPagesDone++;
         totIssues += prog.minor + prog.major;
-        totEdits += prog.meiEdits + prog.zoneEdits;
-        if (!nextUnreviewed && w.editorial_status !== 'corrected' && !isDone && (state.part === 'all' || w.part_key === state.part)) {{
+        totEdits += ev.totalEdits;
+        if (!nextUnreviewed && !ev.isDone && (state.part === 'all' || w.part_key === state.part)) {{
           nextUnreviewed = {{ href: p.href, label: w.label + ' · p. ' + p.printed_page }};
         }}
-        return {{ ...p, prog, isDone }};
+        return {{ ...p, prog, ...ev }};
       }});
-      const wGraded = pages.reduce((acc, p) => acc + Math.min(p.prog.graded, p.total_bars || 0), 0);
-      const wBars = pages.reduce((acc, p) => acc + (p.total_bars || 0), 0);
+      const wGraded = pages.reduce((acc, p) => acc + p.effBars, 0);
+      const wBars = pages.reduce((acc, p) => acc + p.totalBars, 0);
+      const wSysGraded = pages.reduce((acc, p) => acc + p.effSys, 0);
+      const wSys = pages.reduce((acc, p) => acc + p.totalSystems, 0);
+      const wPagesDone = pages.reduce((acc, p) => acc + (p.isDone ? 1 : 0), 0);
       const wMinor = pages.reduce((acc, p) => acc + p.prog.minor, 0);
       const wMajor = pages.reduce((acc, p) => acc + p.prog.major, 0);
-      const wEdits = pages.reduce((acc, p) => acc + p.prog.meiEdits + p.prog.zoneEdits, 0);
-      const wDone = w.editorial_status === 'corrected' || (pages.length > 0 && pages.every((p) => p.isDone));
-      const wInProgress = !wDone && (wGraded > 0 || wMinor > 0 || wMajor > 0 || wEdits > 0);
-      return {{ ...w, pages, wGraded, wBars, wMinor, wMajor, wEdits, wDone, wInProgress }};
+      const wEdits = pages.reduce((acc, p) => acc + p.totalEdits, 0);
+      const hasWorkBlocking = wMinor > 0 || wMajor > 0 || wEdits > 0;
+      const wDone = !hasWorkBlocking && (w.editorial_status === 'corrected' || (pages.length > 0 && pages.every((p) => p.isDone)));
+      const wInProgress = !wDone && (wPagesDone > 0 || wGraded > 0 || wSysGraded > 0 || hasWorkBlocking);
+      return {{ ...w, pages, wGraded, wBars, wSysGraded, wSys, wPagesDone, wMinor, wMajor, wEdits, wDone, wInProgress }};
     }});
 
-    document.getElementById('sum-bars').textContent = 'Bars graded: ' + totGraded + ' / ' + totBars;
+    const sysEl = document.getElementById('sum-systems');
+    if (sysEl) sysEl.textContent = 'Systems: ' + totSysGraded + ' / ' + totSystems;
+    document.getElementById('sum-bars').textContent = 'Bars: ' + totGraded + ' / ' + totBars;
     const doneEl = document.getElementById('sum-pages-done');
     doneEl.textContent = 'Pages complete: ' + totPagesDone + ' / ' + (DATA.total_pages || 0);
     doneEl.classList.toggle('is-hidden', totPagesDone === 0);
@@ -997,6 +1099,9 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
     for (const [, works] of byPart.entries()) {{
       const first = works[0];
       const partPages = works.reduce((acc, w) => acc + w.pages.length, 0);
+      const partPagesDone = works.reduce((acc, w) => acc + w.wPagesDone, 0);
+      const partSys = works.reduce((acc, w) => acc + w.wSys, 0);
+      const partSysGraded = works.reduce((acc, w) => acc + w.wSysGraded, 0);
       const partBars = works.reduce((acc, w) => acc + w.wBars, 0);
       const partGraded = works.reduce((acc, w) => acc + w.wGraded, 0);
       chunks.push('<section class="part-section">');
@@ -1006,19 +1111,34 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
         + (first.part_subtitle ? ' — <em>' + escHtml(first.part_subtitle) + '</em>' : '')
         + '</h2>'
         + '<span class="part-meta">' + works.length + ' work' + (works.length === 1 ? '' : 's')
-        + ' · ' + partPages + ' pages · ' + partGraded + '/' + partBars + ' bars graded</span>'
+        + ' · ' + partPagesDone + '/' + partPages + ' pages · ' + partSysGraded + '/' + partSys + ' sys · ' + partGraded + '/' + partBars + ' bars</span>'
         + '</div>'
       );
       chunks.push('<div class="work-grid">');
       for (const w of works) {{
-        const pct = w.wBars > 0 ? Math.round((w.wGraded / w.wBars) * 100) : 0;
+        const pct = w.wBars > 0
+          ? Math.round((w.wGraded / w.wBars) * 100)
+          : (w.wSys > 0 ? Math.round((w.wSysGraded / w.wSys) * 100) : 0);
         const cardCls = [
           'work-card',
-          w.editorial_status === 'corrected' ? 'is-corrected' : '',
+          w.wDone ? 'is-corrected' : '',
           w.wMajor > 0 ? 'has-major' : ((w.wMinor > 0 || w.wEdits > 0) ? 'has-issues' : ''),
         ].filter(Boolean).join(' ');
-        const statusLabel = w.editorial_status === 'corrected' ? 'corrected ✓' : 'pending human review';
-        const statusCls = w.editorial_status === 'corrected' ? 'corrected' : 'pending';
+        let statusLabel = 'pending human review';
+        let statusCls = 'pending';
+        if (w.editorial_status === 'corrected' && w.wDone) {{
+          statusLabel = 'corrected ✓';
+          statusCls = 'corrected';
+        }} else if (w.editorial_status === 'corrected') {{
+          statusLabel = 'corrected (local issues)';
+          statusCls = 'pending';
+        }} else if (w.wDone) {{
+          statusLabel = 'all pages passed ✓';
+          statusCls = 'corrected';
+        }} else if (w.wPagesDone > 0) {{
+          statusLabel = w.wPagesDone + '/' + w.pages.length + ' pages passed';
+          statusCls = 'pending';
+        }}
 
         chunks.push('<article class="' + cardCls + '">');
         chunks.push('<div class="work-head">');
@@ -1029,10 +1149,13 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
           + (w.catalogue ? '<span class="work-cat">' + escHtml(w.catalogue) + '</span>' : '')
           + '</div>'
         );
+        const trackTitle = w.wPagesDone + '/' + w.pages.length + ' pages · '
+          + w.wSysGraded + '/' + w.wSys + ' sys · '
+          + w.wGraded + '/' + w.wBars + ' bars (' + pct + '%)';
         chunks.push(
           '<div class="work-stats">'
           + '<span>' + escHtml(w.page_range) + ' · ' + escHtml(w.layout_label) + ' · ' + w.wBars + ' bars</span>'
-          + '<span class="progress-track" title="' + w.wGraded + ' / ' + w.wBars + ' bars graded (' + pct + '%)">'
+          + '<span class="progress-track" title="' + escHtml(trackTitle) + '">'
           + '<span class="progress-fill" style="width:' + pct + '%"></span></span>'
           + '<span class="status-badge ' + statusCls + '">' + escHtml(statusLabel) + '</span>'
           + '</div>'
@@ -1042,28 +1165,46 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
         chunks.push('<div class="page-pills">');
         for (const p of w.pages) {{
           const pg = p.prog;
-          const totalEdits = pg.meiEdits + pg.zoneEdits;
+          const totalEdits = p.totalEdits;
           let pCls = 'page-pill';
           if (pg.major > 0) pCls += ' st-major';
           else if (pg.minor > 0) pCls += ' st-minor';
           else if (p.isDone) pCls += ' st-done';
-          else if (pg.graded > 0 || totalEdits > 0) pCls += ' st-progress';
+          else if (p.effSys > 0 || p.effBars > 0 || totalEdits > 0) pCls += ' st-progress';
 
           let badgeHtml = '';
           if (p.isDone) {{
             badgeHtml += '<span class="p-badge">✓</span>';
-          }} else if (pg.graded > 0) {{
+          }} else if (pg.sysGraded > 0 && pg.graded === 0) {{
+            badgeHtml += '<span class="p-badge">' + pg.sysGraded + '/' + p.total_systems + 's</span>';
+          }} else if (pg.graded > 0 && pg.sysGraded === 0) {{
             badgeHtml += '<span class="p-badge">' + pg.graded + '/' + p.total_bars + '</span>';
+          }} else if (pg.sysGraded > 0 && pg.graded > 0) {{
+            badgeHtml += '<span class="p-badge">' + pg.sysGraded + '/' + p.total_systems + 's · ' + pg.graded + '/' + p.total_bars + 'b</span>';
           }}
           if (pg.major > 0) badgeHtml += '<span class="p-badge">!' + pg.major + '</span>';
           if (pg.minor > 0) badgeHtml += '<span class="p-badge">~' + pg.minor + '</span>';
           if (totalEdits > 0) badgeHtml += '<span class="p-badge edits">✎' + totalEdits + '</span>';
 
-          const tip = [
+          const tipParts = [
             'DdT p. ' + p.printed_page + ' (' + p.bsb_stem + ')',
             p.total_systems + ' sys · ' + p.total_bars + ' bars',
             'Gate: ' + (p.gate_passed ? 'PASS' : 'FAIL') + ' (' + p.gate_blocking_errors + ' err, ' + p.gate_warnings + ' warn)',
-          ].join(' · ');
+          ];
+          if (p.tracked_review && p.tracked_review.status) {{
+            const tr = p.tracked_review;
+            const trMeta = [tr.status, tr.date, tr.reviewer].filter(Boolean).join(', ');
+            tipParts.push('Tracked review: ' + trMeta);
+          }} else if (w.editorial_status === 'corrected') {{
+            tipParts.push('Tracked status: corrected' + (w.review_date ? ' (' + w.review_date + ')' : ''));
+          }}
+          if (pg.sysGraded > 0) {{
+            tipParts.push('Local systems: ' + pg.sysPassed + '/' + p.total_systems + ' pass (' + pg.sysGraded + ' graded)');
+          }}
+          if (pg.graded > 0) {{
+            tipParts.push('Local bars: ' + pg.passed + '/' + p.total_bars + ' pass (' + pg.graded + ' graded)');
+          }}
+          const tip = tipParts.join(' · ');
 
           chunks.push(
             '<a class="' + pCls + '" href="' + escHtml(p.href) + '" title="' + escHtml(tip) + '">'

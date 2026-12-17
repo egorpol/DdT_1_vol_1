@@ -1,7 +1,7 @@
 {
   "format_version": 1,
   "review_only": true,
-  "scope": "Editorial reports and web preview for assembled work-level scores (17 numbered works / 28 SSWV works: Part I complete + Part II Nos. 1–3; SSWV 102 pp. 5–10 human-verified corrected; SSWV 103–129 pp. 11–83, 89–103 AI-edited and Stage 3 visually audited).",
+  "scope": "Editorial reports and web preview for assembled work-level scores (18 numbered works / 29 SSWV works: Part I complete + Part II Nos. 1–4; SSWV 102 pp. 5–10 and SSWV 120 p. 80 human-verified corrected; SSWV 103–119, 121–130 pp. 11–79, 80–83, 89–107 AI-edited and Stage 3 visually audited, with SSWV 103 p. 11 human-proofread).",
   "configuration_basis": "Samuel Scheidt, Tabulatura Nova (DdT 1, vol. 1, ed. Max Seiffert, Leipzig: Breitkopf & Härtel, 1892; BSB bsb00023110; printed page = BSB image number minus 20). Two-staff keyboard/organ layout (staff 1: organ_upper, staff 2: organ_lower) for Nos. 1–13 and 3-/4-staff bracketed open-score voice layouts (cantus/altus/tenor/bassus) for Part I No. 14 (SSWV 115–126).",
   "release_version": null,
   "release_date": null,
@@ -58,6 +58,21 @@
       },
       "editorial_status": "ai-audited-pending-human-review",
       "review": null,
+      "page_reviews": {
+        "bsb00023110_00031": {
+          "review_id": "review_part1_02_io_son_ferito_p01_00031",
+          "printed_page": 11,
+          "reviewer": "Egor Polyakov",
+          "date": "2026-12-17",
+          "status": "pass",
+          "systems_passed": 7,
+          "systems_total": 7,
+          "bars_total": 38,
+          "issues": 0,
+          "mei_edits": 0,
+          "notes": "Review Workbench v3 proofreading against DdT 1892 p. 11 complete (7/7 systems Pass, 0 issues, 0 XML edits)."
+        }
+      },
       "annotation_reviews": {}
     },
     {
@@ -422,8 +437,34 @@
         "2": "tenor",
         "3": "bassus"
       },
-      "editorial_status": "ai-audited-pending-human-review",
-      "review": null,
+      "editorial_status": "corrected",
+      "review": {
+        "reviewer": "Egor Polyakov",
+        "date": "2026-12-17",
+        "input_sha256": "e74850e09f37b8ba704cc0232da3493f5037977c161f9c585976147fb018acd9",
+        "checks": {
+          "musical_comparison": true,
+          "source_metadata": true,
+          "staff_roles": true,
+          "annotations": true
+        },
+        "notes": "Review Workbench v3 proofreading against DdT 1892 p. 80 complete (3/3 systems Pass, 0 issues, 0 XML edits)."
+      },
+      "page_reviews": {
+        "bsb00023110_00100": {
+          "review_id": "review_part1_14_canon_06_p01_00100",
+          "printed_page": 80,
+          "reviewer": "Egor Polyakov",
+          "date": "2026-12-17",
+          "status": "pass",
+          "systems_passed": 3,
+          "systems_total": 3,
+          "bars_total": 14,
+          "issues": 0,
+          "mei_edits": 0,
+          "notes": "Review Workbench v3 proofreading against DdT 1892 p. 80 complete (3/3 systems Pass, 0 issues, 0 XML edits)."
+        }
+      },
       "annotation_reviews": {}
     },
     {
