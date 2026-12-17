@@ -380,6 +380,16 @@ WORKS = [
         "pages": {"from": "95", "to": "98"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part2_03_fuga",
+        "id": "part2_03",
+        "label": "Part II, No. 3",
+        "composer": "Samuel Scheidt",
+        "title": "Fuga",
+        "catalogue": "SSWV 129",
+        "pages": {"from": "99", "to": "103"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 
