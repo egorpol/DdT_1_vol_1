@@ -370,6 +370,16 @@ WORKS = [
         "pages": {"from": "89", "to": "94"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part2_02_echo_ad_manuale_duplex",
+        "id": "part2_02",
+        "label": "Part II, No. 2",
+        "composer": "Samuel Scheidt",
+        "title": "Echo ad manuale duplex, forte et lene",
+        "catalogue": "SSWV 128",
+        "pages": {"from": "95", "to": "98"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 

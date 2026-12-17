@@ -32,6 +32,7 @@ Currently assembled works (*Erster Theil* complete; *Zweiter Theil* in progress)
   - [`part1_14_canon_12_corr.mei`](part1_14_canon_12_corr.mei) — *14.12. Canon in unisono. Cantio sacra (Vater unser im Himmelreich)* (SSWV 126, p. 83, `00103`, 3 staves `C1/C1/C4`, 25 measures) and [`part1_14_canon_12_corr_consistency_report.csv`](part1_14_canon_12_corr_consistency_report.csv)
 - *Zweiter Theil* (Part II):
   - [`part2_01_fuga_contraria_corr.mei`](part2_01_fuga_contraria_corr.mei) — *1. Fuga Contraria* (SSWV 127, DdT pp. 89–94, BSB images `00109–00114`, 197 XML measures / 194 logical bars, `4/2` cut time & `¢3`=`6/1` proportional triple, `1f`, `kb_24`, `ai-audited-pending-human-review`) and [`part2_01_fuga_contraria_corr_consistency_report.csv`](part2_01_fuga_contraria_corr_consistency_report.csv)
+  - [`part2_02_echo_ad_manuale_duplex_corr.mei`](part2_02_echo_ad_manuale_duplex_corr.mei) — *2. Echo ad manuale duplex, forte et lene* (incl. *Echo alio modo*, SSWV 128, DdT pp. 95–98, BSB images `00115–00118`, 126 measures, `4/2` cut time & `4/4` common time, `0` key sig, 274 Echo `<dynam>` markings, 42 two-note slurs, `ai-audited-pending-human-review`) and [`part2_02_echo_ad_manuale_duplex_corr_consistency_report.csv`](part2_02_echo_ad_manuale_duplex_corr_consistency_report.csv)
 
 Refresh all consistency reports and provenance (`validation/editorial-reports.json`) together with:
 

@@ -14,7 +14,7 @@ View it in the browser (with synchronized BSB facsimile and keyboard/organ MIDI 
 | Encoding            | MEI 5.1, Common Music Notation customization (`5.1+CMN`)                                                     |
 | Editorial unit      | One MEI file per complete work                                                                               |
 | Facsimile alignment | IIIF-linked surfaces with measure-level zones                                                                |
-| Current state       | 15 of 46 numbered works (`26` of `57` SSWV works: *Erster Theil* complete + *Zweiter Theil* No. 1) assembled: `SSWV 102` human-verified (`corrected`); `SSWV 103`–`SSWV 127` AI-audited and under human review |
+| Current state       | 16 of 46 numbered works (`27` of `57` SSWV works: *Erster Theil* complete + *Zweiter Theil* Nos. 1–2) assembled: `SSWV 102` human-verified (`corrected`); `SSWV 103`–`SSWV 128` AI-audited and under human review |
 
 ## Source edition
 
@@ -77,7 +77,7 @@ Preceded by *Pars Secunda Tabulaturae* title, *Dedicatio*, and *Vorrede* (pp. 85
 | Work            | Title                                                                                   | Catalogue | Printed pages | BSB images    | Measures | MEI stem | Status    |
 | --------------- | --------------------------------------------------------------------------------------- | --------- | ------------: | ------------: | -------: | -------- | --------- |
 | Part II, No. 1  | *1. Fuga Contraria*                                                                     | SSWV 127  |         89–94 | `00109–00114` |      197 | `part2_01_fuga_contraria` | `ai-audited-pending-human-review` |
-| Part II, No. 2  | *2. Echo ad manuale duplex, forte et lene* (incl. *Echo alio modo*, p. 97)              | SSWV 128  |         95–98 | `00115–00118` |        — | —        | `pending` |
+| Part II, No. 2  | *2. Echo ad manuale duplex, forte et lene* (incl. *Echo alio modo*, p. 97)              | SSWV 128  |         95–98 | `00115–00118` |      126 | `part2_02_echo_ad_manuale_duplex` | `ai-audited-pending-human-review` |
 | Part II, No. 3  | *3. Fuga*                                                                               | SSWV 129  |        99–103 | `00119–00123` |        — | —        | `pending` |
 | Part II, No. 4  | *4. Cantio Sacra: Herzlich lieb hab' ich dich, o Herr!* (2 Verse)                       | SSWV 130  |       104–107 | `00124–00127` |        — | —        | `pending` |
 | Part II, No. 5  | *5. Cantio Sacra: Christ lag in Todesbanden* (5 Verse)                                  | SSWV 131  |       108–114 | `00128–00134` |        — | —        | `pending` |
