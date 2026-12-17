@@ -122,7 +122,7 @@ def count_exact_svg_rest_collisions(mei_source: Path | bytes) -> list[dict[str, 
                         "measure_id": mid,
                         "rest_id": rid,
                         "staff_n": rinfo.staff_n,
-                        "layer_n": rinfo.layer_n,
+                        "layer_n": getattr(rinfo, "layer_n", None),
                         "collider_kind": item.kind,
                         "collider_owner": item.owner_id,
                     })

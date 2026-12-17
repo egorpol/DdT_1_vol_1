@@ -2,7 +2,7 @@
 
 Combined work-level MEI 5.1 CMN editions (`*_corr.mei` while in editorial review, `*.mei` once finalized) and their tracked `_consistency_report.csv` reports live here.
 
-Currently assembled works (*Erster Theil*):
+Currently assembled works (*Erster Theil* complete; *Zweiter Theil* in progress):
 
 - [`part1_01_wir_glaeuben_all_corr.mei`](part1_01_wir_glaeuben_all_corr.mei) — *1. Cantio Sacra: Wir gläuben all' an einen Gott* (SSWV 102, DdT pp. 5–10, BSB images `00025–00030`, 248 measures, `corrected`) and [`part1_01_wir_glaeuben_all_corr_consistency_report.csv`](part1_01_wir_glaeuben_all_corr_consistency_report.csv)
 - [`part1_02_io_son_ferito_corr.mei`](part1_02_io_son_ferito_corr.mei) — *2. Fantasia super: Io son ferito lasso (Fuga quadruplici)* (SSWV 103, DdT pp. 11–15, BSB images `00031–00035`, 165 measures, `ai-audited-pending-human-review`) and [`part1_02_io_son_ferito_corr_consistency_report.csv`](part1_02_io_son_ferito_corr_consistency_report.csv)
@@ -30,6 +30,8 @@ Currently assembled works (*Erster Theil*):
   - [`part1_14_canon_10_corr.mei`](part1_14_canon_10_corr.mei) — *14.10. Canon contrarius in 5 (In te Domine speravi)* (SSWV 124, p. 82, `00102`, 4 staves `C1/C3/C3/F4`, 6 measures) and [`part1_14_canon_10_corr_consistency_report.csv`](part1_14_canon_10_corr_consistency_report.csv)
   - [`part1_14_canon_11_corr.mei`](part1_14_canon_11_corr.mei) — *14.11. Canon in unisono. Hymnus: O Lux* (SSWV 125, p. 82, `00102`, 3 staves `C1/C1/C4`, 17 measures) and [`part1_14_canon_11_corr_consistency_report.csv`](part1_14_canon_11_corr_consistency_report.csv)
   - [`part1_14_canon_12_corr.mei`](part1_14_canon_12_corr.mei) — *14.12. Canon in unisono. Cantio sacra (Vater unser im Himmelreich)* (SSWV 126, p. 83, `00103`, 3 staves `C1/C1/C4`, 25 measures) and [`part1_14_canon_12_corr_consistency_report.csv`](part1_14_canon_12_corr_consistency_report.csv)
+- *Zweiter Theil* (Part II):
+  - [`part2_01_fuga_contraria_corr.mei`](part2_01_fuga_contraria_corr.mei) — *1. Fuga Contraria* (SSWV 127, DdT pp. 89–94, BSB images `00109–00114`, 197 XML measures / 194 logical bars, `4/2` cut time & `¢3`=`6/1` proportional triple, `1f`, `kb_24`, `ai-audited-pending-human-review`) and [`part2_01_fuga_contraria_corr_consistency_report.csv`](part2_01_fuga_contraria_corr_consistency_report.csv)
 
 Refresh all consistency reports and provenance (`validation/editorial-reports.json`) together with:
 

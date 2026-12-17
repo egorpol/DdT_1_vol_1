@@ -360,6 +360,16 @@ WORKS = [
         "pages": {"from": "83", "to": "83"},
         "parts": _open_score_parts(["cantus_1", "cantus_2", "tenor"]),
     },
+    {
+        "key": "part2_01_fuga_contraria",
+        "id": "part2_01",
+        "label": "Part II, No. 1",
+        "composer": "Samuel Scheidt",
+        "title": "Fuga Contraria",
+        "catalogue": "SSWV 127",
+        "pages": {"from": "89", "to": "94"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 

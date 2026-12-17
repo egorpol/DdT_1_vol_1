@@ -466,7 +466,7 @@ def preprocess_page_mei(
             m.remove(hp)
             stripped_hairpins += 1
 
-    # 4f. Optional override cleanup: drop redundant mid-section <scoreDef> before m.1 and fix misread opening clefs
+    # 4f. Optional override cleanup: drop redundant mid-section <scoreDef> and fix misread opening clefs
     if isinstance(alignment_override, dict):
         if alignment_override.get("drop_leading_scoredefs"):
             for ch in list(sec):
@@ -474,6 +474,14 @@ def preprocess_page_mei(
                     break
                 if ch.tag == f"{MEI}scoreDef":
                     sec.remove(ch)
+        drop_sd_before = {str(x) for x in alignment_override.get("drop_scoredefs_before", [])}
+        if drop_sd_before:
+            sec_ch = list(sec)
+            for idx, ch in enumerate(sec_ch):
+                if ch.tag == f"{MEI}scoreDef":
+                    nxt_n = next((c.get("n") for c in sec_ch[idx + 1:] if c.tag == f"{MEI}measure"), None)
+                    if nxt_n in drop_sd_before:
+                        sec.remove(ch)
         opening_clefs = alignment_override.get("opening_clefs")
         if isinstance(opening_clefs, dict):
             top_sd_clef = root.find(f".//{MEI}score/{MEI}scoreDef")

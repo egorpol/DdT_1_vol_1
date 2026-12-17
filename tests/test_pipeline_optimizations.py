@@ -626,12 +626,12 @@ def test_publish_work_validation_and_manifest_upserts(tmp_path: Path) -> None:
     shutil.copyfile(ROOT / "scripts/build_site.py", bs_copy)
     act_ins = pw.upsert_build_site_works(
         bs_copy,
-        work_key="part2_01_fuga_contraria",
-        work_id="part2_01",
-        label="Part II, No. 1",
+        work_key="part2_98_test_fuga",
+        work_id="part2_98",
+        label="Part II, No. 98",
         composer="Samuel Scheidt",
-        title="1. Fuga Contraria",
-        catalogue="SSWV 127",
+        title="98. Test Fuga",
+        catalogue="SSWV 998",
         printed_from="89",
         printed_to="94",
         staff_roles={"1": "organ_upper", "2": "organ_lower"},
@@ -642,12 +642,12 @@ def test_publish_work_validation_and_manifest_upserts(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="already used"):
         pw.upsert_build_site_works(
             bs_copy,
-            work_key="part2_02_other",
-            work_id="part2_01",
-            label="Part II, No. 2",
+            work_key="part2_97_other",
+            work_id="part2_98",
+            label="Part II, No. 97",
             composer="Samuel Scheidt",
             title="Other",
-            catalogue="SSWV 128",
+            catalogue="SSWV 997",
             printed_from="95",
             printed_to="96",
             staff_roles={"1": "organ_upper", "2": "organ_lower"},
@@ -656,12 +656,12 @@ def test_publish_work_validation_and_manifest_upserts(tmp_path: Path) -> None:
     # Open-score 3-staff pedaliter entry formats with _open_score_parts([...]) and imports cleanly.
     act_open = pw.upsert_build_site_works(
         bs_copy,
-        work_key="part3_19_pedaliter",
-        work_id="part3_19",
-        label="Part III, No. 19",
+        work_key="part3_99_pedaliter",
+        work_id="part3_99",
+        label="Part III, No. 99",
         composer="Samuel Scheidt",
-        title="Modus ludendi pleno Organo pedaliter",
-        catalogue="SSWV 156",
+        title="Modus ludendi pleno Organo pedaliter (Test)",
+        catalogue="SSWV 999",
         printed_from="222",
         printed_to="223",
         staff_roles={"1": "organ_upper", "2": "organ_lower", "3": "organ_pedal"},
@@ -673,12 +673,12 @@ def test_publish_work_validation_and_manifest_upserts(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="already used"):
         pw.upsert_build_site_works(
             bs_copy,
-            work_key="part2_01_fuga_contraria",
-            work_id="part3_19",
-            label="Part II, No. 1",
+            work_key="part2_98_test_fuga",
+            work_id="part3_99",
+            label="Part II, No. 98",
             composer="Samuel Scheidt",
-            title="1. Fuga Contraria",
-            catalogue="SSWV 127",
+            title="98. Test Fuga",
+            catalogue="SSWV 998",
             printed_from="89",
             printed_to="94",
             staff_roles={"1": "organ_upper", "2": "organ_lower"},
@@ -708,8 +708,8 @@ def test_publish_work_validation_and_manifest_upserts(tmp_path: Path) -> None:
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     by_key = {w["key"]: w for w in mod.WORKS}
-    assert by_key["part2_01_fuga_contraria"]["id"] == "part2_01"
-    assert len(by_key["part3_19_pedaliter"]["parts"]) == 3
+    assert by_key["part2_98_test_fuga"]["id"] == "part2_98"
+    assert len(by_key["part3_99_pedaliter"]["parts"]) == 3
 
 
 def test_publish_work_end_to_end_real_stage3_page_in_tmp_root(tmp_path: Path) -> None:
@@ -786,3 +786,45 @@ def test_publish_work_end_to_end_real_stage3_page_in_tmp_root(tmp_path: Path) ->
         "works": "update",
         "build_site": "update",
     }
+
+
+def test_count_exact_svg_rest_collisions_handles_rest_render_info_without_layer_n(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Regression test: RestRenderInfo has no layer_n attribute; collision reporting must not raise AttributeError."""
+    import fix_rest_placements as frp
+
+    rinfo = frp.RestRenderInfo(
+        elem_id="r1",
+        measure_id="m1",
+        staff_n="2",
+        bbox=(10.0, 10.0, 30.0, 30.0),
+        tx=20.0,
+        ty=20.0,
+        glyph_code="E4E5",
+        raw_sym_box=(-10.0, -10.0, 10.0, 10.0),
+        sx=1.0,
+        sy=1.0,
+    )
+    ink = frp.InkItem(
+        bbox=(25.0, 15.0, 35.0, 40.0),
+        owner_id="n1",
+        kind="stem",
+        staff_n="1",
+        layer_n="2",
+    )
+    mr = frp.MeasureRenderInfo(
+        measure_id="m1",
+        staves={},
+        rests={"r1": rinfo},
+        event_xs={},
+        ink=[ink],
+    )
+    monkeypatch.setattr(frp, "_render_and_extract", lambda _b: {"m1": mr})
+    colls = pw.count_exact_svg_rest_collisions(b"<mei/>")
+    assert colls == [{
+        "measure_id": "m1",
+        "rest_id": "r1",
+        "staff_n": "2",
+        "layer_n": None,
+        "collider_kind": "stem",
+        "collider_owner": "n1",
+    }]

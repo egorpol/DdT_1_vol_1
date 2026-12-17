@@ -596,10 +596,13 @@ def _default_loc_candidates(tag: str, dur: str | None, glyph_code: str, layer_n:
         if is_upper:
             return [4, 6, 8, 10, 12, 14]
         return [2, 4, 0, -2, -4, -6]
-    # Quarter / eighth / 16th / 32nd rests (centered on loc)
+    # Quarter / eighth / 16th / 32nd rests (centered on loc):
+    # Keep polyphonic Layer 1 in the upper half of the staff (line 4 = loc 6)
+    # and Layer 2 in the lower half (line 2 = loc 2) so opposing voices remain
+    # visually distinct even when rests occur on different beats.
     if is_upper:
-        return [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
-    return [4, 3, 2, 1, 0, -1, -2, -3, -4, -5, -6]
+        return [6, 7, 8, 5, 9, 10, 11, 12, 13, 14, 4]
+    return [2, 1, 0, 3, -1, -2, -3, -4, -5, -6, 4]
 
 
 def optimize_rest_placements(
@@ -869,12 +872,12 @@ def optimize_rest_placements(
                                     rest_span = (ev_on, ev_end)
                                     break
 
-                        # Collect IDs of opposing-layer notes/chords sounding during rest_span
+                        # Collect IDs of opposing-layer notes/chords on the same staff sounding during rest_span
                         sounding_opp_ids: set[str] = set()
                         if rest_span is not None:
                             r_on, r_end = rest_span
                             for (osn, oln), oevs in measure_layer_intervals.get(mid, {}).items():
-                                if osn == sn and oln == ln:
+                                if osn != sn or oln == ln:
                                     continue
                                 for ev_on, ev_end, ev_tag, ev_id in oevs:
                                     if ev_tag in ("note", "chord") and ev_id and ev_on < r_end and ev_end > r_on:
@@ -887,11 +890,10 @@ def optimize_rest_placements(
                             if by1 < y_band_top or by0 > y_band_bot:
                                 continue
                             # Record notehead vertical loc for temporally sounding opposing notes on this staff
-                            if item.kind == "notehead" and item.owner_id in sounding_opp_ids:
+                            if item.kind == "notehead" and item.owner_id in sounding_opp_ids and item.staff_n == sn:
                                 cy = 0.5 * (by0 + by1)
                                 if geom.line_ys[0] - 3.0 * sp <= cy <= geom.line_ys[4] + 3.0 * sp:
-                                    if item.staff_n == sn or (geom.line_ys[0] - 2.0 * sp <= cy <= geom.line_ys[4] + 2.0 * sp):
-                                        opp_note_locs.append(geom.loc_for_y(cy))
+                                    opp_note_locs.append(geom.loc_for_y(cy))
                             # Check if this item overlaps our horizontal window for direct ink collision
                             if bx1 + pad_x <= rx0 or bx0 - pad_x >= rx1:
                                 continue
@@ -903,7 +905,7 @@ def optimize_rest_placements(
                                 sim_other_rest = True
                                 continue
                             opp_ink.append(item.bbox)
-                            if item.kind == "notehead" and (item.layer_n != ln or item.staff_n != sn):
+                            if item.kind == "notehead" and item.staff_n == sn and item.layer_n != ln:
                                 cy = 0.5 * (by0 + by1)
                                 if geom.line_ys[0] - 3.0 * sp <= cy <= geom.line_ys[4] + 3.0 * sp:
                                     opp_note_locs.append(geom.loc_for_y(cy))
@@ -930,30 +932,17 @@ def optimize_rest_placements(
                         min_opp = min(opp_note_locs) if opp_note_locs else None
 
                         def fits(cand_loc: int, enforce_voice_order: bool) -> bool:
-                            if enforce_voice_order:
-                                if is_upper and max_opp is not None:
-                                    if rinfo.glyph_code == "E4E2":
-                                        rest_ref = cand_loc - 1.0
-                                    elif rinfo.glyph_code == "E4E3":
-                                        rest_ref = cand_loc - 0.5
-                                    elif rinfo.glyph_code == "E4E4":
-                                        rest_ref = cand_loc + 0.5
-                                    else:
-                                        rest_ref = float(cand_loc)
-                                    if rest_ref < max_opp + 0.5:
-                                        return False
-                                if not is_upper and min_opp is not None:
-                                    if rinfo.glyph_code == "E4E2":
-                                        rest_ref = cand_loc - 1.0
-                                    elif rinfo.glyph_code == "E4E3":
-                                        rest_ref = cand_loc - 0.5
-                                    elif rinfo.glyph_code == "E4E4":
-                                        rest_ref = cand_loc + 0.5
-                                    else:
-                                        rest_ref = float(cand_loc)
-                                    if rest_ref > min_opp - 0.5:
-                                        return False
                             cbox = _rest_bbox_at_loc(rinfo, geom, cand_loc)
+                            if enforce_voice_order:
+                                # Compare the rest glyph's actual vertical extent (in @loc units)
+                                # against sounding opposing-voice notehead centers so tall glyphs
+                                # like quarter rests (3 spaces / ±3 loc) clear opposing notes.
+                                rest_bot_loc = geom.loc_for_y(cbox[3])
+                                rest_top_loc = geom.loc_for_y(cbox[1])
+                                if is_upper and max_opp is not None and rest_bot_loc < max_opp + 0.5:
+                                    return False
+                                if not is_upper and min_opp is not None and rest_top_loc > min_opp - 0.5:
+                                    return False
                             for ob in opp_ink:
                                 if _boxes_overlap(cbox, ob, pad_x=pad_x, pad_y=pad_y):
                                     return False
@@ -1021,7 +1010,7 @@ def optimize_rest_placements(
                             if rid:
                                 el_by_id[rid] = (cel, ln)
 
-        for _attempt in range(8):
+        for _attempt in range(12):
             cur_bytes = etree.tostring(tree, encoding="utf-8", xml_declaration=True)
             check_render = _render_and_extract(cur_bytes)
             nudged = False
