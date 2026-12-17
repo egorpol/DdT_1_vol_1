@@ -390,6 +390,16 @@ WORKS = [
         "pages": {"from": "99", "to": "103"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part2_04_herzlich_lieb",
+        "id": "part2_04",
+        "label": "Part II, No. 4",
+        "composer": "Samuel Scheidt",
+        "title": "Cantio Sacra: Herzlich lieb hab' ich dich, o Herr!",
+        "catalogue": "SSWV 130",
+        "pages": {"from": "104", "to": "107"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 
