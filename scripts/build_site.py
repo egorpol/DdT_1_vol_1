@@ -400,6 +400,16 @@ WORKS = [
         "pages": {"from": "104", "to": "107"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part2_05_christ_lag_in_todesbanden",
+        "id": "part2_05",
+        "label": "Part II, No. 5",
+        "composer": "Samuel Scheidt",
+        "title": "Cantio Sacra: Christ lag in Todesbanden",
+        "catalogue": "SSWV 131",
+        "pages": {"from": "108", "to": "114"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 
