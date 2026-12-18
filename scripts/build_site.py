@@ -420,6 +420,16 @@ WORKS = [
         "pages": {"from": "115", "to": "119"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part2_07_christe_qui_lux_es_et_dies",
+        "id": "part2_07",
+        "label": "Part II, No. 7",
+        "composer": "Samuel Scheidt",
+        "title": "Hymnus: Christe, qui lux es et dies",
+        "catalogue": "SSWV 133",
+        "pages": {"from": "120", "to": "125"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 

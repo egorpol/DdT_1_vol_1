@@ -14,7 +14,7 @@ View it in the browser (with synchronized BSB facsimile and keyboard/organ MIDI 
 | Encoding            | MEI 5.1, Common Music Notation customization (`5.1+CMN`)                                                     |
 | Editorial unit      | One MEI file per complete work                                                                               |
 | Facsimile alignment | IIIF-linked surfaces with measure-level zones                                                                |
-| Current state       | 20 of 46 numbered works (`31` of `57` SSWV works: *Erster Theil* complete + *Zweiter Theil* Nos. 1–6) assembled: `SSWV 102`, `SSWV 109`, `SSWV 115–118`, `SSWV 120`, and `SSWV 132` human-verified (`corrected`); `SSWV 103`–`108`, `SSWV 110`–`114`, `SSWV 119`, `SSWV 121`–`131` AI-audited and under human review (`SSWV 103` p. 11 verified) |
+| Current state       | 21 of 46 numbered works (`32` of `57` SSWV works: *Erster Theil* complete + *Zweiter Theil* Nos. 1–7) assembled: `SSWV 102`, `SSWV 109`, `SSWV 115–118`, `SSWV 120`, and `SSWV 132` human-verified (`corrected`); `SSWV 103`–`108`, `SSWV 110`–`114`, `SSWV 119`, `SSWV 121`–`131`, and `SSWV 133` AI-audited and under human review (`SSWV 103` p. 11 verified) |
 
 ## Source edition
 
@@ -82,7 +82,7 @@ Preceded by *Pars Secunda Tabulaturae* title, *Dedicatio*, and *Vorrede* (pp. 85
 | Part II, No. 4  | *4. Cantio Sacra: Herzlich lieb hab' ich dich, o Herr!* (2 Verse)                       | SSWV 130  |       104–107 | `00124–00127` |      132 | `part2_04_herzlich_lieb` | `ai-audited-pending-human-review` |
 | Part II, No. 5  | *5. Cantio Sacra: Christ lag in Todesbanden* (5 Verse)                                  | SSWV 131  |       108–114 | `00128–00134` |      371 | `part2_05_christ_lag_in_todesbanden` | `ai-audited-pending-human-review` |
 | Part II, No. 6  | *6. Fantasia*                                                                           | SSWV 132  |       115–119 | `00135–00139` |      214 | `part2_06_fantasia` | `corrected` |
-| Part II, No. 7  | *7. Hymnus: Christe, qui lux es et dies* (9 Verse)                                      | SSWV 133  |       120–125 | `00140–00145` |        — | —        | `pending` |
+| Part II, No. 7  | *7. Hymnus: Christe, qui lux es et dies* (9 Verse)                                      | SSWV 133  |       120–125 | `00140–00145` |      278 | `part2_07_christe_qui_lux_es_et_dies` | `ai-audited-pending-human-review` |
 | Part II, No. 8  | *8. Cantilena Anglica Fortunae* (5 Variationen)                                         | SSWV 134  |       126–128 | `00146–00148` |        — | —        | `pending` |
 | Part II, No. 9  | *9. Psalmus in die Nativitatis Christi: Gelobet seist du, Jesu Christ* (8 Verse)        | SSWV 135  |       129–134 | `00149–00154` |        — | —        | `pending` |
 | Part II, No. 10 | *10. Allemande (Soll es sein)* (10 Variationen)                                         | SSWV 136  |       135–141 | `00155–00161` |        — | —        | `pending` |
