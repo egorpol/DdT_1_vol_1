@@ -410,6 +410,16 @@ WORKS = [
         "pages": {"from": "108", "to": "114"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part2_06_fantasia",
+        "id": "part2_06",
+        "label": "Part II, No. 6",
+        "composer": "Samuel Scheidt",
+        "title": "Fantasia",
+        "catalogue": "SSWV 132",
+        "pages": {"from": "115", "to": "119"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 
