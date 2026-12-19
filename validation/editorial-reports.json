@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "completed_utc": "2026-12-19T11:07:08.717463+00:00",
+  "completed_utc": "2026-12-19T13:19:48.154207+00:00",
   "purpose": "Shared editorial findings for all assembled works; not publication sign-off.",
   "camat": {
     "module_version": "0.2.12",
@@ -23,7 +23,7 @@
     "sha256": "f6440d5eb59c3e903f2a7a64ea26518646186f8449b86096106846a269eb354b"
   },
   "sources": {
-    "validation/editorial-works.json": "58d9c8ee462e3a26276996d8e9bcce96a79058e0555933206b795c076a85065a",
+    "validation/editorial-works.json": "a6d07580e02e74d8d97dafed62618488c5ba4bd06e77cd525fb9d8e46713891b",
     "validation/profile.json": "a9b6fa970a976aa07f99f4638b0785b62db57c56ea2613b1bbcc3e9fda9dd9ac",
     "validation/rules.py": "2b6b60415461051b4bfe2cd0d4e91e164a29e0c5772bb9e5c31736a8dac5725b",
     "scripts/validate_corpus.py": "151b201587b8c34a26eee0ed5309788cd1a66cd675f106219f8f2604e271bac0",
@@ -2283,6 +2283,77 @@
           "required": true,
           "status": "passed",
           "findings_count": 6
+        },
+        "resources": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "image_network": {
+          "requested": false,
+          "required": false,
+          "status": "skipped",
+          "reason": "Not requested."
+        },
+        "verovio": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "camat_parse": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "input_hashes": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        }
+      }
+    },
+    {
+      "work_key": "part2_08_cantilena_anglica_fortunae",
+      "input_file": "01_scheidt_tabulatura_nova_final/part2_08_cantilena_anglica_fortunae_corr.mei",
+      "input_sha256": "a83d842e923be95717e0e1001a220c0f5eb3e484de560fdcfb7c64f2be4baa96",
+      "report_file": "01_scheidt_tabulatura_nova_final/part2_08_cantilena_anglica_fortunae_corr_consistency_report.csv",
+      "report_sha256": "197cb71c2cc2f26f821a43c1d8fec1fcf6a2726c4bc7fc9bac38cc9085e30b02",
+      "completion_status": "completed",
+      "mei_conformance": "passed",
+      "consumer_diagnostics": "passed",
+      "ddt_publication_acceptance": "needs-review",
+      "input_unchanged": true,
+      "findings": {
+        "warning": 4
+      },
+      "checks": {
+        "xml_references": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "musical_diagnostics": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "relaxng": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "schematron": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 3
         },
         "resources": {
           "requested": true,

@@ -430,6 +430,16 @@ WORKS = [
         "pages": {"from": "120", "to": "125"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part2_08_cantilena_anglica_fortunae",
+        "id": "part2_08",
+        "label": "Part II, No. 8",
+        "composer": "Samuel Scheidt",
+        "title": "Cantilena Anglica Fortunae",
+        "catalogue": "SSWV 134",
+        "pages": {"from": "126", "to": "128"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 
