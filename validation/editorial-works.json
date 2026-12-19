@@ -1,7 +1,7 @@
 {
   "format_version": 1,
   "review_only": true,
-  "scope": "Editorial reports and web preview for assembled work-level scores (20 numbered works / 31 SSWV works: Part I complete + Part II Nos. 1–6; SSWV 102 pp. 5–10, SSWV 109 p. 56, SSWV 115–118 p. 78, SSWV 120 p. 80, and SSWV 132 pp. 115–119 human-verified corrected; SSWV 103–108, 110–114, 119, 121–131 pp. 11–55, 57–77, 79–83, 89–114 AI-edited and Stage 3 visually audited, with SSWV 103 p. 11 human-proofread).",
+  "scope": "Editorial reports and web preview for assembled work-level scores (21 numbered works / 32 SSWV works: Part I complete + Part II Nos. 1–7; SSWV 102–103 pp. 5–15, SSWV 109 p. 56, SSWV 115–118 p. 78, SSWV 120 p. 80, and SSWV 132 pp. 115–119 human-verified corrected; SSWV 104–108, 110–114, 119, 121–131, 133 pp. 16–55, 57–77, 79–83, 89–114, 120–125 AI-edited and Stage 3 visually audited).",
   "configuration_basis": "Samuel Scheidt, Tabulatura Nova (DdT 1, vol. 1, ed. Max Seiffert, Leipzig: Breitkopf & Härtel, 1892; BSB bsb00023110; printed page = BSB image number minus 20). Two-staff keyboard/organ layout (staff 1: organ_upper, staff 2: organ_lower) for Nos. 1–13 and 3-/4-staff bracketed open-score voice layouts (cantus/altus/tenor/bassus) for Part I No. 14 (SSWV 115–126).",
   "release_version": null,
   "release_date": null,
@@ -56,8 +56,19 @@
         "1": "organ_upper",
         "2": "organ_lower"
       },
-      "editorial_status": "ai-audited-pending-human-review",
-      "review": null,
+      "editorial_status": "corrected",
+      "review": {
+        "reviewer": "Egor Polyakov",
+        "date": "2026-12-19",
+        "input_sha256": "06da73322b6898bcdf228306d7d621bfd4313919f5bca4c5832d405ae43d2a0a",
+        "checks": {
+          "musical_comparison": true,
+          "source_metadata": true,
+          "staff_roles": true,
+          "annotations": true
+        },
+        "notes": "Review Workbench v3 proofreading against DdT 1892 pp. 11–15 complete (35/35 systems Pass across 165 bars, 0 issues, 0 XML edits)."
+      },
       "page_reviews": {
         "bsb00023110_00031": {
           "review_id": "review_part1_02_io_son_ferito_p01_00031",
@@ -71,6 +82,58 @@
           "issues": 0,
           "mei_edits": 0,
           "notes": "Review Workbench v3 proofreading against DdT 1892 p. 11 complete (7/7 systems Pass, 0 issues, 0 XML edits)."
+        },
+        "bsb00023110_00032": {
+          "review_id": "review_part1_02_io_son_ferito_p02_00032",
+          "printed_page": 12,
+          "reviewer": "Egor Polyakov",
+          "date": "2026-12-19",
+          "status": "pass",
+          "systems_passed": 7,
+          "systems_total": 7,
+          "bars_total": 29,
+          "issues": 0,
+          "mei_edits": 0,
+          "notes": "Review Workbench v3 proofreading against DdT 1892 p. 12 complete (7/7 systems Pass, 0 issues, 0 XML edits)."
+        },
+        "bsb00023110_00033": {
+          "review_id": "review_part1_02_io_son_ferito_p03_00033",
+          "printed_page": 13,
+          "reviewer": "Egor Polyakov",
+          "date": "2026-12-19",
+          "status": "pass",
+          "systems_passed": 7,
+          "systems_total": 7,
+          "bars_total": 30,
+          "issues": 0,
+          "mei_edits": 0,
+          "notes": "Review Workbench v3 proofreading against DdT 1892 p. 13 complete (7/7 systems Pass, 0 issues, 0 XML edits)."
+        },
+        "bsb00023110_00034": {
+          "review_id": "review_part1_02_io_son_ferito_p04_00034",
+          "printed_page": 14,
+          "reviewer": "Egor Polyakov",
+          "date": "2026-12-19",
+          "status": "pass",
+          "systems_passed": 7,
+          "systems_total": 7,
+          "bars_total": 35,
+          "issues": 0,
+          "mei_edits": 0,
+          "notes": "Review Workbench v3 proofreading against DdT 1892 p. 14 complete (7/7 systems Pass, 0 issues, 0 XML edits)."
+        },
+        "bsb00023110_00035": {
+          "review_id": "review_part1_02_io_son_ferito_p05_00035",
+          "printed_page": 15,
+          "reviewer": "Egor Polyakov",
+          "date": "2026-12-19",
+          "status": "pass",
+          "systems_passed": 7,
+          "systems_total": 7,
+          "bars_total": 33,
+          "issues": 0,
+          "mei_edits": 0,
+          "notes": "Review Workbench v3 proofreading against DdT 1892 p. 15 complete (7/7 systems Pass, 0 issues, 0 XML edits)."
         }
       },
       "annotation_reviews": {}
