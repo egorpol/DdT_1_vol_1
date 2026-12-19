@@ -899,6 +899,7 @@ const PREFS_KEY = 'ddt-01-review-v2-prefs';
 function fixture({
   storage = new Map(), scope = 'both', zones = 'view', confirm, failSave = false, originals,
   measureGroups = [['m1', 'm2', 'm3', 'm4'], ['m5']],
+  globals = {},
 } = {}) {
   const root = new MockElement('html');
   const body = root.append(new MockElement('body'));
@@ -1005,6 +1006,7 @@ function fixture({
       ],
       measures: measureInfo,
     },
+    ...globals,
   });
   const fileInput = $('import-input');
   return {
@@ -2202,3 +2204,172 @@ if (roundTripFixture) {
   const payload = await mixedLegacyExport(f, input.legacyFragment, input.nativeFragment);
   fs.writeFileSync(process.argv[4], JSON.stringify(payload));
 }
+
+const OLD_SAVE = '2026-12-17T01:00:00.000Z';
+const NEW_SAVE = '2026-12-18T01:00:00.000Z';
+const activeReview = (grade, saved_utc) => ({ grades: { m1: { grade } }, saved_utc });
+const settleSync = () => new Promise((resolve) => setImmediate(resolve));
+const reply = (data) => ({ ok: true, json: async () => data });
+
+test('disk hydration requires activity and protects dirty, newer and untimestamped local reviews', () => {
+  const { hasReviewActivity, shouldHydrateFromServer } = loadInternals().internals;
+  const old = activeReview('minor', OLD_SAVE);
+  const recent = activeReview('pass', NEW_SAVE);
+  assert.equal(hasReviewActivity({ grades: { m1: { grade: '', note: ' \n ' } } }), false);
+  assert.equal(hasReviewActivity({ system_grades: { 1: { note: 'Check the source' } } }), true);
+  assert.equal(hasReviewActivity({ facs_links: { m1: '' } }), true);
+  assert.equal(shouldHydrateFromServer({}, undefined, recent, false), true);
+  assert.equal(shouldHydrateFromServer({}, OLD_SAVE, recent, false), true);
+  assert.equal(shouldHydrateFromServer({}, NEW_SAVE, old, false), false);
+  assert.equal(shouldHydrateFromServer({}, NEW_SAVE, recent, false), false);
+  assert.equal(shouldHydrateFromServer(old, OLD_SAVE, recent, false), true);
+  assert.equal(shouldHydrateFromServer(old, undefined, recent, false), false);
+  assert.equal(shouldHydrateFromServer(old, '12', recent, false), false);
+  assert.equal(shouldHydrateFromServer(recent, NEW_SAVE, old, false), false);
+  assert.equal(shouldHydrateFromServer(recent, NEW_SAVE, recent, false), false);
+  assert.equal(shouldHydrateFromServer({}, undefined, recent, true), false);
+  assert.equal(shouldHydrateFromServer({}, undefined, { zone_edits: {} }, false), false);
+});
+
+test('workbench hydrates newer disk state and preserves XML baselines through reconciliation', async () => {
+  const storage = new Map([[STATE_KEY, JSON.stringify(activeReview('minor', OLD_SAVE))]]);
+  const disk = {
+    ...activeReview('pass', NEW_SAVE),
+    meta: { workbench_version: 3, bsb_stem: 'fixture' },
+    measure_mei_edits: { m2: '<measure xml:id="m2" label="draft"/>' },
+    mei_edit_baselines: { measures: { m2: 'old baseline' }, systems: {} },
+  };
+  const requests = [];
+  const f = fixture({ storage, globals: {
+    location: { protocol: 'http:' },
+    async fetch(url, options) {
+      requests.push([url, options]);
+      return reply({ server: true, entry: disk });
+    },
+  } });
+  await settleSync();
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0][0], '/api/review-state?key=' + encodeURIComponent(STATE_KEY));
+  assert.equal(requests[0][1].cache, 'no-store');
+  assert.equal(f.cards.m1.item.dataset.grade, 'pass');
+  assert.equal(f.saved().saved_utc, NEW_SAVE);
+  assert.deepEqual(f.saved().measure_mei_edits, {});
+  assert.equal(f.saved().stale_mei_edits.measures.m2, disk.measure_mei_edits.m2);
+  assert.equal(f.$('save-status').textContent, 'Loaded from disk');
+  assert.equal(f.$('save-status').classList.contains('pass'), true);
+});
+
+test('workbench backfills legacy storage only when safe and makes no follow-up calls on static origins', async () => {
+  for (const [protocol, probe, expectedCalls] of [
+    ['http:', () => reply({ server: true, entry: null }), 2],
+    ['https:', () => reply({ server: true, entry: activeReview('pass', NEW_SAVE) }), 1],
+    ['http:', () => ({ ok: false }), 1],
+    ['http:', () => ({ ok: true, json: async () => { throw new Error('HTML'); } }), 1],
+    ['http:', () => reply({ server: false }), 1],
+    ['http:', () => { throw new Error('offline'); }, 1],
+    ['file:', () => { throw new Error('unexpected probe'); }, 0],
+  ]) {
+    const calls = [];
+    const storage = new Map([[STATE_KEY, JSON.stringify(activeReview('minor'))]]);
+    const f = fixture({ storage, globals: {
+      location: { protocol },
+      async fetch(url, options) {
+        calls.push([url, options]);
+        if (options.method === 'POST') return reply({ server: true, ok: true, stored_keys: [STATE_KEY] });
+        return probe();
+      },
+    } });
+    await settleSync();
+    assert.equal(f.cards.m1.item.dataset.grade, 'minor');
+    assert.equal(calls.length, expectedCalls);
+    if (expectedCalls === 2) {
+      const body = JSON.parse(calls[1][1].body);
+      assert.equal(body.mode, 'merge');
+      assert.equal(body.entries[STATE_KEY].grades.m1.grade, 'minor');
+      assert.match(f.$('save-status').textContent, /^Disk synced/);
+    } else {
+      assert.equal(f.$('save-status').classList.contains('major'), false);
+      if (protocol !== 'https:') {
+        await f.importJson(activeReview('major'));
+        f.windowListeners.get('pagehide')();
+        assert.equal(calls.length, expectedCalls);
+        assert.ok(f.saved().saved_utc);
+      }
+    }
+  }
+});
+
+test('workbench protects saves during the probe and flushes only the last debounced change on pagehide', async () => {
+  let finishProbe;
+  const posts = [];
+  const f = fixture({ globals: {
+    location: { protocol: 'http:' },
+    fetch(_url, options) {
+      return new Promise((resolve) => {
+        if (options.method === 'POST') posts.push({ options, resolve });
+        else finishProbe = resolve;
+      });
+    },
+  } });
+  await f.importJson(activeReview('minor'));
+  finishProbe(reply({ server: true, entry: activeReview('major', '2099-12-19T00:00:00.000Z') }));
+  await settleSync();
+  assert.equal(posts.length, 1);
+  assert.equal(f.saved().grades.m1.grade, 'minor');
+  assert.equal(JSON.parse(posts[0].options.body).payload.grades.m1.grade, 'minor');
+
+  await f.importJson(activeReview('pass'));
+  await f.importJson({ grades: {} });
+  assert.equal(posts.length, 1);
+  f.windowListeners.get('pagehide')();
+  assert.equal(posts.length, 2);
+  assert.equal(posts[1].options.keepalive, true);
+  const clear = JSON.parse(posts[1].options.body);
+  assert.equal(clear.clear, true);
+  assert.equal(clear.storage_key, STATE_KEY);
+  assert.equal(clear.saved_utc, f.saved().saved_utc);
+  assert.deepEqual(clear.payload.mei_edit_baselines, { measures: {}, systems: {} });
+
+  posts[1].resolve({ ok: false });
+  await settleSync();
+  assert.equal(f.$('save-status').textContent, 'Disk sync failed (saved locally)');
+  posts[0].resolve(reply({ server: true, ok: true }));
+  await settleSync();
+  assert.equal(f.$('save-status').textContent, 'Disk sync failed (saved locally)');
+  assert.deepEqual(f.saved().grades, {});
+});
+
+test('workbench keeps a newer local clear on reload, pushes clear to disk, and shows ready status on clean pages', async () => {
+  // Newer local clear (NEW_SAVE) must NOT resurrect older disk entry (OLD_SAVE), and must propagate clear:true.
+  const calls = [];
+  const clearedLocal = { grades: {}, system_grades: {}, saved_utc: NEW_SAVE };
+  const f1 = fixture({
+    storage: new Map([[STATE_KEY, JSON.stringify(clearedLocal)]]),
+    globals: {
+      location: { protocol: 'http:' },
+      async fetch(url, options) {
+        calls.push([url, options]);
+        if (options.method === 'POST') return reply({ server: true, ok: true, removed_keys: [STATE_KEY] });
+        return reply({ server: true, entry: activeReview('minor', OLD_SAVE) });
+      },
+    },
+  });
+  await settleSync();
+  assert.equal(calls.length, 2);
+  assert.deepEqual(f1.saved().grades, {});
+  const clearPost = JSON.parse(calls[1][1].body);
+  assert.equal(clearPost.clear, true);
+  assert.equal(clearPost.saved_utc, NEW_SAVE);
+  assert.match(f1.$('save-status').textContent, /^Disk synced/);
+
+  // Clean unreviewed page with empty disk shows Disk sync ready.
+  const f2 = fixture({
+    globals: {
+      location: { protocol: 'http:' },
+      async fetch() { return reply({ server: true, entry: null }); },
+    },
+  });
+  await settleSync();
+  assert.equal(f2.$('save-status').textContent, 'Disk sync ready');
+  assert.equal(f2.$('save-status').classList.contains('pass'), true);
+});

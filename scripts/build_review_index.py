@@ -387,8 +387,11 @@ def collect_index_data(root: Path = ROOT, out_html: Path | None = None) -> dict[
                 "page_idx": int(meta.get("surface_index") or idx),
                 "printed_page": printed_page,
                 "bsb_stem": bsb_stem,
+                "physical_bsb_stem": meta.get("physical_bsb_stem") or bsb_stem,
                 "unit_id": meta.get("unit_id") or "",
                 "review_id": review_id,
+                "surface_id": meta.get("surface_id") or "",
+                "edited_mei_rel": meta.get("edited_mei_rel") or w["file"],
                 "href": rel_href,
                 "render_mode": meta.get("render_mode") or "",
                 "workbench_version": int(meta.get("workbench_version") or 0),
@@ -843,6 +846,7 @@ def build_review_index_html(
       <span class="pill pass is-hidden" id="sum-pages-done">Pages complete: 0</span>
       <span class="pill minor is-hidden" id="sum-issues">Issues: 0</span>
       <span class="pill edit is-hidden" id="sum-edits">Pending edits: 0</span>
+      <span class="pill is-hidden" id="sum-disk-sync"></span>
     </div>
   </div>
   <div class="controls-row">
@@ -858,25 +862,27 @@ def build_review_index_html(
     </div>
     <input type="search" id="search-input" class="search" placeholder="Filter by title, SSWV, page (e.g. 11, Passamezzo, Canon)…" aria-label="Search works and pages">
     <a href="#" id="next-page-btn" class="cta-btn is-hidden">Next unreviewed page →</a>
+    <button type="button" id="export-all-btn" class="cta-btn secondary">Export All Reviews (JSON)</button>
   </div>
 </header>
 
 <main>
   <div class="banner is-hidden" id="file-origin-banner">
     Opened via <code>file://</code> — browser <code>localStorage</code> may not sync between this index and individual workbench pages.
-    For reliable autosave and live progress tracking, run <code>.venv/bin/python -m http.server 8000</code> from the repo root and open
+    For disk autosave and live progress tracking, run <code>.venv/bin/python scripts/review_server.py</code> from the repo root and open
     <code>http://localhost:8000/validation/runs/index.html</code>.
   </div>
 
   <details class="help-box">
-    <summary>Workflow commands (serve locally, apply exported review JSON, refresh index)</summary>
-    <pre># 1. Serve repository root (shared localStorage origin across index + all {data["total_pages"]} workbench pages)
-.venv/bin/python -m http.server 8000
+    <summary>Workflow commands (serve locally, apply a review bundle, refresh index)</summary>
+    <pre># 1. Start the local autosave server on port 8000
+.venv/bin/python scripts/review_server.py
 # Open: http://localhost:8000/validation/runs/index.html
 
-# 2. Apply exported review JSON directly to the published *_corr.mei (copy exact command from Review Output)
+# 2. Inspect the disk bundle or use a file from Export All Reviews (JSON)
 LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/apply_review_exports.py \\
-  --review-json review.json --mei 01_scheidt_tabulatura_nova_final/&lt;work&gt;_corr.mei --dry-run --zone-overrides validation/zone_overrides.json
+  --review-bundle validation/runs/local_review_state.json --summary-only
+# Use --dry-run to validate edited works, then --in-place to apply them.
 
 # 3. Re-render a work after edits and refresh this index
 LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review_index.py --render-work &lt;work_key&gt;</pre>
@@ -893,6 +899,11 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
 
   const DATA = JSON.parse(document.getElementById('review-index-data').textContent || '{{}}');
   const WORKS = Array.isArray(DATA.works) ? DATA.works : [];
+  const PAGES = WORKS.flatMap((w) => w.pages || []);
+  const EDIT_KEYS = ['system_mei_edits', 'measure_mei_edits', 'zone_edits', 'facs_links'];
+  let diskEntries = {{}};
+  let diskSyncAvailable = false;
+  let diskRefresh = null;
 
   if (window.location.protocol === 'file:') {{
     const banner = document.getElementById('file-origin-banner');
@@ -909,7 +920,160 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }}
 
-  function readPageProgress(page) {{
+  function objectMap(value) {{
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {{}};
+  }}
+
+  function storageKey(page, unitId = page.unit_id) {{
+    return 'ddt-01-review-v2:' + page.bsb_stem + ':' + (unitId ? unitId + ':' : '') + page.review_id;
+  }}
+
+  function readLocalReview(page) {{
+    try {{
+      const raw = localStorage.getItem(storageKey(page))
+        || (page.unit_id ? localStorage.getItem(storageKey(page, '')) : null);
+      if (raw) return objectMap(JSON.parse(raw));
+      const legacy = localStorage.getItem('ddt-01-3pane-review:' + page.bsb_stem + ':' + page.review_id);
+      if (legacy) return {{ grades: objectMap(JSON.parse(legacy)) }};
+    }} catch (_err) {{
+      // Storage may be disabled or contain a malformed snapshot.
+    }}
+    return {{}};
+  }}
+
+  function gradeOf(rec) {{
+    return typeof rec === 'string' ? rec : objectMap(rec).grade;
+  }}
+
+  function hasNote(rec) {{
+    return typeof rec?.note === 'string' && rec.note.trim() !== '';
+  }}
+
+  function hasActivity(entry) {{
+    return ['grades', 'system_grades'].some((key) => Object.values(objectMap(entry?.[key])).some((rec) =>
+      (typeof gradeOf(rec) === 'string' && gradeOf(rec) !== '') || hasNote(rec)
+    )) || EDIT_KEYS.some((key) => Object.keys(objectMap(entry?.[key])).length > 0);
+  }}
+
+  function timestamp(entry) {{
+    const value = entry?.saved_utc;
+    return typeof value === 'string' && /^[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}T[0-9]{{2}}:[0-9]{{2}}:[0-9]{{2}}(?:[.][0-9]+)?(?:Z|[+-][0-9]{{2}}:[0-9]{{2}})$/.test(value)
+      ? Date.parse(value) : NaN;
+  }}
+
+  function mergedReview(page) {{
+    const local = readLocalReview(page);
+    const disk = diskEntries[storageKey(page)];
+    if (!hasActivity(disk)) return local;
+    const localTs = timestamp(local);
+    const diskTs = timestamp(disk);
+    if (Number.isFinite(localTs) && Number.isFinite(diskTs)) {{
+      return diskTs > localTs ? disk : local;
+    }}
+    return hasActivity(local) ? local : disk;
+  }}
+
+  function gradeMap(value) {{
+    return Object.fromEntries(Object.entries(objectMap(value)).map(([id, rec]) =>
+      [id, typeof rec === 'string' ? {{ grade: rec, note: '' }} : rec]
+    ));
+  }}
+
+  function bundleEntry(page, saved, savedUtc) {{
+    const progress = readPageProgress(saved);
+    return {{
+      storage_key: storageKey(page),
+      saved_utc: savedUtc,
+      meta: {{
+        edited_mei_rel: page.edited_mei_rel,
+        surface_id: page.surface_id,
+        surface_index: page.page_idx,
+        bsb_stem: page.bsb_stem,
+        physical_bsb_stem: page.physical_bsb_stem,
+        unit_id: page.unit_id,
+        review_id: page.review_id,
+        printed_page: page.printed_page,
+        total_systems: page.total_systems,
+        total_bars: page.total_bars,
+        workbench_version: 3,
+      }},
+      summary: {{
+        ...objectMap(saved.summary),
+        total: page.total_bars, graded: progress.graded, pass: progress.passed,
+        total_systems: page.total_systems, sys_graded: progress.sysGraded, sys_pass: progress.sysPassed,
+        mei_edits: progress.meiEdits, zone_edits: progress.zoneEdits,
+      }},
+      system_grades: gradeMap(saved.system_grades),
+      grades: gradeMap(saved.grades),
+      ...Object.fromEntries(EDIT_KEYS.map((key) => [key, objectMap(saved[key])])),
+      mei_edit_baselines: {{
+        measures: objectMap(saved.mei_edit_baselines?.measures),
+        systems: objectMap(saved.mei_edit_baselines?.systems),
+      }},
+      ...(saved.legacy_mei_edit_targets ? {{ legacy_mei_edit_targets: saved.legacy_mei_edit_targets }} : {{}}),
+    }};
+  }}
+
+  function showDiskStatus(message, pass) {{
+    const pill = document.getElementById('sum-disk-sync');
+    if (!pill) return;
+    pill.textContent = message;
+    pill.classList.remove('is-hidden');
+    pill.classList.toggle('pass', pass);
+    pill.classList.toggle('minor', !pass);
+  }}
+
+  async function loadDiskEntries() {{
+    const res = await fetch('/api/review-state', {{ cache: 'no-store' }});
+    if (!res.ok) throw new Error('Review sync request failed');
+    const data = await res.json();
+    if (data?.server !== true || data.kind !== 'review-workbench-bundle' || data.format_version !== 1) {{
+      throw new Error('Review sync response invalid');
+    }}
+    diskEntries = objectMap(data.entries);
+  }}
+
+  function refreshDisk(initial = false) {{
+    if (diskRefresh) return diskRefresh;
+    diskRefresh = (async () => {{
+      try {{
+        await loadDiskEntries();
+        diskSyncAvailable = true;
+        if (initial) {{
+          const entries = {{}};
+          for (const page of PAGES) {{
+            const key = storageKey(page);
+            const local = readLocalReview(page);
+            const disk = diskEntries[key];
+            const localTs = timestamp(local);
+            const diskTs = timestamp(disk);
+            if (hasActivity(local) && (!hasActivity(disk) || !Number.isFinite(diskTs) || localTs > diskTs)) {{
+              entries[key] = bundleEntry(page, local, local.saved_utc);
+            }} else if (!hasActivity(local) && hasActivity(disk) && Number.isFinite(localTs) && (!Number.isFinite(diskTs) || localTs >= diskTs)) {{
+              entries[key] = {{ storage_key: key, saved_utc: local.saved_utc, clear: true }};
+            }}
+          }}
+          if (Object.keys(entries).length) {{
+            const res = await fetch('/api/review-state', {{
+              method: 'POST', headers: {{ 'Content-Type': 'application/json' }},
+              body: JSON.stringify({{ entries, mode: 'merge' }}),
+            }});
+            if (!res.ok || (await res.json())?.ok !== true) throw new Error('Review backfill failed');
+            await loadDiskEntries();
+          }}
+        }}
+        showDiskStatus('Disk synced · ' + Object.keys(diskEntries).length + ' reviews', true);
+      }} catch (_err) {{
+        if (diskSyncAvailable) showDiskStatus('Disk sync failed', false);
+      }} finally {{
+        diskRefresh = null;
+        render();
+      }}
+    }})();
+    return diskRefresh;
+  }}
+
+  function readPageProgress(saved) {{
     const out = {{
       graded: 0,
       passed: 0,
@@ -917,38 +1081,28 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
       sysPassed: 0,
       minor: 0,
       major: 0,
+      noteOnly: 0,
       meiEdits: 0,
       zoneEdits: 0,
-      hasSaved: false,
     }};
-    try {{
-      const unitSeg = page.unit_id ? (page.unit_id + ':') : '';
-      const primaryKey = 'ddt-01-review-v2:' + page.bsb_stem + ':' + unitSeg + page.review_id;
-      const fallbackKey = 'ddt-01-review-v2:' + page.bsb_stem + ':' + page.review_id;
-      const raw = localStorage.getItem(primaryKey) || (unitSeg ? localStorage.getItem(fallbackKey) : null);
-      if (!raw) return out;
-      const saved = JSON.parse(raw);
-      if (!saved || typeof saved !== 'object') return out;
-      out.hasSaved = true;
-      for (const entry of Object.values(saved.grades || {{}})) {{
-        const g = (entry && typeof entry === 'object') ? entry.grade : entry;
-        if (g === 'pass') {{ out.graded++; out.passed++; }}
-        else if (g === 'minor') {{ out.graded++; out.minor++; }}
-        else if (g === 'major') {{ out.graded++; out.major++; }}
-      }}
-      for (const entry of Object.values(saved.system_grades || {{}})) {{
-        const g = (entry && typeof entry === 'object') ? entry.grade : entry;
-        if (g === 'pass') {{ out.sysGraded++; out.sysPassed++; }}
-        else if (g === 'minor') {{ out.sysGraded++; out.minor++; }}
-        else if (g === 'major') {{ out.sysGraded++; out.major++; }}
-      }}
-      out.meiEdits = Object.keys(saved.measure_mei_edits || {{}}).length
-        + Object.keys(saved.system_mei_edits || {{}}).length;
-      out.zoneEdits = Object.keys(saved.zone_edits || {{}}).length
-        + Object.keys(saved.facs_links || {{}}).length;
-    }} catch (_err) {{
-      // Ignore unavailable or malformed storage entries.
+    for (const entry of Object.values(objectMap(saved.grades))) {{
+      const g = gradeOf(entry);
+      if (g === 'pass') {{ out.graded++; out.passed++; }}
+      else if (g === 'minor') {{ out.graded++; out.minor++; }}
+      else if (g === 'major') {{ out.graded++; out.major++; }}
+      if (g !== 'minor' && g !== 'major' && hasNote(entry)) out.noteOnly++;
     }}
+    for (const entry of Object.values(objectMap(saved.system_grades))) {{
+      const g = gradeOf(entry);
+      if (g === 'pass') {{ out.sysGraded++; out.sysPassed++; }}
+      else if (g === 'minor') {{ out.sysGraded++; out.minor++; }}
+      else if (g === 'major') {{ out.sysGraded++; out.major++; }}
+      if (g !== 'minor' && g !== 'major' && hasNote(entry)) out.noteOnly++;
+    }}
+    out.meiEdits = Object.keys(objectMap(saved.measure_mei_edits)).length
+      + Object.keys(objectMap(saved.system_mei_edits)).length;
+    out.zoneEdits = Object.keys(objectMap(saved.zone_edits)).length
+      + Object.keys(objectMap(saved.facs_links)).length;
     return out;
   }}
 
@@ -1012,11 +1166,14 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
     let totPagesDone = 0;
     let totIssues = 0;
     let totEdits = 0;
+    let totActiveReviews = 0;
     let nextUnreviewed = null;
 
     const enriched = WORKS.map((w) => {{
       const pages = (w.pages || []).map((p) => {{
-        const prog = readPageProgress(p);
+        const merged = mergedReview(p);
+        if (hasActivity(merged)) totActiveReviews++;
+        const prog = readPageProgress(merged);
         const ev = evaluatePageState(w, p, prog);
         totGraded += ev.effBars;
         totBars += ev.totalBars;
@@ -1037,11 +1194,12 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
       const wPagesDone = pages.reduce((acc, p) => acc + (p.isDone ? 1 : 0), 0);
       const wMinor = pages.reduce((acc, p) => acc + p.prog.minor, 0);
       const wMajor = pages.reduce((acc, p) => acc + p.prog.major, 0);
+      const wNotes = pages.reduce((acc, p) => acc + p.prog.noteOnly, 0);
       const wEdits = pages.reduce((acc, p) => acc + p.totalEdits, 0);
       const hasWorkBlocking = wMinor > 0 || wMajor > 0 || wEdits > 0;
       const wDone = !hasWorkBlocking && (w.editorial_status === 'corrected' || (pages.length > 0 && pages.every((p) => p.isDone)));
       const wInProgress = !wDone && (wPagesDone > 0 || wGraded > 0 || wSysGraded > 0 || hasWorkBlocking);
-      return {{ ...w, pages, wGraded, wBars, wSysGraded, wSys, wPagesDone, wMinor, wMajor, wEdits, wDone, wInProgress }};
+      return {{ ...w, pages, wGraded, wBars, wSysGraded, wSys, wPagesDone, wMinor, wMajor, wNotes, wEdits, wDone, wInProgress }};
     }});
 
     const sysEl = document.getElementById('sum-systems');
@@ -1056,6 +1214,12 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
     const edEl = document.getElementById('sum-edits');
     edEl.textContent = 'Pending edits: ' + totEdits;
     edEl.classList.toggle('is-hidden', totEdits === 0);
+    const expBtn = document.getElementById('export-all-btn');
+    if (expBtn) {{
+      expBtn.textContent = totActiveReviews > 0
+        ? 'Export All Reviews (' + totActiveReviews + ')'
+        : 'Export All Reviews (JSON)';
+    }}
 
     const nextBtn = document.getElementById('next-page-btn');
     if (nextUnreviewed) {{
@@ -1184,6 +1348,7 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
           }}
           if (pg.major > 0) badgeHtml += '<span class="p-badge">!' + pg.major + '</span>';
           if (pg.minor > 0) badgeHtml += '<span class="p-badge">~' + pg.minor + '</span>';
+          if (pg.noteOnly > 0) badgeHtml += '<span class="p-badge">' + pg.noteOnly + ' note(s)</span>';
           if (totalEdits > 0) badgeHtml += '<span class="p-badge edits">✎' + totalEdits + '</span>';
 
           const tipParts = [
@@ -1250,12 +1415,43 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
     render();
   }});
 
+  const exportBtn = document.getElementById('export-all-btn');
+  exportBtn?.addEventListener('click', async () => {{
+    if (diskRefresh) await diskRefresh;
+    const now = new Date().toISOString();
+    const entries = {{}};
+    for (const page of PAGES) {{
+      const saved = mergedReview(page);
+      if (!hasActivity(saved)) continue;
+      const savedUtc = Number.isFinite(timestamp(saved)) ? new Date(saved.saved_utc).toISOString() : now;
+      entries[storageKey(page)] = bundleEntry(page, saved, savedUtc);
+    }}
+    const bundle = {{
+      format_version: 1, kind: 'review-workbench-bundle', updated_utc: now,
+      source: 'index_export', entries,
+    }};
+    const blob = new Blob([JSON.stringify(bundle, null, 2) + '\\n'], {{ type: 'application/json' }});
+    const href = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = href;
+    link.download = 'ddt1_reviews_bundle_' + now.slice(0, 19).replace('T', '_').replace(/[-:]/g, '') + '.json';
+    link.click();
+    URL.revokeObjectURL(href);
+    const count = Object.keys(entries).length;
+    exportBtn.textContent = 'Exported ' + count + (count === 1 ? ' review' : ' reviews');
+  }});
+
   window.addEventListener('storage', render);
   document.addEventListener('visibilitychange', () => {{
-    if (!document.hidden) render();
+    if (document.hidden) return;
+    render();
+    if (diskSyncAvailable) void refreshDisk();
   }});
 
   render();
+  if (typeof fetch === 'function' && ['http:', 'https:'].includes(window.location.protocol)) {{
+    void refreshDisk(true);
+  }}
 }})();
 </script>
 </body>

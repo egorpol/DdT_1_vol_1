@@ -324,6 +324,34 @@
     return false;
   }
 
+  function hasReviewActivity(snapshot) {
+    if (!isPlainObject(snapshot)) return false;
+    return ['grades', 'system_grades'].some((key) =>
+      isPlainObject(snapshot[key]) && Object.values(snapshot[key]).some((rec) =>
+        typeof rec === 'string' ? rec !== '' :
+          (typeof rec?.grade === 'string' && rec.grade !== '') ||
+          (typeof rec?.note === 'string' && rec.note.trim() !== '')
+      )
+    ) || ['measure_mei_edits', 'system_mei_edits', 'zone_edits', 'facs_links'].some((key) =>
+      isPlainObject(snapshot[key]) && Object.keys(snapshot[key]).length > 0
+    );
+  }
+
+  function reviewTimestamp(value) {
+    return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)
+      ? Date.parse(value) : NaN;
+  }
+
+  function shouldHydrateFromServer(localSnap, localSavedUtc, serverEntry, dirtySinceLoad) {
+    if (dirtySinceLoad || !hasReviewActivity(serverEntry)) return false;
+    const localMs = reviewTimestamp(localSavedUtc);
+    const serverMs = reviewTimestamp(serverEntry.saved_utc);
+    if (Number.isFinite(localMs) && Number.isFinite(serverMs)) {
+      return serverMs > localMs;
+    }
+    return !hasReviewActivity(localSnap);
+  }
+
   function makeDict(src) {
     const out = Object.create(null);
     if (src) {
@@ -1272,22 +1300,25 @@
     const LEGACY_STATE_KEY = 'ddt-01-3pane-review:' + META.bsb_stem + ':' + META.review_id;
     const PREFS_KEY = 'ddt-01-review-v2-prefs';
 
+    const baseline = {
+      origZones: ORIG_ZONES,
+      origFacsLinks: ORIG_FACS_LINKS,
+      origMei: ORIG_MEI,
+      validBarIds,
+      validSysIds,
+    };
     const state = reconcileSavedState({});
+    let localSavedUtc;
     try {
       const rawSaved = localStorage.getItem(STATE_KEY) || (!UNIT_SEG ? null : localStorage.getItem(FALLBACK_V2_STATE_KEY));
       if (rawSaved) {
         const saved = JSON.parse(rawSaved);
+        localSavedUtc = saved?.saved_utc;
         // Local v2 and v3 snapshots shared a storage key and did not declare a version.
         // Only file imports with known legacy provenance acquire new legacy markers.
         const parsedSaved = parseImportPayload(saved?.measure_mei_edits || saved?.system_mei_edits
           ? { ...saved, meta: { workbench_version: 3 } } : saved);
-        const reconciled = reconcileSavedState({ ...saved, ...parsedSaved }, {
-          origZones: ORIG_ZONES,
-          origFacsLinks: ORIG_FACS_LINKS,
-          origMei: ORIG_MEI,
-          validBarIds,
-          validSysIds,
-        });
+        const reconciled = reconcileSavedState({ ...saved, ...parsedSaved }, baseline);
         Object.assign(state, reconciled);
       } else {
         const legacySaved = localStorage.getItem(LEGACY_STATE_KEY);
@@ -1354,7 +1385,9 @@
       activeItemEl: null,
       saveFailed: false,
       dirtySinceExport: false,
+      dirtySinceLoad: false,
     };
+    const diskSync = { available: false, timer: null, syncSeq: 0 };
 
     const audioRuntime = {
       ctx: null,
@@ -1373,19 +1406,125 @@
       activeMeasureEls: [],
     };
 
-    function saveState() {
-      ui.dirtySinceExport = true;
+    function showSaveStatus(message, { pass = false, warning = false } = {}) {
       const status = document.getElementById('save-status');
+      if (!status) return;
+      status.textContent = message;
+      status.classList.toggle('pass', pass);
+      status.classList.toggle('major', !pass && (warning || ui.saveFailed));
+    }
+
+    function persistLocalState() {
       try {
-        localStorage.setItem(STATE_KEY, JSON.stringify(state));
+        localStorage.setItem(STATE_KEY, JSON.stringify({ ...state, saved_utc: localSavedUtc }));
         ui.saveFailed = false;
-        if (status) status.textContent = 'Autosaved ' + new Date().toTimeString().slice(0, 5);
       } catch {
         ui.saveFailed = true;
-        if (status) status.textContent = 'Local save failed — Export JSON';
       }
-      status?.classList.toggle('major', ui.saveFailed);
     }
+
+    function diskPayload() {
+      return {
+        ...buildPayload(), storage_key: STATE_KEY, saved_utc: localSavedUtc,
+        mei_edit_baselines: state.mei_edit_baselines,
+      };
+    }
+
+    async function postDiskState(seq, { keepalive = false, backfill = false } = {}) {
+      try {
+        const payload = diskPayload();
+        const body = backfill ? { entries: { [STATE_KEY]: payload }, mode: 'merge' } : {
+          storage_key: STATE_KEY, saved_utc: localSavedUtc,
+          clear: !hasReviewActivity(state), payload,
+        };
+        const res = await fetch('/api/review-state', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body), keepalive,
+        });
+        if (!res.ok) throw new Error('Review sync request failed');
+        const data = await res.json();
+        if (data?.server !== true || data.ok !== true) throw new Error('Review sync response invalid');
+        if (seq === diskSync.syncSeq && (!backfill || data.stored_keys?.includes(STATE_KEY))) {
+          showSaveStatus('Disk synced ' + new Date().toTimeString().slice(0, 5), { pass: true });
+        }
+      } catch {
+        if (seq === diskSync.syncSeq) {
+          showSaveStatus(ui.saveFailed ? 'Save failed — Export JSON' : 'Disk sync failed (saved locally)', { warning: true });
+        }
+      }
+    }
+
+    function flushDiskState(keepalive = false) {
+      if (diskSync.timer === null) return;
+      clearTimeout(diskSync.timer);
+      diskSync.timer = null;
+      void postDiskState(diskSync.syncSeq, { keepalive });
+    }
+
+    function saveState() {
+      ui.dirtySinceExport = true;
+      ui.dirtySinceLoad = true;
+      localSavedUtc = new Date().toISOString();
+      persistLocalState();
+      showSaveStatus(ui.saveFailed ? 'Local save failed — Export JSON' : 'Autosaved ' + new Date().toTimeString().slice(0, 5));
+      if (diskSync.available) {
+        diskSync.syncSeq++;
+        if (diskSync.timer !== null) clearTimeout(diskSync.timer);
+        diskSync.timer = setTimeout(flushDiskState, 225);
+      }
+    }
+
+    async function connectDiskSync() {
+      if (typeof fetch !== 'function' || !['http:', 'https:'].includes(globalThis.location?.protocol)) return;
+      let data;
+      try {
+        const res = await fetch('/api/review-state?key=' + encodeURIComponent(STATE_KEY), { cache: 'no-store' });
+        if (!res.ok) return;
+        data = await res.json();
+        if (data?.server !== true) return;
+      } catch {
+        return;
+      }
+      diskSync.available = true;
+      const entry = data.entry;
+      const localMs = reviewTimestamp(localSavedUtc);
+      const serverMs = reviewTimestamp(entry?.saved_utc);
+      if (ui.dirtySinceLoad) {
+        // A save (including a clear) can happen while the initial GET is in flight.
+        void postDiskState(++diskSync.syncSeq);
+      } else if (shouldHydrateFromServer(state, localSavedUtc, entry, ui.dirtySinceLoad)) {
+        try {
+          // Reconciliation handles targets that changed since the disk snapshot was saved.
+          const parsed = parseImportPayload(entry, { bsb_stem: META.bsb_stem, unit_id: META.unit_id });
+          const hydrated = reconcileSavedState({
+            ...entry, ...parsed,
+            stale_mei_edits: state.stale_mei_edits,
+            stale_legacy_mei_edit_targets: state.stale_legacy_mei_edit_targets,
+          }, baseline);
+          Object.assign(state, hydrated);
+          localSavedUtc = entry.saved_utc;
+          persistLocalState();
+          refreshReviewUi();
+          refreshStaleBanner();
+          showSaveStatus(ui.saveFailed ? 'Loaded from disk (local save failed)' : 'Loaded from disk', { pass: !ui.saveFailed });
+        } catch {
+          // Keep the local review when a disk snapshot cannot be imported.
+        }
+      } else if (!hasReviewActivity(state) && hasReviewActivity(entry) &&
+          Number.isFinite(localMs) && (!Number.isFinite(serverMs) || localMs >= serverMs)) {
+        // Propagate a newer local clear that did not reach disk before reload.
+        void postDiskState(++diskSync.syncSeq);
+      } else if (hasReviewActivity(state) && (
+        !hasReviewActivity(entry) || !Number.isFinite(serverMs) || localMs > serverMs
+      )) {
+        void postDiskState(++diskSync.syncSeq, { backfill: true });
+      } else if (entry && Number.isFinite(localMs) && localMs === serverMs) {
+        showSaveStatus('Disk synced ' + new Date().toTimeString().slice(0, 5), { pass: true });
+      } else if (!hasReviewActivity(state) && !hasReviewActivity(entry)) {
+        showSaveStatus('Disk sync ready', { pass: true });
+      }
+    }
+
     function savePrefs() {
       try {
         const next = {
@@ -3533,7 +3672,9 @@
           if (!confirm('Replace this review with the imported JSON? Current → Imported\n\n' + counts.join('\n'))) return;
         }
         try {
-          localStorage.setItem(STATE_KEY + ':pre-import', JSON.stringify({ saved_utc: new Date().toISOString(), state }));
+          localStorage.setItem(STATE_KEY + ':pre-import', JSON.stringify({
+            saved_utc: new Date().toISOString(), state: { ...state, saved_utc: localSavedUtc },
+          }));
         } catch {}
 
         const prevState = { ...state };
@@ -4185,7 +4326,10 @@
       });
     }
     if (typeof globalThis.addEventListener === 'function') {
-      globalThis.addEventListener('pagehide', stopPlayback);
+      globalThis.addEventListener('pagehide', () => {
+        flushDiskState(true);
+        stopPlayback();
+      });
     }
 
     applyPrefs();
@@ -4194,6 +4338,7 @@
     refreshStats();
     applyFilter();
     syncTopbarHeight();
+    void connectDiskSync();
   }
 
   globalThis.__REVIEW_WORKBENCH_INTERNALS__ = {
@@ -4220,6 +4365,8 @@
     computeNeighborSnap,
     allocateCustomZoneId,
     reconcileSavedState,
+    hasReviewActivity,
+    shouldHydrateFromServer,
     hashMeiText,
     formatZoneXml,
     buildZoneDiffs,

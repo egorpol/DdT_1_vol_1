@@ -305,9 +305,16 @@ def test_review_index_system_pass_and_tracked_page_reviews(tmp_path: Path):
     assert io_pages[0]["tracked_review"]["status"] == "pass"
     assert io_pages[0]["tracked_review"]["systems_passed"] == 7
     assert io_pages[1]["tracked_review"] is None
+    assert io_pages[0]["surface_id"] == ""
+    assert io_pages[0]["physical_bsb_stem"] == "bsb00023110_00031"
+    assert io_pages[0]["edited_mei_rel"].endswith("/part1_02_io_son_ferito_corr.mei")
 
     written = bri.build_review_index_html(data, out_html=out_html)
     html_text = written.read_text(encoding="utf-8")
+    assert 'id="export-all-btn"' in html_text
+    assert 'id="sum-disk-sync"' in html_text
+    assert ".venv/bin/python scripts/review_server.py" in html_text
+    assert "--review-bundle validation/runs/local_review_state.json" in html_text
     data_match = re.search(r'<script type="application/json" id="review-index-data">(.*?)</script>', html_text, re.S)
     script_match = re.search(r"<script>(.*?)</script>", html_text, re.S)
     assert data_match and script_match
@@ -323,7 +330,9 @@ import vm from 'node:vm';
 const indexDataJson = fs.readFileSync(process.argv[2], 'utf8');
 const scriptCode = fs.readFileSync(process.argv[3], 'utf8');
 
-function runScenario(storageMap) {
+function runScenario(storageMap, { fetch, protocol = 'http:' } = {}) {
+  const listeners = new Map();
+  const downloads = [];
   const makeEl = (id) => ({
     id,
     textContent: id === 'review-index-data' ? indexDataJson : '',
@@ -337,12 +346,12 @@ function runScenario(storageMap) {
       contains(c) { return this._s.has(c); },
       _s: null,
     },
-    addEventListener() {},
+    addEventListener(type, cb) { listeners.set(id + ':' + type, cb); },
   });
   const ids = [
     'review-index-data', 'file-origin-banner', 'parts-container', 'empty-state',
     'sum-systems', 'sum-bars', 'sum-pages-done', 'sum-issues', 'sum-edits',
-    'next-page-btn', 'part-filter', 'status-filter', 'search-input',
+    'next-page-btn', 'part-filter', 'status-filter', 'search-input', 'sum-disk-sync', 'export-all-btn',
   ];
   const els = Object.fromEntries(ids.map((id) => {
     const el = makeEl(id);
@@ -350,19 +359,27 @@ function runScenario(storageMap) {
     return [id, el];
   }));
   const context = {
-    window: { location: { protocol: 'http:' }, addEventListener() {} },
+    window: { location: { protocol }, addEventListener() {} },
     document: {
       hidden: false,
       getElementById: (id) => els[id] || null,
       querySelectorAll: () => [],
-      addEventListener() {},
+      addEventListener(type, cb) { listeners.set(type, cb); },
+      createElement: () => ({ click() { downloads.push(this); } }),
     },
     localStorage: {
       getItem: (k) => (Object.prototype.hasOwnProperty.call(storageMap, k) ? storageMap[k] : null),
     },
     console,
+    fetch,
+    Blob,
+    URL,
   };
+  els['sum-disk-sync'].classList.add('is-hidden');
+  context.URL = { createObjectURL(blob) { return blob; }, revokeObjectURL() {} };
   vm.runInNewContext(scriptCode, context);
+  els.dispatch = (event) => listeners.get(event)();
+  els.downloads = downloads;
   return els;
 }
 
@@ -422,6 +439,138 @@ function runScenario(storageMap) {
   assert.equal(els['sum-issues'].textContent, 'Issues: 1');
   assert.equal(els['next-page-btn'].textContent, 'Next unreviewed: Part I, No. 2 · p. 11 →');
   assert.match(els['parts-container'].innerHTML, /st-minor/);
+}
+
+// Scenario 4: Merge disk and browser reviews, backfill once and export every active page.
+{
+  const p11 = 'ddt-01-review-v2:bsb00023110_00031:part1_02_io_son_ferito_corr:review_part1_02_io_son_ferito_p01_00031';
+  const p12 = 'ddt-01-review-v2:bsb00023110_00032:part1_02_io_son_ferito_corr:review_part1_02_io_son_ferito_p02_00032';
+  const p13 = 'ddt-01-review-v2:bsb00023110_00033:part1_02_io_son_ferito_corr:review_part1_02_io_son_ferito_p03_00033';
+  const canon = 'ddt-01-review-v2:bsb00023110_00100:part1_14_canon_06_corr:review_part1_14_canon_06_p01_00100';
+  const old = '2026-12-17T01:00:00.000Z';
+  const recent = '2026-12-18T01:00:00.000Z';
+  const disk = {
+    [p11]: { saved_utc: recent, system_grades: { 1: { grade: 'minor' } } },
+    [p12]: { saved_utc: recent, system_grades: { 1: { grade: 'major', note: 'disk newer' } } },
+    [p13]: { saved_utc: old, system_grades: { 1: { grade: 'minor' } } },
+  };
+  const calls = [];
+  const els = runScenario({
+    [p11]: JSON.stringify({ system_grades: { 1: { grade: 'pass', note: 'untimestamped local' } } }),
+    [p12]: JSON.stringify({ saved_utc: old, system_grades: { 1: { grade: 'pass' } } }),
+    [p13]: JSON.stringify({ saved_utc: recent, facs_links: { m1: '' } }),
+    [canon]: JSON.stringify({
+      saved_utc: recent,
+      measure_mei_edits: { m1: '<measure/>' },
+      mei_edit_baselines: { measures: { m1: 'baseline' } },
+    }),
+  }, {
+    async fetch(url, options) {
+      assert.equal(url, '/api/review-state');
+      calls.push(options.method || 'GET');
+      if (options.method === 'POST') {
+        const body = JSON.parse(options.body);
+        assert.equal(body.mode, 'merge');
+        assert.deepEqual(Object.keys(body.entries).sort(), [p13, canon].sort());
+        Object.assign(disk, body.entries);
+        return { ok: true, json: async () => ({ server: true, ok: true }) };
+      }
+      assert.equal(options.cache, 'no-store');
+      return { ok: true, json: async () => ({
+        server: true, format_version: 1, kind: 'review-workbench-bundle', entries: { ...disk },
+      }) };
+    },
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, ['GET', 'POST', 'GET']);
+  assert.equal(els['sum-disk-sync'].textContent, 'Disk synced · 4 reviews');
+  assert.equal(els['sum-disk-sync'].classList.contains('pass'), true);
+  assert.equal(els['sum-issues'].textContent, 'Issues: 1');
+  assert.equal(els['sum-edits'].textContent, 'Pending edits: 2');
+  assert.equal(els['export-all-btn'].textContent, 'Export All Reviews (4)');
+
+  await els.dispatch('export-all-btn:click');
+  const [download] = els.downloads;
+  assert.match(download.download, /^ddt1_reviews_bundle_\d{8}_\d{6}\.json$/);
+  const raw = await download.href.text();
+  assert.ok(raw.endsWith('\n'));
+  const bundle = JSON.parse(raw);
+  assert.equal(bundle.format_version, 1);
+  assert.equal(bundle.kind, 'review-workbench-bundle');
+  assert.equal(bundle.source, 'index_export');
+  assert.deepEqual(Object.keys(bundle.entries).sort(), [p11, p12, p13, canon].sort());
+  assert.equal(bundle.entries[p11].system_grades[1].note, 'untimestamped local');
+  assert.equal(bundle.entries[p12].system_grades[1].note, 'disk newer');
+  assert.deepEqual(bundle.entries[p13].facs_links, { m1: '' });
+  assert.equal(bundle.entries[canon].mei_edit_baselines.measures.m1, 'baseline');
+  assert.equal(bundle.entries[canon].meta.surface_index, 1);
+  assert.equal(bundle.entries[canon].meta.physical_bsb_stem, 'bsb00023110_00100');
+  assert.match(bundle.entries[canon].meta.edited_mei_rel, /part1_14_canon_06_corr\.mei$/);
+  assert.equal(els['export-all-btn'].textContent, 'Exported 4 reviews');
+
+  delete disk[p12];
+  els.dispatch('visibilitychange');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, ['GET', 'POST', 'GET', 'GET']);
+  assert.equal(els['sum-disk-sync'].textContent, 'Disk synced · 3 reviews');
+  assert.equal(els['sum-issues'].textContent, 'Issues: 0');
+  assert.equal(els['export-all-btn'].textContent, 'Export All Reviews (4)');
+}
+
+// Scenario 5: Newer local clear beats older disk entry (not exported, backfills clear) and pass+note counts as done.
+{
+  const p12 = 'ddt-01-review-v2:bsb00023110_00032:part1_02_io_son_ferito_corr:review_part1_02_io_son_ferito_p02_00032';
+  const canon = 'ddt-01-review-v2:bsb00023110_00100:part1_14_canon_06_corr:review_part1_14_canon_06_p01_00100';
+  const old = '2026-12-17T01:00:00.000Z';
+  const recent = '2026-12-18T01:00:00.000Z';
+  const disk = {
+    [p12]: { saved_utc: old, system_grades: { 1: { grade: 'minor', note: 'stale disk issue' } } },
+  };
+  let postedBody = null;
+  const els = runScenario({
+    [p12]: JSON.stringify({ saved_utc: recent, grades: {}, system_grades: {} }),
+    [canon]: JSON.stringify({
+      saved_utc: recent,
+      system_grades: {
+        1: { grade: 'pass', note: 'checked against scan' },
+        2: { grade: 'pass', note: '' },
+        3: { grade: 'pass', note: '' },
+      },
+    }),
+  }, {
+    async fetch(_url, options) {
+      if (options.method === 'POST') {
+        postedBody = JSON.parse(options.body);
+        for (const [k, v] of Object.entries(postedBody.entries)) {
+          if (v.clear) delete disk[k];
+          else disk[k] = v;
+        }
+        return { ok: true, json: async () => ({ server: true, ok: true }) };
+      }
+      return { ok: true, json: async () => ({
+        server: true, format_version: 1, kind: 'review-workbench-bundle', entries: { ...disk },
+      }) };
+    },
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(postedBody.entries[p12].clear, true);
+  assert.equal(postedBody.entries[p12].saved_utc, recent);
+  assert.equal(els['sum-issues'].textContent, 'Issues: 0');
+  assert.equal(els['sum-pages-done'].textContent, 'Pages complete: 3 / 5');
+  assert.equal(els['export-all-btn'].textContent, 'Export All Reviews (1)');
+  await els.dispatch('export-all-btn:click');
+  const bundle = JSON.parse(await els.downloads[0].href.text());
+  assert.deepEqual(Object.keys(bundle.entries), [canon]);
+}
+
+// Scenario 6: file:// and an ordinary static server both leave sync inactive.
+for (const [protocol, expectedCalls] of [['file:', 0], ['http:', 1]]) {
+  let calls = 0;
+  const els = runScenario({}, { protocol, async fetch() { calls++; return { ok: false }; } });
+  await new Promise((resolve) => setImmediate(resolve));
+  els.dispatch('visibilitychange');
+  assert.equal(calls, expectedCalls);
+  assert.equal(els['sum-disk-sync'].classList.contains('is-hidden'), true);
 }
 """,
         encoding="utf-8",

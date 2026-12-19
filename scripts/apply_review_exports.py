@@ -23,11 +23,12 @@ import copy
 import fcntl
 import json
 import re
+import shutil
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from collections import Counter
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -43,6 +44,7 @@ from ai_editorial_loop.review_3pane import (  # noqa: E402
     _indent_preserving_mixed,
     group_section_measure_slices,
 )
+from review_server import EDIT_KEYS, STORAGE_PREFIX, grade_and_note, has_review_activity, load_json, validate_bundle  # noqa: E402
 
 VALID_XML_ID_RE = re.compile(r"^[A-Za-z_][\w.-]*$")
 VALID_ZONE_ACTIONS = frozenset({"update", "add", "delete"})
@@ -327,11 +329,12 @@ def _compose_zone_overrides_data(
     *,
     bsb_stem: str,
     zone_edits: dict[str, dict[str, Any]],
+    data: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Compose new zone edits onto existing overrides relative to the immutable raw annotations."""
     if not bsb_stem and zone_edits:
         raise ReviewApplyError("Cannot persist zone overrides without physical BSB stem (pass --bsb-stem)")
-    if overrides_path.is_file():
+    if data is None and overrides_path.is_file():
         raw_loaded = json.loads(overrides_path.read_text(encoding="utf-8"))
         if not isinstance(raw_loaded, dict):
             raise ReviewApplyError(f"Invalid zone overrides JSON: {overrides_path}")
@@ -346,7 +349,7 @@ def _compose_zone_overrides_data(
                 if k != "format_version" and isinstance(v, dict)
             }
             data = {"format_version": 1, "pages": promoted_pages}
-    else:
+    elif data is None:
         data = {"format_version": 1, "pages": {}}
 
     pages = data.setdefault("pages", {})
@@ -401,35 +404,24 @@ def _extract_surface_bounds(surf: ET.Element) -> tuple[int, int, int, int]:
     )
 
 
-def apply_review_export(
-    *,
-    mei_in: Path,
-    payload: dict[str, Any],
-    mei_out: Path | None = None,
-    allow_overlap: str = "error",
-    surface_id: str | None = None,
-    clamp_zones: bool = False,
-    regen_accid_ges: bool = True,
-    run_gate: bool = True,
-    page_mode: bool | None = None,
-    zone_overrides_path: Path | None = None,
-    bsb_stem_override: str | None = None,
-    dry_run: bool = False,
-) -> dict[str, Any]:
-    """Apply exported Review Workbench v2/v3 edits transactionally to an MEI file.
-
-    Stages MEI XML, `@accid.ges`, deterministic gate, assembled-work facsimile topology
-    checks, and optional `zone_overrides.json` before committing atomically. If any step
-    fails, neither `mei_out` nor `zone_overrides_path` is modified.
-    Dry runs perform all checks in temporary storage and never commit.
-    """
+def _validate_apply_options(payload: Any, allow_overlap: str) -> None:
     if allow_overlap not in ("error", "system", "measure"):
         raise ReviewApplyError(f"Invalid allow_overlap={allow_overlap!r}; expected error|system|measure")
     if not isinstance(payload, dict):
         raise ReviewApplyError("Review export payload must be a JSON object")
 
-    root, original_text = _parse_mei_preserving_comments(mei_in)
-    work_root = copy.deepcopy(root)
+
+def _apply_page_edits(
+    *,
+    mei_in: Path,
+    work_root: ET.Element,
+    payload: dict[str, Any],
+    allow_overlap: str,
+    surface_id: str | None,
+    clamp_zones: bool,
+    scope_to_surface: bool = False,
+) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+    """Apply a page to a private XML tree and return counts and normalized zone edits."""
     sec = work_root.find(f".//{MEI}section")
     if sec is None:
         raise ReviewApplyError(f"Target MEI has no <section>: {mei_in}")
@@ -445,7 +437,7 @@ def apply_review_export(
         raise ReviewApplyError("zone_edits and facs_links must be JSON objects")
 
     surfaces = work_root.findall(f".//{MEI}facsimile/{MEI}surface")
-    needs_surface = bool(zone_edits_raw or facs_links_raw or (sys_edits_raw and len(surfaces) > 1))
+    needs_surface = bool(zone_edits_raw or facs_links_raw or ((scope_to_surface or sys_edits_raw) and len(surfaces) > 1))
     target_surf = _select_target_surface(
         work_root,
         payload,
@@ -459,6 +451,11 @@ def apply_review_export(
         sec,
         surface_id=(target_surface_id if len(surfaces) > 1 else None),
     )
+    if scope_to_surface and len(surfaces) > 1:
+        page_measures = {mid for system in sys_measure_lists for mid in system}
+        outside = (meas_edits_raw.keys() | facs_links_raw.keys()) - page_measures
+        if outside:
+            raise ReviewApplyError(f"Measure edits outside the target surface: {sorted(outside)}")
 
     sys_edits: dict[int, str] = {}
     sys_edit_keys: dict[int, str] = {}
@@ -727,7 +724,78 @@ def apply_review_export(
     if dup_ids:
         raise ReviewApplyError(f"Duplicate xml:id(s) introduced after applying review edits: {dup_ids[:10]}")
 
-    # 5. Stage MEI, validate overrides config, run @accid.ges + gate + topology checks BEFORE commit.
+    return {
+        "target_surface_id": target_surface_id,
+        "system_mei_edits_applied": len(sys_edits),
+        "measure_mei_edits_applied": len(meas_edits),
+        "zones_updated": zones_updated,
+        "zones_added": zones_added,
+        "zones_deleted": zones_deleted,
+        "facs_links_updated": facs_updated,
+        "stale_facs_cleared": stale_facs_cleared,
+    }, normalized_zone_edits
+
+
+def _commit_review_files(
+    staged_mei: Path, mei_out: Path, staged_overrides: Path | None, overrides_path: Path | None,
+) -> None:
+    """Replace the staged files, restoring the MEI if the overrides write fails."""
+    original_exists = mei_out.exists()
+    if original_exists:
+        staged_mei.chmod(mei_out.stat().st_mode)
+    if staged_overrides is None or overrides_path is None:
+        staged_mei.replace(mei_out)
+        return
+    if overrides_path.exists():
+        staged_overrides.chmod(overrides_path.stat().st_mode)
+    backup_dir = Path(tempfile.mkdtemp(prefix=".review-backup-", dir=mei_out.parent))
+    backup = backup_dir / mei_out.name
+    keep_backup = False
+    try:
+        if original_exists:
+            shutil.copy2(mei_out, backup)
+        staged_mei.replace(mei_out)
+        try:
+            staged_overrides.replace(overrides_path)
+        except BaseException:
+            try:
+                if original_exists:
+                    backup.replace(mei_out)
+                else:
+                    mei_out.unlink()
+            except OSError as exc:
+                keep_backup = original_exists
+                recovery = f" Original MEI retained at {backup}." if keep_backup else ""
+                raise ReviewApplyError(f"Could not roll back {mei_out}: {exc}.{recovery}") from exc
+            raise
+    finally:
+        if not keep_backup:
+            shutil.rmtree(backup_dir, ignore_errors=True)
+
+
+def apply_review_export(
+    *,
+    mei_in: Path,
+    payload: dict[str, Any],
+    mei_out: Path | None = None,
+    allow_overlap: str = "error",
+    surface_id: str | None = None,
+    clamp_zones: bool = False,
+    regen_accid_ges: bool = True,
+    run_gate: bool = True,
+    page_mode: bool | None = None,
+    zone_overrides_path: Path | None = None,
+    bsb_stem_override: str | None = None,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Stage a single-page review, validate it, and commit its MEI and optional zone overrides."""
+    _validate_apply_options(payload, allow_overlap)
+    work_root, original_text = _parse_mei_preserving_comments(mei_in)
+    page_result, normalized_zone_edits = _apply_page_edits(
+        mei_in=mei_in, work_root=work_root, payload=payload, allow_overlap=allow_overlap,
+        surface_id=surface_id, clamp_zones=clamp_zones,
+    )
+    meta = payload.get("meta") if isinstance(payload.get("meta"), dict) else {}
     out_path = Path(mei_out or mei_in).resolve()
     serialized = _serialize_mei_preserving_mixed(work_root, original_text)
 
@@ -753,7 +821,7 @@ def apply_review_export(
     def _infer_is_page_mode() -> bool:
         if page_mode is not None:
             return page_mode
-        if len(surfaces) > 1:
+        if len(work_root.findall(f".//{MEI}facsimile/{MEI}surface")) > 1:
             return False
         if work_root.find(f".//{MEI}mdiv[@decls]") is not None:
             return False
@@ -763,7 +831,6 @@ def apply_review_export(
 
     tmp_mei: Path | None = None
     tmp_ov: Path | None = None
-    tmp_backup: Path | None = None
     committed = False
     staging_dir = None
     try:
@@ -797,13 +864,6 @@ def apply_review_export(
             gate_ok = bool(gate_report and gate_report["passed"] and not facs_rule_errors)
 
         if gate_ok and not dry_run:
-            if out_path.exists():
-                with tempfile.NamedTemporaryFile(
-                    mode="wb", dir=out_path.parent, suffix=".mei.bak", delete=False
-                ) as f_bak:
-                    f_bak.write(out_path.read_bytes())
-                    tmp_backup = Path(f_bak.name)
-
             if zone_overrides_path is not None and normalized_zone_edits:
                 lock_path = zone_overrides_path.parent / f".{zone_overrides_path.name}.lock"
                 with _exclusive_file_lock(lock_path):
@@ -819,29 +879,17 @@ def apply_review_export(
                         f_ov.write(json.dumps(overrides_data, indent=2, ensure_ascii=False) + "\n")
                         tmp_ov = Path(f_ov.name)
 
-                    tmp_mei.replace(out_path)
-                    tmp_mei = None
-                    try:
-                        tmp_ov.replace(zone_overrides_path)
-                        tmp_ov = None
-                    except Exception:
-                        if tmp_backup is not None and tmp_backup.exists():
-                            tmp_backup.replace(out_path)
-                            tmp_backup = None
-                        elif out_path.exists():
-                            out_path.unlink()
-                        raise
+                    _commit_review_files(tmp_mei, out_path, tmp_ov, zone_overrides_path)
                     overrides_summary = {
                         "overrides_path": str(zone_overrides_path),
                         "bsb_stem": overrides_stem,
                         "entries": len(overrides_data["pages"].get(overrides_stem, {})),
                     }
             else:
-                tmp_mei.replace(out_path)
-                tmp_mei = None
+                _commit_review_files(tmp_mei, out_path, None, None)
             committed = True
     finally:
-        for p in (tmp_mei, tmp_ov, tmp_backup):
+        for p in (tmp_mei, tmp_ov):
             if p is not None and p.exists():
                 p.unlink()
         if staging_dir is not None:
@@ -852,14 +900,7 @@ def apply_review_export(
         "mei_out": str(out_path),
         "committed": committed,
         "dry_run": dry_run,
-        "target_surface_id": target_surface_id,
-        "system_mei_edits_applied": len(sys_edits),
-        "measure_mei_edits_applied": len(meas_edits),
-        "zones_updated": zones_updated,
-        "zones_added": zones_added,
-        "zones_deleted": zones_deleted,
-        "facs_links_updated": facs_updated,
-        "stale_facs_cleared": stale_facs_cleared,
+        **page_result,
         "accid_ges": accid_report,
         "gate_passed": (gate_ok if run_gate else None),
         "gate_blocking_errors": (
@@ -873,11 +914,373 @@ def apply_review_export(
     }
 
 
+BUNDLE_PAGE_GROUPS = (
+    "pages_with_edits", "pages_with_issues_no_edits", "pages_clean_pass", "pages_in_progress",
+)
+APPLIED_COUNTS = (
+    "system_mei_edits_applied", "measure_mei_edits_applied", "zones_updated",
+    "zones_added", "zones_deleted", "facs_links_updated",
+)
+
+
+def _read_bundle_json(path: Path) -> Any:
+    try:
+        return load_json(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError) as exc:
+        raise ReviewApplyError(f"Could not load {path}: {exc}") from exc
+
+
+def _path_under_root(root: Path, value: str | Path) -> Path:
+    path = (root / value).resolve()
+    if not path.is_relative_to(root):
+        raise ReviewApplyError(f"Path outside the review root {root}: {value}")
+    return path
+
+
+def _resolve_bundle_work(
+    root: Path, work_paths: list[tuple[dict[str, Any], Path]], storage_key: str, meta: dict[str, Any],
+) -> tuple[dict[str, Any], Path]:
+    explicit = meta.get("edited_mei_rel")
+    if explicit and not isinstance(explicit, str):
+        raise ReviewApplyError(f"{storage_key}: meta.edited_mei_rel must be a path string")
+    target = _path_under_root(root, explicit) if explicit else None
+    matches = [(work, path) for work, path in work_paths if path == target]
+    if len(matches) == 1:
+        return matches[0]
+    if target is not None and not matches:
+        raise ReviewApplyError(f"{storage_key}: target MEI is absent from the manifest: {explicit}")
+
+    segments = storage_key.removeprefix(STORAGE_PREFIX).split(":")
+    unit_id = meta.get("unit_id") or (segments[1] if len(segments) == 3 else "")
+    review_id = meta.get("review_id") or segments[-1]
+    candidates = matches if target is not None else work_paths
+    if unit_id:
+        matches = [(w, p) for w, p in candidates if unit_id in (w["key"], p.stem)]
+        if len(matches) == 1:
+            return matches[0]
+        if matches:
+            candidates = matches
+    if isinstance(review_id, str) and review_id:
+        matches = [
+            (w, p) for w, p in candidates
+            if re.fullmatch(rf"review_{re.escape(w['key'])}_p\d+_\d+", review_id)
+            or any(r.get("review_id") == review_id for r in (w.get("page_reviews") or {}).values())
+        ]
+        if len(matches) == 1:
+            return matches[0]
+    raise ReviewApplyError(f"{storage_key}: cannot resolve a unique manifest work from the review metadata")
+
+
+def _page_number(value: object) -> int | None:
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    if isinstance(value, str) and value.isdecimal():
+        return int(value)
+    return None
+
+
+def _classify_bundle_entry(
+    key: str, entry: dict[str, Any], work_key: str, mei_rel: str,
+) -> tuple[str, dict[str, Any]]:
+    meta = entry["meta"]
+    counts = entry.get("summary") if isinstance(entry.get("summary"), dict) else {}
+    total_systems = _page_number(meta.get("total_systems", counts.get("total_systems"))) or 0
+    total_bars = _page_number(meta.get("total_bars", counts.get("total"))) or 0
+    issues = []
+    grade_counts = {}
+    for kind, field in (("system", "system_grades"), ("bar", "grades")):
+        graded = passed = 0
+        for target, record in entry.get(field, {}).items():
+            grade, note = grade_and_note(record)
+            graded += bool(grade)
+            passed += grade == "pass"
+            if grade in ("minor", "major") or note.strip():
+                issues.append({"kind": kind, "id": target, "grade": grade, "note": note})
+        grade_counts[kind] = (graded, passed)
+    mei_edits = sum(len(entry.get(key, {})) for key in EDIT_KEYS[:2])
+    zone_edits = len(entry.get("zone_edits", {}))
+    facs_links = len(entry.get("facs_links", {}))
+    systems_graded, systems_passed = grade_counts["system"]
+    bars_graded, bars_passed = grade_counts["bar"]
+    if mei_edits or zone_edits or facs_links:
+        group = "pages_with_edits"
+    elif issues:
+        group = "pages_with_issues_no_edits"
+    elif 0 < total_systems <= systems_passed or 0 < total_bars <= bars_passed:
+        group = "pages_clean_pass"
+    else:
+        group = "pages_in_progress"
+    return group, {
+        "storage_key": key, "work_key": work_key, "mei_rel": mei_rel,
+        "bsb_stem": meta.get("bsb_stem"), "physical_bsb_stem": meta.get("physical_bsb_stem"),
+        "printed_page": meta.get("printed_page"), "review_id": meta.get("review_id"),
+        "surface_id": meta.get("surface_id"), "surface_index": meta.get("surface_index"),
+        "saved_utc": entry.get("saved_utc"), "total_systems": total_systems, "total_bars": total_bars,
+        "systems_graded": systems_graded, "systems_passed": systems_passed,
+        "bars_graded": bars_graded, "bars_passed": bars_passed,
+        "mei_edits": mei_edits, "zone_edits": zone_edits, "facs_links": facs_links, "issues": issues,
+    }
+
+
+def _reviewed_printed_page(review: dict[str, Any], fallback_key: str = "") -> int | None:
+    printed = _page_number(review.get("printed_page"))
+    if printed is not None:
+        return printed
+    for value in (review.get("physical_bsb_stem"), review.get("bsb_stem"), review.get("review_id"), fallback_key):
+        match = re.fullmatch(r"(?:bsb00023110_|review_.+_p\d+_)(\d{5})", value) if isinstance(value, str) else None
+        if match:
+            return int(match.group(1)) - 20
+    return _page_number(fallback_key)
+
+
+def _ready_works(root: Path, works: list[dict[str, Any]], summary: dict[str, Any]) -> list[str]:
+    blocked = {page["work_key"] for group in BUNDLE_PAGE_GROUPS[:2] for page in summary[group]}
+    clean = {}
+    for page in summary["pages_clean_pass"]:
+        clean.setdefault(page["work_key"], []).append(page)
+    ready = []
+    for work in works:
+        key = work["key"]
+        if work.get("editorial_status") == "corrected" or key in blocked:
+            continue
+        tracked = [
+            {**review, "tracked_key": name}
+            for name, review in (work.get("page_reviews") or {}).items()
+            if review.get("status") == "pass"
+            and int(review.get("issues") or 0) == 0
+            and int(review.get("mei_edits") or 0) == 0
+        ]
+        reviewed = clean.get(key, []) + tracked
+        if not reviewed:
+            continue
+        page_range = work.get("printed_page_range") or {}
+        first, last = _page_number(page_range.get("from")), _page_number(page_range.get("to"))
+        if first is not None and last is not None and first <= last:
+            covered = set()
+            for page in reviewed:
+                printed = _reviewed_printed_page(page, page.get("tracked_key", ""))
+                index = _page_number(page.get("surface_index"))
+                if printed is not None and first <= printed <= last:
+                    covered.add(printed)
+                elif page.get("printed_page") is None and index is not None and 1 <= index <= last - first + 1:
+                    covered.add(first + index - 1)
+            if len(covered) == last - first + 1:
+                ready.append(key)
+            continue
+
+        # Some manifests omit a printed range. Use the actual facsimile surfaces in that case.
+        mei_path = _path_under_root(root, work["file"])
+        if not mei_path.is_file():
+            continue
+        mei, _ = _parse_mei_preserving_comments(mei_path)
+        surfaces = mei.findall(f".//{MEI}facsimile/{MEI}surface")
+        surface_ids = {page.get("surface_id") for page in reviewed if page.get("surface_id")}
+        surface_indices = {_page_number(page.get("surface_index")) for page in reviewed}
+        stems = {
+            page.get("physical_bsb_stem") or page.get("bsb_stem") or page.get("tracked_key")
+            for page in reviewed
+        } - {None, ""}
+        graphics = [surface.find(f"{MEI}graphic") for surface in surfaces]
+        if surfaces and all(
+            surface.get(XML_ID) in surface_ids or i in surface_indices
+            or (graphic is not None and Path(graphic.get("target", "")).stem in stems)
+            for i, (surface, graphic) in enumerate(zip(surfaces, graphics), 1)
+        ):
+            ready.append(key)
+    return ready
+
+
+def _inspect_bundle(
+    bundle_path: Path, root: Path, manifest_path: Path | None, work_keys: list[str] | None,
+) -> tuple[dict[str, Any], dict[Path, list[tuple[dict[str, Any], dict[str, Any], dict[str, Any]]]]]:
+    raw_bundle = _read_bundle_json(bundle_path)
+    try:
+        bundle = validate_bundle(raw_bundle)
+    except ValueError as exc:
+        raise ReviewApplyError(f"{bundle_path}: {exc}") from exc
+    manifest = _read_bundle_json(manifest_path or root / "validation/editorial-works.json")
+    works = manifest.get("works") if isinstance(manifest, dict) else None
+    if not isinstance(works, list) or not all(
+        isinstance(w, dict) and isinstance(w.get("key"), str) and isinstance(w.get("file"), str)
+        for w in works
+    ):
+        raise ReviewApplyError("Manifest must contain a works list with a key and file for each work")
+    selected = set(work_keys or [])
+    unknown = selected - {w["key"] for w in works}
+    if unknown:
+        raise ReviewApplyError(f"Unknown manifest work(s): {', '.join(sorted(unknown))}")
+    work_paths = [(work, _path_under_root(root, work["file"])) for work in works]
+
+    summary = {
+        "bundle_path": str(bundle_path), "source": bundle.get("source"),
+        "total_entries": len(bundle["entries"]) if not selected else 0,
+        **{group: [] for group in BUNDLE_PAGE_GROUPS},
+    }
+    edits_by_mei = {}
+    for key, entry in sorted(bundle["entries"].items()):
+        if not has_review_activity(entry):
+            continue
+        meta = entry.get("meta", {})
+        if not isinstance(meta, dict):
+            raise ReviewApplyError(f"{key}: meta must be an object")
+        work, mei_path = _resolve_bundle_work(root, work_paths, key, meta)
+        if selected and work["key"] not in selected:
+            continue
+        if selected:
+            summary["total_entries"] += 1
+        segments = key.removeprefix(STORAGE_PREFIX).split(":")
+        effective = {**entry, "meta": {"bsb_stem": segments[0], "review_id": segments[-1], **meta}}
+        group, page = _classify_bundle_entry(key, effective, work["key"], mei_path.relative_to(root).as_posix())
+        summary[group].append(page)
+        if group == "pages_with_edits":
+            edits_by_mei.setdefault(mei_path, []).append((page, effective, work))
+    for group in BUNDLE_PAGE_GROUPS:
+        summary[group].sort(key=lambda p: (
+            p["work_key"], _page_number(p.get("surface_index")) or 0, _page_number(p.get("printed_page")) or 0, p["storage_key"],
+        ))
+    edits_by_mei = dict(sorted(edits_by_mei.items(), key=lambda item: (item[1][0][2]["key"], str(item[0]))))
+    summary["ready_to_promote_works"] = _ready_works(
+        root, [w for w in works if not selected or w["key"] in selected], summary,
+    )
+    return summary, edits_by_mei
+
+
+def inspect_review_bundle(
+    bundle_path: Path, *, root: Path = ROOT, manifest_path: Path | None = None,
+    work_keys: list[str] | None = None,
+) -> dict[str, Any]:
+    """Classify a review bundle and identify works with complete clean coverage."""
+    summary, _ = _inspect_bundle(bundle_path, root.resolve(), manifest_path, work_keys)
+    return summary
+
+
+def _apply_bundle_work(
+    mei_path: Path,
+    edits: list[tuple[dict[str, Any], dict[str, Any], dict[str, Any]]],
+    overrides_path: Path,
+    overrides_preview: dict[str, Any] | None,
+    *,
+    dry_run: bool,
+    allow_overlap: str,
+    clamp_zones: bool,
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    work = edits[0][2]
+    result = {
+        "work_key": work["key"], "mei_in": str(mei_path), "mei_out": str(mei_path),
+        "dry_run": dry_run, "committed": False, "pages_applied": 0,
+        **dict.fromkeys(APPLIED_COUNTS, 0), "gate_passed": False, "gate_blocking_errors": 0,
+        "gate_warnings": 0, "zone_overrides": None, "facsimile_rule_errors": [],
+    }
+    staged_overrides = None
+    edited_stems = set()
+    working_overrides = copy.deepcopy(overrides_preview)
+    current_key = None
+    try:
+        work_root, original_text = _parse_mei_preserving_comments(mei_path)
+        counts = Counter()
+        for page, entry, _ in sorted(edits, key=lambda edit: (
+            _page_number(edit[0]["surface_index"]) or 0, edit[0]["storage_key"],
+        )):
+            current_key = page["storage_key"]
+            _validate_apply_options(entry, allow_overlap)
+            applied, zone_edits = _apply_page_edits(
+                mei_in=mei_path, work_root=work_root, payload=entry, allow_overlap=allow_overlap,
+                surface_id=None, clamp_zones=clamp_zones, scope_to_surface=True,
+            )
+            counts.update({key: applied[key] for key in APPLIED_COUNTS})
+            if zone_edits:
+                stem = str(page["physical_bsb_stem"] or page["bsb_stem"] or "")
+                working_overrides = _compose_zone_overrides_data(
+                    overrides_path, bsb_stem=stem, zone_edits=zone_edits, data=working_overrides,
+                )
+                edited_stems.add(stem)
+        current_key = None
+
+        with tempfile.TemporaryDirectory(
+            prefix=".review-bundle-", dir=mei_path.parent if not dry_run else None,
+        ) as staging_dir:
+            staged_mei = Path(staging_dir) / mei_path.name
+            staged_mei.write_text(_serialize_mei_preserving_mixed(work_root, original_text), encoding="utf-8")
+            result["accid_ges"] = regenerate_accid_ges.write_work({"key": work["key"], "file": str(staged_mei)})
+            gate = run_deterministic_gate(
+                staged_mei, page_mode=False, staff_roles=work.get("staff_roles"),
+                **({"schematron_cache_dir": None} if dry_run else {}),
+            )
+            facs_errors = _validate_assembled_facsimile_rules(
+                ET.parse(staged_mei).getroot(),
+                primary_canvas_prefix=work.get("primary_canvas_prefix") or PRIMARY_CANVAS_PREFIX,
+            )
+            result.update(
+                gate_blocking_errors=gate["blocking_error_count"] + len(facs_errors),
+                gate_warnings=gate["warning_count"], facsimile_rule_errors=facs_errors,
+            )
+            if not gate["passed"] or facs_errors:
+                result["blocking_errors"] = gate.get("blocking_errors", [])
+                return result, overrides_preview
+
+            if edited_stems:
+                result["zone_overrides"] = {
+                    "overrides_path": str(overrides_path),
+                    "pages": {stem: len(working_overrides["pages"][stem]) for stem in sorted(edited_stems)},
+                }
+                if not dry_run:
+                    overrides_path.parent.mkdir(parents=True, exist_ok=True)
+                    with tempfile.NamedTemporaryFile(
+                        mode="w", encoding="utf-8", dir=overrides_path.parent,
+                        suffix=".json.tmp", delete=False,
+                    ) as handle:
+                        staged_overrides = Path(handle.name)
+                        handle.write(json.dumps(working_overrides, indent=2, ensure_ascii=False) + "\n")
+            if not dry_run:
+                _commit_review_files(staged_mei, mei_path, staged_overrides, overrides_path)
+                result["committed"] = True
+        result.update(counts, pages_applied=len(edits), gate_passed=True)
+        return result, working_overrides
+    except (ValueError, OSError, ET.ParseError, RuntimeError, OverflowError) as exc:
+        result["gate_blocking_errors"] += 1
+        result["error"] = f"{current_key}: {exc}" if current_key else str(exc)
+        return result, overrides_preview
+    finally:
+        if staged_overrides is not None:
+            staged_overrides.unlink(missing_ok=True)
+
+
+def apply_review_bundle(
+    bundle_path: Path, *, root: Path = ROOT, manifest_path: Path | None = None,
+    work_keys: list[str] | None = None, dry_run: bool = True,
+    zone_overrides_path: Path | None = None, allow_overlap: str = "error", clamp_zones: bool = False,
+) -> dict[str, Any]:
+    """Stage, gate and optionally commit all edited pages of each work together."""
+    root = root.resolve()
+    summary, edits_by_mei = _inspect_bundle(bundle_path, root, manifest_path, work_keys)
+    overrides = _path_under_root(root, zone_overrides_path or "validation/zone_overrides.json")
+    if overrides in edits_by_mei:
+        raise ReviewApplyError("Zone overrides path must differ from the target MEI")
+    applied_works = summary["applied_works"] = []
+    if edits_by_mei:
+        lock_path = overrides.with_name(f".{overrides.name}.lock")
+        with nullcontext() if dry_run else _exclusive_file_lock(lock_path):
+            preview = None
+            for mei_path, edits in edits_by_mei.items():
+                applied, preview = _apply_bundle_work(
+                    mei_path, edits, overrides, preview, dry_run=dry_run,
+                    allow_overlap=allow_overlap, clamp_zones=clamp_zones,
+                )
+                applied_works.append(applied)
+    return summary
+
+
 def main(argv: list[str] | None = None) -> int:
     ensure_c_locale()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--review-json", type=Path, required=True, help="Exported Review Workbench v2/v3 JSON file")
-    parser.add_argument("--mei", type=Path, required=True, help="Target Stage 3 page MEI or assembled *_corr.mei")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--review-json", type=Path, help="Exported Review Workbench v2/v3 JSON file")
+    source.add_argument("--review-bundle", type=Path, help="Review server state or bundle exported from the index")
+    parser.add_argument("--mei", type=Path, help="Target Stage 3 page MEI or assembled *_corr.mei")
+    parser.add_argument("--summary-only", action="store_true", help="Classify bundle reviews without running gates")
+    parser.add_argument("--work", action="append", help="Select a manifest work when using a review bundle (repeatable)")
+    parser.add_argument("--manifest", type=Path, help="Editorial works manifest for review bundles")
+    parser.add_argument("--root", type=Path, default=ROOT, help="Repository root for review bundles")
     destination = parser.add_mutually_exclusive_group()
     destination.add_argument("--out", type=Path, help="Write to a separate MEI path")
     destination.add_argument("--in-place", action="store_true", help="Overwrite --mei in place")
@@ -898,6 +1301,34 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--page-mode", action="store_true", help="Force standalone page gate mode (page_mode=True)")
     args = parser.parse_args(argv)
 
+    if args.review_bundle is not None:
+        if args.mei is not None:
+            parser.error("--mei cannot be used with --review-bundle")
+        if args.out is not None:
+            parser.error("--review-bundle supports --summary-only, --dry-run, or --in-place")
+        if sum((args.summary_only, args.dry_run, args.in_place)) != 1:
+            parser.error("Provide exactly one of --summary-only, --dry-run, or --in-place with --review-bundle")
+        if any((args.surface_id, args.bsb_stem, args.skip_gate, args.skip_accid_ges, args.page_mode, args.work_mode)):
+            parser.error("Bundle apply uses per-page metadata, accidental regeneration and assembled-work gates")
+        options = {"root": args.root, "manifest_path": args.manifest, "work_keys": args.work}
+        try:
+            if args.summary_only:
+                summary = inspect_review_bundle(args.review_bundle, **options)
+            else:
+                summary = apply_review_bundle(
+                    args.review_bundle, **options, dry_run=args.dry_run,
+                    zone_overrides_path=args.zone_overrides, allow_overlap=args.allow_overlap, clamp_zones=args.clamp_zones,
+                )
+        except (ReviewApplyError, OSError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        print(json.dumps(summary, indent=2, ensure_ascii=False))
+        return int(any(not work["gate_passed"] for work in summary.get("applied_works", [])))
+
+    if args.mei is None:
+        parser.error("--mei is required with --review-json")
+    if args.summary_only or args.work or args.manifest:
+        parser.error("--summary-only, --work, and --manifest require --review-bundle")
     if args.work_mode and args.page_mode:
         parser.error("--work-mode and --page-mode are mutually exclusive")
     if args.out is None and not args.in_place and not args.dry_run:
