@@ -14,7 +14,7 @@ View it in the browser (with synchronized BSB facsimile and keyboard/organ MIDI 
 | Encoding            | MEI 5.1, Common Music Notation customization (`5.1+CMN`)                                                     |
 | Editorial unit      | One MEI file per complete work                                                                               |
 | Facsimile alignment | IIIF-linked surfaces with measure-level zones                                                                |
-| Current state       | 22 of 46 numbered works (`33` of `57` SSWV works: *Erster Theil* complete + *Zweiter Theil* Nos. 1–8) assembled: `SSWV 102–103`, `SSWV 109`, `SSWV 115–118`, `SSWV 120`, and `SSWV 132` human-verified (`corrected`); `SSWV 104`–`108`, `SSWV 110`–`114`, `SSWV 119`, `SSWV 121`–`131`, and `SSWV 133`–`134` AI-audited and under human review |
+| Current state       | 22 of 46 numbered works (`33` of `57` SSWV works: *Erster Theil* complete + *Zweiter Theil* Nos. 1–8) assembled: `SSWV 102–103`, `SSWV 108–110`, `SSWV 115–120`, and `SSWV 132` human-verified (`corrected`); `SSWV 104`–`107`, `SSWV 111`–`114`, `SSWV 121`–`131`, and `SSWV 133`–`134` AI-audited and under human review |
 
 ## Source edition
 
@@ -50,9 +50,9 @@ Preceded by Scheidt's *Vorreden* (pp. 3–4, BSB `00023–00024`) and followed b
 | Part I, No. 4  | *4. Fantasia super: Ut, Re, Mi, Fa, Sol, La*                     | SSWV 105      |         25–32 | `00045–00052` |      383 | `part1_04_ut_re_mi_fa_sol_la` | `ai-audited-pending-human-review` |
 | Part I, No. 5  | *5. Cantio Sacra: Warum betrübst du dich, mein Herz* (12 Verse)  | SSWV 106      |         33–39 | `00053–00059` |      277 | `part1_05_warum_betruebst_du_dich` | `ai-audited-pending-human-review` |
 | Part I, No. 6  | *6. Passamezzo* (12 Variationen)                                 | SSWV 107      |         40–50 | `00060–00070` |      384 | `part1_06_passamezzo`       | `ai-audited-pending-human-review` |
-| Part I, No. 7  | *7. Cantio Belgica: Wehe, Windgen, wehe* (12 Variationen)        | SSWV 108      |         51–55 | `00071–00075` |      152 | `part1_07_wehe_windgen_wehe` | `ai-audited-pending-human-review` |
+| Part I, No. 7  | *7. Cantio Belgica: Wehe, Windgen, wehe* (12 Variationen)        | SSWV 108      |         51–55 | `00071–00075` |      152 | `part1_07_wehe_windgen_wehe` | `corrected`                       |
 | Part I, No. 8  | *8. Courante*                                                    | SSWV 109      |            56 | `00076`       |       54 | `part1_08_courante`         | `corrected`                       |
-| Part I, No. 9  | *9. Courante*                                                    | SSWV 110      |         57–58 | `00077–00078` |       77 | `part1_09_courante`         | `ai-audited-pending-human-review` |
+| Part I, No. 9  | *9. Courante*                                                    | SSWV 110      |         57–58 | `00077–00078` |       77 | `part1_09_courante`         | `corrected`                       |
 | Part I, No. 10 | *10. Cantio Belgica: Ach du feiner Reiter* (7 Variationen)       | SSWV 111      |         59–64 | `00079–00084` |      241 | `part1_10_ach_du_feiner_reiter` | `ai-audited-pending-human-review` |
 | Part I, No. 11 | *11. Cantio Gallica: Est ce Mars* (10 Variationen)               | SSWV 112      |         65–70 | `00085–00090` |      193 | `part1_11_est_ce_mars`      | `ai-audited-pending-human-review` |
 | Part I, No. 12 | *12. Psalmus: Da Jesus an dem Kreuze stund* (6 Verse)            | SSWV 113      |         71–73 | `00091–00093` |      193 | `part1_12_da_jesus_an_dem_kreuze` | `ai-audited-pending-human-review` |
@@ -61,7 +61,7 @@ Preceded by Scheidt's *Vorreden* (pp. 3–4, BSB `00023–00024`) and followed b
 | Part I, No. 14.2 | *14.2. Canon contrarius in unisono. Cantio sacra (Gott der Vater wohn' uns bei)* | SSWV 116 | 78 | `00098` | 6 | `part1_14_canon_02` | `corrected` |
 | Part I, No. 14.3 | *14.3. Canon contrarius in 5. Cantio sacra* | SSWV 117 | 78 | `00098` | 8 | `part1_14_canon_03` | `corrected` |
 | Part I, No. 14.4 | *14.4. Canon in 5. Cantio sacra* | SSWV 118 | 78 | `00098` | 9 | `part1_14_canon_04` | `corrected` |
-| Part I, No. 14.5 | *14.5. Canon super ut, re, mi, fa, sol, la* | SSWV 119 | 79 | `00099` | 36 | `part1_14_canon_05` | `ai-audited-pending-human-review` |
+| Part I, No. 14.5 | *14.5. Canon super ut, re, mi, fa, sol, la* | SSWV 119 | 79 | `00099` | 36 | `part1_14_canon_05` | `corrected` |
 | Part I, No. 14.6 | *14.6. Canon ad decimam ad Basin sine pausis. Cantio sacra (Es spricht der Unweisen Mund wohl)* | SSWV 120 | 80 | `00100` | 14 | `part1_14_canon_06` | `corrected` |
 | Part I, No. 14.7 | *14.7. Canon modo superiori ad decimam sine pausis. Cantio sacra (Vater unser im Himmelreich)* | SSWV 121 | 80 | `00100` | 14 | `part1_14_canon_07` | `ai-audited-pending-human-review` |
 | Part I, No. 14.8 | *14.8. Canon in unisono. Magnificat 8. Toni* | SSWV 122 | 81 | `00101` | 13 | `part1_14_canon_08` | `ai-audited-pending-human-review` |
@@ -120,7 +120,7 @@ Status terms are used as follows:
 
 - `pending`: no complete work-level MEI has been assembled.
 - `ai-audited-pending-human-review`: assembled work-level MEI verified through Stage 2 vision editing, Stage 3 independent visual audit, deterministic MEI/CAMAT/Verovio gates, and rest-placement optimization; human score and MIDI proofreading is in progress.
-- `corrected`: human score proofreading and MIDI playback review against DdT 1892 and consistency checks are complete (`SSWV 102–103`, `SSWV 109`, `SSWV 115–118`, `SSWV 120`, `SSWV 132` verified by Egor Polyakov).
+- `corrected`: human score proofreading and MIDI playback review against DdT 1892 and consistency checks are complete (`SSWV 102–103`, `SSWV 108–110`, `SSWV 115–120`, `SSWV 132` verified by Egor Polyakov).
 - `finalized`: metadata, editorial review, validation, and publication naming are complete.
 
 The work lists in [`validation/`](validation/README.md) record the same terms in `editorial_status`.
