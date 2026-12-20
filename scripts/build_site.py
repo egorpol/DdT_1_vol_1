@@ -450,6 +450,16 @@ WORKS = [
         "pages": {"from": "129", "to": "134"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part2_10_allemande_soll_es_sein",
+        "id": "part2_10",
+        "label": "Part II, No. 10",
+        "composer": "Samuel Scheidt",
+        "title": "Allemande (Soll es sein)",
+        "catalogue": "SSWV 136",
+        "pages": {"from": "135", "to": "141"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 
