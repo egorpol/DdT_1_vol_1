@@ -440,6 +440,16 @@ WORKS = [
         "pages": {"from": "126", "to": "128"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part2_09_gelobet_seist_du_jesu_christ",
+        "id": "part2_09",
+        "label": "Part II, No. 9",
+        "composer": "Samuel Scheidt",
+        "title": "Psalmus in die Nativitatis Christi: Gelobet seist du, Jesu Christ",
+        "catalogue": "SSWV 135",
+        "pages": {"from": "129", "to": "134"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 

@@ -14,7 +14,7 @@ View it in the browser (with synchronized BSB facsimile and keyboard/organ MIDI 
 | Encoding            | MEI 5.1, Common Music Notation customization (`5.1+CMN`)                                                     |
 | Editorial unit      | One MEI file per complete work                                                                               |
 | Facsimile alignment | IIIF-linked surfaces with measure-level zones                                                                |
-| Current state       | 22 of 46 numbered works (`33` of `57` SSWV works: *Erster Theil* complete + *Zweiter Theil* Nos. 1–8) assembled: `SSWV 102–103`, `SSWV 108–110`, `SSWV 115–120`, and `SSWV 132` human-verified (`corrected`); `SSWV 104`–`107`, `SSWV 111`–`114`, `SSWV 121`–`131`, and `SSWV 133`–`134` AI-audited and under human review |
+| Current state       | 23 of 46 numbered works (`34` of `57` SSWV works: *Erster Theil* complete + *Zweiter Theil* Nos. 1–9) assembled: `SSWV 102–103`, `SSWV 108–110`, `SSWV 115–120`, and `SSWV 132` human-verified (`corrected`); `SSWV 104`–`107`, `SSWV 111`–`114`, `SSWV 121`–`131`, and `SSWV 133`–`135` AI-audited and under human review |
 
 ## Source edition
 
@@ -84,7 +84,7 @@ Preceded by *Pars Secunda Tabulaturae* title, *Dedicatio*, and *Vorrede* (pp. 85
 | Part II, No. 6  | *6. Fantasia*                                                                           | SSWV 132  |       115–119 | `00135–00139` |      214 | `part2_06_fantasia` | `corrected` |
 | Part II, No. 7  | *7. Hymnus: Christe, qui lux es et dies* (9 Verse)                                      | SSWV 133  |       120–125 | `00140–00145` |      278 | `part2_07_christe_qui_lux_es_et_dies` | `ai-audited-pending-human-review` |
 | Part II, No. 8  | *8. Cantilena Anglica Fortunae* (5 Variationen)                                         | SSWV 134  |       126–128 | `00146–00148` |      122 | `part2_08_cantilena_anglica_fortunae` | `ai-audited-pending-human-review` |
-| Part II, No. 9  | *9. Psalmus in die Nativitatis Christi: Gelobet seist du, Jesu Christ* (8 Verse)        | SSWV 135  |       129–134 | `00149–00154` |        — | —        | `pending` |
+| Part II, No. 9  | *9. Psalmus in die Nativitatis Christi: Gelobet seist du, Jesu Christ* (8 Verse)        | SSWV 135  |       129–134 | `00149–00154` |      246 | `part2_09_gelobet_seist_du_jesu_christ` | `ai-audited-pending-human-review` |
 | Part II, No. 10 | *10. Allemande (Soll es sein)* (10 Variationen)                                         | SSWV 136  |       135–141 | `00155–00161` |        — | —        | `pending` |
 | Part II, No. 11 | *11. Allemande: Also geht's, also steht's* (7 Variationen)                              | SSWV 137  |       142–146 | `00162–00166` |        — | —        | `pending` |
 | Part II, No. 12 | *12. Toccata super: In te, Domine, speravi*                                             | SSWV 138  |       147–151 | `00167–00171` |        — | —        | `pending` |

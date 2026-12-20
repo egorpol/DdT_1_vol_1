@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "completed_utc": "2026-12-20T00:42:21.096806+00:00",
+  "completed_utc": "2026-12-20T16:32:18.204947+00:00",
   "purpose": "Shared editorial findings for all assembled works; not publication sign-off.",
   "camat": {
     "module_version": "0.2.12",
@@ -23,7 +23,7 @@
     "sha256": "f6440d5eb59c3e903f2a7a64ea26518646186f8449b86096106846a269eb354b"
   },
   "sources": {
-    "validation/editorial-works.json": "2afbd8463059c503e95e9ed0a30c8a9754adaa79cd7da107c2254e4e8db105f0",
+    "validation/editorial-works.json": "6f5711388435b16c24440624145e7c9eb1cc0690783e2e81bc43158d91c51d43",
     "validation/profile.json": "a9b6fa970a976aa07f99f4638b0785b62db57c56ea2613b1bbcc3e9fda9dd9ac",
     "validation/rules.py": "2b6b60415461051b4bfe2cd0d4e91e164a29e0c5772bb9e5c31736a8dac5725b",
     "scripts/validate_corpus.py": "151b201587b8c34a26eee0ed5309788cd1a66cd675f106219f8f2604e271bac0",
@@ -2354,6 +2354,77 @@
           "required": true,
           "status": "passed",
           "findings_count": 3
+        },
+        "resources": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "image_network": {
+          "requested": false,
+          "required": false,
+          "status": "skipped",
+          "reason": "Not requested."
+        },
+        "verovio": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "camat_parse": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "input_hashes": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        }
+      }
+    },
+    {
+      "work_key": "part2_09_gelobet_seist_du_jesu_christ",
+      "input_file": "01_scheidt_tabulatura_nova_final/part2_09_gelobet_seist_du_jesu_christ_corr.mei",
+      "input_sha256": "4dee1d726a658117592967ed765c9411e47ab24a2f9ef09877d67f1818050998",
+      "report_file": "01_scheidt_tabulatura_nova_final/part2_09_gelobet_seist_du_jesu_christ_corr_consistency_report.csv",
+      "report_sha256": "907aeacaf01440d444ec8317bb6e15a20b8bb2eff98390c5c5cd3808fd910daa",
+      "completion_status": "completed",
+      "mei_conformance": "passed",
+      "consumer_diagnostics": "passed",
+      "ddt_publication_acceptance": "needs-review",
+      "input_unchanged": true,
+      "findings": {
+        "warning": 7
+      },
+      "checks": {
+        "xml_references": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "musical_diagnostics": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "relaxng": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "schematron": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 6
         },
         "resources": {
           "requested": true,
