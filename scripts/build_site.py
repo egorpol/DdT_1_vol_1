@@ -480,6 +480,16 @@ WORKS = [
         "pages": {"from": "147", "to": "151"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part3_01_kyrie_dominicale",
+        "id": "part3_01",
+        "label": "Part III, No. 1",
+        "composer": "Samuel Scheidt",
+        "title": "Kyrie dominicale 4. Toni",
+        "catalogue": "SSWV 139",
+        "pages": {"from": "157", "to": "161"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 

@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "completed_utc": "2026-12-21T06:52:16.945076+00:00",
+  "completed_utc": "2026-12-21T11:27:24.750987+00:00",
   "purpose": "Shared editorial findings for all assembled works; not publication sign-off.",
   "camat": {
     "module_version": "0.2.12",
@@ -23,7 +23,7 @@
     "sha256": "f6440d5eb59c3e903f2a7a64ea26518646186f8449b86096106846a269eb354b"
   },
   "sources": {
-    "validation/editorial-works.json": "7682e3b87dcef546303efb0840cba930cfc0637fa91e43741499013ad392c410",
+    "validation/editorial-works.json": "ab7f19ea74298c3ea9dad85cedcedd8b627671e60c9b357562b25481cf9b35ca",
     "validation/profile.json": "a9b6fa970a976aa07f99f4638b0785b62db57c56ea2613b1bbcc3e9fda9dd9ac",
     "validation/rules.py": "2b6b60415461051b4bfe2cd0d4e91e164a29e0c5772bb9e5c31736a8dac5725b",
     "scripts/validate_corpus.py": "151b201587b8c34a26eee0ed5309788cd1a66cd675f106219f8f2604e271bac0",
@@ -2606,6 +2606,77 @@
       "input_sha256": "4ee50155b2692a6bae7be2fd2448e965ca962cada4a0e2dc15f008d1c278e285",
       "report_file": "01_scheidt_tabulatura_nova_final/part2_12_toccata_in_te_domine_speravi_corr_consistency_report.csv",
       "report_sha256": "86c7faa99194df1c0e38d58ee6f309e01c861e703cbe6b79ff7f505ef9267909",
+      "completion_status": "completed",
+      "mei_conformance": "passed",
+      "consumer_diagnostics": "passed",
+      "ddt_publication_acceptance": "needs-review",
+      "input_unchanged": true,
+      "findings": {
+        "warning": 6
+      },
+      "checks": {
+        "xml_references": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "musical_diagnostics": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "relaxng": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "schematron": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 5
+        },
+        "resources": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "image_network": {
+          "requested": false,
+          "required": false,
+          "status": "skipped",
+          "reason": "Not requested."
+        },
+        "verovio": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "camat_parse": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "input_hashes": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        }
+      }
+    },
+    {
+      "work_key": "part3_01_kyrie_dominicale",
+      "input_file": "01_scheidt_tabulatura_nova_final/part3_01_kyrie_dominicale_corr.mei",
+      "input_sha256": "3258b1f91bf20415f2efd058f205771c796a87822c8b664f4d4e3f49561844fc",
+      "report_file": "01_scheidt_tabulatura_nova_final/part3_01_kyrie_dominicale_corr_consistency_report.csv",
+      "report_sha256": "edd7df7c66a8b418dbb748fe6d8b2d1d1a62496e9630ac22bf906b27328308e6",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
