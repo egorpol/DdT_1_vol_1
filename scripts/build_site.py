@@ -470,6 +470,16 @@ WORKS = [
         "pages": {"from": "142", "to": "146"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part2_12_toccata_in_te_domine_speravi",
+        "id": "part2_12",
+        "label": "Part II, No. 12",
+        "composer": "Samuel Scheidt",
+        "title": "Toccata super: In te, Domine, speravi",
+        "catalogue": "SSWV 138",
+        "pages": {"from": "147", "to": "151"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 

@@ -14,7 +14,7 @@ View it in the browser (with synchronized BSB facsimile and keyboard/organ MIDI 
 | Encoding            | MEI 5.1, Common Music Notation customization (`5.1+CMN`)                                                     |
 | Editorial unit      | One MEI file per complete work                                                                               |
 | Facsimile alignment | IIIF-linked surfaces with measure-level zones                                                                |
-| Current state       | 25 of 46 numbered works (`36` of `57` SSWV works: *Erster Theil* complete + *Zweiter Theil* Nos. 1–11) assembled: `SSWV 102–103`, `SSWV 108–110`, `SSWV 115–120`, and `SSWV 132` human-verified (`corrected`); `SSWV 104`–`107`, `SSWV 111`–`114`, `SSWV 121`–`131`, and `SSWV 133`–`137` AI-audited and under human review |
+| Current state       | 26 of 46 numbered works (`37` of `57` SSWV works: *Erster* and *Zweiter Theil* complete) assembled: `SSWV 102–103`, `SSWV 108–110`, `SSWV 115–120`, and `SSWV 132` human-verified (`corrected`); `SSWV 104`–`107`, `SSWV 111`–`114`, `SSWV 121`–`131`, and `SSWV 133`–`138` AI-audited and under human review |
 
 ## Source edition
 
@@ -87,7 +87,7 @@ Preceded by *Pars Secunda Tabulaturae* title, *Dedicatio*, and *Vorrede* (pp. 85
 | Part II, No. 9  | *9. Psalmus in die Nativitatis Christi: Gelobet seist du, Jesu Christ* (8 Verse)        | SSWV 135  |       129–134 | `00149–00154` |      246 | `part2_09_gelobet_seist_du_jesu_christ` | `ai-audited-pending-human-review` |
 | Part II, No. 10 | *10. Allemande (Soll es sein)* (10 Variationen)                                         | SSWV 136  |       135–141 | `00155–00161` |      243 | `part2_10_allemande_soll_es_sein` | `ai-audited-pending-human-review` |
 | Part II, No. 11 | *11. Allemande: Also geht's, also steht's* (7 Variationen)                              | SSWV 137  |       142–146 | `00162–00166` |      199 | `part2_11_allemande_also_gehts` | `ai-audited-pending-human-review` |
-| Part II, No. 12 | *12. Toccata super: In te, Domine, speravi*                                             | SSWV 138  |       147–151 | `00167–00171` |        — | —        | `pending` |
+| Part II, No. 12 | *12. Toccata super: In te, Domine, speravi*                                             | SSWV 138  |       147–151 | `00167–00171` |      211 | `part2_12_toccata_in_te_domine_speravi` | `ai-audited-pending-human-review` |
 
 ### *Dritter Theil* (Part III)
 
