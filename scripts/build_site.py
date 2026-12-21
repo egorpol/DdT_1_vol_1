@@ -460,6 +460,16 @@ WORKS = [
         "pages": {"from": "135", "to": "141"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part2_11_allemande_also_gehts",
+        "id": "part2_11",
+        "label": "Part II, No. 11",
+        "composer": "Samuel Scheidt",
+        "title": "Allemande: Also geht's, also steht's",
+        "catalogue": "SSWV 137",
+        "pages": {"from": "142", "to": "146"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 
