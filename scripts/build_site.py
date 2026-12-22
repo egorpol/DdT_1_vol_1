@@ -580,6 +580,16 @@ WORKS = [
         "pages": {"from": "188", "to": "190"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part3_11_veni_redemptor_gentium",
+        "id": "part3_11",
+        "label": "Part III, No. 11",
+        "composer": "Samuel Scheidt",
+        "title": "Hymnus de adventu Domini: Veni redemptor gentium",
+        "catalogue": "SSWV 149",
+        "pages": {"from": "191", "to": "193"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 

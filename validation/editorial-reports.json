@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "completed_utc": "2026-12-22T15:42:48.889187+00:00",
+  "completed_utc": "2026-12-22T16:43:13.760972+00:00",
   "purpose": "Shared editorial findings for all assembled works; not publication sign-off.",
   "camat": {
     "module_version": "0.2.12",
@@ -23,7 +23,7 @@
     "sha256": "f6440d5eb59c3e903f2a7a64ea26518646186f8449b86096106846a269eb354b"
   },
   "sources": {
-    "validation/editorial-works.json": "c44d10bcf0b89659b1d0865ad4dea5b21073c020a0841760e0757d0f7142faed",
+    "validation/editorial-works.json": "29dc4b15d3e96d7bb2328a6b186b4a9e9704ad3b20552c79584b15e0549ec369",
     "validation/profile.json": "a9b6fa970a976aa07f99f4638b0785b62db57c56ea2613b1bbcc3e9fda9dd9ac",
     "validation/rules.py": "2b6b60415461051b4bfe2cd0d4e91e164a29e0c5772bb9e5c31736a8dac5725b",
     "scripts/validate_corpus.py": "151b201587b8c34a26eee0ed5309788cd1a66cd675f106219f8f2604e271bac0",
@@ -3316,6 +3316,77 @@
       "input_sha256": "6cd29daac7de3e2c919f9062348e5df69ea86e3ad37ca4982a9106643247d42e",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_10_magnificat_9_toni_corr_consistency_report.csv",
       "report_sha256": "78a0ccb2316123b8c869bbfeca8640b3396bbcba8dc0a33bf11c22875f303cb5",
+      "completion_status": "completed",
+      "mei_conformance": "passed",
+      "consumer_diagnostics": "passed",
+      "ddt_publication_acceptance": "needs-review",
+      "input_unchanged": true,
+      "findings": {
+        "warning": 4
+      },
+      "checks": {
+        "xml_references": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "musical_diagnostics": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "relaxng": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "schematron": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 3
+        },
+        "resources": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "image_network": {
+          "requested": false,
+          "required": false,
+          "status": "skipped",
+          "reason": "Not requested."
+        },
+        "verovio": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "camat_parse": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "input_hashes": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        }
+      }
+    },
+    {
+      "work_key": "part3_11_veni_redemptor_gentium",
+      "input_file": "01_scheidt_tabulatura_nova_final/part3_11_veni_redemptor_gentium_corr.mei",
+      "input_sha256": "767de48df6b850f1c723bcfd6ab5e3e063d8ca9f522295e0a47b03eb14ae28ed",
+      "report_file": "01_scheidt_tabulatura_nova_final/part3_11_veni_redemptor_gentium_corr_consistency_report.csv",
+      "report_sha256": "bdf352788eba9d3e9dfc5b4f2b51b555b1c3996560f214298ade91ffd680a328",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
