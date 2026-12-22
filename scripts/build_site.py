@@ -550,6 +550,16 @@ WORKS = [
         "pages": {"from": "178", "to": "180"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part3_08_magnificat_7_toni",
+        "id": "part3_08",
+        "label": "Part III, No. 8",
+        "composer": "Samuel Scheidt",
+        "title": "Magnificat 7. Toni",
+        "catalogue": "SSWV 146",
+        "pages": {"from": "181", "to": "183"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 
