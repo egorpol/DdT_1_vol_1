@@ -590,6 +590,16 @@ WORKS = [
         "pages": {"from": "191", "to": "193"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part3_12_a_solis_ortus_cardine",
+        "id": "part3_12",
+        "label": "Part III, No. 12",
+        "composer": "Samuel Scheidt",
+        "title": "Hymnus de nativitate Christi: A solis ortus cardine",
+        "catalogue": "SSWV 150",
+        "pages": {"from": "194", "to": "197"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 

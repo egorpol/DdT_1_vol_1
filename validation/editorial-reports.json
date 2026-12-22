@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "completed_utc": "2026-12-22T16:43:13.760972+00:00",
+  "completed_utc": "2026-12-22T18:16:01.436575+00:00",
   "purpose": "Shared editorial findings for all assembled works; not publication sign-off.",
   "camat": {
     "module_version": "0.2.12",
@@ -23,7 +23,7 @@
     "sha256": "f6440d5eb59c3e903f2a7a64ea26518646186f8449b86096106846a269eb354b"
   },
   "sources": {
-    "validation/editorial-works.json": "29dc4b15d3e96d7bb2328a6b186b4a9e9704ad3b20552c79584b15e0549ec369",
+    "validation/editorial-works.json": "d716ed5f04ee6630e3edf43b8bd29240edfacd2090023a815ecca88d90e53561",
     "validation/profile.json": "a9b6fa970a976aa07f99f4638b0785b62db57c56ea2613b1bbcc3e9fda9dd9ac",
     "validation/rules.py": "2b6b60415461051b4bfe2cd0d4e91e164a29e0c5772bb9e5c31736a8dac5725b",
     "scripts/validate_corpus.py": "151b201587b8c34a26eee0ed5309788cd1a66cd675f106219f8f2604e271bac0",
@@ -3419,6 +3419,77 @@
           "required": true,
           "status": "passed",
           "findings_count": 3
+        },
+        "resources": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "image_network": {
+          "requested": false,
+          "required": false,
+          "status": "skipped",
+          "reason": "Not requested."
+        },
+        "verovio": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "camat_parse": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "input_hashes": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        }
+      }
+    },
+    {
+      "work_key": "part3_12_a_solis_ortus_cardine",
+      "input_file": "01_scheidt_tabulatura_nova_final/part3_12_a_solis_ortus_cardine_corr.mei",
+      "input_sha256": "59a3125100df81bd801dd3de62cedd09806317e962bc323dbdcd3d520c5f68f4",
+      "report_file": "01_scheidt_tabulatura_nova_final/part3_12_a_solis_ortus_cardine_corr_consistency_report.csv",
+      "report_sha256": "aeefbb9f6082b569719536a0ca80da185cf241883c9f558235b30e84cf53c170",
+      "completion_status": "completed",
+      "mei_conformance": "passed",
+      "consumer_diagnostics": "passed",
+      "ddt_publication_acceptance": "needs-review",
+      "input_unchanged": true,
+      "findings": {
+        "warning": 7
+      },
+      "checks": {
+        "xml_references": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "musical_diagnostics": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "relaxng": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "schematron": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 4
         },
         "resources": {
           "requested": true,
