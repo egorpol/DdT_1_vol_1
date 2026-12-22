@@ -14,7 +14,7 @@ View it in the browser (with synchronized BSB facsimile and keyboard/organ MIDI 
 | Encoding            | MEI 5.1, Common Music Notation customization (`5.1+CMN`)                                                     |
 | Editorial unit      | One MEI file per complete work                                                                               |
 | Facsimile alignment | IIIF-linked surfaces with measure-level zones                                                                |
-| Current state       | 31 of 46 numbered works (`42` of `57` SSWV works: *Erster* and *Zweiter Theil* complete, *Dritter Theil* Nos. 1–5) assembled: `SSWV 102–103`, `SSWV 108–110`, `SSWV 115–120`, and `SSWV 132` human-verified (`corrected`); `SSWV 104`–`107`, `SSWV 111`–`114`, `SSWV 121`–`131`, and `SSWV 133`–`143` AI-audited and under human review |
+| Current state       | 32 of 46 numbered works (`43` of `57` SSWV works: *Erster* and *Zweiter Theil* complete, *Dritter Theil* Nos. 1–6) assembled: `SSWV 102–103`, `SSWV 108–110`, `SSWV 115–120`, and `SSWV 132` human-verified (`corrected`); `SSWV 104`–`107`, `SSWV 111`–`114`, `SSWV 121`–`131`, and `SSWV 133`–`144` AI-audited and under human review |
 
 ## Source edition
 
@@ -100,7 +100,7 @@ Preceded by *III. et Ultima Pars Tabulaturae* title and *Vorreden* (pp. 153–15
 | Part III, No. 3  | *3. Magnificat 2. Toni*                                                                     | SSWV 141  |       165–167 | `00185–00187` |      105 | `part3_03_magnificat_2_toni` | `ai-audited-pending-human-review` |
 | Part III, No. 4  | *4. Magnificat 3. Toni*                                                                     | SSWV 142  |       168–171 | `00188–00191` |      125 | `part3_04_magnificat_3_toni` | `ai-audited-pending-human-review` |
 | Part III, No. 5  | *5. Magnificat 4. Toni*                                                                     | SSWV 143  |       172–174 | `00192–00194` |      114 | `part3_05_magnificat_4_toni` | `ai-audited-pending-human-review` |
-| Part III, No. 6  | *6. Magnificat 5. Toni*                                                                     | SSWV 144  |       175–177 | `00195–00197` |        — | —        | `pending` |
+| Part III, No. 6  | *6. Magnificat 5. Toni*                                                                     | SSWV 144  |       175–177 | `00195–00197` |       92 | `part3_06_magnificat_5_toni` | `ai-audited-pending-human-review` |
 | Part III, No. 7  | *7. Magnificat 6. Toni*                                                                     | SSWV 145  |       178–180 | `00198–00200` |        — | —        | `pending` |
 | Part III, No. 8  | *8. Magnificat 7. Toni*                                                                     | SSWV 146  |       181–183 | `00201–00203` |        — | —        | `pending` |
 | Part III, No. 9  | *9. Magnificat 8. Toni*                                                                     | SSWV 147  |       184–187 | `00204–00207` |        — | —        | `pending` |
