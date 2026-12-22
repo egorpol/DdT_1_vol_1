@@ -610,6 +610,16 @@ WORKS = [
         "pages": {"from": "198", "to": "201"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part3_14_vita_sanctorum_decus_angelorum",
+        "id": "part3_14",
+        "label": "Part III, No. 14",
+        "composer": "Samuel Scheidt",
+        "title": "Hymnus de resurrectione Christi: Vita Sanctorum, Decus Angelorum",
+        "catalogue": "SSWV 152",
+        "pages": {"from": "202", "to": "206"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 
