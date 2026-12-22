@@ -14,7 +14,7 @@ View it in the browser (with synchronized BSB facsimile and keyboard/organ MIDI 
 | Encoding            | MEI 5.1, Common Music Notation customization (`5.1+CMN`)                                                     |
 | Editorial unit      | One MEI file per complete work                                                                               |
 | Facsimile alignment | IIIF-linked surfaces with measure-level zones                                                                |
-| Current state       | 35 of 46 numbered works (`46` of `57` SSWV works: *Erster* and *Zweiter Theil* complete, *Dritter Theil* Nos. 1–9) assembled: `SSWV 102–103`, `SSWV 108–110`, `SSWV 115–120`, and `SSWV 132` human-verified (`corrected`); `SSWV 104`–`107`, `SSWV 111`–`114`, `SSWV 121`–`131`, and `SSWV 133`–`147` AI-audited and under human review |
+| Current state       | 36 of 46 numbered works (`47` of `57` SSWV works: *Erster* and *Zweiter Theil* complete, *Dritter Theil* Nos. 1–10) assembled: `SSWV 102–103`, `SSWV 108–110`, `SSWV 115–120`, and `SSWV 132` human-verified (`corrected`); `SSWV 104`–`107`, `SSWV 111`–`114`, `SSWV 121`–`131`, and `SSWV 133`–`148` AI-audited and under human review |
 
 ## Source edition
 
@@ -104,7 +104,7 @@ Preceded by *III. et Ultima Pars Tabulaturae* title and *Vorreden* (pp. 153–15
 | Part III, No. 7  | *7. Magnificat 6. Toni*                                                                     | SSWV 145  |       178–180 | `00198–00200` |       98 | `part3_07_magnificat_6_toni` | `ai-audited-pending-human-review` |
 | Part III, No. 8  | *8. Magnificat 7. Toni*                                                                     | SSWV 146  |       181–183 | `00201–00203` |      109 | `part3_08_magnificat_7_toni` | `ai-audited-pending-human-review` |
 | Part III, No. 9  | *9. Magnificat 8. Toni*                                                                     | SSWV 147  |       184–187 | `00204–00207` |      147 | `part3_09_magnificat_8_toni` | `ai-audited-pending-human-review` |
-| Part III, No. 10 | *10. Magnificat 9. Toni*                                                                    | SSWV 148  |       188–190 | `00208–00210` |        — | —        | `pending` |
+| Part III, No. 10 | *10. Magnificat 9. Toni*                                                                    | SSWV 148  |       188–190 | `00208–00210` |       94 | `part3_10_magnificat_9_toni` | `ai-audited-pending-human-review` |
 | Part III, No. 11 | *11. Hymnus de adventu Domini: Veni redemptor gentium* (5 Verse)                            | SSWV 149  |       191–193 | `00211–00213` |        — | —        | `pending` |
 | Part III, No. 12 | *12. Hymnus de nativitate Christi: A solis ortus cardine* (5 Verse)                         | SSWV 150  |       194–197 | `00214–00217` |        — | —        | `pending` |
 | Part III, No. 13 | *13. Hymnus Tempore Quadragesimali: Christe, qui lux es et dies* (7 Verse)                  | SSWV 151  |       198–201 | `00218–00221` |        — | —        | `pending` |
