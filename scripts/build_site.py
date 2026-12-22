@@ -600,6 +600,16 @@ WORKS = [
         "pages": {"from": "194", "to": "197"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part3_13_christe_qui_lux_es_et_dies",
+        "id": "part3_13",
+        "label": "Part III, No. 13",
+        "composer": "Samuel Scheidt",
+        "title": "Hymnus Tempore Quadragesimali: Christe, qui lux es et dies",
+        "catalogue": "SSWV 151",
+        "pages": {"from": "198", "to": "201"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 
