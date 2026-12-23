@@ -640,6 +640,16 @@ WORKS = [
         "pages": {"from": "210", "to": "214"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part3_17_credo_in_unum_deum",
+        "id": "part3_17",
+        "label": "Part III, No. 17",
+        "composer": "Samuel Scheidt",
+        "title": "Credo in unum Deum",
+        "catalogue": "SSWV 155",
+        "pages": {"from": "215", "to": "216"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 
