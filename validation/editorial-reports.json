@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "completed_utc": "2026-12-22T23:16:55.531903+00:00",
+  "completed_utc": "2026-12-23T00:04:54.839109+00:00",
   "purpose": "Shared editorial findings for all assembled works; not publication sign-off.",
   "camat": {
     "module_version": "0.2.12",
@@ -23,7 +23,7 @@
     "sha256": "f6440d5eb59c3e903f2a7a64ea26518646186f8449b86096106846a269eb354b"
   },
   "sources": {
-    "validation/editorial-works.json": "aabf520e8d6e4d3909fc8b090088ede551f6f1b71251fd5c4bdae4a5cc00d54a",
+    "validation/editorial-works.json": "adb895e67d59db6d075c04a324b6a881899eb907ef0d48d619d79a4a67a856dd",
     "validation/profile.json": "a9b6fa970a976aa07f99f4638b0785b62db57c56ea2613b1bbcc3e9fda9dd9ac",
     "validation/rules.py": "2b6b60415461051b4bfe2cd0d4e91e164a29e0c5772bb9e5c31736a8dac5725b",
     "scripts/validate_corpus.py": "151b201587b8c34a26eee0ed5309788cd1a66cd675f106219f8f2604e271bac0",
@@ -3632,6 +3632,77 @@
           "required": true,
           "status": "passed",
           "findings_count": 5
+        },
+        "resources": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "image_network": {
+          "requested": false,
+          "required": false,
+          "status": "skipped",
+          "reason": "Not requested."
+        },
+        "verovio": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "camat_parse": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "input_hashes": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        }
+      }
+    },
+    {
+      "work_key": "part3_15_veni_creator_spiritus",
+      "input_file": "01_scheidt_tabulatura_nova_final/part3_15_veni_creator_spiritus_corr.mei",
+      "input_sha256": "b7023b506de6a4ae0bc5b61877e16608968abf24095f406e4402f283f518a6c3",
+      "report_file": "01_scheidt_tabulatura_nova_final/part3_15_veni_creator_spiritus_corr_consistency_report.csv",
+      "report_sha256": "01299b5a1602c67009f9c1d2c3354121f474abbe497c3af9663c01a73292f3e3",
+      "completion_status": "completed",
+      "mei_conformance": "passed",
+      "consumer_diagnostics": "passed",
+      "ddt_publication_acceptance": "needs-review",
+      "input_unchanged": true,
+      "findings": {
+        "warning": 4
+      },
+      "checks": {
+        "xml_references": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "musical_diagnostics": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "relaxng": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "schematron": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 3
         },
         "resources": {
           "requested": true,

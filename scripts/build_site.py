@@ -620,6 +620,16 @@ WORKS = [
         "pages": {"from": "202", "to": "206"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part3_15_veni_creator_spiritus",
+        "id": "part3_15",
+        "label": "Part III, No. 15",
+        "composer": "Samuel Scheidt",
+        "title": "Hymnus de sancto Spiritu: Veni Creator Spiritus",
+        "catalogue": "SSWV 153",
+        "pages": {"from": "207", "to": "209"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 
