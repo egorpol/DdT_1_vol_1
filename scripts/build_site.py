@@ -650,6 +650,16 @@ WORKS = [
         "pages": {"from": "215", "to": "216"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part3_18_jesus_christus_unser_heiland",
+        "id": "part3_18",
+        "label": "Part III, No. 18",
+        "composer": "Samuel Scheidt",
+        "title": "Psalmus sub Communione: Jesus Christus, unser Heiland",
+        "catalogue": "SSWV 156",
+        "pages": {"from": "217", "to": "221"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 

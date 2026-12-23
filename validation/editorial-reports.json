@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "completed_utc": "2026-12-23T11:52:02.204007+00:00",
+  "completed_utc": "2026-12-23T19:06:19.905078+00:00",
   "purpose": "Shared editorial findings for all assembled works; not publication sign-off.",
   "camat": {
     "module_version": "0.2.12",
@@ -23,7 +23,7 @@
     "sha256": "f6440d5eb59c3e903f2a7a64ea26518646186f8449b86096106846a269eb354b"
   },
   "sources": {
-    "validation/editorial-works.json": "db829725d5aede6063f98cd9ce7e872fa27bc1705e2b7bce5b9b166b0cffee5d",
+    "validation/editorial-works.json": "0a87e1f84b129ea28d15994fd10c93e520d88b52d4840d54981839346ac0ae0e",
     "validation/profile.json": "a9b6fa970a976aa07f99f4638b0785b62db57c56ea2613b1bbcc3e9fda9dd9ac",
     "validation/rules.py": "2b6b60415461051b4bfe2cd0d4e91e164a29e0c5772bb9e5c31736a8dac5725b",
     "scripts/validate_corpus.py": "151b201587b8c34a26eee0ed5309788cd1a66cd675f106219f8f2604e271bac0",
@@ -3845,6 +3845,77 @@
           "required": true,
           "status": "passed",
           "findings_count": 2
+        },
+        "resources": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "image_network": {
+          "requested": false,
+          "required": false,
+          "status": "skipped",
+          "reason": "Not requested."
+        },
+        "verovio": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "camat_parse": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "input_hashes": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        }
+      }
+    },
+    {
+      "work_key": "part3_18_jesus_christus_unser_heiland",
+      "input_file": "01_scheidt_tabulatura_nova_final/part3_18_jesus_christus_unser_heiland_corr.mei",
+      "input_sha256": "695fc30b1f223e62cc994179df5b7993d48356d80f3706cc3c62664a35480df0",
+      "report_file": "01_scheidt_tabulatura_nova_final/part3_18_jesus_christus_unser_heiland_corr_consistency_report.csv",
+      "report_sha256": "0b6303524c0e1e7cfa3264b083494dc5e15ad45c0e204cdf5a7d1cc1444f3ebf",
+      "completion_status": "completed",
+      "mei_conformance": "passed",
+      "consumer_diagnostics": "passed",
+      "ddt_publication_acceptance": "needs-review",
+      "input_unchanged": true,
+      "findings": {
+        "warning": 6
+      },
+      "checks": {
+        "xml_references": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "musical_diagnostics": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "relaxng": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "schematron": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 5
         },
         "resources": {
           "requested": true,
