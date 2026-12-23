@@ -630,6 +630,16 @@ WORKS = [
         "pages": {"from": "207", "to": "209"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part3_16_o_lux_beata_trinitas",
+        "id": "part3_16",
+        "label": "Part III, No. 16",
+        "composer": "Samuel Scheidt",
+        "title": "Hymnus de sancta Trinitate: O Lux beata Trinitas",
+        "catalogue": "SSWV 154",
+        "pages": {"from": "210", "to": "214"},
+        "parts": DEFAULT_KEYBOARD_PARTS,
+    },
 ]
 
 

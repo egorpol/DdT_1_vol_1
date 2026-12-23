@@ -14,7 +14,7 @@ View it in the browser (with synchronized BSB facsimile and keyboard/organ MIDI 
 | Encoding            | MEI 5.1, Common Music Notation customization (`5.1+CMN`)                                                     |
 | Editorial unit      | One MEI file per complete work                                                                               |
 | Facsimile alignment | IIIF-linked surfaces with measure-level zones                                                                |
-| Current state       | 41 of 46 numbered works (`52` of `57` SSWV works: *Erster* and *Zweiter Theil* complete, *Dritter Theil* Nos. 1–15) assembled: `SSWV 102–103`, `SSWV 108–110`, `SSWV 115–120`, and `SSWV 132` human-verified (`corrected`); `SSWV 104`–`107`, `SSWV 111`–`114`, `SSWV 121`–`131`, and `SSWV 133`–`153` AI-audited and under human review |
+| Current state       | 42 of 46 numbered works (`53` of `57` SSWV works: *Erster* and *Zweiter Theil* complete, *Dritter Theil* Nos. 1–16) assembled: `SSWV 102–103`, `SSWV 108–110`, `SSWV 115–120`, and `SSWV 132` human-verified (`corrected`); `SSWV 104`–`107`, `SSWV 111`–`114`, `SSWV 121`–`131`, and `SSWV 133`–`154` AI-audited and under human review |
 
 ## Source edition
 
@@ -110,7 +110,7 @@ Preceded by *III. et Ultima Pars Tabulaturae* title and *Vorreden* (pp. 153–15
 | Part III, No. 13 | *13. Hymnus Tempore Quadragesimali: Christe, qui lux es et dies* (7 Verse)                  | SSWV 151  |       198–201 | `00218–00221` |      161 | `part3_13_christe_qui_lux_es_et_dies` | `ai-audited-pending-human-review` |
 | Part III, No. 14 | *14. Hymnus de resurrectione Christi: Vita Sanctorum, Decus Angelorum* (5 Verse)            | SSWV 152  |       202–206 | `00222–00226` |      177 | `part3_14_vita_sanctorum_decus_angelorum` | `ai-audited-pending-human-review` |
 | Part III, No. 15 | *15. Hymnus de sancto Spiritu: Veni Creator Spiritus* (3 Verse)                             | SSWV 153  |       207–209 | `00227–00229` |       91 | `part3_15_veni_creator_spiritus` | `ai-audited-pending-human-review` |
-| Part III, No. 16 | *16. Hymnus de sancta Trinitate: O Lux beata Trinitas* (7 Verse)                            | SSWV 154  |       210–214 | `00230–00234` |        — | —        | `pending` |
+| Part III, No. 16 | *16. Hymnus de sancta Trinitate: O Lux beata Trinitas* (7 Verse)                            | SSWV 154  |       210–214 | `00230–00234` |      185 | `part3_16_o_lux_beata_trinitas` | `ai-audited-pending-human-review` |
 | Part III, No. 17 | *17. Credo in unum Deum*                                                                    | SSWV 155  |       215–216 | `00235–00236` |        — | —        | `pending` |
 | Part III, No. 18 | *18. Psalmus sub Communione: Jesus Christus unser Heiland* (6 Verse)                        | SSWV 156  |       217–221 | `00237–00241` |        — | —        | `pending` |
 | Part III, No. 19 | *19. Modus ludendi pleno Organo pedaliter*                                                  | SSWV 157  |           222 | `00242`       |        — | —        | `pending` |
