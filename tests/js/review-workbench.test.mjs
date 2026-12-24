@@ -2373,3 +2373,150 @@ test('workbench keeps a newer local clear on reload, pushes clear to disk, and s
   assert.equal(f2.$('save-status').textContent, 'Disk sync ready');
   assert.equal(f2.$('save-status').classList.contains('pass'), true);
 });
+
+test('position prefs, flagged-first sort, position filter, and Staff Ruler SVG overlay', async () => {
+  const { internals } = loadInternals();
+  assert.deepEqual(
+    { ...internals.sanitizePositionPrefs({ sort: 'bogus', ruler: 'on' }, { sort: 'flagged', ruler: 'off' }) },
+    { sort: 'flagged', ruler: 'on' }
+  );
+
+  // Build minimal DOM fixture with <main>, .bar-grid, #review-position-data, and .facs-ruler-svg
+  const root = new MockElement('html');
+  const body = root.append(new MockElement('body'));
+  const $ = (id) => root.querySelector('#' + id);
+  const el = (parent, tag, options) => parent.append(new MockElement(tag, options));
+  for (const [tag, id] of [
+    ['div', 'inspector-row'], ['div', 'sync-status'], ['span', 'save-status'], ['span', 'filter-count'],
+    ['span', 'stat-sys'], ['select', 'filter-select'], ['select', 'copy-format'], ['textarea', 'export-text'],
+    ['button', 'show-all-btn'], ['button', 'import-btn'], ['input', 'import-input'], ['button', 'export-btn'],
+    ['div', 'filter-empty-state'], ['div', 'stale-drafts-banner'], ['button', 'keep-stale-drafts-btn'],
+    ['button', 'discard-stale-drafts-btn'], ['textarea', 'cli-handoff-cmd'], ['div', 'zone-toolbar'],
+    ['button', 'toggle-sort-btn'], ['button', 'toggle-ruler-btn'],
+  ]) el(body, tag, { id });
+  $('filter-select').value = 'all';
+  el($('stale-drafts-banner'), 'span', { dataset: { staleDraftsText: '' } });
+
+  const main = el(body, 'main');
+  const makeSys = (sn, origIdx, posFlagged, posScore, bars) => {
+    const sec = el(main, 'section', {
+      classes: ['system-block'],
+      dataset: { system: String(sn), origIndex: String(origIdx), posFlagged, posScore: String(posScore), barRange: 'mm.1-2' },
+    });
+    el(sec, 'button', { dataset: { action: 'pass-all-bars' } });
+    el(sec, 'button', { dataset: { action: 'toggle-sys-bars' } });
+    el(sec, 'textarea', { classes: ['sys-note'] });
+    const stage = el(sec, 'div', { classes: ['facs-stage'], dataset: { facsScope: 'system', system: String(sn), cropBox: '0,0,500,300' } });
+    el(stage, 'svg', { classes: ['facs-ruler-svg'], dataset: { facsScope: 'system', system: String(sn) } });
+    const grid = el(sec, 'div', { classes: ['bar-grid'] });
+    for (const [bIdx, mid, pf, ps] of bars) {
+      const card = el(grid, 'article', {
+        classes: ['bar-card'],
+        dataset: { barId: mid, measureN: String(bIdx + 1), system: String(sn), origIndex: String(bIdx), flagged: '0', posFlagged: pf, posScore: String(ps) },
+      });
+      el(card, 'textarea', { classes: ['bar-note'] });
+    }
+    return { sec, grid, stage };
+  };
+
+  // System 1 is clean (score 0.95); System 2 has m4 flagged (score 0.21) after clean m3 (0.91).
+  const s1 = makeSys(1, 0, '0', 1.0, [[0, 'm1', '0', 0.95], [1, 'm2', '0', 0.96]]);
+  const s2 = makeSys(2, 1, '1', 0.21, [[0, 'm3', '0', 0.91], [1, 'm4', '1', 0.21]]);
+
+  const posScript = el(body, 'script', { id: 'review-position-data' });
+  posScript.textContent = JSON.stringify({
+    threshold: 0.70,
+    flagged_measure_count: 1,
+    measures: {
+      m4: {
+        measure_id: 'm4', system: 2, flagged: true, min_score: 0.21, flagged_note_count: 1,
+        flagged_notes: [{ note_id: 'n1', pitch: 'c4', surf_x: 200, surf_y_enc: 120, surf_y_best: 110 }],
+      },
+    },
+    rulers_by_system: {
+      '2': {
+        system: 2,
+        staves: [{
+          staff_n: 1, clef: 'C3', median_spacing: 18,
+          line_labels: ['g4', 'e4', 'c4', 'a3', 'f3'],
+          lines: [
+            [[10, 80], [490, 80]],
+            [[10, 98], [490, 98]],
+            [[10, 116], [490, 116]],
+            [[10, 134], [490, 134]],
+            [[10, 152], [490, 152]],
+          ],
+        }],
+      },
+    },
+  });
+
+  const storage = new Map();
+  const doc = {
+    body,
+    documentElement: root,
+    getElementById: $,
+    querySelectorAll: (sel) => root.querySelectorAll(sel),
+    querySelector: (sel) => root.querySelector(sel),
+    createElement: (tag) => new MockElement(tag),
+    createElementNS: (_, tag) => new MockElement(tag),
+    addEventListener: (type, cb) => root.addEventListener(type, cb),
+  };
+  const origScript = el(body, 'script', { id: 'review-orig-mei-data' });
+  origScript.textContent = JSON.stringify({ systems: {}, measures: {} });
+  const facsScript = el(body, 'script', { id: 'review-facs-data' });
+  facsScript.textContent = JSON.stringify({ width: 500, height: 300, zones: [], measures: [], system_crops: {} });
+  const audioScript = el(body, 'script', { id: 'review-audio-data' });
+  audioScript.textContent = JSON.stringify({ has_audio: false });
+
+  loadInternals({
+    __REVIEW_META__: { review_id: 'pos-test', bsb_stem: 'bsb_pos', printed_page: 1, defaults: { layout: 'stacked', scope: 'both', raw: 'hidden', code: 'mei', zoom: 'm', zones: 'view' } },
+    document: doc,
+    localStorage: {
+      getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+      setItem: (k, v) => { storage.set(k, String(v)); },
+    },
+  });
+
+  // 1. Default sort = 'flagged': System 2 moves before System 1, and m4 moves before m3!
+  assert.equal(body.dataset.sort, 'flagged');
+  assert.deepEqual(main.children.map((c) => c.dataset.system), ['2', '1']);
+  assert.deepEqual(s2.grid.children.map((c) => c.dataset.barId), ['m4', 'm3']);
+
+  // 2. Clicking #toggle-sort-btn restores score order
+  await $('toggle-sort-btn').dispatch('click');
+  assert.equal(body.dataset.sort, 'score');
+  assert.deepEqual(main.children.map((c) => c.dataset.system), ['1', '2']);
+  assert.deepEqual(s2.grid.children.map((c) => c.dataset.barId), ['m3', 'm4']);
+
+  // 3. Position-flagged filter hides clean bars/systems and keeps only m4 / System 2
+  $('filter-select').value = 'position';
+  await $('filter-select').dispatch('change');
+  assert.equal(s1.sec.classList.contains('is-hidden'), true);
+  assert.equal(s2.sec.classList.contains('is-hidden'), false);
+  assert.equal(s2.grid.children.find((c) => c.dataset.barId === 'm3').classList.contains('is-hidden'), true);
+  assert.equal(s2.grid.children.find((c) => c.dataset.barId === 'm4').classList.contains('is-hidden'), false);
+
+  // 4. Staff Ruler SVG defaults to 'on' with polylines + labels + red/green target circles, and toggles via button & 'g' key
+  assert.equal(body.dataset.ruler, 'on');
+  const rulerSvg = s2.stage.querySelector('.facs-ruler-svg');
+  assert.ok(rulerSvg.children.some((c) => c.tagName === 'POLYLINE' && c.classList.contains('ruler-line')));
+  assert.ok(rulerSvg.children.some((c) => c.tagName === 'TEXT' && c.textContent === 'c4'));
+  assert.ok(rulerSvg.children.some((c) => c.tagName === 'CIRCLE' && c.classList.contains('ruler-mark-enc')));
+  assert.ok(rulerSvg.children.some((c) => c.tagName === 'CIRCLE' && c.classList.contains('ruler-mark-best')));
+
+  await $('toggle-ruler-btn').dispatch('click');
+  assert.equal(body.dataset.ruler, 'off');
+  assert.equal(rulerSvg.children.length, 0);
+
+  await root.dispatch('keydown', { key: 'g', target: body });
+  assert.equal(body.dataset.ruler, 'on');
+  assert.ok(rulerSvg.children.length > 0);
+
+  // 5. Changing view prefs (e.g. layout 'l') must NOT detach/re-append bar-cards or systems
+  let detachCount = 0;
+  const origRemove = s2.grid.children[0].remove.bind(s2.grid.children[0]);
+  s2.grid.children[0].remove = () => { detachCount++; return origRemove(); };
+  await root.dispatch('keydown', { key: 'l', target: body });
+  assert.equal(detachCount, 0);
+});

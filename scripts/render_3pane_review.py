@@ -179,6 +179,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--default-code", choices=sorted(VALID_CODE_MODES), default="mei", help="Initial code drawer view (default: mei)")
     parser.add_argument("--default-zoom", choices=sorted(VALID_ZOOMS), default="m", help="Initial image zoom preset (default: m)")
     parser.add_argument("--default-zones", choices=sorted(VALID_ZONE_MODES), default="view", help="Initial facsimile bounding-box mode (default: view)")
+    parser.add_argument("--position-check", action="store_true", help="Compute CV notehead-position flags and Staff Ruler overlay")
+    parser.add_argument("--position-json", type=Path, default=None, help="Optional precomputed position-check JSON payload")
     args = parser.parse_args(argv)
 
     if args.work_mei is not None:
@@ -232,6 +234,30 @@ def main(argv: list[str] | None = None) -> int:
     raw_dsl = _extract_raw_dsl(raw_mei_path) if raw_mei_path and raw_mei_path.is_file() else {}
     m_mei, m_ev, s_mei, s_ev = extract_edited_mei_details(args.edited_mei, bundles)
 
+    position_data = None
+    if args.position_json is not None and args.position_json.is_file():
+        position_data = json.loads(args.position_json.read_text(encoding="utf-8"))
+    elif args.position_check:
+        scan_cand = next(
+            (
+                Path(p)
+                for p in (
+                    args.facs_image,
+                    page_entry.get("facs_image"),
+                    (facs_crops or {}).get("source_image"),
+                    ROOT / "01_scheidt_tabulatura_nova_bsb00023110" / "img" / f"{page_entry['bsb_stem']}.jpg",
+                )
+                if p and Path(p).is_file()
+            ),
+            None,
+        )
+        if scan_cand is not None:
+            from ai_editorial_loop import notehead_geometry as ng
+
+            page_geom = ng.load_page(scan_cand, zone_systems)
+            pos_res = ng.score_notes(args.edited_mei, page_geom)
+            position_data = ng.build_workbench_position_data(args.edited_mei, page_geom, pos_res)
+
     title = args.title or f"MEI Review Workbench · {stem} (DdT p. {page_entry['printed_page']})"
     out_path = build_3pane_review_html(
         title=title,
@@ -260,6 +286,7 @@ def main(argv: list[str] | None = None) -> int:
         default_code=args.default_code,
         default_zoom=args.default_zoom,
         default_zones=args.default_zones,
+        position_data=position_data,
     )
     print(f"Wrote 3-pane review HTML: {out_path} ({out_path.stat().st_size:,} bytes)")
     print(f"Gate passed={gate['passed']} blocking={gate['blocking_error_count']} warnings={gate['warning_count']}")
@@ -379,6 +406,19 @@ def _run_work_mei_mode(args: argparse.Namespace, parser: argparse.ArgumentParser
         system_offset=system_offset,
     )
     m_mei, m_ev, s_mei, s_ev = extract_edited_mei_details(work_mei, bundles)
+
+    position_data = None
+    if args.position_json is not None and args.position_json.is_file():
+        position_data = json.loads(args.position_json.read_text(encoding="utf-8"))
+    elif args.position_check and local_scan.is_file() and zone_systems:
+        from ai_editorial_loop import notehead_geometry as ng
+
+        page_geom = ng.load_page_for_mei(root, scan_path=local_scan, surface_index=page_idx)
+        if page_geom is not None:
+            page_mids = {m["measure_id"] for b in bundles for m in b.get("measures", []) if m.get("measure_id")}
+            pos_res = ng.score_notes(root, page_geom, measure_ids=page_mids or None)
+            position_data = ng.build_workbench_position_data(root, page_geom, pos_res)
+
     title = args.title or f"MEI Review Workbench · {work_mei.stem} p.{page_idx} ({bsb_stem}, DdT p. {printed_page})"
     out_path = build_3pane_review_html(
         title=title,
@@ -407,6 +447,7 @@ def _run_work_mei_mode(args: argparse.Namespace, parser: argparse.ArgumentParser
         default_code=args.default_code,
         default_zoom=args.default_zoom,
         default_zones=args.default_zones,
+        position_data=position_data,
     )
     print(f"Wrote work review HTML: {out_path} ({out_path.stat().st_size:,} bytes)")
     print(f"Gate passed={gate['passed']} blocking={gate['blocking_error_count']} warnings={gate['warning_count']}")

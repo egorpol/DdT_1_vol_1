@@ -951,6 +951,28 @@ def serialize_mei_with_pis(root: ET.Element, *, original_text: str | None = None
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + "\n".join(pis) + "\n" + body + "\n"
 
 
+def _op_target_measure_id(
+    op_spec: dict[str, Any],
+    by_id: dict[str, ET.Element],
+    parents: dict[ET.Element, ET.Element],
+) -> str | None:
+    """Resolve the enclosing ``<measure @xml:id>`` affected by a typed patch op."""
+    mid = op_spec.get("measure_id")
+    if mid:
+        return str(mid)
+    for key in ("note_id", "target_id", "event_id", "id", "startid", "endid", "element_id"):
+        val = op_spec.get(key)
+        if not val:
+            continue
+        xid = str(val).removeprefix("#")
+        el = by_id.get(xid)
+        if el is not None:
+            m_el = _enclosing(el, parents, "measure")
+            if m_el is not None and m_el.get(XML_ID):
+                return str(m_el.get(XML_ID))
+    return None
+
+
 def apply_patch_file(
     mei_in: Path,
     ops: list[dict[str, Any]],
@@ -958,17 +980,113 @@ def apply_patch_file(
     mei_out: Path | None = None,
     strip_ppq: bool = True,
     regen_accid_ges: bool = True,
+    position_gate: bool = False,
+    position_page: Any = None,
+    position_scan: Path | None = None,
+    position_zones: Any = None,
+    position_holds_path: Path | None = None,
+    position_source: str = "stage3",
+    position_threshold: float | None = None,
+    position_breve_threshold: float | None = None,
 ) -> dict[str, Any]:
-    """Load an MEI file, apply typed ops transactionally, optionally regenerate @accid.ges, and write out."""
+    """Load an MEI file, apply typed ops transactionally, optionally gate pitch edits optically, and write out.
+
+    When ``position_gate`` is True (or ``position_page`` / ``position_scan`` is supplied),
+    every pitch-modifying measure is checked via ``notehead_geometry.judge_edit(before, after, page)``.
+    Any measure whose pitch edit is not supported by printed noteheads is held out of the
+    applied patch and recorded in ``position_holds_path`` (default: ``<target_dir>/position_holds.json``).
+    """
     original_text = mei_in.read_text(encoding="utf-8")
     root = ET.fromstring(original_text.encode("utf-8"))
     new_root, applied = apply_patch_ops(root, ops)
+
+    target = mei_out or mei_in
+    gate_summary: dict[str, Any] | None = None
+
+    if position_gate or position_page is not None or position_scan is not None:
+        from . import notehead_geometry as ng
+
+        thr = ng.DEFAULT_THRESHOLD if position_threshold is None else float(position_threshold)
+        b_thr = ng.DEFAULT_BREVE_THRESHOLD if position_breve_threshold is None else float(position_breve_threshold)
+        page = position_page
+        if page is None:
+            page = ng.load_page_for_mei(root, scan_path=position_scan, zones=position_zones)
+        if page is None:
+            raise PatchError(
+                f"position_gate enabled for {mei_in}, but no scan/zones could be resolved for optical verification."
+            )
+
+        judgment = ng.judge_edit(root, new_root, page, threshold=thr, breve_threshold=b_thr)
+        held_details = [d for d in judgment.details if d.get("status") != "accept"]
+        held_mids = {str(d["measure_id"]) for d in held_details if d.get("measure_id")}
+
+        if held_mids:
+            by_id, parents, _ = _build_indexes(root)
+            accepted_ops: list[dict[str, Any]] = []
+            held_ops_by_mid: dict[str, list[dict[str, Any]]] = {}
+            for op_spec in ops:
+                t_mid = _op_target_measure_id(op_spec, by_id, parents)
+                if t_mid and t_mid in held_mids:
+                    held_ops_by_mid.setdefault(t_mid, []).append(op_spec)
+                else:
+                    accepted_ops.append(op_spec)
+
+            # Re-apply only accepted ops cleanly onto original root
+            new_root, applied = apply_patch_ops(root, accepted_ops)
+
+            # Safety fallback: if a cross-measure op still mutated a held measure, hold the entire batch
+            batch_fallback = False
+            recheck = ng.judge_edit(root, new_root, page, measure_ids=held_mids, threshold=thr, breve_threshold=b_thr)
+            if recheck.decision == "hold":
+                batch_fallback = True
+                new_root = copy.deepcopy(root)
+                applied = []
+
+            holds_file = Path(position_holds_path) if position_holds_path is not None else (target.parent / "position_holds.json")
+            hold_records = []
+            for idx_d, d in enumerate(held_details):
+                mid = str(d.get("measure_id") or "")
+                rec_ops = (list(ops) if idx_d == 0 else []) if batch_fallback else held_ops_by_mid.get(mid, [])
+                hold_records.append({
+                    "source": position_source,
+                    "mei_in": str(mei_in),
+                    "mei_out": str(target),
+                    "measure_id": mid,
+                    "measure_n": str(d.get("measure_n") or ""),
+                    "system": d.get("system"),
+                    "reason": str(d.get("reason") or judgment.reason),
+                    "ops": rec_ops,
+                    "optical_details": d,
+                })
+            ng.append_position_holds(holds_file, hold_records)
+            held_ops_count = len(ops) if batch_fallback else sum(len(v) for v in held_ops_by_mid.values())
+            gate_summary = {
+                "enabled": True,
+                "decision": "partial_hold" if applied else "hold",
+                "reason": judgment.reason,
+                "changed_measure_ids": judgment.changed_measure_ids,
+                "held_measure_ids": sorted(held_mids),
+                "held_ops_count": held_ops_count,
+                "holds_file": str(holds_file),
+                "details": judgment.details,
+            }
+        else:
+            gate_summary = {
+                "enabled": True,
+                "decision": "accept",
+                "reason": judgment.reason,
+                "changed_measure_ids": judgment.changed_measure_ids,
+                "held_measure_ids": [],
+                "held_ops_count": 0,
+                "holds_file": None,
+                "details": judgment.details,
+            }
+
     xml_out = serialize_mei_with_pis(new_root, original_text=original_text)
     if strip_ppq:
         from camat.check_mei_consistency import strip_ppq_text
         xml_out, _ = strip_ppq_text(xml_out)
 
-    target = mei_out or mei_in
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(xml_out, encoding="utf-8")
 
@@ -981,7 +1099,7 @@ def apply_patch_file(
         import regenerate_accid_ges
         accid_summary = regenerate_accid_ges.write_work({"key": target.stem, "file": str(target.resolve())})
 
-    return {
+    result = {
         "input": str(mei_in),
         "output": str(target),
         "ops_applied": len(applied),
@@ -993,3 +1111,6 @@ def apply_patch_file(
             "unresolved": len(accid_summary["unresolved"]),
         } if accid_summary else None,
     }
+    if gate_summary is not None:
+        result["position_gate"] = gate_summary
+    return result

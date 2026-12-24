@@ -786,11 +786,15 @@ def apply_review_export(
     page_mode: bool | None = None,
     zone_overrides_path: Path | None = None,
     bsb_stem_override: str | None = None,
+    position_gate: bool = False,
+    position_scan: Path | None = None,
+    position_holds_path: Path | None = None,
     dry_run: bool = False,
 ) -> dict[str, Any]:
     """Stage a single-page review, validate it, and commit its MEI and optional zone overrides."""
     _validate_apply_options(payload, allow_overlap)
     work_root, original_text = _parse_mei_preserving_comments(mei_in)
+    before_root = ET.fromstring(original_text.encode("utf-8")) if (position_gate or position_scan is not None) else None
     page_result, normalized_zone_edits = _apply_page_edits(
         mei_in=mei_in, work_root=work_root, payload=payload, allow_overlap=allow_overlap,
         surface_id=surface_id, clamp_zones=clamp_zones,
@@ -863,6 +867,64 @@ def apply_review_export(
         if run_gate:
             gate_ok = bool(gate_report and gate_report["passed"] and not facs_rule_errors)
 
+        position_gate_report: dict[str, Any] | None = None
+        if position_gate or position_scan is not None:
+            from ai_editorial_loop import notehead_geometry as ng
+
+            # Use the resolved target surface from _apply_page_edits (honoring --surface-id, meta.surface_id, bsb_stem)
+            resolved_surf_id = str(page_result.get("surface_id") or "")
+            surfaces_before = before_root.findall(f".//{MEI}facsimile/{MEI}surface") if before_root is not None else []
+            surf_idx = next(
+                (i for i, s in enumerate(surfaces_before, start=1) if resolved_surf_id and s.get(XML_ID) == resolved_surf_id),
+                int(meta.get("surface_index") or 1),
+            )
+            page = ng.load_page_for_mei(before_root, scan_path=position_scan, surface_index=surf_idx)
+            if page is None:
+                raise ReviewApplyError(
+                    f"position_gate enabled for {mei_in}, but scan/zones could not be resolved for surface {surf_idx}."
+                )
+            judgment = ng.judge_edit(before_root, work_root, page)
+            held_details = [d for d in judgment.details if d.get("status") != "accept"]
+            if held_details:
+                holds_file = Path(position_holds_path) if position_holds_path is not None else (out_path.parent / "position_holds.json")
+                if not dry_run:
+                    ng.append_position_holds(
+                        holds_file,
+                        [
+                            {
+                                "source": "workbench",
+                                "mei_in": str(mei_in),
+                                "mei_out": str(out_path),
+                                "measure_id": str(d.get("measure_id") or ""),
+                                "measure_n": str(d.get("measure_n") or ""),
+                                "system": d.get("system"),
+                                "reason": judgment.reason,
+                                "ops": [],
+                                "optical_details": d,
+                            }
+                            for d in held_details
+                        ],
+                    )
+                gate_ok = False
+                position_gate_report = {
+                    "enabled": True,
+                    "decision": "hold",
+                    "reason": judgment.reason,
+                    "held_measure_ids": sorted(str(d.get("measure_id") or "") for d in held_details),
+                    "holds_file": str(holds_file),
+                    "details": judgment.details,
+                }
+            else:
+                position_gate_report = {
+                    "enabled": True,
+                    "decision": "accept",
+                    "reason": judgment.reason,
+                    "changed_measure_ids": judgment.changed_measure_ids,
+                    "held_measure_ids": [],
+                    "holds_file": None,
+                    "details": judgment.details,
+                }
+
         if gate_ok and not dry_run:
             if zone_overrides_path is not None and normalized_zone_edits:
                 lock_path = zone_overrides_path.parent / f".{zone_overrides_path.name}.lock"
@@ -911,6 +973,7 @@ def apply_review_export(
         "gate_warnings": gate_report["warning_count"] if gate_report is not None else None,
         "facsimile_rule_errors": facs_rule_errors,
         "zone_overrides": overrides_summary,
+        **({"position_gate": position_gate_report} if position_gate_report is not None else {}),
     }
 
 
@@ -1299,6 +1362,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skip-gate", action="store_true", help="Skip deterministic gate & assembled facsimile topology checks")
     parser.add_argument("--work-mode", action="store_true", help="Force assembled-work gate & facsimile topology checks (page_mode=False)")
     parser.add_argument("--page-mode", action="store_true", help="Force standalone page gate mode (page_mode=True)")
+    parser.add_argument("--position-gate", action="store_true", help="Hold Workbench pitch edits unsupported by printed noteheads")
+    parser.add_argument("--scan", type=Path, default=None, help="Optional BSB scan path for --position-gate")
+    parser.add_argument("--holds-out", type=Path, default=None, help="Path to position_holds.json (default: next to output MEI)")
     args = parser.parse_args(argv)
 
     if args.review_bundle is not None:
@@ -1348,10 +1414,13 @@ def main(argv: list[str] | None = None) -> int:
         page_mode=resolved_page_mode,
         zone_overrides_path=args.zone_overrides,
         bsb_stem_override=args.bsb_stem,
+        position_gate=args.position_gate or args.scan is not None,
+        position_scan=args.scan,
+        position_holds_path=args.holds_out,
         dry_run=args.dry_run,
     )
     print(json.dumps(summary, indent=2, ensure_ascii=False))
-    if summary["gate_passed"] is False:
+    if summary["gate_passed"] is False or (summary.get("position_gate") or {}).get("decision") == "hold":
         return 1
     return 0
 

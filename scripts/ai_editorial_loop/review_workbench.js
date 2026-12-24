@@ -31,6 +31,8 @@
   const VALID_AUDIO_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
   const VALID_AUDIO_SPEED_SET = new Set(VALID_AUDIO_SPEEDS);
   const VALID_AUDIO_TIMBRES = new Set(['organ', 'harpsichord', 'piano']);
+  const VALID_POSITION_SORT = new Set(['score', 'flagged']);
+  const VALID_POSITION_RULER = new Set(['off', 'on']);
 
   const EVENT_TAGS = new Set([
     'syl', 'verse', 'dir', 'fing', 'tie', 'slur', 'fermata',
@@ -95,6 +97,15 @@
     const timbre = VALID_AUDIO_TIMBRES.has(src.timbre) ? src.timbre : defaultTimbre;
     const loop = Boolean(src.loop);
     return { speed, timbre, loop };
+  }
+
+  function sanitizePositionPrefs(raw, defaults = {}) {
+    const src = isPlainObject(raw) ? raw : {};
+    const defSort = VALID_POSITION_SORT.has(defaults.sort) ? defaults.sort : 'score';
+    const defRuler = VALID_POSITION_RULER.has(defaults.ruler) ? defaults.ruler : 'off';
+    const sort = VALID_POSITION_SORT.has(src.sort) ? src.sort : defSort;
+    const ruler = VALID_POSITION_RULER.has(src.ruler) ? src.ruler : defRuler;
+    return { sort, ruler };
   }
 
   function midiPitchToHz(midi) {
@@ -1282,6 +1293,27 @@
       }
     }
 
+    const posRawEl = document.getElementById('review-position-data');
+    let rawPosData = {};
+    try {
+      rawPosData = posRawEl ? JSON.parse(posRawEl.textContent || '{}') : {};
+    } catch {
+      rawPosData = {};
+    }
+    const POS_DATA = {
+      measures: isPlainObject(rawPosData?.measures) ? rawPosData.measures : {},
+      rulersBySystem: isPlainObject(rawPosData?.rulers_by_system) ? rawPosData.rulers_by_system : {},
+      flaggedCount: Number(rawPosData?.flagged_measure_count) || 0,
+    };
+    POS_DATA.hasFlags = POS_DATA.flaggedCount > 0 ||
+      Object.values(POS_DATA.measures).some((m) => Boolean(m?.flagged));
+    POS_DATA.hasRulers = Object.keys(POS_DATA.rulersBySystem).length > 0;
+    const defaultPosPrefs = {
+      sort: POS_DATA.hasFlags ? 'flagged' : 'score',
+      ruler: POS_DATA.hasRulers ? 'on' : 'off',
+    };
+    let positionPrefs = sanitizePositionPrefs(null, defaultPosPrefs);
+
     const validBarIds = new Set([...document.querySelectorAll('.bar-card')].map((c) => c.dataset.barId));
     const validSysIds = new Set([...document.querySelectorAll('.system-block')].map((s) => s.dataset.system));
     const validZoneIds = new Set(Object.keys(ORIG_ZONES));
@@ -1362,6 +1394,10 @@
           timbre: userSelectedTimbre || defaultAudioTimbre,
           loop: savedPrefs.audio_loop,
         }, defaultAudioTimbre);
+        positionPrefs = sanitizePositionPrefs({
+          sort: savedPrefs.position_sort,
+          ruler: savedPrefs.position_ruler,
+        }, defaultPosPrefs);
       }
     } catch {}
     let prefs = sanitizePrefs({
@@ -1370,6 +1406,7 @@
       zones: META.defaults?.zones === 'edit' ? 'edit' : userPrefs.zones,
     }, META.defaults);
     let appliedScope = null;
+    let appliedSortOrder = null;
 
     const ui = {
       hoveredId: null,
@@ -1533,6 +1570,8 @@
           audio_speed: audioPrefs.speed,
           audio_loop: audioPrefs.loop,
           audio_bar_open: audioRuntime.barOpen,
+          position_sort: positionPrefs.sort,
+          position_ruler: positionPrefs.ruler,
         };
         if (userSelectedTimbre) {
           next.audio_timbre = userSelectedTimbre;
@@ -1844,8 +1883,152 @@
         fullFacsEditBtn.textContent = isEditing ? 'Editing Boxes (Switch to View)' : 'Enable Edit Boxes';
       }
       renderAllZoneOverlays();
+      applyPositionUi();
       updateInspectorBar();
       if (persist) savePrefs();
+    }
+
+    function applySortOrder() {
+      const sortFlagged = positionPrefs.sort === 'flagged' && POS_DATA.hasFlags;
+      const cmp = (a, b) => {
+        if (sortFlagged) {
+          const fa = a.dataset.posFlagged === '1' ? 0 : 1;
+          const fb = b.dataset.posFlagged === '1' ? 0 : 1;
+          if (fa !== fb) return fa - fb;
+          if (fa === 0) {
+            const sa = Number(a.dataset.posScore ?? 1);
+            const sb = Number(b.dataset.posScore ?? 1);
+            if (sa !== sb) return sa - sb;
+          }
+        }
+        return (Number(a.dataset.origIndex) || 0) - (Number(b.dataset.origIndex) || 0);
+      };
+      for (const grid of document.querySelectorAll('.bar-grid')) {
+        const cards = [...grid.querySelectorAll('.bar-card')];
+        if (cards.length > 1 && typeof grid.appendChild === 'function') {
+          cards.sort(cmp);
+          for (const c of cards) {
+            c.remove?.();
+            grid.appendChild(c);
+          }
+        }
+      }
+      const mainEl = document.querySelector('main');
+      const systems = [...document.querySelectorAll('.system-block')];
+      if (mainEl && systems.length > 1 && typeof mainEl.appendChild === 'function') {
+        systems.sort(cmp);
+        for (const s of systems) {
+          s.remove?.();
+          mainEl.appendChild(s);
+        }
+      }
+    }
+
+    function renderStaffRuler(svg) {
+      if (!svg || typeof document.createElementNS !== 'function') return;
+      if (positionPrefs.ruler !== 'on' || !POS_DATA.hasRulers) {
+        if (typeof svg.replaceChildren === 'function') svg.replaceChildren();
+        return;
+      }
+      const sysKey = String(svg.dataset.system || '');
+      const sysRuler = POS_DATA.rulersBySystem[sysKey];
+      if (!sysRuler || !Array.isArray(sysRuler.staves)) {
+        if (typeof svg.replaceChildren === 'function') svg.replaceChildren();
+        return;
+      }
+      const crop = parseCropBox(svg);
+      const mid = svg.dataset.measureId || '';
+      const frag = [];
+      const vbW = Math.max(1, crop.x2 - crop.x1);
+      const labelFont = Math.max(14, Math.min(26, Math.round(vbW / 45)));
+
+      for (const st of sysRuler.staves) {
+        const lines = Array.isArray(st.lines) ? st.lines : [];
+        const labels = Array.isArray(st.line_labels) ? st.line_labels : [];
+        const sp = Number(st.median_spacing) || 18.4;
+        for (let k = 0; k < lines.length; k++) {
+          const pts = lines[k];
+          if (!Array.isArray(pts) || pts.length < 2) continue;
+          const ptsStr = pts.map((p) => p[0] + ',' + p[1]).join(' ');
+          frag.push(svgEl('polyline', { class: 'ruler-line', points: ptsStr }));
+          // Place pitch label near left edge of crop box
+          const nearPt = pts.find((p) => p[0] >= crop.x1) || pts[0];
+          if (nearPt && labels[k]) {
+            const lbl = svgEl('text', {
+              class: 'ruler-label',
+              x: Math.max(crop.x1 + 4, nearPt[0] + 2),
+              y: nearPt[1] - 3,
+              style: 'font-size:' + labelFont + 'px',
+            });
+            lbl.textContent = labels[k];
+            frag.push(lbl);
+          }
+        }
+        // Faint dashed ledger guides one line above L5 and one line below L1
+        if (lines.length === 5 && lines[0].length >= 2 && lines[4].length >= 2) {
+          const topLedger = lines[0].map((p) => p[0] + ',' + (p[1] - sp).toFixed(1)).join(' ');
+          const botLedger = lines[4].map((p) => p[0] + ',' + (p[1] + sp).toFixed(1)).join(' ');
+          frag.push(svgEl('polyline', { class: 'ruler-ledger', points: topLedger }));
+          frag.push(svgEl('polyline', { class: 'ruler-ledger', points: botLedger }));
+        }
+      }
+
+      // Draw flagged note markers (red = encoded, green dashed = best printed candidate)
+      const measureEntries = mid
+        ? (POS_DATA.measures[mid] ? [POS_DATA.measures[mid]] : [])
+        : Object.values(POS_DATA.measures).filter((m) => String(m?.system) === sysKey);
+      for (const mRec of measureEntries) {
+        for (const fn of (mRec?.flagged_notes || [])) {
+          if (!Number.isFinite(fn?.surf_x) || !Number.isFinite(fn?.surf_y_enc)) continue;
+          if (fn.surf_x < crop.x1 - 20 || fn.surf_x > crop.x2 + 20) continue;
+          const r = 11;
+          frag.push(svgEl('circle', {
+            class: 'ruler-mark-enc',
+            cx: fn.surf_x,
+            cy: fn.surf_y_enc,
+            r,
+          }));
+          if (Number.isFinite(fn.surf_y_best)) {
+            frag.push(svgEl('circle', {
+              class: 'ruler-mark-best',
+              cx: fn.surf_x,
+              cy: fn.surf_y_best,
+              r,
+            }));
+          }
+        }
+      }
+      if (typeof svg.replaceChildren === 'function') svg.replaceChildren(...frag);
+    }
+
+    function renderAllStaffRulers() {
+      for (const svg of document.querySelectorAll('.facs-ruler-svg')) {
+        renderStaffRuler(svg);
+      }
+    }
+
+    function applyPositionUi() {
+      document.body.dataset.sort = positionPrefs.sort;
+      document.body.dataset.ruler = positionPrefs.ruler;
+      const sortBtn = document.getElementById('toggle-sort-btn');
+      if (sortBtn) {
+        const isFlagged = positionPrefs.sort === 'flagged';
+        sortBtn.classList.toggle('active', isFlagged);
+        sortBtn.setAttribute('aria-pressed', isFlagged ? 'true' : 'false');
+        sortBtn.textContent = isFlagged ? 'Order: Flagged first' : 'Order: Score';
+      }
+      const rulerBtn = document.getElementById('toggle-ruler-btn');
+      if (rulerBtn) {
+        const isOn = positionPrefs.ruler === 'on';
+        rulerBtn.classList.toggle('active', isOn);
+        rulerBtn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+        rulerBtn.textContent = isOn ? 'Ruler: On' : 'Ruler: Off';
+      }
+      if (appliedSortOrder !== positionPrefs.sort) {
+        appliedSortOrder = positionPrefs.sort;
+        applySortOrder();
+      }
+      renderAllStaffRulers();
     }
 
     for (const seg of document.querySelectorAll('.seg[data-setting]')) {
@@ -1864,6 +2047,24 @@
       rawToggleBtn.addEventListener('click', () => {
         setPref('raw', prefs.raw === 'shown' ? 'hidden' : 'shown');
         applyPrefs(true);
+      });
+    }
+
+    const sortToggleBtn = document.getElementById('toggle-sort-btn');
+    if (sortToggleBtn) {
+      sortToggleBtn.addEventListener('click', () => {
+        positionPrefs.sort = positionPrefs.sort === 'flagged' ? 'score' : 'flagged';
+        applyPositionUi();
+        savePrefs();
+      });
+    }
+
+    const rulerToggleBtn = document.getElementById('toggle-ruler-btn');
+    if (rulerToggleBtn) {
+      rulerToggleBtn.addEventListener('click', () => {
+        positionPrefs.ruler = positionPrefs.ruler === 'on' ? 'off' : 'on';
+        applyPositionUi();
+        savePrefs();
       });
     }
 
@@ -3355,6 +3556,7 @@
         if (mode === 'ungraded') show = !g;
         else if (mode === 'issues') show = g === 'minor' || g === 'major';
         else if (mode === 'flagged') show = card.dataset.flagged === '1';
+        else if (mode === 'position') show = card.dataset.posFlagged === '1';
         else if (mode === 'kb') show = card.dataset.kb === '1';
         else if (mode === 'events') show = card.dataset.events === '1';
         else if (mode === 'modified') show = hasEditOrNote;
@@ -3371,6 +3573,7 @@
         if (mode === 'ungraded') show = !g;
         else if (mode === 'issues') show = g === 'minor' || g === 'major';
         else if (mode === 'flagged') show = sec.dataset.flagged === '1';
+        else if (mode === 'position') show = sec.dataset.posFlagged === '1';
         else if (mode === 'kb') show = sec.dataset.kb === '1';
         else if (mode === 'events') show = sec.dataset.events === '1';
         else if (mode === 'modified') show = hasSysEditOrNote;
@@ -3509,6 +3712,12 @@
       else if (k === 's') cyclePref('scope', ['both', 'system', 'measures']);
       else if (k === 'c') cyclePref('code', ['mei', 'both', 'dsl', 'hidden']);
       else if (k === 'z') cyclePref('zones', ['off', 'view', 'edit']);
+      else if (k === 'g' && POS_DATA.hasRulers) {
+        positionPrefs.ruler = positionPrefs.ruler === 'on' ? 'off' : 'on';
+        applyPositionUi();
+        savePrefs();
+        return;
+      }
       else return;
       applyPrefs(true);
       applyFilter();
@@ -4349,12 +4558,15 @@
     AUDIO_MAX_SPEED,
     VALID_AUDIO_SPEEDS,
     VALID_AUDIO_TIMBRES,
+    VALID_POSITION_SORT,
+    VALID_POSITION_RULER,
     EVENT_TAGS,
     escHtml,
     escAttr,
     sanitizePrefs,
     clampAudioSpeed,
     sanitizeAudioPrefs,
+    sanitizePositionPrefs,
     midiPitchToHz,
     parseAudioData,
     buildPlaybackPlan,

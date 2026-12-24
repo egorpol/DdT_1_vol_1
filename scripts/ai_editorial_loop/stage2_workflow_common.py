@@ -449,6 +449,77 @@ def run_apply_and_gate(
     return json.loads(summary_path.read_text(encoding="utf-8")), summary_path
 
 
+def run_post_stage2_position_check(
+    *,
+    root: Path,
+    python_bin: str,
+    stage0_dir: Path,
+    out_dir: Path,
+    bsb_stem: str,
+    unit_stem: str,
+    mei_path: Path,
+    threshold: float = 0.70,
+    breve_threshold: float = 0.50,
+) -> dict[str, Any] | None:
+    """Run advisory CV notehead-position flagging after the final Stage 2 round.
+
+    Strictly advisory: writes ``{unit_stem}_position_flags.json`` and returns a
+    compact summary dict; never triggers a Stage 2 retry. Returns ``None`` if
+    the BSB scan JPEG is not present locally.
+    """
+    scan_path = root / "01_scheidt_tabulatura_nova_bsb00023110" / "img" / f"{bsb_stem}.jpg"
+    manifest_path = stage0_dir / "stage0_manifest.json"
+    if not scan_path.is_file() or not manifest_path.is_file():
+        return None
+
+    flags_path = out_dir / f"{unit_stem}_position_flags.json"
+    cmd = [
+        python_bin,
+        "-m", "ai_editorial_loop.notehead_geometry",
+        "--scan", str(scan_path),
+        "--zones", str(manifest_path),
+        "--unit", unit_stem,
+        "--mei", str(mei_path),
+        "--threshold", str(threshold),
+        "--breve-threshold", str(breve_threshold),
+        "--json-out", str(flags_path),
+    ]
+    env = dict(os.environ)
+    env["LC_NUMERIC"] = "C"
+    env["PYTHONPATH"] = str(root / "scripts") + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+    try:
+        proc = subprocess.run(cmd, cwd=str(root), capture_output=True, text=True, env=env)
+    except OSError as exc:
+        return {
+            "error": f"Failed to launch notehead_geometry subprocess for {unit_stem}: {exc}",
+            "flagged_measure_count": 0,
+            "flagged_measure_ids": [],
+        }
+    if proc.returncode != 0:
+        err_tail = (proc.stderr or proc.stdout or "").strip().splitlines()[-3:]
+        return {
+            "error": f"notehead_geometry exited rc={proc.returncode} for {unit_stem}: {' | '.join(err_tail)}",
+            "flagged_measure_count": 0,
+            "flagged_measure_ids": [],
+        }
+    try:
+        data = json.loads(flags_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return {
+            "error": f"Failed to read {flags_path}: {exc}",
+            "flagged_measure_count": 0,
+            "flagged_measure_ids": [],
+        }
+    return {
+        "flags_json": str(flags_path),
+        "threshold": data.get("threshold", threshold),
+        "breve_threshold": data.get("breve_threshold", breve_threshold),
+        "total_measures": int(data.get("total_measures", 0)),
+        "flagged_measure_count": int(data.get("flagged_measure_count", 0)),
+        "flagged_measure_ids": list(data.get("flagged_measure_ids") or []),
+    }
+
+
 def finalize_page_stage2(
     out_dir: Path,
     *,
@@ -460,6 +531,7 @@ def finalize_page_stage2(
     last_summary: dict[str, Any] | None,
     active_systems: list[int],
     noop_stopped_systems: set[int] | list[int],
+    position_check: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Write canonical {unit_stem}_stage2.mei and {unit_stem}_stage2_report.json."""
     final_mei = out_dir / f"{unit_stem}_stage2.mei"
@@ -493,6 +565,8 @@ def finalize_page_stage2(
         "final_summary": last_summary,
         "history": history,
     }
+    if position_check is not None:
+        final_report["position_check"] = position_check
     report_path = out_dir / f"{unit_stem}_stage2_report.json"
     _atomic_write_text(report_path, json.dumps(final_report, indent=2, ensure_ascii=False) + "\n")
     return final_report
@@ -501,7 +575,8 @@ def finalize_page_stage2(
 def compact_page_outcome(report: dict[str, Any], *, skipped: bool = False) -> dict[str, Any]:
     """Return a concise per-page summary dict for workflow stdout rollups."""
     last_summary = report.get("final_summary") or {}
-    return {
+    pos_chk = report.get("position_check") or {}
+    out = {
         "bsb_stem": report["bsb_stem"],
         "unit_id": report.get("unit_id") or report["bsb_stem"],
         "page": report["page"],
@@ -518,3 +593,7 @@ def compact_page_outcome(report: dict[str, Any], *, skipped: bool = False) -> di
         "suppressed_retry_warnings": last_summary.get("suppressed_retry_warnings"),
         "remaining_retry_systems": last_summary.get("systems_needing_retry"),
     }
+    if pos_chk:
+        out["position_flagged_count"] = pos_chk.get("flagged_measure_count", 0)
+        out["position_flagged_ids"] = pos_chk.get("flagged_measure_ids", [])
+    return out

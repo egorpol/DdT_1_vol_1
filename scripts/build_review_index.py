@@ -143,6 +143,7 @@ def render_work_review_pages(
     *,
     root: Path = ROOT,
     require_pass: bool = True,
+    position_check: bool = False,
 ) -> dict[str, Any]:
     """Render all pages of one assembled ``*_corr.mei`` work in work mode.
 
@@ -222,6 +223,15 @@ def render_work_review_pages(
             system_offset=system_offset,
         )
         m_mei, m_ev, s_mei, s_ev = extract_edited_mei_details(work_mei, bundles)
+        position_data = None
+        if position_check and local_scan.is_file() and zone_systems:
+            from ai_editorial_loop import notehead_geometry as ng
+
+            page_geom = ng.load_page_for_mei(mei_root, scan_path=local_scan, surface_index=page_idx)
+            if page_geom is not None:
+                page_mids = {m["measure_id"] for b in bundles for m in b.get("measures", []) if m.get("measure_id")}
+                pos_res = ng.score_notes(mei_root, page_geom, measure_ids=page_mids or None)
+                position_data = ng.build_workbench_position_data(mei_root, page_geom, pos_res)
         out_html = stage3_dir / f"review_{work_key}_p{page_idx:02d}_{page_no:05d}.html"
         title = f"MEI Review Workbench · {work_mei.stem} p.{page_idx} ({bsb_stem}, DdT p. {printed_page})"
         out_path = build_3pane_review_html(
@@ -245,6 +255,7 @@ def render_work_review_pages(
             facs_image_path=None,
             gate_report=gate,
             out_html=out_html,
+            position_data=position_data,
         )
         rendered_pages.append({
             "work_key": work_key,
@@ -269,10 +280,16 @@ def render_work_review_pages(
     }
 
 
-def _render_work_worker(payload: tuple[dict[str, Any], str, bool]) -> dict[str, Any]:
-    work_entry, root_str, require_pass = payload
+def _render_work_worker(payload: tuple[Any, ...]) -> dict[str, Any]:
+    work_entry, root_str, require_pass = payload[:3]
+    position_check = bool(payload[3]) if len(payload) > 3 else False
     ensure_c_locale()
-    return render_work_review_pages(work_entry, root=Path(root_str), require_pass=require_pass)
+    return render_work_review_pages(
+        work_entry,
+        root=Path(root_str),
+        require_pass=require_pass,
+        position_check=position_check,
+    )
 
 
 def cleanup_legacy_part1_htmls(root: Path = ROOT) -> dict[str, int]:
@@ -1528,6 +1545,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=ROOT,
         help="Repository root (default: project root)",
     )
+    ap.add_argument(
+        "--position-check",
+        action="store_true",
+        help="Compute CV notehead-position flags and Staff Ruler overlays for rendered Workbench pages",
+    )
     return ap
 
 
@@ -1546,7 +1568,7 @@ def main(argv: list[str] | None = None) -> int:
         t_start = time.monotonic()
         workers = max(1, min(int(args.workers), len(to_render)))
         print(f"Rendering {len(to_render)} work(s) in work mode with {workers} worker(s)...", flush=True)
-        payloads = [(w, str(root), True) for w in to_render]
+        payloads = [(w, str(root), True, bool(args.position_check)) for w in to_render]
         results: list[dict[str, Any]] = []
         if workers == 1:
             for item in payloads:

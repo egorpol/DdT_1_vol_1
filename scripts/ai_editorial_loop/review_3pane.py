@@ -719,10 +719,16 @@ def extract_facsimile_details(
         return [x1, y1, x2, y2]
 
     system_crops: dict[str, list[int]] = {}
+    measure_crops: dict[str, list[int]] = {}
     for s_rec in facs_crops.get("systems") or []:
         bbox = s_rec.get("bbox")
         if isinstance(bbox, (list, tuple)) and len(bbox) == 4:
             system_crops[str(int(s_rec["system"]))] = _image_crop_to_surface_box(bbox)
+        for m_rec in s_rec.get("measures") or []:
+            mbbox = m_rec.get("bbox")
+            mmid = str(m_rec.get("measure_id") or "")
+            if mmid and isinstance(mbbox, (list, tuple)) and len(mbbox) == 4:
+                measure_crops[mmid] = _image_crop_to_surface_box(mbbox)
 
     page_image = ""
     repo_root = Path(__file__).resolve().parents[2]
@@ -767,6 +773,7 @@ def extract_facsimile_details(
         "image_size": [img_w, img_h] if (img_w > 0 and img_h > 0) else None,
         "page_image": page_image,
         "system_crops": system_crops,
+        "measure_crops": measure_crops,
         "zones": zones_out,
         "measures": ordered_measures,
         "existing_mei_ids": existing_mei_ids,
@@ -1164,6 +1171,7 @@ def build_3pane_review_html(
     stage0_dir: Path | None = None,
     render_mode: str | None = None,
     facs_image_path: Path | None = None,
+    position_data: dict[str, Any] | None = None,
 ) -> Path:
     """Write the interactive Review Workbench (v3) HTML page and return its path."""
     _validate_choice("default_scope", default_scope, VALID_SCOPES)
@@ -1255,6 +1263,74 @@ def build_3pane_review_html(
     def repo_rel(path: Path | None) -> str:
         return os.path.relpath(path.resolve(), repo_root) if path is not None else ""
 
+    # Normalize optional CV notehead-position data & map pixel coordinates into surface space.
+    pos_payload: dict[str, Any] = {}
+    pos_measures: dict[str, dict[str, Any]] = {}
+    pos_rulers_by_sys: dict[str, Any] = {}
+    if isinstance(position_data, dict) and position_data:
+        s_bounds_pos = facsimile_data.get("surface_bounds") or {}
+        s_ulx = float(s_bounds_pos.get("ulx", 0))
+        s_uly = float(s_bounds_pos.get("uly", 0))
+        s_w = float(facsimile_data.get("width") or 0)
+        s_h = float(facsimile_data.get("height") or 0)
+        p_im = position_data.get("image_size") or facsimile_data.get("image_size")
+        im_w = float(p_im[0]) if isinstance(p_im, (list, tuple)) and len(p_im) == 2 else 0.0
+        im_h = float(p_im[1]) if isinstance(p_im, (list, tuple)) and len(p_im) == 2 else 0.0
+        scale_x = (s_w / im_w) if (im_w > 0 and s_w > 0) else 1.0
+        scale_y = (s_h / im_h) if (im_h > 0 and s_h > 0) else 1.0
+
+        def _map_pt(px: float, py: float) -> list[float]:
+            return [round(s_ulx + float(px) * scale_x, 1), round(s_uly + float(py) * scale_y, 1)]
+
+        for mid_k, mrec in (position_data.get("measures") or {}).items():
+            mc = dict(mrec)
+            mapped_fn = []
+            for fn in mrec.get("flagged_notes") or []:
+                fc = dict(fn)
+                if "abs_x" in fc and "abs_y_enc" in fc:
+                    mx, my = _map_pt(fc["abs_x"], fc["abs_y_enc"])
+                    fc["surf_x"] = mx
+                    fc["surf_y_enc"] = my
+                    if "abs_y_best" in fc:
+                        _, myb = _map_pt(fc["abs_x"], fc["abs_y_best"])
+                        fc["surf_y_best"] = myb
+                mapped_fn.append(fc)
+            mc["flagged_notes"] = mapped_fn
+            pos_measures[str(mid_k)] = mc
+
+        for sk_raw, rsys in (position_data.get("rulers_by_system") or {}).items():
+            staves_mapped = []
+            for st_r in rsys.get("staves") or []:
+                lines_mapped = [
+                    [_map_pt(pt[0], pt[1]) for pt in line_pts]
+                    for line_pts in (st_r.get("lines") or [])
+                ]
+                staves_mapped.append({
+                    "staff_n": st_r.get("staff_n"),
+                    "clef": st_r.get("clef", ""),
+                    "median_spacing": round(float(st_r.get("median_spacing", 18.4)) * scale_y, 2),
+                    "line_labels": list(st_r.get("line_labels") or []),
+                    "lines": lines_mapped,
+                })
+            pos_rulers_by_sys[str(sk_raw)] = {
+                "system": rsys.get("system"),
+                "staves": staves_mapped,
+            }
+
+        pos_payload = {
+            "threshold": position_data.get("threshold", 0.70),
+            "breve_threshold": position_data.get("breve_threshold", 0.50),
+            "flagged_measure_count": sum(1 for m in pos_measures.values() if m.get("flagged")),
+            "measures": pos_measures,
+            "rulers_by_system": pos_rulers_by_sys,
+        }
+
+    has_position_data = bool(pos_measures or pos_rulers_by_sys)
+    has_position_flags = bool(pos_payload.get("flagged_measure_count"))
+    has_staff_rulers = bool(pos_rulers_by_sys)
+    default_ruler_state = "on" if has_staff_rulers else "off"
+    default_sort_state = "flagged" if has_position_flags else "score"
+
     review_meta = {
         "workbench_version": 3,
         "review_id": out_html.stem,
@@ -1274,6 +1350,8 @@ def build_3pane_review_html(
         "total_zones": len(facsimile_data.get("zones", [])),
         "has_interactive_svg": bool(system_svgs),
         "has_audio": has_audio,
+        "has_position_data": has_position_data,
+        "position_flagged_count": int(pos_payload.get("flagged_measure_count") or 0),
         "gate_passed": gate_report.get("passed", False),
         "gate_blocking_errors": gate_report.get("blocking_error_count", 0),
         "gate_warnings": gate_report.get("warning_count", 0),
@@ -1289,8 +1367,9 @@ def build_3pane_review_html(
 
     original_mei_payload: dict[str, dict[str, str]] = {"systems": {}, "measures": {}}
     sections_html: list[str] = []
+    measure_crops_map = facsimile_data.get("measure_crops") or {}
 
-    for bundle in bundles:
+    for sys_orig_idx, bundle in enumerate(bundles):
         sys_no = int(bundle["system"])
         sys_key = f"sys-{sys_no}"
         facs_sys_src = _rel_src(bundle["crops"].get("facs_system_png"), out_html)
@@ -1336,7 +1415,9 @@ def build_3pane_review_html(
         sys_has_findings = "1" if bundle.get("findings_count") else "0"
 
         bars_html: list[str] = []
-        for m in bundle["measures"]:
+        sys_pos_flagged_count = 0
+        sys_pos_min_score = 1.0
+        for bar_orig_idx, m in enumerate(bundle["measures"]):
             mid = m["measure_id"]
             mn = m["measure_n"]
             s_idx = m["system_measure_index"]
@@ -1353,15 +1434,63 @@ def build_3pane_review_html(
             has_events = "1" if m_events else "0"
             m_events_html = _render_event_chips_html(m_events, show_measure_prefix=False)
 
-            if findings:
+            pos_m = pos_measures.get(mid) or {}
+            pos_flagged = "1" if pos_m.get("flagged") else "0"
+            pos_min_sc = float(pos_m.get("min_score", 1.0)) if pos_m else 1.0
+            if pos_flagged == "1":
+                sys_pos_flagged_count += 1
+                sys_pos_min_score = min(sys_pos_min_score, pos_min_sc)
+
+            pos_items_html = ""
+            if pos_flagged == "1":
+                pos_lis = []
+                for fn in (pos_m.get("flagged_notes") or [])[:8]:
+                    best_hint = f" → print near {fn['best_pitch_label']}" if fn.get("best_pitch_label") else ""
+                    pos_lis.append(
+                        f'<li class="sev-error"><code>pitch_position</code>: '
+                        f'st.{html.escape(str(fn.get("staff_n", "?")))} '
+                        f'{html.escape(str(fn.get("pitch", "?")))} ({html.escape(str(fn.get("clef", "")))}, '
+                        f'dur={html.escape(str(fn.get("dur", "")))}) score={float(fn.get("score", 0.0)):.2f}'
+                        f'{html.escape(best_hint)}</li>'
+                    )
+                pos_items_html = "".join(pos_lis)
+
+            if findings or pos_items_html:
                 items = "".join(
                     f'<li class="sev-{html.escape(f.get("severity", "warning"), quote=True)}">'
                     f'<code>{html.escape(f.get("check", ""))}</code>: {html.escape(f.get("message", ""))}</li>'
                     for f in findings[:12]
-                )
+                ) + pos_items_html
                 findings_badges = f'<ul class="findings-list">{items}</ul>'
             else:
                 findings_badges = '<div class="clean-badge">Gate clean</div>'
+
+            pos_badge_html = (
+                f'<span class="sys-badge badge-pos-flag" title="CV notehead-position check flagged '
+                f'{int(pos_m.get("flagged_note_count", 0))} note(s) (min score {pos_min_sc:.2f})">'
+                f'⚠ Pitch {pos_min_sc:.2f}</span>'
+                if pos_flagged == "1"
+                else ""
+            )
+
+            m_crop_box = measure_crops_map.get(mid)
+            if facs_m_src and m_crop_box and len(m_crop_box) == 4 and has_staff_rulers:
+                mx1, my1, mx2, my2 = m_crop_box
+                facs_m_content = (
+                    f'<div class="facs-stage" data-facs-scope="measure" data-system="{sys_no}" '
+                    f'data-measure-id="{html.escape(mid, quote=True)}" data-crop-box="{mx1},{my1},{mx2},{my2}">'
+                    f'<img loading="lazy" src="{html.escape(facs_m_src, quote=True)}" '
+                    f'alt="Facsimile m.{html.escape(str(mn), quote=True)}" draggable="false">'
+                    f'<svg class="facs-ruler-svg" data-facs-scope="measure" data-system="{sys_no}" '
+                    f'data-measure-id="{html.escape(mid, quote=True)}" '
+                    f'viewBox="{mx1} {my1} {max(1, mx2 - mx1)} {max(1, my2 - my1)}" '
+                    f'preserveAspectRatio="none" aria-label="Staff ruler overlay for m.{html.escape(str(mn), quote=True)}"></svg>'
+                    f'</div>'
+                )
+            elif facs_m_src:
+                facs_m_content = f'<img loading="lazy" src="{html.escape(facs_m_src, quote=True)}" alt="Facsimile m.{html.escape(str(mn), quote=True)}">'
+            else:
+                facs_m_content = '<div class="missing">No crop</div>'
 
             alignment_badges = "".join(
                 f'<span class="sys-badge badge-warn">{label}</span>'
@@ -1414,10 +1543,11 @@ def build_3pane_review_html(
             bar_has_audio = has_audio and (mid in audio_measure_windows)
             # Pane order: 1. Facsimile, 2. AI-Edited MEI, 3. Raw OMR (hidden by default)
             bars_html.append(f"""
-            <article class="bar-card" data-bar-id="{html.escape(bar_id, quote=True)}" data-measure-n="{html.escape(str(mn), quote=True)}" data-system="{sys_no}" data-flagged="{has_findings}" data-kb="{has_kb}" data-events="{has_events}">
+            <article class="bar-card" data-bar-id="{html.escape(bar_id, quote=True)}" data-measure-n="{html.escape(str(mn), quote=True)}" data-system="{sys_no}" data-orig-index="{bar_orig_idx}" data-flagged="{has_findings}" data-pos-flagged="{pos_flagged}" data-pos-score="{pos_min_sc:.4f}" data-kb="{has_kb}" data-events="{has_events}">
               <header class="bar-head">
                 <div class="bar-title">
                   <strong>{html.escape(f"m. {mn}" if mn else f"Zone {s_idx}")}</strong>
+                  {pos_badge_html}
                   {alignment_badges}
                   <span class="edited-pill is-hidden" data-edited-badge>MEI edited</span>
                   <span class="muted">Sys {sys_no}, T.{s_idx} · <code>{html.escape(mid)}</code> · {html.escape(fills_txt)}</span>
@@ -1436,7 +1566,7 @@ def build_3pane_review_html(
               <div class="bar-panes">
                 <figure class="pane pane-facs">
                   <figcaption><span class="pane-tag tag-facs">Facsimile</span> BSB 1892</figcaption>
-                  <div class="img-wrap">{'<img loading="lazy" src="' + html.escape(facs_m_src, quote=True) + '" alt="Facsimile m.' + html.escape(str(mn), quote=True) + '">' if facs_m_src else '<div class="missing">No crop</div>'}</div>
+                  <div class="img-wrap">{facs_m_content}</div>
                 </figure>
                 <figure class="pane pane-edited">
                   <figcaption><span class="pane-tag tag-edited">AI-Edited MEI</span> Verovio 6.4.1{' (Interactive SVG)' if (m_vb and sys_no in system_svgs) else ''} <span class="stale-svg-badge is-hidden" data-stale-svg-badge>XML edited — re-render via CLI to update SVG</span></figcaption>
@@ -1480,10 +1610,18 @@ def build_3pane_review_html(
         sys_crop_box = (facsimile_data.get("system_crops") or {}).get(str(sys_no))
         if facs_sys_src and sys_crop_box and len(sys_crop_box) == 4:
             cx1, cy1, cx2, cy2 = sys_crop_box
+            sys_ruler_svg = (
+                f'<svg class="facs-ruler-svg" data-facs-scope="system" data-system="{sys_no}" '
+                f'viewBox="{cx1} {cy1} {max(1, cx2 - cx1)} {max(1, cy2 - cy1)}" '
+                f'preserveAspectRatio="none" aria-label="Staff ruler overlay for System {sys_no}"></svg>'
+                if has_staff_rulers
+                else ""
+            )
             facs_sys_content = (
                 f'<div class="facs-stage" data-facs-scope="system" data-system="{sys_no}" '
                 f'data-crop-box="{cx1},{cy1},{cx2},{cy2}">'
                 f'<img src="{html.escape(facs_sys_src, quote=True)}" alt="Facsimile system {sys_no}" draggable="false">'
+                f'{sys_ruler_svg}'
                 f'<svg class="facs-zones-svg" data-facs-scope="system" data-system="{sys_no}" '
                 f'viewBox="{cx1} {cy1} {max(1, cx2 - cx1)} {max(1, cy2 - cy1)}" '
                 f'preserveAspectRatio="none" aria-label="Facsimile measure bounding boxes for System {sys_no}"></svg>'
@@ -1505,12 +1643,19 @@ def build_3pane_review_html(
             ed_sys_label = f"Verovio 6.4.1 (Sys {sys_no})"
 
         sys_has_audio = has_audio and (str(sys_no) in audio_system_windows)
+        sys_pos_flagged = "1" if sys_pos_flagged_count > 0 else "0"
+        sys_pos_badge = (
+            f'<span class="sys-badge badge-pos-flag">⚠ {sys_pos_flagged_count} pitch flag(s)</span>'
+            if sys_pos_flagged_count > 0
+            else ""
+        )
         sections_html.append(f"""
-        <section class="system-block" id="{sys_key}" data-system="{sys_no}" data-bar-range="{html.escape(bar_range_str, quote=True)}" data-flagged="{sys_has_findings}" data-kb="{sys_has_kb}" data-events="{sys_has_events}">
+        <section class="system-block" id="{sys_key}" data-system="{sys_no}" data-orig-index="{sys_orig_idx}" data-bar-range="{html.escape(bar_range_str, quote=True)}" data-flagged="{sys_has_findings}" data-pos-flagged="{sys_pos_flagged}" data-pos-score="{sys_pos_min_score:.4f}" data-kb="{sys_has_kb}" data-events="{sys_has_events}">
           <header class="sys-head">
             <div class="sys-title">
               <h2>System {sys_no} <span class="muted">({html.escape(bar_range_str)} · {bundle['measure_count']} bars · {html.escape(meter_str)} · {html.escape(clefs_str)} · key {html.escape(inc['key_sig'])})</span></h2>
               <span class="sys-badge {'badge-warn' if bundle['findings_count'] else 'badge-ok'}">{bundle['findings_count']} finding(s)</span>
+              {sys_pos_badge}
               <span class="edited-pill is-hidden" data-sys-edited-badge>Sys MEI edited</span>
               <span class="sys-badge badge-warn is-hidden" data-sys-conflict-badge>⚠ Sys Pass with Major bar</span>
             </div>
@@ -1602,6 +1747,7 @@ def build_3pane_review_html(
     mei_json = _safe_script_json(original_mei_payload)
     facs_json = _safe_script_json(facsimile_data)
     audio_json = _safe_script_json(audio_data)
+    position_json = _safe_script_json(pos_payload)
     workbench_js = _WORKBENCH_JS_PATH.read_text(encoding="utf-8")
 
     page_html = f"""<!doctype html>
@@ -1987,6 +2133,30 @@ def build_3pane_review_html(
     position: absolute; inset: 0; width: 100%; height: 100%;
     overflow: visible;
   }}
+  .facs-ruler-svg {{
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    overflow: visible; pointer-events: none;
+  }}
+  body[data-ruler="off"] .facs-ruler-svg {{ display: none; }}
+  .ruler-line {{
+    fill: none; stroke: rgba(37, 99, 235, 0.58); stroke-width: 1.4; vector-effect: non-scaling-stroke;
+  }}
+  .ruler-ledger {{
+    fill: none; stroke: rgba(37, 99, 235, 0.30); stroke-width: 1.1; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke;
+  }}
+  .ruler-label {{
+    font: 700 22px/1 var(--mono); fill: #1d4ed8;
+    paint-order: stroke; stroke: rgba(255, 255, 255, 0.92); stroke-width: 5px;
+    pointer-events: none; user-select: none;
+  }}
+  .ruler-mark-enc {{
+    fill: rgba(220, 38, 38, 0.16); stroke: #dc2626; stroke-width: 2.2; vector-effect: non-scaling-stroke;
+  }}
+  .ruler-mark-best {{
+    fill: rgba(22, 163, 74, 0.14); stroke: #16a34a; stroke-width: 2.0; stroke-dasharray: 4 2; vector-effect: non-scaling-stroke;
+  }}
+  .badge-pos-flag {{ background: var(--major-bg); color: var(--major); border-color: #fca5a5; }}
+  .bar-card[data-pos-flagged="1"] {{ border-color: #f87171; box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.18); }}
   body[data-zones="off"] .facs-zones-svg {{ display: none; }}
   .facs-zones-svg.draw-mode {{ cursor: crosshair; }}
   .facs-zone-rect {{
@@ -2244,7 +2414,7 @@ def build_3pane_review_html(
   .missing {{ padding: 14px; text-align: center; color: var(--muted); font-size: 0.8rem; width: 100%; }}
 </style>
 </head>
-<body data-layout="{html.escape(default_layout, quote=True)}" data-scope="{html.escape(default_scope, quote=True)}" data-raw="{html.escape(default_raw, quote=True)}" data-code="{html.escape(default_code, quote=True)}" data-zoom="{html.escape(default_zoom, quote=True)}" data-zones="{html.escape(default_zones, quote=True)}">
+<body data-layout="{html.escape(default_layout, quote=True)}" data-scope="{html.escape(default_scope, quote=True)}" data-raw="{html.escape(default_raw, quote=True)}" data-code="{html.escape(default_code, quote=True)}" data-zoom="{html.escape(default_zoom, quote=True)}" data-zones="{html.escape(default_zones, quote=True)}" data-ruler="{default_ruler_state}" data-sort="{default_sort_state}">
 <header class="topbar">
   <div class="topbar-row">
     <div class="title-block">
@@ -2269,11 +2439,14 @@ def build_3pane_review_html(
         <option value="ungraded">Ungraded only</option>
         <option value="issues">Minor + Major</option>
         <option value="flagged">Gate-flagged</option>
+        <option value="position">Position-flagged</option>
         <option value="kb">Kritische Bemerkungen</option>
         <option value="events">Has Text / Events</option>
         <option value="modified">Edited MEI / Zones / Notes</option>
       </select>
       <span class="muted" id="filter-count" aria-live="polite"></span>
+      <button type="button" id="toggle-sort-btn" class="toggle-pill{' is-hidden' if not has_position_flags else ''}" aria-pressed="{'true' if default_sort_state == 'flagged' else 'false'}" title="Sort position-flagged systems and bars first (lowest optical score first)">{'Order: Flagged first' if default_sort_state == 'flagged' else 'Order: Score'}</button>
+      <button type="button" id="toggle-ruler-btn" class="toggle-pill{' is-hidden' if not has_staff_rulers else ''}" aria-pressed="{'true' if default_ruler_state == 'on' else 'false'}" title="Toggle measured warped Staff Ruler overlay on facsimile panes (G)">{'Ruler: On' if default_ruler_state == 'on' else 'Ruler: Off'}</button>
       <button type="button" id="toggle-audio-btn" class="{'is-hidden' if not has_audio else ''}" aria-controls="audio-row" aria-expanded="{'true' if has_audio else 'false'}" title="Show or hide offline audio &amp; tempo controls (slider, %, BPM, sound, loop, staff mute)">♪ 100% · ♩{audio_bpm_val}</button>
       <button type="button" id="toggle-settings-btn" aria-controls="settings-bar" aria-expanded="false">View ▾</button>
     </div>
@@ -2442,6 +2615,7 @@ def build_3pane_review_html(
 <script type="application/json" id="review-orig-mei-data">{mei_json}</script>
 <script type="application/json" id="review-facs-data">{facs_json}</script>
 <script type="application/json" id="review-audio-data">{audio_json}</script>
+<script type="application/json" id="review-position-data">{position_json}</script>
 <script>
 window.__REVIEW_META__ = {meta_json};
 </script>

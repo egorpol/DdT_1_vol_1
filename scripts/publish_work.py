@@ -388,6 +388,9 @@ def publish_work(
     skip_site: bool = False,
     render_review: bool = False,
     allow_rest_collisions: bool = False,
+    position_decisions: Path | None = None,
+    allow_unresolved_position_flags: bool = False,
+    skip_position_gate: bool = False,
     site_out: Path | None = None,
     gate_json_out: Path | None = None,
 ) -> dict[str, Any]:
@@ -419,6 +422,16 @@ def publish_work(
         if stage3_dir_raw
         else None
     )
+    stage2_dir_raw = spec.get("stage2_dir")
+    stage2_dir = (
+        (Path(stage2_dir_raw) if Path(stage2_dir_raw).is_absolute() else (root / stage2_dir_raw))
+        if stage2_dir_raw
+        else (stage3_dir.parent / "stage2" if stage3_dir is not None else None)
+    )
+    pos_decisions_path = position_decisions
+    if pos_decisions_path is None and spec.get("position_decisions"):
+        pd_raw = Path(str(spec["position_decisions"]))
+        pos_decisions_path = pd_raw if pd_raw.is_absolute() else (root / pd_raw)
 
     out_rel = str(spec.get("file") or f"01_scheidt_tabulatura_nova_final/{work_key}_corr.mei")
     final_rel = str(spec.get("final_file") or f"01_scheidt_tabulatura_nova_final/{work_key}.mei")
@@ -462,6 +475,23 @@ def publish_work(
         "output_mei": str(out_mei),
         "steps": {},
     }
+
+    # Check unresolved Stage 2 position flags and Stage 3/Workbench pitch-edit holds.
+    from ai_editorial_loop.notehead_geometry import check_unresolved_position_flags
+
+    unit_stems = {p.name.removesuffix("_stage3.mei") for p in input_meis} if input_meis else {
+        f"bsb00023110_{p:05d}" for p in pages
+    }
+    position_gate_report = (
+        {"skipped": True, "passed": True, "unresolved_flag_count": 0, "unresolved_hold_count": 0}
+        if skip_position_gate
+        else check_unresolved_position_flags(
+            stage2_dir=stage2_dir,
+            stage3_dir=stage3_dir,
+            decisions_path=pos_decisions_path,
+            unit_stems=unit_stems or None,
+        )
+    )
 
     if dry_run:
         manifest_plan = {}
@@ -508,6 +538,7 @@ def publish_work(
                 dry_run=True,
             )
         result["steps"] = {
+            "position_gate": position_gate_report,
             "page_rest_fix": "skip" if (skip_page_rest_fix or skip_assemble) else f"would polish {len(input_meis)} page MEI(s)",
             "assemble": "skip" if skip_assemble else f"would assemble {len(input_meis)} page(s) -> {out_rel_portable}",
             "work_rest_fix": "skip" if skip_work_rest_fix else f"would polish {out_rel_portable} and verify 0 SVG collisions",
@@ -519,6 +550,20 @@ def publish_work(
         }
         result["elapsed_s"] = round(time.monotonic() - t0, 2)
         return result
+
+    result["steps"]["position_gate"] = position_gate_report
+    if not position_gate_report.get("passed", True) and not allow_unresolved_position_flags:
+        flag_n = position_gate_report.get("unresolved_flag_count", 0)
+        hold_n = position_gate_report.get("unresolved_hold_count", 0)
+        sample_ids = [
+            f"{r.get('unit_id')}:{r.get('measure_id')}(m.{r.get('measure_n')})"
+            for r in (position_gate_report.get("unresolved_flags", []) + position_gate_report.get("unresolved_holds", []))[:5]
+        ]
+        raise RuntimeError(
+            f"Position gate FAILED for {work_key}: {flag_n} unresolved Stage-2 flag(s) and "
+            f"{hold_n} unresolved pitch-edit hold(s) lack recorded decisions in position_decisions.json "
+            f"(examples: {', '.join(sample_ids)}). Record decisions or pass --allow-unresolved-position-flags."
+        )
 
     import assemble_work_mei
     import fix_rest_placements
@@ -742,6 +787,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--skip-site", action="store_true", help="Skip build_site.py")
     ap.add_argument("--render-review", action="store_true", help="Also render Review Workbench v3 HTML per assembled page")
     ap.add_argument("--allow-rest-collisions", action="store_true", help="Do not fail if exact SVG rest collisions remain")
+    ap.add_argument("--position-decisions", type=Path, default=None, help="JSON recording human decisions for flagged/held bars")
+    ap.add_argument("--allow-unresolved-position-flags", action="store_true", help="Do not block publication on unresolved position flags/holds")
+    ap.add_argument("--skip-position-gate", action="store_true", help="Skip checking Stage 2/3 position flags and holds")
     return ap
 
 
@@ -788,6 +836,9 @@ def main(argv: list[str] | None = None) -> int:
         skip_site=args.skip_site,
         render_review=args.render_review,
         allow_rest_collisions=args.allow_rest_collisions,
+        position_decisions=args.position_decisions,
+        allow_unresolved_position_flags=args.allow_unresolved_position_flags,
+        skip_position_gate=args.skip_position_gate,
         site_out=args.site_out,
         gate_json_out=args.gate_json_out,
     )

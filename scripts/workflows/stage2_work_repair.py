@@ -36,6 +36,7 @@ from ai_editorial_loop.stage2_workflow_common import (
     finalize_page_stage2,
     is_unit_already_converged,
     run_apply_and_gate,
+    run_post_stage2_position_check,
     select_manifest_units,
 )
 
@@ -157,6 +158,24 @@ async def repair_single_unit(page_rec: dict) -> dict:
         # Release per-page vision agents promptly before the next wave begins.
         sys_agents.clear()
 
+    position_check = run_post_stage2_position_check(
+        root=ROOT,
+        python_bin=PYTHON,
+        stage0_dir=STAGE0_DIR,
+        out_dir=OUT_DIR,
+        bsb_stem=bsb_stem,
+        unit_stem=unit_stem,
+        mei_path=current_mei,
+    )
+    if position_check is not None:
+        if position_check.get("error"):
+            log(f"[{unit_stem}] Post-Stage-2 position check warning (advisory, continuing): {position_check['error']}")
+        else:
+            log(
+                f"[{unit_stem}] Post-Stage-2 position check (advisory, no retry): "
+                f"{position_check['flagged_measure_count']}/{position_check.get('total_measures', 0)} bar(s) flagged"
+            )
+
     final_report = finalize_page_stage2(
         OUT_DIR,
         bsb_stem=bsb_stem,
@@ -167,6 +186,7 @@ async def repair_single_unit(page_rec: dict) -> dict:
         last_summary=last_summary,
         active_systems=active_systems,
         noop_stopped_systems=noop_stopped_systems,
+        position_check=position_check,
     )
     return compact_page_outcome(final_report, skipped=False)
 
