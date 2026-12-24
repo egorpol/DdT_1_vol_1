@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 import xml.etree.ElementTree as ET
 from collections import Counter
@@ -12,6 +13,36 @@ from urllib.parse import urlsplit, unquote
 MEI = 'http://www.music-encoding.org/ns/mei'
 ID = '{http://www.w3.org/XML/1998/namespace}id'
 NS = {'m': MEI}
+
+_PITCH_NAME = r"[a-g][♯♭#bn]?[0-8]\b"
+_STAFF_DISTANCE = (r"(?:steps?|seconds?|thirds?|fourths?|fifths?|sixths?|sevenths?|octaves?|"
+                   r"staff positions?|(?:ledger |staff )?lines?|spaces?|semitones?|tones?)")
+_PRINT_CLAIM = re.compile(
+    r"\b(?:"
+    r"clef[ -](?:position[ -])?(?:slip|error|fault)"
+    r"|(?:misaligned|misplaced|offset)\s+(?:the\s+(?:noteheads?|notes?|longas?|breves?)\s+)?vertically"
+    r"|vertically\s+(?:misaligned|misplaced|offset)"
+    r"|(?:too|slightly|engraved|printed)\s+(?:high|low)\b"
+    rf"|{_STAFF_DISTANCE}\s+(?:higher|lower|high|low)\b"
+    rf"|(?:an?|one|two|three|\d+)\s+(?:diatonic\s+)?{_STAFF_DISTANCE}\s+(?:above|below)\b"
+    r"|(?:wrong|incorrect)\s+(?:pitch(?: height)?|vertical position|staff position|engraving height)\b"
+    r"|pitch\s+(?:error|misprint|fault)\b[^.;]{0,40}\b(?:print|edition|source|engraving)\b"
+    rf"|misprint\b[^.;]{{0,100}}\b{_PITCH_NAME}\s+should\s+(?:read|be)\s+{_PITCH_NAME}"
+    rf"|(?:print|edition|source)\s+(?:shows|reads|has)\s+{_PITCH_NAME}\s+where\b"
+    rf"[^.;]{{0,45}}\b(?:requires?|calls? for|expects?)\s+{_PITCH_NAME}"
+    r"|(?:engraved|printed|set)\s+(?:on|in|at|as)\s+(?:the\s+)?"
+    r"(?:pitch\s+)?(?:[a-g][♯♭#bn]?[0-8]\b|(?:staff\s+)?(?:space|line)\s+\d+\b"
+    r"|(?:first|second|third|fourth|fifth|top|bottom)\s+(?:staff\s+)?(?:space|line)\b)"
+    r"[^.;]{0,100}\b(?:rather than|instead of|where\s+[^.;]{0,30}\s+should)\b"
+    r")", re.IGNORECASE,
+)
+_REST_PLACEMENT = re.compile(
+    r"\brest(?:[- ](?:punch|glyph|symbol))?\s+(?:is\s+)?"
+    r"(?:sits?|hangs?|engraved|printed|placed)\s+(?:(?:too|slightly)\s+)?"
+    rf"(?:(?:an?|one|two|three|\d+)\s+(?:diatonic\s+)?{_STAFF_DISTANCE}\s+)?"
+    r"(?:higher|lower|high|low|above|below)\b",
+    re.IGNORECASE,
+)
 
 
 def text(element):
@@ -29,6 +60,33 @@ def reviewed(review, digest):
         return date.fromisoformat(review.get('date', '')) <= date.today()
     except (TypeError, ValueError):
         return False
+
+
+def unverified_print_claims(root, work, digest):
+    """Yield source-pitch claims without local human or measured evidence."""
+    music = root.find('m:music', NS)
+    if music is None:
+        return
+    automated = {'resp.ai_loop', 'resp.camat'}
+    human = {'#' + node.get(ID) for node in root.iter(f'{{{MEI}}}respStmt')
+             if node.get(ID) and node.get(ID) not in automated}
+    for annotation in music.findall('.//m:annot[@type="editorial"][@label="encoding-note"]', NS):
+        if not _PRINT_CLAIM.search(_REST_PLACEMENT.sub(' ', text(annotation))):
+            continue
+        if human.intersection(annotation.get('resp', '').split()):
+            continue
+        aid = annotation.get(ID)
+        if reviewed((work.get('annotation_reviews') or {}).get(aid), digest):
+            continue
+        evidence = (work.get('annotation_optical_evidence') or {}).get(aid)
+        if (isinstance(evidence, dict) and evidence.get('input_sha256') == digest
+                and evidence.get('verified') is True
+                and any(type(value) is int or (type(value) is float and math.isfinite(value))
+                        for key, value in evidence.items()
+                        if key in {'score', 'position', 'measured_score', 'measured_position',
+                                   'encoded_pos', 'best_pos', 'best_pos_score'})):
+            continue
+        yield annotation
 
 
 def edition_rows(work, *, root_dir: Path, profile: dict, manifest: dict, mode: str) -> list[dict]:
@@ -122,6 +180,11 @@ def edition_rows(work, *, root_dir: Path, profile: dict, manifest: dict, mode: s
             add('printed_page_range', 'Printed page range disagrees with the selected work.', base)
     music = root.find('m:music', NS)
     if music is not None:
+        for annotation in unverified_print_claims(root, work, digest):
+            add('print_claim_evidence',
+                'Printed pitch or height claim requires human responsibility, hash-bound review, or measured optical evidence.',
+                annotation, actual=text(annotation),
+                hard=mode == 'release' or profile.get('reject_unverified_print_claims_on_review') is True)
         missing = Counter(element.tag.rsplit('}',1)[-1] for element in music.iter()
                           if element.tag.rsplit('}',1)[-1] in profile['event_elements'] and not element.get(ID))
         if missing:

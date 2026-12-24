@@ -8,7 +8,10 @@ from __future__ import annotations
 import copy
 import re
 import xml.etree.ElementTree as ET
+from collections import defaultdict
+from fractions import Fraction
 from pathlib import Path
+from statistics import fmean
 from typing import Any
 
 from .dsl import (
@@ -667,6 +670,53 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
         annot.text = text_val
         return {"op": op, "annot_id": aid, "measure_id": mid}
 
+    if op in ("remove_editorial_annot", "update_editorial_annot"):
+        aid = op_spec.get("annot_id")
+        annot = by_id.get(str(aid))
+        if not aid or annot is None or annot.tag != f"{MEI}annot":
+            raise PatchError(f"{op}: annot_id {aid!r} not found")
+        if op == "remove_editorial_annot":
+            parent = parents.get(annot)
+            if parent is None:
+                raise PatchError(f"{op}: annot_id {aid!r} has no parent")
+            parent.remove(annot)
+            return {"op": op, "annot_id": aid}
+        updates = {key: op_spec[key] for key in ("text", "resp", "plist", "label", "source") if key in op_spec}
+        if not updates:
+            raise PatchError(f"{op}: supply at least one annotation field")
+        for key, value in updates.items():
+            if key == "plist" and isinstance(value, list) and all(isinstance(p, str) for p in value):
+                value = " ".join(value)
+            if key == "source" and value is None:
+                annot.attrib.pop(key, None)
+                continue
+            if not isinstance(value, str):
+                raise PatchError(f"{op}: {key} must be a string")
+            value = value.strip()
+            if key in ("text", "plist", "resp", "label") and not value:
+                raise PatchError(f"{op}: {key} must be non-empty")
+            if key == "plist":
+                tokens = value.split()
+                if "#" in tokens:
+                    raise PatchError(f"{op}: plist contains an empty pointer")
+                value = " ".join("#" + tok.removeprefix("#") for tok in tokens)
+            if key == "resp":
+                pointers = value.split()
+                if any(not p.startswith("#") or by_id.get(p[1:]) is None
+                       or by_id[p[1:]].tag != f"{MEI}respStmt" for p in pointers):
+                    raise PatchError(f"{op}: resp must point to local respStmt elements")
+                value = " ".join(pointers)
+            updates[key] = value
+            if key == "text":
+                for child in list(annot):
+                    annot.remove(child)
+                annot.text = value
+            elif key == "source" and not value:
+                annot.attrib.pop(key, None)
+            else:
+                annot.set(key, value)
+        return {"op": op, "annot_id": aid, **updates}
+
     if op == "set_cross_staff":
         raw_ids = op_spec.get("event_ids")
         if raw_ids is None:
@@ -960,7 +1010,7 @@ def _op_target_measure_id(
     mid = op_spec.get("measure_id")
     if mid:
         return str(mid)
-    for key in ("note_id", "target_id", "event_id", "id", "startid", "endid", "element_id"):
+    for key in ("note_id", "target_id", "event_id", "id", "startid", "endid", "element_id", "annot_id"):
         val = op_spec.get(key)
         if not val:
             continue
@@ -971,6 +1021,138 @@ def _op_target_measure_id(
             if m_el is not None and m_el.get(XML_ID):
                 return str(m_el.get(XML_ID))
     return None
+
+
+def measure_surface_indices(root: ET.Element) -> dict[str, int]:
+    """Map measure IDs to 1-based facsimile surfaces using zones and page breaks."""
+    surfaces = root.findall(f".//{MEI}facsimile/{MEI}surface")
+    surface_ids = {s.get(XML_ID): i for i, s in enumerate(surfaces, 1) if s.get(XML_ID)}
+    zone_ids = {z.get(XML_ID): i for i, s in enumerate(surfaces, 1)
+                for z in s.iter(f"{MEI}zone") if z.get(XML_ID)}
+    active = 1 if len(surfaces) == 1 else None
+    owners = {}
+    for element in root.iter():
+        if element.tag == f"{MEI}pb":
+            active = surface_ids.get(element.get("facs", "").removeprefix("#"), active)
+        elif element.tag == f"{MEI}measure" and (mid := element.get(XML_ID)):
+            links = element.get("facs", "").split()
+            owner = zone_ids.get(links[0].removeprefix("#"), active) if links else active
+            if owner is not None:
+                owners[mid] = owner
+    return owners
+
+
+def _measure_pitch_inputs(root: ET.Element) -> dict[str, tuple]:
+    """Find changes that can affect the geometry scorer's per-measure note inputs."""
+    clef_attrs = ("shape", "line", "dis", "dis.place", "sameas")
+    attrs = {
+        "staff": ("n",), "layer": ("n",), "note": ("pname", "oct", "dur", "dots", "staff", "grace"),
+        "chord": ("dur", "dots", "staff"), "rest": ("dur", "dots"), "space": ("dur", "dots"),
+        "tuplet": ("num", "numbase"), "beam": (), "bTrem": (), "fTrem": (), "clef": clef_attrs,
+    }
+
+    def inputs(element):
+        return tuple((tag, tuple(child.get(attr) for attr in attrs[tag]), inputs(child))
+                     for child in element if isinstance(child.tag, str) and (tag := _local(child.tag)) in attrs)
+
+    def clef_values(element, prefix=""):
+        values = tuple(element.get(prefix + attr) for attr in clef_attrs[:4])
+        return values if values[0] and values[1] else None
+
+    clef_ids = {c.get(XML_ID): value for c in root.iter(f"{MEI}clef")
+                if c.get(XML_ID) and (value := clef_values(c))}
+
+    def clef_events(container, events, onset=Fraction(0), ratio=Fraction(1)):
+        for element in container:
+            if element.tag == f"{MEI}clef":
+                clef = clef_values(element) or clef_ids.get(element.get("sameas", "").removeprefix("#"))
+                if clef:
+                    events.append((onset, clef))
+            elif element.tag in (f"{MEI}beam", f"{MEI}bTrem", f"{MEI}fTrem", f"{MEI}tuplet"):
+                scale = (Fraction(int(element.get("numbase", "2")), int(element.get("num", "3")))
+                         if element.tag == f"{MEI}tuplet" else 1)
+                onset = clef_events(element, events, onset, ratio * scale)
+            elif element.tag in (f"{MEI}note", f"{MEI}chord", f"{MEI}rest", f"{MEI}space") and "grace" not in element.attrib:
+                timed = element
+                if element.tag == f"{MEI}chord" and not element.get("dur"):
+                    member = element.find(f"{MEI}note")
+                    if member is not None:
+                        timed = member
+                duration = VALID_DURS.get(timed.get("dur"), Fraction(0))
+                onset += duration * (2 - Fraction(1, 2 ** int(timed.get("dots", "0")))) * ratio
+        return onset
+
+    active, measures = {}, {}
+    for element in root.iter():
+        if element.tag == f"{MEI}score":
+            active.clear()
+        elif element.tag == f"{MEI}scoreDef":
+            for staff_def in element.iter(f"{MEI}staffDef"):
+                child = staff_def.find(f"{MEI}clef")
+                value = clef_values(child) if child is not None else clef_values(staff_def, "clef.")
+                if staff_def.get("n") and value:
+                    active[staff_def.get("n")] = value
+        elif element.tag == f"{MEI}measure":
+            entering = tuple(sorted(active.items()))
+            changes = {}
+            for staff in element.findall(f"{MEI}staff"):
+                staff_n = staff.get("n")
+                if not staff_n or staff.find(f".//{MEI}clef") is None:
+                    continue
+                events = []
+                for layer in staff.findall(f"{MEI}layer"):
+                    clef_events(layer, events)
+                if events:
+                    changes[staff_n] = tuple(dict.fromkeys(sorted(events, key=lambda event: event[0])))
+                    active[staff_n] = changes[staff_n][-1][1]
+            if mid := element.get(XML_ID):
+                measures[mid] = (inputs(element), (entering, tuple(sorted(changes.items()))))
+    return measures
+
+
+def _clef_changed_measures(before, after, measure_ids):
+    return [mid for mid in measure_ids if mid in before and mid in after and before[mid][1] != after[mid][1]]
+
+
+def _judge_clef_changes(ng, before, after, page, mids, *, threshold, breve_threshold):
+    """Compare printed positions for pitches whose staff positions shift under a clef edit."""
+    if not mids:
+        return []
+
+    def score(root):
+        return ng.score_notes(root, page, measure_ids=mids, threshold=threshold, breve_threshold=breve_threshold).by_measure_id
+
+    def groups(bar):
+        result = defaultdict(list)
+        for note in bar.notes:
+            key = (note.staff_n, note.layer_n, note.onset_q, note.pname, note.oct, note.dur)
+            result[key].append(note)
+        for notes in result.values():
+            notes.sort(key=lambda note: note.encoded_pos)
+        return result
+
+    old, new = score(before), score(after)
+    details = []
+    for mid in mids:
+        old_bar, new_bar = old.get(mid), new.get(mid)
+        if old_bar is None or new_bar is None:
+            details.append({"measure_id": mid, "status": "unscored", "reason": "clef_change_not_in_page_geometry"})
+            continue
+        old_notes, new_notes = groups(old_bar), groups(new_bar)
+        shifts = [(a, b) for key in old_notes.keys() & new_notes.keys()
+                  for a, b in zip(old_notes[key], new_notes[key]) if a.encoded_pos != b.encoded_pos]
+        if not shifts:
+            continue
+        before_mean = fmean(a.score for a, _ in shifts)
+        after_mean = fmean(b.score for _, b in shifts)
+        bar_fit = fmean(n.score for n in new_bar.notes) >= fmean(n.score for n in old_bar.notes) - 0.005
+        accepted = after_mean >= before_mean + 0.03 and bar_fit and not new_bar.flagged
+        details.append({"measure_id": mid, "measure_n": new_bar.measure_n, "system": new_bar.system_index,
+                        "status": "accept" if accepted else "hold",
+                        "reason": ("clef_change_improved_and_supported" if accepted else
+                                   f"m.{new_bar.measure_n} ({mid}): clef change unsupported ({before_mean:.3f} -> {after_mean:.3f})"),
+                        "shifted_note_count": len(shifts)})
+    return details
 
 
 def apply_patch_file(
@@ -988,6 +1170,7 @@ def apply_patch_file(
     position_source: str = "stage3",
     position_threshold: float | None = None,
     position_breve_threshold: float | None = None,
+    position_override_measure_ids: set[str] | None = None,
 ) -> dict[str, Any]:
     """Load an MEI file, apply typed ops transactionally, optionally gate pitch edits optically, and write out.
 
@@ -1008,16 +1191,70 @@ def apply_patch_file(
 
         thr = ng.DEFAULT_THRESHOLD if position_threshold is None else float(position_threshold)
         b_thr = ng.DEFAULT_BREVE_THRESHOLD if position_breve_threshold is None else float(position_breve_threshold)
-        page = position_page
-        if page is None:
-            page = ng.load_page_for_mei(root, scan_path=position_scan, zones=position_zones)
-        if page is None:
-            raise PatchError(
-                f"position_gate enabled for {mei_in}, but no scan/zones could be resolved for optical verification."
-            )
-
-        judgment = ng.judge_edit(root, new_root, page, threshold=thr, breve_threshold=b_thr)
-        held_details = [d for d in judgment.details if d.get("status") != "accept"]
+        overrides = position_override_measure_ids or set()
+        multi = (position_page is None and position_scan is None
+                 and len(root.findall(f".//{MEI}facsimile/{MEI}surface")) > 1)
+        if multi and position_zones is not None:
+            raise PatchError("position_zones require one explicit page or scan for a multi-surface MEI")
+        if multi or overrides:
+            before_staff = _measure_pitch_inputs(root)
+            after_staff = _measure_pitch_inputs(new_root)
+            candidates = [mid for mid in dict.fromkeys([*before_staff, *after_staff])
+                          if mid not in overrides and before_staff.get(mid) != after_staff.get(mid)]
+        pages = []
+        details = []
+        changed = []
+        reasons = []
+        if multi:
+            owners = measure_surface_indices(root)
+            grouped: dict[int | None, list[str]] = {}
+            for mid in candidates:
+                grouped.setdefault(owners.get(mid), []).append(mid)
+            for index, mids in sorted(grouped.items(), key=lambda pair: pair[0] or 0):
+                page = ng.load_page_for_mei(root, surface_index=index) if index is not None else None
+                if page is None:
+                    changed.extend(mids)
+                    details.extend({"measure_id": mid, "surface_index": index, "status": "unscored",
+                                    "reason": "scan_or_surface_unavailable"} for mid in mids)
+                    reasons.append(f"surface {index}: scan or zones unavailable")
+                else:
+                    pages.append((index, page, mids))
+        else:
+            page = position_page
+            if page is None:
+                page = ng.load_page_for_mei(root, scan_path=position_scan, zones=position_zones)
+            if page is None:
+                raise PatchError(
+                    f"position_gate enabled for {mei_in}, but no scan/zones could be resolved for optical verification."
+                )
+            pages.append((None, page, candidates if overrides else None))
+        for index, page, mids in pages:
+            judgment = ng.judge_edit(root, new_root, page, measure_ids=mids, threshold=thr, breve_threshold=b_thr)
+            page_details = {detail["measure_id"]: detail for detail in judgment.details}
+            pitch_changed = set(judgment.changed_measure_ids)
+            page_changed = pitch_changed.copy()
+            if multi:
+                clef_mids = _clef_changed_measures(before_staff, after_staff, mids)
+                for detail in _judge_clef_changes(ng, root, new_root, page, clef_mids,
+                                                  threshold=thr, breve_threshold=b_thr):
+                    mid = detail["measure_id"]
+                    page_changed.add(mid)
+                    if pitch := page_details.get(mid):
+                        page_details[mid] = {**pitch, "clef_judgment": detail}
+                        if detail["status"] != "accept":
+                            page_details[mid].update(status=detail["status"], reason=detail["reason"])
+                    else:
+                        page_details[mid] = detail
+            changed.extend(mid for mid in (mids if mids is not None else judgment.changed_measure_ids)
+                           if mid in page_changed)
+            if pitch_changed or not page_details:
+                reasons.append(judgment.reason)
+            if multi:
+                reasons.extend(d.get("clef_judgment", d)["reason"] for d in page_details.values()
+                               if "clef_judgment" in d or d["measure_id"] not in pitch_changed)
+            details.extend({**d, "surface_index": index} if index is not None else d for d in page_details.values())
+        reason = "; ".join(dict.fromkeys(reasons)) or "no_pitch_change"
+        held_details = [d for d in details if d.get("status") != "accept"]
         held_mids = {str(d["measure_id"]) for d in held_details if d.get("measure_id")}
 
         if held_mids:
@@ -1036,9 +1273,24 @@ def apply_patch_file(
 
             # Safety fallback: if a cross-measure op still mutated a held measure, hold the entire batch
             batch_fallback = False
-            recheck = ng.judge_edit(root, new_root, page, measure_ids=held_mids, threshold=thr, breve_threshold=b_thr)
-            if recheck.decision == "hold":
-                batch_fallback = True
+            checked = set()
+            accepted_staff = _measure_pitch_inputs(new_root) if multi else {}
+            for _, page, mids in pages:
+                recheck_mids = held_mids if mids is None else held_mids.intersection(mids)
+                if recheck_mids:
+                    checked.update(recheck_mids)
+                    recheck = ng.judge_edit(root, new_root, page, measure_ids=recheck_mids,
+                                            threshold=thr, breve_threshold=b_thr)
+                    batch_fallback |= recheck.decision == "hold"
+                    if multi:
+                        clef_mids = _clef_changed_measures(before_staff, accepted_staff, recheck_mids)
+                        batch_fallback |= any(
+                            d["status"] != "accept" for d in _judge_clef_changes(
+                                ng, root, new_root, page, clef_mids, threshold=thr, breve_threshold=b_thr)
+                        )
+            if unchecked := held_mids - checked:
+                batch_fallback |= any(before_staff.get(mid) != accepted_staff.get(mid) for mid in unchecked)
+            if batch_fallback:
                 new_root = copy.deepcopy(root)
                 applied = []
 
@@ -1054,7 +1306,7 @@ def apply_patch_file(
                     "measure_id": mid,
                     "measure_n": str(d.get("measure_n") or ""),
                     "system": d.get("system"),
-                    "reason": str(d.get("reason") or judgment.reason),
+                    "reason": str(d.get("reason") or reason),
                     "ops": rec_ops,
                     "optical_details": d,
                 })
@@ -1063,23 +1315,23 @@ def apply_patch_file(
             gate_summary = {
                 "enabled": True,
                 "decision": "partial_hold" if applied else "hold",
-                "reason": judgment.reason,
-                "changed_measure_ids": judgment.changed_measure_ids,
+                "reason": reason,
+                "changed_measure_ids": changed,
                 "held_measure_ids": sorted(held_mids),
                 "held_ops_count": held_ops_count,
                 "holds_file": str(holds_file),
-                "details": judgment.details,
+                "details": details,
             }
         else:
             gate_summary = {
                 "enabled": True,
                 "decision": "accept",
-                "reason": judgment.reason,
-                "changed_measure_ids": judgment.changed_measure_ids,
+                "reason": reason,
+                "changed_measure_ids": changed,
                 "held_measure_ids": [],
                 "held_ops_count": 0,
                 "holds_file": None,
-                "details": judgment.details,
+                "details": details,
             }
 
     xml_out = serialize_mei_with_pis(new_root, original_text=original_text)

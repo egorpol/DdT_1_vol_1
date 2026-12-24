@@ -19,6 +19,8 @@ from urllib.parse import parse_qs, unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 API_PATH = "/api/review-state"
+PACKET_API_PATH = "/api/packet-state"
+PACKET_SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 STORAGE_PREFIX = "ddt-01-review-v2:"
 BUNDLE_KIND = "review-workbench-bundle"
 FORMAT_VERSION = 1
@@ -225,6 +227,63 @@ class ReviewStateStore:
             return {"removed": removed, "entry_count": len(entries)}
 
 
+class PacketStateStore:
+    def __init__(self, root: Path, packet: str):
+        runs = root / "validation" / "runs"
+        self.path = runs / packet / "decisions.json"
+        if (runs.resolve() != runs or self.path.resolve() != self.path
+                or not self.path.is_relative_to(runs)):
+            raise ValueError("Packet state path escapes its storage directory")
+        self.packet = packet
+
+    def read(self) -> dict:
+        try:
+            data = load_json(self.path.read_text(encoding="utf-8"))
+            _json_bytes(data)
+        except FileNotFoundError:
+            return {}
+        except (ValueError, RecursionError) as exc:
+            raise ReviewStateError("Packet decisions.json is invalid") from exc
+        if not isinstance(data, dict) or not isinstance(data.get("decisions"), dict):
+            raise ReviewStateError("Packet decisions.json must contain a decisions object")
+        return data["decisions"]
+
+    def update(self, body: dict) -> dict:
+        if "decisions" in body:
+            if ("item_id" in body or "decision" in body or not isinstance(body["decisions"], dict)
+                    or any(not key.strip() or not isinstance(value, dict)
+                           for key, value in body["decisions"].items())):
+                raise ValueError("Expected a decisions object keyed by item ID")
+        elif (not isinstance(body.get("item_id"), str) or not body["item_id"].strip()
+              or not isinstance(body.get("decision"), dict)):
+            raise ValueError("Expected an item_id and a decision object")
+
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        lock_path = self.path.with_name(".decisions.json.lock")
+        with os.fdopen(os.open(lock_path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600), "rb+") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if "decisions" in body:
+                decisions = body["decisions"]
+            else:
+                decisions = self.read()
+                decisions[body["item_id"]] = body["decision"]
+            updated = utc_now()
+            state = {"schema_version": 1, "packet": self.packet, "updated_utc": updated, "decisions": decisions}
+            raw = _json_bytes(state, indent=2)
+            temp_path = None
+            try:
+                with tempfile.NamedTemporaryFile(dir=self.path.parent, prefix=".decisions-", delete=False) as temp:
+                    temp_path = Path(temp.name)
+                    temp.write(raw)
+                    temp.flush()
+                    os.fsync(temp.fileno())
+                os.replace(temp_path, self.path)
+            finally:
+                if temp_path is not None:
+                    temp_path.unlink(missing_ok=True)
+        return {"updated_utc": updated, "decision_count": len(decisions)}
+
+
 class ReviewRequestHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, root: Path, store: ReviewStateStore, **kwargs):
         self.root = root
@@ -282,6 +341,9 @@ class ReviewRequestHandler(SimpleHTTPRequestHandler):
         path, _, query = self.path.partition("?")
         if not path.startswith("/api/"):
             return False
+        if path == PACKET_API_PATH:
+            self._handle_packet_api(query)
+            return True
         if path != API_PATH:
             self._api_error(404, "Unknown API route")
             return True
@@ -319,10 +381,38 @@ class ReviewRequestHandler(SimpleHTTPRequestHandler):
             self._json(200, {**result, "server": True})
         return True
 
+    def _handle_packet_api(self, query: str) -> None:
+        packets = parse_qs(query, keep_blank_values=True).get("packet", [])
+        if len(packets) != 1 or not PACKET_SLUG.fullmatch(packets[0]):
+            self._api_error(400, "Expected a single valid packet slug")
+            return
+        packet = packets[0]
+        if self.command == "POST" and (not self.headers.get("Origin") or not self._origin_allowed()):
+            self._api_error(403, "Packet writes require a loopback Origin")
+            return
+        try:
+            store = PacketStateStore(self.root, packet)
+            if self.command in ("GET", "HEAD"):
+                result = {"state_file": str(store.path), "decisions": store.read()}
+            elif self.command == "POST":
+                body = self._read_body()
+                if body is None:
+                    return
+                result = store.update(body)
+            else:
+                self._api_error(405, "Method not allowed")
+                return
+        except ValueError as exc:
+            self._api_error(400, str(exc))
+        except (OSError, RuntimeError) as exc:
+            self._api_error(500, str(exc))
+        else:
+            self._json(200, {"ok": True, "server": True, "packet": packet, **result})
+
     def send_error(self, code, message=None, explain=None):
         path = getattr(self, "path", "").partition("?")[0]
         if code == 501 and path.startswith("/api/"):
-            if path == API_PATH:
+            if path in (API_PATH, PACKET_API_PATH):
                 self._api_error(405, "Method not allowed")
             else:
                 self._api_error(404, "Unknown API route")
