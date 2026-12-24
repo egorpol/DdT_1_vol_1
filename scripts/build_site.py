@@ -660,6 +660,26 @@ WORKS = [
         "pages": {"from": "217", "to": "221"},
         "parts": DEFAULT_KEYBOARD_PARTS,
     },
+    {
+        "key": "part3_19_modus_ludendi_pleno_organo_pedaliter",
+        "id": "part3_19",
+        "label": "Part III, No. 19",
+        "composer": "Samuel Scheidt",
+        "title": "Modus ludendi pleno Organo pedaliter",
+        "catalogue": "SSWV 157",
+        "pages": {"from": "222", "to": "222"},
+        "parts": _open_score_parts(["organ_upper", "organ_lower", "organ_pedal"]),
+    },
+    {
+        "key": "part3_20_modus_pleno_organo_pedaliter_benedicamus",
+        "id": "part3_20",
+        "label": "Part III, No. 20",
+        "composer": "Samuel Scheidt",
+        "title": "Modus pleno Organo pedaliter: Benedicamus",
+        "catalogue": "SSWV 158",
+        "pages": {"from": "223", "to": "223"},
+        "parts": _open_score_parts(["organ_upper", "organ_lower", "organ_pedal"]),
+    },
 ]
 
 

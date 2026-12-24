@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "completed_utc": "2026-12-23T19:06:19.905078+00:00",
+  "completed_utc": "2026-12-24T02:09:13.818134+00:00",
   "purpose": "Shared editorial findings for all assembled works; not publication sign-off.",
   "camat": {
     "module_version": "0.2.12",
@@ -23,7 +23,7 @@
     "sha256": "f6440d5eb59c3e903f2a7a64ea26518646186f8449b86096106846a269eb354b"
   },
   "sources": {
-    "validation/editorial-works.json": "0a87e1f84b129ea28d15994fd10c93e520d88b52d4840d54981839346ac0ae0e",
+    "validation/editorial-works.json": "35b9fceb2590261e74fb5048048c18512ac33b93016e25d6b775bc5ebfe5329a",
     "validation/profile.json": "a9b6fa970a976aa07f99f4638b0785b62db57c56ea2613b1bbcc3e9fda9dd9ac",
     "validation/rules.py": "2b6b60415461051b4bfe2cd0d4e91e164a29e0c5772bb9e5c31736a8dac5725b",
     "scripts/validate_corpus.py": "151b201587b8c34a26eee0ed5309788cd1a66cd675f106219f8f2604e271bac0",
@@ -3916,6 +3916,148 @@
           "required": true,
           "status": "passed",
           "findings_count": 5
+        },
+        "resources": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "image_network": {
+          "requested": false,
+          "required": false,
+          "status": "skipped",
+          "reason": "Not requested."
+        },
+        "verovio": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "camat_parse": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "input_hashes": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        }
+      }
+    },
+    {
+      "work_key": "part3_19_modus_ludendi_pleno_organo_pedaliter",
+      "input_file": "01_scheidt_tabulatura_nova_final/part3_19_modus_ludendi_pleno_organo_pedaliter_corr.mei",
+      "input_sha256": "c1d72e486f217e1ce9b1de5052c68b99f6aac7c64548d71abf9997e04c1c652d",
+      "report_file": "01_scheidt_tabulatura_nova_final/part3_19_modus_ludendi_pleno_organo_pedaliter_corr_consistency_report.csv",
+      "report_sha256": "2d2eb73f45dbad366f2c482af9b0a355b467e84658140bb840197af164d3d99b",
+      "completion_status": "completed",
+      "mei_conformance": "passed",
+      "consumer_diagnostics": "passed",
+      "ddt_publication_acceptance": "needs-review",
+      "input_unchanged": true,
+      "findings": {
+        "warning": 2
+      },
+      "checks": {
+        "xml_references": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "musical_diagnostics": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "relaxng": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "schematron": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 1
+        },
+        "resources": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "image_network": {
+          "requested": false,
+          "required": false,
+          "status": "skipped",
+          "reason": "Not requested."
+        },
+        "verovio": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "camat_parse": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "input_hashes": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        }
+      }
+    },
+    {
+      "work_key": "part3_20_modus_pleno_organo_pedaliter_benedicamus",
+      "input_file": "01_scheidt_tabulatura_nova_final/part3_20_modus_pleno_organo_pedaliter_benedicamus_corr.mei",
+      "input_sha256": "cff56b25a7ee06a78bce8c72a25994363ba9043168480f631d116387a3f5a23b",
+      "report_file": "01_scheidt_tabulatura_nova_final/part3_20_modus_pleno_organo_pedaliter_benedicamus_corr_consistency_report.csv",
+      "report_sha256": "d6e79690457f119b3584a89ca9ba4c3db16852fd55b18453582b89b7a88bbaf0",
+      "completion_status": "completed",
+      "mei_conformance": "passed",
+      "consumer_diagnostics": "passed",
+      "ddt_publication_acceptance": "needs-review",
+      "input_unchanged": true,
+      "findings": {
+        "warning": 2
+      },
+      "checks": {
+        "xml_references": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "musical_diagnostics": {
+          "requested": true,
+          "required": false,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "relaxng": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 0
+        },
+        "schematron": {
+          "requested": true,
+          "required": true,
+          "status": "passed",
+          "findings_count": 1
         },
         "resources": {
           "requested": true,
