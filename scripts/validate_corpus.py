@@ -7,6 +7,7 @@ import hashlib
 import json
 import locale
 import os
+import re
 import subprocess
 import sys
 import uuid
@@ -114,6 +115,37 @@ def _corpus_identity(root):
             'git_status': git('status', '--porcelain', '--untracked-files=normal')}
 
 
+def _manifest_work_counts(works):
+    numbered = set()
+    sswv = 0
+    for work in works:
+        key = str(work.get('key', ''))
+        match = re.match(r'^(part\d+_\d+)(?:_|$)', key)
+        numbered.add(match.group(1) if match else key)
+        if re.match(r'^SSWV\s+\d+\b', str(work.get('catalogue', ''))):
+            sswv += 1
+    return len(numbered), sswv, len(works)
+
+
+def _scope_count_mismatches(manifest):
+    scope = manifest.get('scope')
+    if not isinstance(scope, str) or not scope.strip():
+        return []
+    actual_numbered, actual_sswv, _ = _manifest_work_counts(manifest.get('works') or [])
+    mismatches = []
+    m_num = re.search(r'\b(\d+)\s+numbered\s+works?\b', scope, flags=re.IGNORECASE)
+    if m_num and int(m_num.group(1)) != actual_numbered:
+        mismatches.append(
+            f'Manifest scope declares {m_num.group(1)} numbered work(s), but manifest lists {actual_numbered}.'
+        )
+    m_sswv = re.search(r'\b(\d+)\s+SSWV\s+works?\b', scope, flags=re.IGNORECASE)
+    if m_sswv and int(m_sswv.group(1)) != actual_sswv:
+        mismatches.append(
+            f'Manifest scope declares {m_sswv.group(1)} SSWV work(s), but manifest lists {actual_sswv}.'
+        )
+    return mismatches
+
+
 def _publication_rows(plan, result):
     root, profile, manifest, mode = (plan[name] for name in ('root', 'profile', 'manifest', 'mode'))
     rows = []
@@ -125,6 +157,8 @@ def _publication_rows(plan, result):
         rows.append(row)
     if result.record['schema']['sha256'] != profile['schema_sha256']:
         add('schema_hash', 'Local official schema differs from the recorded edition profile.')
+    for message in _scope_count_mismatches(manifest):
+        add('manifest_scope', message)
     warnings = [row for row in result.findings
                 if row.get('category') == 'schematron' and row.get('severity') == 'warning']
     if warnings and profile.get('reject_schematron_warnings_on_release'):

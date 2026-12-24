@@ -130,6 +130,32 @@ def count_exact_svg_rest_collisions(mei_source: Path | bytes) -> list[dict[str, 
     return collisions
 
 
+def _sync_manifest_scope_counts(data: dict[str, Any]) -> None:
+    """Keep explicit ``N numbered work(s)`` / ``M SSWV work(s)`` counts in ``scope`` aligned with ``works``."""
+    scope = data.get("scope")
+    if not isinstance(scope, str) or not scope.strip():
+        return
+    works = data.get("works") or []
+    numbered = {
+        (m.group(1) if (m := re.match(r"^(part\d+_\d+)(?:_|$)", str(w.get("key", "")))) else str(w.get("key", "")))
+        for w in works
+    }
+    sswv = sum(1 for w in works if re.match(r"^SSWV\s+\d+\b", str(w.get("catalogue", ""))))
+    scope = re.sub(
+        r"\b\d+\s+numbered\s+works?\b",
+        f"{len(numbered)} numbered {'work' if len(numbered) == 1 else 'works'}",
+        scope,
+        flags=re.IGNORECASE,
+    )
+    scope = re.sub(
+        r"\b\d+\s+SSWV\s+works?\b",
+        f"{sswv} SSWV {'work' if sswv == 1 else 'works'}",
+        scope,
+        flags=re.IGNORECASE,
+    )
+    data["scope"] = scope
+
+
 def upsert_work_manifest(
     manifest_path: Path,
     *,
@@ -188,6 +214,8 @@ def upsert_work_manifest(
             "annotation_reviews": {},
         })
         action = "insert"
+
+    _sync_manifest_scope_counts(data)
 
     if not dry_run:
         _atomic_write_text(manifest_path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")

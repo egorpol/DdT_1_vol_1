@@ -50,6 +50,13 @@ def edition_rows(work, *, root_dir: Path, profile: dict, manifest: dict, mode: s
         add('parse', str(exc), hard=True)
         return rows
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    work_review = work.get('review')
+    if isinstance(work_review, dict):
+        recorded_sha = work_review.get('input_sha256')
+        if recorded_sha and recorded_sha != digest:
+            add('review_hash',
+                'Recorded review.input_sha256 disagrees with the current MEI file; re-verify and refresh review metadata.',
+                actual=f'{recorded_sha[:12]} != {digest[:12]}', hard=True)
     ids = {element.get(ID): element for element in root.iter() if element.get(ID)}
     if root.get('meiversion') != profile['meiversion']:
         add('meiversion', 'Edition requires the configured MEI release/customization.', root,

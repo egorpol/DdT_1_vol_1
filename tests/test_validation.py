@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import importlib.util
 import json
 import shutil
@@ -26,6 +27,7 @@ def fixture_work():
     work = copy.deepcopy(MANIFEST['works'][0])
     work['printed_page_range'] = {'from': '5', 'to': '6'}
     work['staff_roles'] = {'1': 'organ_upper', '2': 'organ_lower'}
+    work['review'] = None
     return work
 
 
@@ -56,6 +58,17 @@ def test_fixture_validates_against_schema():
 
 def test_fixture_is_clean_in_review(score):
     assert checks(score) == set()
+
+
+def test_stale_review_hash_is_flagged_in_review(score):
+    root, path, _, work = score
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    work['review'] = {'reviewer': 'Egor Polyakov', 'date': '2026-12-14', 'input_sha256': digest}
+    assert checks(score) == set()
+    work['review']['input_sha256'] = '0' * 64
+    rows = edition_rows(work, root_dir=root, profile=PROFILE, manifest=MANIFEST, mode='review')
+    stale = [r for r in rows if r['check'] == 'ddt.review_hash']
+    assert len(stale) == 1 and stale[0]['severity'] == 'error'
 
 
 def test_digital_license_scoped_to_pubstmt(score):
@@ -163,7 +176,7 @@ def test_catalogue_sswv_checked(score):
 def test_skipped_required_pass_cannot_be_review_success(tmp_path):
     test_root = tmp_path / 'corpus'
     work = fixture_work()
-    manifest = {**MANIFEST, 'works': [work]}
+    manifest = {**MANIFEST, 'scope': 'Test corpus (1 numbered work / 1 SSWV work).', 'works': [work]}
     for rel in ('validation/profile.json', 'validation/rules.py', 'schemas/mei-CMN-5.1.rng'):
         dst = test_root / rel
         dst.parent.mkdir(parents=True, exist_ok=True)

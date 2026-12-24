@@ -828,3 +828,58 @@ def test_count_exact_svg_rest_collisions_handles_rest_render_info_without_layer_
         "collider_kind": "stem",
         "collider_owner": "n1",
     }]
+
+
+def test_upsert_work_manifest_syncs_scope_counts(tmp_path: Path) -> None:
+    manifest = tmp_path / "editorial-works.json"
+    manifest.write_text(
+        json.dumps({
+            "format_version": 1,
+            "scope": "Preview (1 numbered work / 1 SSWV work: Part I No. 14).",
+            "works": [
+                {
+                    "key": "part1_14_canon_01",
+                    "file": "01_scheidt_tabulatura_nova_final/part1_14_canon_01_corr.mei",
+                    "final_file": "01_scheidt_tabulatura_nova_final/part1_14_canon_01.mei",
+                    "catalogue": "SSWV 115",
+                    "consulted_sources": ["src.ddt1892"],
+                    "printed_page_range": {"from": "78", "to": "78"},
+                    "primary_canvas_prefix": pw.DEFAULT_CANVAS_PREFIX,
+                    "staff_roles": {"1": "cantus", "2": "altus", "3": "tenor"},
+                    "editorial_status": "corrected",
+                    "review": None,
+                    "annotation_reviews": {},
+                }
+            ],
+        }),
+        encoding="utf-8",
+    )
+    pw.upsert_work_manifest(
+        manifest,
+        work_key="part1_14_canon_02",
+        rel_file="01_scheidt_tabulatura_nova_final/part1_14_canon_02_corr.mei",
+        rel_final_file="01_scheidt_tabulatura_nova_final/part1_14_canon_02.mei",
+        catalogue="SSWV 116",
+        printed_from="78",
+        printed_to="78",
+        staff_roles={"1": "cantus", "2": "altus", "3": "tenor"},
+        consulted_sources=["src.ddt1892"],
+        primary_canvas_prefix=pw.DEFAULT_CANVAS_PREFIX,
+    )
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    assert "1 numbered work / 2 SSWV works" in data["scope"]
+
+    pw.upsert_work_manifest(
+        manifest,
+        work_key="part2_01_fuga_contraria",
+        rel_file="01_scheidt_tabulatura_nova_final/part2_01_fuga_contraria_corr.mei",
+        rel_final_file="01_scheidt_tabulatura_nova_final/part2_01_fuga_contraria.mei",
+        catalogue="SSWV 127",
+        printed_from="89",
+        printed_to="94",
+        staff_roles={"1": "organ_upper", "2": "organ_lower"},
+        consulted_sources=["src.ddt1892"],
+        primary_canvas_prefix=pw.DEFAULT_CANVAS_PREFIX,
+    )
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    assert "2 numbered works / 3 SSWV works" in data["scope"]

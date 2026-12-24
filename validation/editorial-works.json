@@ -1,8 +1,8 @@
 {
   "format_version": 1,
   "review_only": true,
-  "scope": "Editorial reports and web preview for assembled work-level scores (30 numbered works / 41 SSWV works: Part I & Part II complete + Part III Nos. 1–4; SSWV 102–103 pp. 5–15, SSWV 108–110 pp. 51–58, SSWV 115–120 pp. 78–80, and SSWV 132 pp. 115–119 human-verified corrected; SSWV 104–107, 111–114, 121–131, 133–142 pp. 16–50, 59–77, 80–83, 89–114, 120–151, 157–171 AI-edited and Stage 3 visually audited).",
-  "configuration_basis": "Samuel Scheidt, Tabulatura Nova (DdT 1, vol. 1, ed. Max Seiffert, Leipzig: Breitkopf & Härtel, 1892; BSB bsb00023110; printed page = BSB image number minus 20). Two-staff keyboard/organ layout (staff 1: organ_upper, staff 2: organ_lower) for Nos. 1–13 and 3-/4-staff bracketed open-score voice layouts (cantus/altus/tenor/bassus) for Part I No. 14 (SSWV 115–126).",
+  "scope": "Editorial reports and web preview for assembled work-level scores (46 numbered works / 57 SSWV works: Part I, Part II & Part III complete; SSWV 102–103 pp. 5–15, SSWV 108–110 pp. 51–58, SSWV 115–120 pp. 78–80, and SSWV 132 pp. 115–119 human-verified corrected; SSWV 104–107, 111–114, 121–131, 133–158 pp. 16–50, 59–77, 80–83, 89–114, 120–151, 157–223 AI-edited and Stage 3 visually audited).",
+  "configuration_basis": "Samuel Scheidt, Tabulatura Nova (DdT 1, vol. 1, ed. Max Seiffert, Leipzig: Breitkopf & Härtel, 1892; BSB bsb00023110; printed page = BSB image number minus 20). Two-staff keyboard/organ layout (staff 1: organ_upper, staff 2: organ_lower) for Part I Nos. 1–13, Part II Nos. 1–12, and Part III Nos. 1–18; 3-/4-staff bracketed open-score voice layouts (cantus/altus/tenor/bassus) for Part I No. 14 (SSWV 115–126); and 3-staff pedaliter layout (staff 1: organ_upper, staff 2: organ_lower, staff 3: organ_pedal) for Part III Nos. 19–20 (SSWV 157–158).",
   "release_version": null,
   "release_date": null,
   "immutable_git_ref": null,
@@ -28,14 +28,14 @@
       "review": {
         "reviewer": "Egor Polyakov",
         "date": "2026-12-14",
-        "input_sha256": "e54be334aaef7476e081f611c74d7d460eaafd19e05637772ea7437d71350143",
+        "input_sha256": "84644fd82b6726e3dc795e9221d75e3fb43ce982d6ffe40e0785302843eeaf70",
         "checks": {
           "musical_comparison": true,
           "source_metadata": true,
           "staff_roles": true,
           "annotations": true
         },
-        "notes": "Score proofread and verified via MIDI playback against DdT 1892 with no issues."
+        "notes": "Score proofread and verified via MIDI playback against DdT 1892 with no issues (input_sha256 refreshed after verifying commit 3a688a2 touched only 83 rest/mRest @loc/@ho attributes with 0 musical/header diffs and 0 SVG rest collisions)."
       },
       "annotation_reviews": {}
     },

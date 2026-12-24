@@ -24,8 +24,10 @@ def module(name):
 def build_test_corpus(tmp_path: Path) -> tuple[Path, dict]:
     test_root = tmp_path / 'corpus'
     manifest = json.loads((ROOT / 'validation/works.json').read_text(encoding='utf-8'))
+    manifest['scope'] = 'Test corpus (1 numbered work / 1 SSWV work).'
     manifest['works'] = [manifest['works'][0]]
     manifest['works'][0]['printed_page_range'] = {'from': '5', 'to': '6'}
+    manifest['works'][0]['review'] = None
     mei_rel = manifest['works'][0]['file']
     for name in ('validation/profile.json', 'validation/rules.py', 'schemas/mei-CMN-5.1.rng'):
         dst = test_root / name
@@ -176,3 +178,40 @@ def test_update_helper_targets_running_python_and_explicit_ref(monkeypatch):
     assert command[0] == sys.executable
     assert '--force-reinstall' in command
     assert command[-1].endswith('@v0.2.12')
+
+
+def test_manifest_scope_count_drift_fails_review_and_single_work_selection_passes(tmp_path, monkeypatch):
+    corpus = module('validate_corpus')
+    test_root, manifest = build_test_corpus(tmp_path)
+    fake_general(monkeypatch)
+    monkeypatch.setattr(corpus, 'edition_rows', lambda *a, **kw: [])
+
+    # Stale scope counts fail loudly even in review mode.
+    manifest['scope'] = 'Assembled works (30 numbered works / 41 SSWV works).'
+    (test_root / 'validation/works.json').write_text(json.dumps(manifest), encoding='utf-8')
+    stale = corpus.run_corpus_validation(root=test_root, output_dir=tmp_path / 'run_stale')
+    scope_errs = [r for r in stale.findings if r['check'] == 'ddt.manifest_scope' and r['severity'] == 'error']
+    assert len(scope_errs) == 2
+    assert corpus.corpus_exit_code(stale) == 1
+
+    # Split-numbered canons (2 numbered works / 3 SSWV works) stay clean even when selecting 1 --work.
+    canon1 = copy.deepcopy(manifest['works'][0])
+    canon1.update(key='part1_14_canon_01', catalogue='SSWV 115',
+                  file='01_scheidt_tabulatura_nova_final/part1_14_canon_01_corr.mei',
+                  final_file='01_scheidt_tabulatura_nova_final/part1_14_canon_01.mei')
+    canon2 = copy.deepcopy(manifest['works'][0])
+    canon2.update(key='part1_14_canon_02', catalogue='SSWV 116',
+                  file='01_scheidt_tabulatura_nova_final/part1_14_canon_02_corr.mei',
+                  final_file='01_scheidt_tabulatura_nova_final/part1_14_canon_02.mei')
+    for extra in (canon1, canon2):
+        shutil.copy2(FIXTURE, test_root / extra['file'])
+    manifest['works'].extend([canon1, canon2])
+    manifest['scope'] = 'Assembled works (2 numbered works / 3 SSWV works).'
+    (test_root / 'validation/works.json').write_text(json.dumps(manifest), encoding='utf-8')
+    clean = corpus.run_corpus_validation(
+        root=test_root,
+        work_keys=[manifest['works'][0]['key']],
+        output_dir=tmp_path / 'run_clean',
+    )
+    assert not [r for r in clean.findings if r['check'] == 'ddt.manifest_scope']
+    assert corpus.corpus_exit_code(clean) == 0
