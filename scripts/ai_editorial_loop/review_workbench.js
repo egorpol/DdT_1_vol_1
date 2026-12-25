@@ -497,6 +497,38 @@
   }
 
   const MEI_EDIT_KEYS = { measures: 'measure_mei_edits', systems: 'system_mei_edits' };
+  const MAX_DWELL_INTERVAL_S = 60;
+  const PRODUCTION_STORAGE_PREFIX = 'ddt-01-review-v2:';
+
+  function accumulateDwellSeconds(prev, elapsedMs) {
+    const add = Math.min(MAX_DWELL_INTERVAL_S, Math.max(0, Number(elapsedMs) / 1000));
+    const base = Number(prev);
+    const total = (Number.isFinite(base) ? base : 0) + (Number.isFinite(add) ? add : 0);
+    return Math.round(total * 10) / 10;
+  }
+
+  function checkTargetStaleness(record, currentHash) {
+    const rec = (record && typeof record === 'object') ? record : {};
+    return Boolean(rec.target_sha256 && currentHash && rec.target_sha256 !== currentHash);
+  }
+
+  function evaluateNoteBlocking(record) {
+    const rec = (typeof record === 'string') ? { grade: record, note: '' } : (record && typeof record === 'object' ? record : {});
+    const note = typeof rec.note === 'string' ? rec.note : '';
+    if (!note.trim()) return false;
+    return !(rec.grade === 'pass' && rec.note_resolved === true);
+  }
+
+  function normalizeGradeRecord(record) {
+    if (typeof record === 'string') return { grade: record, note: '' };
+    if (!record || typeof record !== 'object') return { grade: '', note: '' };
+    const out = { ...record };
+    if (typeof out.grade !== 'string') out.grade = '';
+    if (typeof out.note !== 'string') out.note = out.note == null ? '' : String(out.note);
+    out.note_resolved = out.note_resolved === true && out.grade === 'pass';
+    if (out.grade !== 'pass') out.note_resolved = false;
+    return out;
+  }
 
   function reconcileSavedState(saved, baseline) {
     const origZones = baseline?.origZones || Object.create(null);
@@ -504,13 +536,37 @@
     const validBarIds = baseline?.validBarIds || null;
     const validSysIds = baseline?.validSysIds || null;
 
+    const measureTargetHashes = baseline?.measureTargetHashes || baseline?.measure_target_hashes || null;
+    const systemTargetHashes = baseline?.systemTargetHashes || baseline?.system_target_hashes || null;
+    const savedMei = saved?.meta?.mei_sha256;
+    const liveMei = baseline?.meiSha256 || baseline?.mei_sha256;
+    const wholeMeiStale = Boolean(savedMei && liveMei && savedMei !== liveMei);
+    const markWholeMeiStale = (rec) => {
+      if (wholeMeiStale && rec && !rec.target_sha256 && (rec.grade || rec.note)) rec.stale = true;
+    };
     const grades = Object.create(null);
     for (const [k, v] of Object.entries(saved.grades || {})) {
-      if (!validBarIds || validBarIds.has(k)) grades[k] = v;
+      const rec = normalizeGradeRecord(v);
+      if (validBarIds && !validBarIds.has(k)) {
+        rec.stale = true;
+        rec.obsolete = true;
+      } else if (measureTargetHashes && checkTargetStaleness(rec, measureTargetHashes[k])) {
+        rec.stale = true;
+      }
+      markWholeMeiStale(rec);
+      grades[k] = rec;
     }
     const system_grades = Object.create(null);
     for (const [k, v] of Object.entries(saved.system_grades || {})) {
-      if (!validSysIds || validSysIds.has(k)) system_grades[k] = v;
+      const rec = normalizeGradeRecord(v);
+      if (validSysIds && !validSysIds.has(String(k))) {
+        rec.stale = true;
+        rec.obsolete = true;
+      } else if (systemTargetHashes && checkTargetStaleness(rec, systemTargetHashes[String(k)])) {
+        rec.stale = true;
+      }
+      markWholeMeiStale(rec);
+      system_grades[k] = rec;
     }
     const meiState = {
       mei_edit_baselines: { measures: makeDict(), systems: makeDict() },
@@ -692,6 +748,18 @@
       if (typeof note !== 'string') {
         throw new Error(label + '[' + key + '].note must be a string');
       }
+      if (Object.prototype.hasOwnProperty.call(rec, 'note_resolved') && typeof rec.note_resolved !== 'boolean') {
+        throw new Error(label + '[' + key + '].note_resolved must be a boolean');
+      }
+      if (Object.prototype.hasOwnProperty.call(rec, 'seconds')) {
+        if (typeof rec.seconds !== 'number' || !Number.isFinite(rec.seconds) || rec.seconds < 0) {
+          throw new Error(label + '[' + key + '].seconds must be a finite number >= 0');
+        }
+      }
+      if (Object.prototype.hasOwnProperty.call(rec, 'grading_method')
+          && rec.grading_method !== 'manual' && rec.grading_method !== 'bulk_pass') {
+        throw new Error(label + '[' + key + '].grading_method must be manual or bulk_pass');
+      }
       out[key] = { ...rec, grade, note };
     }
     return out;
@@ -834,6 +902,18 @@
     if (expectedUnit && isPlainObject(data.meta) && typeof data.meta.unit_id === 'string' && data.meta.unit_id && data.meta.unit_id !== expectedUnit) {
       throw new Error('Review JSON belongs to unit ' + data.meta.unit_id + ', not ' + expectedUnit);
     }
+    const expectedPrefix = expectedContext?.storage_prefix || '';
+    if (expectedPrefix) {
+      const payloadPrefix = (typeof data.storage_prefix === 'string' && data.storage_prefix)
+        || (isPlainObject(data.meta) && typeof data.meta.storage_prefix === 'string' ? data.meta.storage_prefix : '');
+      if (payloadPrefix && payloadPrefix !== expectedPrefix) {
+        throw new Error('Review JSON storage_prefix ' + payloadPrefix + ' does not match ' + expectedPrefix);
+      }
+      const payloadKey = typeof data.storage_key === 'string' ? data.storage_key : '';
+      if (payloadKey && !payloadKey.startsWith(expectedPrefix)) {
+        throw new Error('Review JSON storage_key is outside ' + expectedPrefix);
+      }
+    }
     const zone_edits = validateZoneEditMap(data.zone_edits, validZoneIds, surfaceBounds);
     const facs_links = validateFacsLinkMap(data.facs_links, validBarIds, validZoneIds, zone_edits);
     const measure_mei_edits = validateXmlEditMap(data.measure_mei_edits, 'measure_mei_edits', validBarIds);
@@ -853,8 +933,8 @@
       legacy_mei_edit_targets[kind] = legacy ? Object.keys(edits) : [...new Set(ids)];
     }
     return {
-      grades: validateGradeMap(data.grades, 'grades', validBarIds),
-      system_grades: validateGradeMap(data.system_grades, 'system_grades', validSysIds),
+      grades: validateGradeMap(data.grades, 'grades', expectedContext?.allowObsoleteGrades ? null : validBarIds),
+      system_grades: validateGradeMap(data.system_grades, 'system_grades', expectedContext?.allowObsoleteGrades ? null : validSysIds),
       measure_mei_edits,
       system_mei_edits,
       zone_edits,
@@ -1324,13 +1404,26 @@
       validSysIds,
       validZoneIds: (hasRawFacs || validZoneIds.size > 0) ? validZoneIds : null,
       surfaceBounds: SURFACE_BOUNDS.width > 0 && SURFACE_BOUNDS.height > 0 ? SURFACE_BOUNDS : null,
+      storage_prefix: (typeof META.storage_prefix === 'string' && META.storage_prefix)
+        ? META.storage_prefix : PRODUCTION_STORAGE_PREFIX,
     };
 
     const UNIT_SEG = META.unit_id ? (META.unit_id + ':') : '';
-    const STATE_KEY = 'ddt-01-review-v2:' + META.bsb_stem + ':' + UNIT_SEG + META.review_id;
-    const FALLBACK_V2_STATE_KEY = 'ddt-01-review-v2:' + META.bsb_stem + ':' + META.review_id;
+    const STORAGE_PREFIX = (typeof META.storage_prefix === 'string' && META.storage_prefix)
+      ? META.storage_prefix : PRODUCTION_STORAGE_PREFIX;
+    const API_PATH = (typeof META.api_path === 'string' && META.api_path) ? META.api_path : '/api/review-state';
+    const STATE_KEY = STORAGE_PREFIX + META.bsb_stem + ':' + UNIT_SEG + META.review_id;
+    const FALLBACK_V2_STATE_KEY = STORAGE_PREFIX + META.bsb_stem + ':' + META.review_id;
     const LEGACY_STATE_KEY = 'ddt-01-3pane-review:' + META.bsb_stem + ':' + META.review_id;
-    const PREFS_KEY = 'ddt-01-review-v2-prefs';
+    const PREFS_KEY = STORAGE_PREFIX === PRODUCTION_STORAGE_PREFIX
+      ? 'ddt-01-review-v2-prefs'
+      : (STORAGE_PREFIX + 'prefs');
+    const ALLOW_LEGACY_KEYS = STORAGE_PREFIX === PRODUCTION_STORAGE_PREFIX;
+
+    function apiUrl(extraQuery) {
+      if (!extraQuery) return API_PATH;
+      return API_PATH.includes('?') ? (API_PATH + '&' + extraQuery) : (API_PATH + '?' + extraQuery);
+    }
 
     const baseline = {
       origZones: ORIG_ZONES,
@@ -1338,11 +1431,15 @@
       origMei: ORIG_MEI,
       validBarIds,
       validSysIds,
+      measureTargetHashes: META.measure_target_hashes || {},
+      systemTargetHashes: META.system_target_hashes || {},
+      meiSha256: META.mei_sha256 || '',
     };
     const state = reconcileSavedState({});
     let localSavedUtc;
     try {
-      const rawSaved = localStorage.getItem(STATE_KEY) || (!UNIT_SEG ? null : localStorage.getItem(FALLBACK_V2_STATE_KEY));
+      const rawSaved = localStorage.getItem(STATE_KEY)
+        || (ALLOW_LEGACY_KEYS && UNIT_SEG ? localStorage.getItem(FALLBACK_V2_STATE_KEY) : null);
       if (rawSaved) {
         const saved = JSON.parse(rawSaved);
         localSavedUtc = saved?.saved_utc;
@@ -1352,7 +1449,8 @@
           ? { ...saved, meta: { workbench_version: 3 } } : saved);
         const reconciled = reconcileSavedState({ ...saved, ...parsedSaved }, baseline);
         Object.assign(state, reconciled);
-      } else {
+        if (isPlainObject(saved.meta)) state.saved_meta = { ...saved.meta };
+      } else if (ALLOW_LEGACY_KEYS) {
         const legacySaved = localStorage.getItem(LEGACY_STATE_KEY);
         if (legacySaved) {
           state.grades = parseImportPayload(JSON.parse(legacySaved)).grades;
@@ -1386,6 +1484,7 @@
           // Legacy v3 always persisted audio_timbre:'organ' by default; only 'harpsichord' implies an explicit legacy pick.
           userSelectedTimbre = 'harpsichord';
         }
+        if (typeof savedPrefs.reviewer === 'string') userPrefs.reviewer = savedPrefs.reviewer;
         if (typeof savedPrefs.audio_bar_open === 'boolean') {
           audioBarOpen = savedPrefs.audio_bar_open;
         }
@@ -1453,7 +1552,7 @@
 
     function persistLocalState() {
       try {
-        localStorage.setItem(STATE_KEY, JSON.stringify({ ...state, saved_utc: localSavedUtc }));
+        localStorage.setItem(STATE_KEY, JSON.stringify({ ...state, meta: retainedMeta(), saved_utc: localSavedUtc }));
         ui.saveFailed = false;
       } catch {
         ui.saveFailed = true;
@@ -1474,7 +1573,7 @@
           storage_key: STATE_KEY, saved_utc: localSavedUtc,
           clear: !hasReviewActivity(state), payload,
         };
-        const res = await fetch('/api/review-state', {
+        const res = await fetch(API_PATH, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body), keepalive,
         });
@@ -1515,7 +1614,7 @@
       if (typeof fetch !== 'function' || !['http:', 'https:'].includes(globalThis.location?.protocol)) return;
       let data;
       try {
-        const res = await fetch('/api/review-state?key=' + encodeURIComponent(STATE_KEY), { cache: 'no-store' });
+        const res = await fetch(apiUrl('key=' + encodeURIComponent(STATE_KEY)), { cache: 'no-store' });
         if (!res.ok) return;
         data = await res.json();
         if (data?.server !== true) return;
@@ -1539,6 +1638,7 @@
             stale_legacy_mei_edit_targets: state.stale_legacy_mei_edit_targets,
           }, baseline);
           Object.assign(state, hydrated);
+          if (isPlainObject(entry.meta)) state.saved_meta = { ...entry.meta };
           localSavedUtc = entry.saved_utc;
           persistLocalState();
           refreshReviewUi();
@@ -1572,6 +1672,7 @@
           audio_bar_open: audioRuntime.barOpen,
           position_sort: positionPrefs.sort,
           position_ruler: positionPrefs.ruler,
+          reviewer: userPrefs.reviewer || '',
         };
         if (userSelectedTimbre) {
           next.audio_timbre = userSelectedTimbre;
@@ -2088,16 +2189,47 @@
       return overlaps;
     }
 
+    function gradeIsStale(rec, expected) {
+      if (!rec || typeof rec !== 'object') return false;
+      if (rec.stale === true) return true;
+      return checkTargetStaleness(rec, expected);
+    }
+
     function computeStats() {
       const cards = [...document.querySelectorAll('.bar-card')];
       let pass = 0;
       let minor = 0;
       let major = 0;
+      let unresolved = 0;
+      let stale = 0;
+      const seenBarIds = new Set();
       for (const card of cards) {
-        const g = state.grades[card.dataset.barId]?.grade || '';
-        if (g === 'pass') pass++;
+        seenBarIds.add(card.dataset.barId);
+        const rec = state.grades[card.dataset.barId];
+        const g = rec?.grade || '';
+        const expected = (META.measure_target_hashes || {})[card.dataset.barId];
+        if (gradeIsStale(rec, expected)) {
+          stale++;
+          if (g === 'minor') minor++;
+          else if (g === 'major') major++;
+          if (evaluateNoteBlocking(rec)) unresolved++;
+          continue;
+        }
+        if (evaluateNoteBlocking(rec)) unresolved++;
+        if (g === 'pass' && !evaluateNoteBlocking(rec)) pass++;
         else if (g === 'minor') minor++;
         else if (g === 'major') major++;
+      }
+      let obsoleteTargets = 0;
+      for (const [id, rec] of Object.entries(state.grades || {})) {
+        if (seenBarIds.has(id)) continue;
+        const g = rec?.grade || '';
+        if (!g && !String(rec?.note || '').trim()) continue;
+        obsoleteTargets++;
+        stale++;
+        if (g === 'minor') minor++;
+        else if (g === 'major') major++;
+        if (evaluateNoteBlocking(rec)) unresolved++;
       }
       const graded = pass + minor + major;
       const exact = graded ? ((100 * pass) / graded).toFixed(1) + '%' : '–';
@@ -2108,15 +2240,38 @@
       let sysPass = 0;
       let sysMinor = 0;
       let sysMajor = 0;
+      const seenSysIds = new Set();
       for (const sec of sysBlocks) {
-        const g = state.system_grades[sec.dataset.system]?.grade || '';
+        seenSysIds.add(String(sec.dataset.system));
+        const rec = state.system_grades[sec.dataset.system];
+        const g = rec?.grade || '';
+        const expected = (META.system_target_hashes || {})[String(sec.dataset.system)];
+        if (gradeIsStale(rec, expected)) {
+          stale++;
+          if (g === 'minor') sysMinor++;
+          else if (g === 'major') sysMajor++;
+          if (evaluateNoteBlocking(rec)) unresolved++;
+          continue;
+        }
         if (g) sysGraded++;
-        if (g === 'pass') sysPass++;
+        if (evaluateNoteBlocking(rec)) unresolved++;
+        if (g === 'pass' && !evaluateNoteBlocking(rec)) sysPass++;
         else if (g === 'minor') sysMinor++;
         else if (g === 'major') sysMajor++;
       }
+      for (const [id, rec] of Object.entries(state.system_grades || {})) {
+        if (seenSysIds.has(String(id))) continue;
+        const g = rec?.grade || '';
+        if (!g && !String(rec?.note || '').trim()) continue;
+        obsoleteTargets++;
+        stale++;
+        if (g === 'minor') sysMinor++;
+        else if (g === 'major') sysMajor++;
+        if (evaluateNoteBlocking(rec)) unresolved++;
+      }
       const meiEdits = Object.keys(state.measure_mei_edits).length + Object.keys(state.system_mei_edits).length;
       const zoneEditsCount = countZoneChanges();
+      const issues = minor + major + sysMinor + sysMajor + unresolved + stale;
       return {
         total: cards.length,
         graded,
@@ -2133,13 +2288,37 @@
         mei_edits: meiEdits,
         zone_edits: zoneEditsCount,
         overlapping_mei_edits: findOverlappingMeiEdits().length,
+        unresolved_notes: unresolved,
+        stale_targets: stale,
+        obsolete_targets: obsoleteTargets,
+        issues,
       };
+    }
+
+    function retainedMeta() {
+      const meta = { ...META };
+      const saved = state.saved_meta || {};
+      const hashes = META.measure_target_hashes || {};
+      const sysHashes = META.system_target_hashes || {};
+      const recordStaleOrUnhashed = (id, rec, expectedMap) => {
+        if (!rec || typeof rec !== 'object') return false;
+        if (rec.stale === true || rec.obsolete === true) return true;
+        if (!rec.target_sha256 && (rec.grade || rec.note)) return true;
+        const expected = expectedMap[id] || expectedMap[String(id)];
+        return Boolean(rec.target_sha256 && expected && rec.target_sha256 !== expected);
+      };
+      const unhashedOrStale = Object.entries(state.grades || {}).some(([id, rec]) => recordStaleOrUnhashed(id, rec, hashes))
+        || Object.entries(state.system_grades || {}).some(([id, rec]) => recordStaleOrUnhashed(id, rec, sysHashes));
+      if (unhashedOrStale && typeof saved.mei_sha256 === 'string' && saved.mei_sha256) {
+        meta.mei_sha256 = saved.mei_sha256;
+      }
+      return meta;
     }
 
     function buildPayload() {
       const legacy = state.legacy_mei_edit_targets;
       return {
-        meta: META,
+        meta: retainedMeta(),
         view_settings: prefs,
         summary: computeStats(),
         exported_utc: new Date().toISOString(),
@@ -2164,6 +2343,15 @@
         'Bars: ' + s.graded + '/' + s.total + ' graded (Pass:' + s.pass + ' Minor:' + s.minor + ' Major:' + s.major + ' | Exact:' + s.exact + ') | MEI XML Edits: ' + s.mei_edits +
         (s.zone_edits ? ' | Zone Edits: ' + s.zone_edits : ''),
       ];
+      if (s.issues || s.unresolved_notes || s.stale_targets) {
+        lines.push(
+          'Open review items: ' + s.issues
+          + ' (unresolved notes: ' + s.unresolved_notes
+          + ', stale targets: ' + s.stale_targets
+          + (s.obsolete_targets ? ', obsolete targets: ' + s.obsolete_targets : '')
+          + ')'
+        );
+      }
       if (overlaps.length) {
         const desc = overlaps
           .map((o) => 'System ' + o.system + ' (' + o.bars.map((b) => 'm.' + b.measure_n).join(', ') + ')')
@@ -2290,6 +2478,7 @@
       setText('stat-minor', 'Minor: ' + s.minor);
       setText('stat-major', 'Major: ' + s.major);
       setText('stat-acc', 'Exact: ' + s.exact + ' · Ok: ' + s.ok);
+      if (s.issues) setText('stat-acc', 'Exact: ' + s.exact + ' · Ok: ' + s.ok + ' · Open: ' + s.issues);
       const edPill = document.getElementById('stat-edits');
       if (edPill) {
         edPill.textContent = 'MEI Edits: ' + s.mei_edits + (s.overlapping_mei_edits ? ' (⚠ overlap)' : '');
@@ -3415,6 +3604,129 @@
     }
 
     /* ---------- Measure Card & System Block Grading Wiring ---------- */
+    const dwell = {
+      bar: { id: null, lastMs: 0 },
+      system: { id: null, lastMs: 0 },
+      paused: false,
+    };
+    function reviewerName() {
+      const input = document.getElementById('reviewer-name');
+      const value = (input && input.value) || userPrefs.reviewer || '';
+      return String(value).trim();
+    }
+    function currentTargetHash(isBar, id) {
+      if (isBar) return (META.measure_target_hashes || {})[id] || '';
+      return (META.system_target_hashes || {})[String(id)] || '';
+    }
+    function flushKind(kind, force) {
+      const slot = dwell[kind];
+      if (dwell.paused && !force) return false;
+      if (document.hidden && !force) {
+        slot.lastMs = Date.now();
+        return false;
+      }
+      const now = Date.now();
+      const elapsed = slot.lastMs ? (now - slot.lastMs) : 0;
+      slot.lastMs = now;
+      if (!slot.id || elapsed <= 0) return false;
+      if (kind === 'bar') {
+        if (state.grades[slot.id]) {
+          const prevSec = Number(state.grades[slot.id].seconds) || 0;
+          const nextSec = accumulateDwellSeconds(prevSec, elapsed);
+          state.grades[slot.id].seconds = nextSec;
+          return nextSec !== prevSec;
+        }
+        const card = document.querySelector('.bar-card[data-bar-id="' + slot.id + '"]');
+        if (card) card.dataset.dwellSeconds = String(accumulateDwellSeconds(card.dataset.dwellSeconds, elapsed));
+        return false;
+      }
+      if (state.system_grades[slot.id]) {
+        const prevSec = Number(state.system_grades[slot.id].seconds) || 0;
+        const nextSec = accumulateDwellSeconds(prevSec, elapsed);
+        state.system_grades[slot.id].seconds = nextSec;
+        return nextSec !== prevSec;
+      }
+      const sec = document.querySelector('.system-block[data-system="' + slot.id + '"]');
+      if (sec) sec.dataset.dwellSeconds = String(accumulateDwellSeconds(sec.dataset.dwellSeconds, elapsed));
+      return false;
+    }
+    function flushDwell(force) {
+      const barChanged = flushKind('bar', force);
+      const sysChanged = flushKind('system', force);
+      return barChanged || sysChanged;
+    }
+    function startDwell(item) {
+      flushDwell();
+      dwell.bar.id = null;
+      dwell.system.id = null;
+      if (!item) return;
+      const now = dwell.paused ? 0 : Date.now();
+      if (item.classList.contains('bar-card')) {
+        dwell.bar.id = item.dataset.barId;
+        dwell.bar.lastMs = now;
+      } else {
+        dwell.system.id = item.dataset.system;
+        dwell.system.lastMs = now;
+      }
+    }
+    function pauseDwell() {
+      if (dwell.paused) {
+        dwell.bar.lastMs = 0;
+        dwell.system.lastMs = 0;
+        return;
+      }
+      flushDwell(true);
+      dwell.bar.lastMs = 0;
+      dwell.system.lastMs = 0;
+      dwell.paused = true;
+    }
+    function resumeDwell() {
+      if (document.hidden) return;
+      if (typeof document.hasFocus === 'function' && !document.hasFocus()) return;
+      dwell.paused = false;
+      const now = Date.now();
+      dwell.bar.lastMs = now;
+      dwell.system.lastMs = now;
+    }
+    function decorateGradeRecord(prev, { isBar, id, grade, note, method }) {
+      flushDwell();
+      const host = isBar
+        ? document.querySelector('.bar-card[data-bar-id="' + id + '"]')
+        : document.querySelector('.system-block[data-system="' + id + '"]');
+      const cardSeconds = Number((host || {}).dataset?.dwellSeconds || 0);
+      const livePrev = (isBar ? state.grades[id] : state.system_grades[id]) || prev || {};
+      const seconds = method === 'bulk_pass'
+        ? (Number(livePrev.seconds) || 0)
+        : accumulateDwellSeconds(livePrev.seconds || cardSeconds || 0, 0);
+      if (host) host.dataset.dwellSeconds = '0';
+      const rec = {
+        ...livePrev,
+        grade,
+        note,
+        seconds,
+        graded_utc: new Date().toISOString(),
+        target_sha256: currentTargetHash(isBar, id) || prev.target_sha256 || '',
+        grading_method: method,
+        stale: false,
+      };
+      const reviewer = reviewerName();
+      if (reviewer) rec.reviewer = reviewer;
+      if (!(grade === 'pass' && String(note || '').trim() && prev.note_resolved === true && prev.note === note)) {
+        rec.note_resolved = false;
+      }
+      if (grade !== 'pass' || !String(note || '').trim()) rec.note_resolved = false;
+      return rec;
+    }
+    function syncNoteResolvedUi(host, rec, isBar) {
+      const wrap = host.querySelector(isBar ? '[data-note-resolved-wrap]' : '[data-sys-note-resolved-wrap]');
+      const box = host.querySelector(isBar ? '[data-note-resolved]' : '[data-sys-note-resolved]');
+      const note = String(rec.note ?? '');
+      const show = rec.grade === 'pass' && note.trim() !== '';
+      if (wrap) wrap.classList.toggle('is-hidden', !show);
+      if (box) box.checked = rec.note_resolved === true;
+      const badge = host.querySelector(isBar ? '[data-stale-target-badge]' : '[data-sys-stale-target-badge]');
+      if (badge) badge.classList.toggle('is-hidden', rec.stale !== true);
+    }
     function applyCardState(card) {
       const rec = state.grades[card.dataset.barId] || { grade: '', note: '' };
       card.dataset.grade = rec.grade || '';
@@ -3424,6 +3736,7 @@
       const ta = card.querySelector('.bar-note');
       const note = String(rec.note ?? '');
       if (ta && ta.value !== note) ta.value = note;
+      syncNoteResolvedUi(card, rec, true);
     }
 
     function applySystemState(sec) {
@@ -3435,6 +3748,7 @@
       const ta = sec.querySelector('.sys-note');
       const note = String(rec.note ?? '');
       if (ta && ta.value !== note) ta.value = note;
+      syncNoteResolvedUi(sec, rec, false);
     }
 
     function gradeItem(item, grade) {
@@ -3443,8 +3757,12 @@
       const id = isBar ? item.dataset.barId : item.dataset.system;
       const note = item.querySelector(isBar ? '.bar-note' : '.sys-note').value;
       const location = isBar ? { measure_n: item.dataset.measureN } : { bar_range: item.dataset.barRange };
+      const prev = store[id] || {};
       if (!grade && !note) delete store[id];
-      else store[id] = { ...location, system: Number(item.dataset.system), grade, note };
+      else store[id] = decorateGradeRecord(
+        { ...location, system: Number(item.dataset.system), ...prev },
+        { isBar, id, grade, note, method: 'manual' },
+      );
       if (isBar) applyCardState(item);
       else applySystemState(item);
       saveState();
@@ -3474,12 +3792,24 @@
         if (prefs.scope !== 'system' && !card.classList.contains('is-hidden') &&
             !sec?.classList.contains('is-hidden') && barsAreOpen(sec)) activateItem(card);
       });
+      const barResolved = card.querySelector('[data-note-resolved]');
+      if (barResolved) {
+        barResolved.addEventListener('change', () => {
+          const id = card.dataset.barId;
+          const prev = state.grades[id];
+          if (!prev) return;
+          state.grades[id] = { ...prev, note_resolved: barResolved.checked === true && prev.grade === 'pass' };
+          saveState();
+          refreshStats();
+        });
+      }
       const barNote = card.querySelector('.bar-note');
       barNote.addEventListener('input', (e) => {
         const id = card.dataset.barId;
         const prev = state.grades[id] || { measure_n: card.dataset.measureN, system: Number(card.dataset.system), grade: '' };
         if (!prev.grade && !e.target.value) delete state.grades[id];
-        else state.grades[id] = { ...prev, note: e.target.value };
+        else state.grades[id] = { ...prev, note: e.target.value, note_resolved: false };
+        applyCardState(card);
         saveState();
         refreshExportBox();
       });
@@ -3500,11 +3830,22 @@
         if (prefs.scope === 'system' && !sec.classList.contains('is-hidden')) activateItem(sec);
       });
 
+      const sysResolved = sec.querySelector('[data-sys-note-resolved]');
+      if (sysResolved) {
+        sysResolved.addEventListener('change', () => {
+          const prev = state.system_grades[sn];
+          if (!prev) return;
+          state.system_grades[sn] = { ...prev, note_resolved: sysResolved.checked === true && prev.grade === 'pass' };
+          saveState();
+          refreshStats();
+        });
+      }
       const sysNote = sec.querySelector('.sys-note');
       sysNote.addEventListener('input', (e) => {
         const prev = state.system_grades[sn] || { system: Number(sn), bar_range: sec.dataset.barRange, grade: '' };
         if (!prev.grade && !e.target.value) delete state.system_grades[sn];
-        else state.system_grades[sn] = { ...prev, note: e.target.value };
+        else state.system_grades[sn] = { ...prev, note: e.target.value, note_resolved: false };
+        applySystemState(sec);
         saveState();
         refreshExportBox();
       });
@@ -3517,7 +3858,10 @@
         for (const card of cards) {
           const id = card.dataset.barId;
           const prev = state.grades[id] || { measure_n: card.dataset.measureN, system: Number(sn), note: '' };
-          state.grades[id] = { ...prev, grade: 'pass' };
+          state.grades[id] = decorateGradeRecord(prev, {
+            isBar: true, id, grade: 'pass', note: prev.note || '', method: 'bulk_pass',
+          });
+          state.grades[id].seconds = prev.seconds || 0;
           applyCardState(card);
         }
         saveState();
@@ -3611,6 +3955,7 @@
       ui.activeItemEl?.classList.remove('is-kb-active');
       ui.activeItemEl = item;
       item?.classList.add('is-kb-active');
+      startDwell(item);
       if (scroll) item?.scrollIntoView?.({ block: 'nearest' });
     }
 
@@ -3873,7 +4218,18 @@
       try {
         const content = await file.text();
         if (attempt !== importAttempt) return;
-        const parsed = parseImportPayload(JSON.parse(content), importContext);
+        const rawImport = JSON.parse(content);
+        if (isPlainObject(rawImport.entries) && !rawImport.grades && !rawImport.system_grades) {
+          const keys = Object.keys(rawImport.entries);
+          const expectedPrefix = importContext.storage_prefix || PRODUCTION_STORAGE_PREFIX;
+          if (keys.some((key) => !String(key).startsWith(expectedPrefix))) {
+            throw new Error('Imported bundle storage keys are outside ' + expectedPrefix);
+          }
+        }
+        const parsed = parseImportPayload(rawImport, {
+          ...importContext,
+          allowObsoleteGrades: isPlainObject(rawImport.meta),
+        });
         const current = importCounts(state);
         const incoming = importCounts(parsed);
         if (Object.values(current).some(Boolean) && typeof confirm === 'function') {
@@ -3882,7 +4238,7 @@
         }
         try {
           localStorage.setItem(STATE_KEY + ':pre-import', JSON.stringify({
-            saved_utc: new Date().toISOString(), state: { ...state, saved_utc: localSavedUtc },
+            saved_utc: new Date().toISOString(), state: { ...state, meta: retainedMeta(), saved_utc: localSavedUtc },
           }));
         } catch {}
 
@@ -3890,10 +4246,14 @@
         const prevZoneUi = { undoStack: [...ui.undoStack], drawMode: ui.drawMode, selectedZoneId: ui.selectedZoneId };
         try {
           ui.cancelZoneDrag?.();
-          // Rebase imported XML while retaining the validated zone and facs maps.
-          Object.assign(state, reconcileSavedState(parsed, { origMei: ORIG_MEI }), {
+          // Rebase imported XML while retaining the validated zone and facs maps and original meta hash.
+          const importedWithMeta = isPlainObject(rawImport.meta)
+            ? { ...parsed, meta: rawImport.meta }
+            : parsed;
+          Object.assign(state, reconcileSavedState(importedWithMeta, baseline), {
             zone_edits: parsed.zone_edits,
             facs_links: parsed.facs_links,
+            saved_meta: isPlainObject(rawImport.meta) ? { ...rawImport.meta } : (state.saved_meta || {}),
           });
           ui.undoStack.length = 0;
           ui.drawMode = false;
@@ -4536,8 +4896,31 @@
     }
     if (typeof globalThis.addEventListener === 'function') {
       globalThis.addEventListener('pagehide', () => {
+        if (flushDwell(true)) saveState();
         flushDiskState(true);
         stopPlayback();
+      });
+    }
+
+    const reviewerInput = document.getElementById('reviewer-name');
+    if (reviewerInput) {
+      reviewerInput.value = userPrefs.reviewer || '';
+      reviewerInput.addEventListener('change', () => {
+        userPrefs.reviewer = reviewerInput.value.trim();
+        savePrefs();
+      });
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) pauseDwell();
+      else resumeDwell();
+    });
+    const win = (typeof window !== 'undefined' && window) ? window : globalThis;
+    if (typeof win.addEventListener === 'function') {
+      win.addEventListener('blur', () => {
+        pauseDwell();
+      });
+      win.addEventListener('focus', () => {
+        resumeDwell();
       });
     }
 
@@ -4577,6 +4960,11 @@
     computeNeighborSnap,
     allocateCustomZoneId,
     reconcileSavedState,
+    accumulateDwellSeconds,
+    checkTargetStaleness,
+    evaluateNoteBlocking,
+    normalizeGradeRecord,
+    MAX_DWELL_INTERVAL_S,
     hasReviewActivity,
     shouldHydrateFromServer,
     hashMeiText,

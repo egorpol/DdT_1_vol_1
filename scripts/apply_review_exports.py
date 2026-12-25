@@ -44,6 +44,11 @@ from ai_editorial_loop.review_3pane import (  # noqa: E402
     _indent_preserving_mixed,
     group_section_measure_slices,
 )
+from edition_pipeline.review_status import (  # noqa: E402
+    classify_page_review,
+    classify_work_review,
+    compute_mei_review_targets,
+)
 from review_server import EDIT_KEYS, STORAGE_PREFIX, grade_and_note, has_review_activity, load_json, validate_bundle  # noqa: E402
 
 VALID_XML_ID_RE = re.compile(r"^[A-Za-z_][\w.-]*$")
@@ -1042,34 +1047,166 @@ def _page_number(value: object) -> int | None:
     return None
 
 
+def _page_by_surface_index(pages: list[dict[str, Any]], index: int) -> dict[str, Any] | None:
+    for cand in pages:
+        if int(cand.get("surface_index") or 0) == index:
+            return cand
+    if 1 <= index <= len(pages):
+        return pages[index - 1]
+    return None
+
+
+def _resolve_live_page(
+    pages: list[dict[str, Any]],
+    *,
+    surface_index: Any = None,
+    surface_id: Any = None,
+    bsb_stem: Any = None,
+    printed_page: Any = None,
+    review_id: Any = None,
+    mei_path: Path | None = None,
+) -> dict[str, Any]:
+    """Resolve a live MEI surface from every supplied identifier; conflict is an error."""
+    resolved: list[tuple[str, dict[str, Any]]] = []
+    index = _page_number(surface_index)
+    if index is not None:
+        page = _page_by_surface_index(pages, index)
+        if page is not None:
+            resolved.append(("surface_index", page))
+    if surface_id:
+        page = next((cand for cand in pages if str(cand.get("surface_id") or "") == str(surface_id)), None)
+        if page is not None:
+            resolved.append(("surface_id", page))
+    stem = str(bsb_stem or "")
+    if stem:
+        page = next((cand for cand in pages if str(cand.get("bsb_stem") or "") == stem), None)
+        if page is not None:
+            resolved.append(("bsb_stem", page))
+    printed = _page_number(printed_page)
+    if printed is not None:
+        page = next((cand for cand in pages if _page_number(cand.get("printed_page")) == printed), None)
+        if page is not None:
+            resolved.append(("printed_page", page))
+    if isinstance(review_id, str) and review_id:
+        match = re.search(r"_p(\d+)(?:_(\d+))?$", review_id)
+        if match:
+            page = _page_by_surface_index(pages, int(match.group(1)))
+            if page is not None:
+                resolved.append(("review_id", page))
+            if match.group(2):
+                stem_from_id = f"bsb00023110_{match.group(2)}"
+                page = next((cand for cand in pages if str(cand.get("bsb_stem") or "") == stem_from_id), None)
+                if page is not None:
+                    resolved.append(("review_id_stem", page))
+    if not resolved:
+        where = f"{mei_path}: " if mei_path is not None else ""
+        raise ReviewApplyError(f"{where}no live MEI surface matches the supplied page identifiers")
+    first_label, first_page = resolved[0]
+    for label, page in resolved[1:]:
+        if int(page.get("surface_index") or 0) != int(first_page.get("surface_index") or 0):
+            where = f"{mei_path}: " if mei_path is not None else ""
+            raise ReviewApplyError(
+                f"{where}{first_label} and {label} identify different live MEI surfaces"
+            )
+    return first_page
+
+
+def _live_page_targets(
+    mei_path: Path,
+    surface_index: Any = None,
+    surface_id: Any = None,
+    cache: dict[Path, dict[str, Any]] | None = None,
+    *,
+    meta: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    if not mei_path.is_file():
+        return {}
+    try:
+        if cache is not None and mei_path in cache:
+            targets = cache[mei_path]
+        else:
+            targets = compute_mei_review_targets(mei_path)
+            if cache is not None:
+                cache[mei_path] = targets
+    except (OSError, ValueError, ET.ParseError) as exc:
+        raise ReviewApplyError(f"{mei_path}: could not compute live MEI review targets: {exc}") from exc
+    pages = targets.get("pages") or []
+    meta = meta if isinstance(meta, dict) else {}
+    page = _resolve_live_page(
+        pages,
+        surface_index=surface_index if surface_index is not None else meta.get("surface_index"),
+        surface_id=surface_id if surface_id is not None else meta.get("surface_id"),
+        bsb_stem=meta.get("physical_bsb_stem") or meta.get("bsb_stem"),
+        printed_page=meta.get("printed_page"),
+        review_id=meta.get("review_id"),
+        mei_path=mei_path,
+    )
+    return {
+        "mei_sha256": targets.get("mei_sha256"),
+        "music_sha256": targets.get("music_sha256"),
+        "measure_target_hashes": page.get("measure_target_hashes") or {},
+        "system_target_hashes": page.get("system_target_hashes") or {},
+        "total_bars": page.get("total_bars"),
+        "total_systems": page.get("total_systems"),
+        "surface_id": page.get("surface_id"),
+        "surface_index": page.get("surface_index"),
+        "targets": targets,
+        "page": page,
+    }
+
+
 def _classify_bundle_entry(
-    key: str, entry: dict[str, Any], work_key: str, mei_rel: str,
+    key: str,
+    entry: dict[str, Any],
+    work_key: str,
+    mei_rel: str,
+    mei_path: Path | None = None,
+    cache: dict[Path, dict[str, Any]] | None = None,
 ) -> tuple[str, dict[str, Any]]:
     meta = entry["meta"]
     counts = entry.get("summary") if isinstance(entry.get("summary"), dict) else {}
-    total_systems = _page_number(meta.get("total_systems", counts.get("total_systems"))) or 0
-    total_bars = _page_number(meta.get("total_bars", counts.get("total"))) or 0
-    issues = []
-    grade_counts = {}
-    for kind, field in (("system", "system_grades"), ("bar", "grades")):
-        graded = passed = 0
-        for target, record in entry.get(field, {}).items():
-            grade, note = grade_and_note(record)
-            graded += bool(grade)
-            passed += grade == "pass"
-            if grade in ("minor", "major") or note.strip():
-                issues.append({"kind": kind, "id": target, "grade": grade, "note": note})
-        grade_counts[kind] = (graded, passed)
+    live = (
+        _live_page_targets(mei_path, cache=cache, meta=meta)
+        if mei_path is not None and mei_path.is_file()
+        else {}
+    )
+    if live:
+        total_systems = int(live.get("total_systems") or 0)
+        total_bars = int(live.get("total_bars") or 0)
+    else:
+        total_systems = _page_number(meta.get("total_systems", counts.get("total_systems"))) or 0
+        total_bars = _page_number(meta.get("total_bars", counts.get("total"))) or 0
+    classified = classify_page_review(
+        total_bars=total_bars,
+        total_systems=total_systems,
+        grades=entry.get("grades") if isinstance(entry.get("grades"), dict) else {},
+        system_grades=entry.get("system_grades") if isinstance(entry.get("system_grades"), dict) else {},
+        measure_mei_edits=entry.get("measure_mei_edits") if isinstance(entry.get("measure_mei_edits"), dict) else {},
+        system_mei_edits=entry.get("system_mei_edits") if isinstance(entry.get("system_mei_edits"), dict) else {},
+        zone_edits=entry.get("zone_edits") if isinstance(entry.get("zone_edits"), dict) else {},
+        facs_links=entry.get("facs_links") if isinstance(entry.get("facs_links"), dict) else {},
+        measure_target_hashes=live.get("measure_target_hashes") or meta.get("measure_target_hashes") or {},
+        system_target_hashes=live.get("system_target_hashes") or meta.get("system_target_hashes") or {},
+        mei_sha256=live.get("mei_sha256") or meta.get("mei_sha256"),
+        bundle_mei_sha256=meta.get("mei_sha256"),
+    )
+    issues = list(classified.get("issues") or [])
     mei_edits = sum(len(entry.get(key, {})) for key in EDIT_KEYS[:2])
     zone_edits = len(entry.get("zone_edits", {}))
     facs_links = len(entry.get("facs_links", {}))
-    systems_graded, systems_passed = grade_counts["system"]
-    bars_graded, bars_passed = grade_counts["bar"]
+    systems_graded = classified["systems_graded"]
+    systems_passed = classified["systems_passed"]
+    bars_graded = classified["bars_graded"]
+    bars_passed = classified["bars_passed"]
     if mei_edits or zone_edits or facs_links:
         group = "pages_with_edits"
-    elif issues:
+    elif issues or classified.get("unresolved_notes"):
         group = "pages_with_issues_no_edits"
-    elif 0 < total_systems <= systems_passed or 0 < total_bars <= bars_passed:
+    elif classified.get("has_stale_targets") or classified.get("bulk_only_unverified"):
+        group = "pages_in_progress"
+    elif classified.get("acceptance_state") in {
+        "system_reviewed", "bar_reviewed", "editorially_approved", "release_approved",
+    }:
         group = "pages_clean_pass"
     else:
         group = "pages_in_progress"
@@ -1082,6 +1219,16 @@ def _classify_bundle_entry(
         "systems_graded": systems_graded, "systems_passed": systems_passed,
         "bars_graded": bars_graded, "bars_passed": bars_passed,
         "mei_edits": mei_edits, "zone_edits": zone_edits, "facs_links": facs_links, "issues": issues,
+        "acceptance_state": classified["acceptance_state"],
+        "review_tier": classified["review_tier"],
+        "bars_passed_manual": classified["bars_passed_manual"],
+        "bars_passed_bulk": classified["bars_passed_bulk"],
+        "stale_bars": classified["stale_bars"],
+        "stale_systems": classified["stale_systems"],
+        "unresolved_notes": classified["unresolved_notes"],
+        "seconds_total": classified["seconds_total"],
+        "changed_since_review": classified["changed_since_review"],
+        "bulk_only_unverified": classified["bulk_only_unverified"],
     }
 
 
@@ -1098,23 +1245,120 @@ def _reviewed_printed_page(review: dict[str, Any], fallback_key: str = "") -> in
 
 def _ready_works(root: Path, works: list[dict[str, Any]], summary: dict[str, Any]) -> list[str]:
     blocked = {page["work_key"] for group in BUNDLE_PAGE_GROUPS[:2] for page in summary[group]}
+    for group in BUNDLE_PAGE_GROUPS:
+        for page in summary[group]:
+            if page.get("changed_since_review") or page.get("unresolved_notes") or page.get("bulk_only_unverified"):
+                blocked.add(page["work_key"])
     clean = {}
     for page in summary["pages_clean_pass"]:
+        if page.get("changed_since_review") or page.get("bulk_only_unverified"):
+            continue
         clean.setdefault(page["work_key"], []).append(page)
     ready = []
+    target_cache: dict[Path, dict[str, Any]] = {}
     for work in works:
         key = work["key"]
         if work.get("editorial_status") == "corrected" or key in blocked:
             continue
-        tracked = [
-            {**review, "tracked_key": name}
+        mei_path = _path_under_root(root, work["file"])
+        live_sha = None
+        if mei_path.is_file():
+            try:
+                targets = target_cache.get(mei_path) or compute_mei_review_targets(mei_path)
+                target_cache[mei_path] = targets
+                live_sha = targets.get("mei_sha256")
+            except (OSError, ValueError, ET.ParseError) as exc:
+                raise ReviewApplyError(f"{mei_path}: could not compute live MEI review targets: {exc}") from exc
+        else:
+            targets = None
+        recorded = (work.get("review") or {}).get("input_sha256") if isinstance(work.get("review"), dict) else None
+        hash_bound = bool(live_sha and recorded == live_sha)
+        hash_mismatch = bool(live_sha and isinstance(recorded, str) and recorded and recorded != live_sha)
+        mei_on_disk = mei_path.is_file()
+        if mei_on_disk:
+            tracked_allowed = hash_bound and not hash_mismatch
+        else:
+            tracked_allowed = not hash_mismatch
+        tracked = [] if not tracked_allowed else [
+            {**review, "tracked_key": name, "bsb_stem": review.get("bsb_stem") or name}
             for name, review in (work.get("page_reviews") or {}).items()
-            if review.get("status") == "pass"
+            if isinstance(review, dict)
+            and review.get("status") == "pass"
             and int(review.get("issues") or 0) == 0
             and int(review.get("mei_edits") or 0) == 0
         ]
         reviewed = clean.get(key, []) + tracked
         if not reviewed:
+            continue
+        if targets is not None:
+            page_rows = []
+            live_pages = list(targets.get("pages") or [])
+            by_index: dict[int, dict[str, Any]] = {}
+            for overlay in reviewed:
+                try:
+                    live_page = _resolve_live_page(
+                        live_pages,
+                        surface_index=overlay.get("surface_index"),
+                        surface_id=overlay.get("surface_id"),
+                        bsb_stem=overlay.get("physical_bsb_stem") or overlay.get("bsb_stem") or overlay.get("tracked_key"),
+                        printed_page=overlay.get("printed_page"),
+                        review_id=overlay.get("review_id"),
+                        mei_path=mei_path,
+                    )
+                except ReviewApplyError:
+                    continue
+                by_index[int(live_page.get("surface_index") or 0)] = overlay
+            for page in live_pages:
+                overlay = by_index.get(int(page.get("surface_index") or 0), {})
+                if overlay.get("acceptance_state"):
+                    unresolved = overlay.get("unresolved_notes")
+                    page_rows.append({
+                        "acceptance_state": overlay.get("acceptance_state"),
+                        "review_tier": overlay.get("review_tier"),
+                        "total_bars": page["total_bars"],
+                        "total_systems": page["total_systems"],
+                        "systems_passed": overlay.get("systems_passed") or 0,
+                        "bars_passed_manual": overlay.get("bars_passed_manual") or 0,
+                        "bars_passed_bulk": overlay.get("bars_passed_bulk") or 0,
+                        "unresolved_notes_count": unresolved if isinstance(unresolved, int) else len(unresolved or []),
+                        "issues_count": len(overlay.get("issues") or []),
+                        "pending_edits_count": int(overlay.get("mei_edits") or 0),
+                        "has_stale_targets": overlay.get("changed_since_review"),
+                        "bulk_only_unverified": overlay.get("bulk_only_unverified"),
+                    })
+                else:
+                    tracked_review = overlay if overlay.get("status") == "pass" else None
+                    page_rows.append(classify_page_review(
+                        total_bars=page["total_bars"],
+                        total_systems=page["total_systems"],
+                        measure_target_hashes=page.get("measure_target_hashes"),
+                        system_target_hashes=page.get("system_target_hashes"),
+                        mei_sha256=targets["mei_sha256"],
+                        tracked_review=tracked_review,
+                        work_hash_bound=hash_bound,
+                    ))
+            work_status = classify_work_review(
+                work, pages=page_rows, mei_sha256=targets["mei_sha256"], music_sha256=targets.get("music_sha256"),
+            )
+            blocking_pages = any(
+                page.get("has_stale_targets")
+                or page.get("bulk_only_unverified")
+                or int(page.get("unresolved_notes_count") or 0)
+                or int(page.get("issues_count") or 0)
+                or int(page.get("pending_edits_count") or 0)
+                for page in page_rows
+            )
+            if (
+                work_status.get("acceptance_state") not in {"system_reviewed", "bar_reviewed"}
+                or work_status.get("has_stale_targets")
+                or work_status.get("unresolved_notes_count")
+                or work_status.get("issues_count")
+                or work_status.get("has_pending_edits")
+                or blocking_pages
+                or len(page_rows) != len(live_pages)
+            ):
+                continue
+            ready.append(key)
             continue
         page_range = work.get("printed_page_range") or {}
         first, last = _page_number(page_range.get("from")), _page_number(page_range.get("to"))
@@ -1180,6 +1424,7 @@ def _inspect_bundle(
         **{group: [] for group in BUNDLE_PAGE_GROUPS},
     }
     edits_by_mei = {}
+    target_cache: dict[Path, dict[str, Any]] = {}
     for key, entry in sorted(bundle["entries"].items()):
         if not has_review_activity(entry):
             continue
@@ -1193,7 +1438,10 @@ def _inspect_bundle(
             summary["total_entries"] += 1
         segments = key.removeprefix(STORAGE_PREFIX).split(":")
         effective = {**entry, "meta": {"bsb_stem": segments[0], "review_id": segments[-1], **meta}}
-        group, page = _classify_bundle_entry(key, effective, work["key"], mei_path.relative_to(root).as_posix())
+        group, page = _classify_bundle_entry(
+            key, effective, work["key"], mei_path.relative_to(root).as_posix(), mei_path,
+            cache=target_cache,
+        )
         summary[group].append(page)
         if group == "pages_with_edits":
             edits_by_mei.setdefault(mei_path, []).append((page, effective, work))

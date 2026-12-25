@@ -20,8 +20,10 @@ from urllib.parse import parse_qs, unquote
 ROOT = Path(__file__).resolve().parents[1]
 API_PATH = "/api/review-state"
 PACKET_API_PATH = "/api/packet-state"
+CALIBRATION_API_PATH = "/api/calibration-state"
 PACKET_SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 STORAGE_PREFIX = "ddt-01-review-v2:"
+CALIBRATION_STORAGE_PREFIX_BASE = "ddt-01-calibration-v1:"
 BUNDLE_KIND = "review-workbench-bundle"
 FORMAT_VERSION = 1
 MAX_BODY_BYTES = 10 * 1024 * 1024
@@ -43,8 +45,12 @@ def parse_timestamp(value: object) -> datetime | None:
     return None
 
 
-def valid_storage_key(key: object) -> bool:
-    return isinstance(key, str) and key.startswith(STORAGE_PREFIX) and len(key) > len(STORAGE_PREFIX)
+def valid_storage_key(key: object, storage_prefix: str = STORAGE_PREFIX) -> bool:
+    return isinstance(key, str) and key.startswith(storage_prefix) and len(key) > len(storage_prefix)
+
+
+def calibration_storage_prefix(run_id: str) -> str:
+    return f"{CALIBRATION_STORAGE_PREFIX_BASE}{run_id}:"
 
 
 def grade_and_note(record: object) -> tuple[str, str]:
@@ -56,7 +62,7 @@ def grade_and_note(record: object) -> tuple[str, str]:
     return "", ""
 
 
-def has_review_activity(entry: object) -> bool:
+def has_review_activity(entry: object, storage_prefix: str | None = None) -> bool:
     if not isinstance(entry, dict):
         return False
     for field in GRADE_KEYS:
@@ -66,23 +72,65 @@ def has_review_activity(entry: object) -> bool:
                 grade, note = grade_and_note(record)
                 if grade or note.strip():
                     return True
+                if isinstance(record, dict) and any(
+                    key in record for key in (
+                        "seconds", "graded_utc", "reviewer", "target_sha256",
+                        "grading_method", "note_resolved",
+                    )
+                ) and (grade or note.strip()):
+                    return True
     return any(isinstance(entry.get(field), dict) and entry[field] for field in EDIT_KEYS)
 
 
-def validate_bundle(bundle: object) -> dict:
+def validate_bundle(bundle: object, storage_prefix: str = STORAGE_PREFIX) -> dict:
     if (not isinstance(bundle, dict) or type(bundle.get("format_version")) is not int
             or bundle["format_version"] != FORMAT_VERSION or bundle.get("kind") != BUNDLE_KIND
             or not isinstance(bundle.get("entries"), dict)):
         raise ValueError(f"Expected a {BUNDLE_KIND} version {FORMAT_VERSION} with an entries object")
     for key, entry in bundle["entries"].items():
-        if not valid_storage_key(key) or not isinstance(entry, dict):
+        if not valid_storage_key(key, storage_prefix) or not isinstance(entry, dict):
             raise ValueError(f"Invalid review entry for {key!r}")
         if entry.get("storage_key", key) != key:
             raise ValueError(f"Entry storage_key does not match {key!r}")
         for field in (*GRADE_KEYS, *EDIT_KEYS):
             if field in entry and not isinstance(entry[field], dict):
                 raise ValueError(f"{key}: {field} must be an object")
+        for field in GRADE_KEYS:
+            records = entry.get(field)
+            if not isinstance(records, dict):
+                continue
+            _validate_grade_map_metadata(key, records)
     return bundle
+
+
+def _validate_grade_map_metadata(key: str, records: dict) -> None:
+    for record in records.values():
+        if not isinstance(record, dict):
+            continue
+        for meta_key in (
+            "seconds", "graded_utc", "reviewer", "target_sha256",
+            "grading_method", "note_resolved",
+        ):
+            if meta_key not in record:
+                continue
+            value = record[meta_key]
+            if value is None:
+                raise ValueError(f"{key}: {meta_key} must not be null")
+            if meta_key == "seconds":
+                if isinstance(value, bool) or not isinstance(value, (int, float)):
+                    raise ValueError(f"{key}: seconds must be a number")
+                try:
+                    number = float(value)
+                except (OverflowError, ValueError) as exc:
+                    raise ValueError(f"{key}: seconds must be a finite number >= 0") from exc
+                if number != number or number in (float("inf"), float("-inf")) or number < 0:
+                    raise ValueError(f"{key}: seconds must be a finite number >= 0")
+            if meta_key == "note_resolved" and not isinstance(value, bool):
+                raise ValueError(f"{key}: note_resolved must be a boolean")
+            if meta_key == "grading_method" and (not isinstance(value, str) or value not in {"manual", "bulk_pass"}):
+                raise ValueError(f"{key}: grading_method must be manual or bulk_pass")
+            if meta_key not in {"seconds", "note_resolved", "grading_method"} and not isinstance(value, str):
+                raise ValueError(f"{key}: {meta_key} must be a string")
 
 
 def _reject_json_constant(value: str) -> None:
@@ -102,9 +150,10 @@ class ReviewStateError(RuntimeError):
 
 
 class ReviewStateStore:
-    def __init__(self, state_file: Path):
+    def __init__(self, state_file: Path, storage_prefix: str = STORAGE_PREFIX):
         self.state_file = Path(state_file).resolve()
         self.lock_file = self.state_file.with_name(f".{self.state_file.name}.lock")
+        self.storage_prefix = storage_prefix
         self._lock = threading.Lock()
 
     @contextmanager
@@ -129,7 +178,7 @@ class ReviewStateStore:
         except UnicodeError as exc:
             raise ReviewStateError(f"Invalid review state {self.state_file}: {exc}") from exc
         try:
-            bundle = validate_bundle(load_json(raw))
+            bundle = validate_bundle(load_json(raw), self.storage_prefix)
             _json_bytes(bundle)
         except (ValueError, RecursionError) as exc:
             raise ReviewStateError(f"Invalid review state {self.state_file}: {exc}") from exc
@@ -167,9 +216,19 @@ class ReviewStateStore:
                 raise ValueError("Expected an entries object and mode merge or replace")
         else:
             key = body.get("storage_key")
-            if not valid_storage_key(key):
-                raise ValueError(f"Expected a storage_key starting with {STORAGE_PREFIX}")
+            if not valid_storage_key(key, self.storage_prefix):
+                raise ValueError(f"Expected a storage_key starting with {self.storage_prefix}")
             payload = body.get("payload", body.get("entry"))
+            if payload is not None:
+                if not isinstance(payload, dict):
+                    raise ValueError("Expected a payload or entry object")
+                for field in (*GRADE_KEYS, *EDIT_KEYS, "meta", "summary", "mei_edit_baselines"):
+                    if field in payload and not isinstance(payload[field], dict):
+                        raise ValueError(f"{key}: {field} must be an object")
+                for field in GRADE_KEYS:
+                    records = payload.get(field)
+                    if isinstance(records, dict):
+                        _validate_grade_map_metadata(key, records)
             if body.get("clear") is True:
                 payload = {}
             if not isinstance(payload, dict):
@@ -177,11 +236,15 @@ class ReviewStateStore:
             incoming = {key: {**payload, "saved_utc": body.get("saved_utc", payload.get("saved_utc"))}}
             mode = "merge"
         for key, entry in incoming.items():
-            if not valid_storage_key(key) or not isinstance(entry, dict):
+            if not valid_storage_key(key, self.storage_prefix) or not isinstance(entry, dict):
                 raise ValueError(f"Invalid review entry for {key!r}")
             for field in (*GRADE_KEYS, *EDIT_KEYS, "meta", "summary", "mei_edit_baselines"):
                 if field in entry and not isinstance(entry[field], dict):
                     raise ValueError(f"{key}: {field} must be an object")
+            for field in GRADE_KEYS:
+                records = entry.get(field)
+                if isinstance(records, dict):
+                    _validate_grade_map_metadata(key, records)
 
         with self._locked():
             bundle = self._read()
@@ -208,6 +271,11 @@ class ReviewStateStore:
             removed = sorted(before.keys() - entries.keys())
             if stored or removed:
                 bundle["entries"] = entries
+                try:
+                    validate_bundle(bundle, storage_prefix=self.storage_prefix)
+                    _json_bytes(bundle)
+                except (ValueError, RecursionError, TypeError) as exc:
+                    raise ValueError(str(exc)) from exc
                 self._write(bundle)
             return {
                 "updated_utc": bundle["updated_utc"], "entry_count": len(entries),
@@ -215,8 +283,8 @@ class ReviewStateStore:
             }
 
     def delete(self, key: str) -> dict:
-        if not valid_storage_key(key):
-            raise ValueError(f"Expected a key starting with {STORAGE_PREFIX}")
+        if not valid_storage_key(key, self.storage_prefix):
+            raise ValueError(f"Expected a key starting with {self.storage_prefix}")
         with self._locked():
             bundle = self._read()
             entries = bundle["entries"]
@@ -284,6 +352,43 @@ class PacketStateStore:
         return {"updated_utc": updated, "decision_count": len(decisions)}
 
 
+class CalibrationStateStore(ReviewStateStore):
+    def __init__(self, root: Path, run_id: str):
+        runs = Path(root) / "validation" / "runs"
+        cal_root = runs / "calibration"
+        run_dir = cal_root / run_id
+        state_file = run_dir / "calibration_state.json"
+        if (
+            runs.resolve() != runs
+            or cal_root.resolve() != cal_root
+            or run_dir.resolve() != run_dir
+            or state_file.resolve() != state_file
+            or not state_file.is_relative_to(cal_root)
+        ):
+            raise ValueError("Calibration state path escapes its storage directory")
+        super().__init__(state_file, storage_prefix=calibration_storage_prefix(run_id))
+        self.run_id = run_id
+
+    @contextmanager
+    def _locked(self):
+        with self._lock:
+            try:
+                self.lock_file.parent.mkdir(parents=True, exist_ok=True)
+                with os.fdopen(os.open(self.lock_file, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600), "rb+") as lock:
+                    fcntl.flock(lock, fcntl.LOCK_EX)
+                    try:
+                        yield
+                    finally:
+                        fcntl.flock(lock, fcntl.LOCK_UN)
+            except OSError as exc:
+                raise ReviewStateError(f"Could not access review state {self.state_file}: {exc}") from exc
+
+
+def _path_contains_calibration_key(path_text: str) -> bool:
+    lowered = unquote(path_text).replace("\\", "/").lower()
+    return any("calibration_key" in segment for segment in lowered.split("/") if segment)
+
+
 class ReviewRequestHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, root: Path, store: ReviewStateStore, **kwargs):
         self.root = root
@@ -344,42 +449,67 @@ class ReviewRequestHandler(SimpleHTTPRequestHandler):
         if path == PACKET_API_PATH:
             self._handle_packet_api(query)
             return True
+        if path == CALIBRATION_API_PATH:
+            self._handle_calibration_api(query)
+            return True
         if path != API_PATH:
             self._api_error(404, "Unknown API route")
             return True
+        self._handle_review_store_api(query, self.store, STORAGE_PREFIX)
+        return True
+
+    def _handle_review_store_api(self, query: str, store: ReviewStateStore, storage_prefix: str) -> None:
         if self.command in ("POST", "DELETE") and not self._origin_allowed():
             self._api_error(403, "Review writes require a loopback Origin")
-            return True
+            return
         params = parse_qs(query, keep_blank_values=True)
         key = params.get("key", [None])[0]
         try:
             if self.command == "GET":
-                if key is not None and (len(params["key"]) != 1 or not valid_storage_key(key)):
-                    raise ValueError(f"Expected a single key starting with {STORAGE_PREFIX}")
-                bundle = self.store.read()
+                if key is not None and (len(params["key"]) != 1 or not valid_storage_key(key, storage_prefix)):
+                    raise ValueError(f"Expected a single key starting with {storage_prefix}")
+                bundle = store.read()
                 result = (
-                    {**bundle, "state_file": str(self.store.state_file)}
+                    {**bundle, "state_file": str(store.state_file)}
                     if key is None else {"storage_key": key, "entry": bundle["entries"].get(key)}
                 )
             elif self.command == "POST":
                 body = self._read_body()
                 if body is None:
-                    return True
-                result = {"ok": True, **self.store.update(body)}
+                    return
+                result = {"ok": True, **store.update(body)}
             elif self.command == "DELETE":
                 if len(params.get("key", [])) != 1:
                     raise ValueError("Expected a single key")
-                result = {"ok": True, **self.store.delete(key)}
+                result = {"ok": True, **store.delete(key)}
             else:
                 self._api_error(405, "Method not allowed")
-                return True
+                return
         except ValueError as exc:
             self._api_error(400, str(exc))
         except ReviewStateError as exc:
             self._api_error(500, str(exc))
         else:
             self._json(200, {**result, "server": True})
-        return True
+
+    def _handle_calibration_api(self, query: str) -> None:
+        params = parse_qs(query, keep_blank_values=True)
+        runs = params.get("run", [])
+        if len(runs) != 1 or not PACKET_SLUG.fullmatch(runs[0]):
+            self._api_error(400, "Expected a single valid run slug")
+            return
+        run_id = runs[0]
+        prefix = calibration_storage_prefix(run_id)
+        key = params.get("key", [None])[0]
+        if key is not None and isinstance(key, str) and not key.startswith(prefix):
+            self._api_error(400, f"Expected a calibration key starting with {prefix}")
+            return
+        try:
+            store = CalibrationStateStore(self.root, run_id)
+        except ValueError as exc:
+            self._api_error(400, str(exc))
+            return
+        self._handle_review_store_api(query, store, prefix)
 
     def _handle_packet_api(self, query: str) -> None:
         packets = parse_qs(query, keep_blank_values=True).get("packet", [])
@@ -412,7 +542,7 @@ class ReviewRequestHandler(SimpleHTTPRequestHandler):
     def send_error(self, code, message=None, explain=None):
         path = getattr(self, "path", "").partition("?")[0]
         if code == 501 and path.startswith("/api/"):
-            if path in (API_PATH, PACKET_API_PATH):
+            if path in (API_PATH, PACKET_API_PATH, CALIBRATION_API_PATH):
                 self._api_error(405, "Method not allowed")
             else:
                 self._api_error(404, "Unknown API route")
@@ -427,6 +557,13 @@ class ReviewRequestHandler(SimpleHTTPRequestHandler):
             candidates = [resolved]
             if resolved.is_dir():
                 candidates.extend((translated / name).resolve() for name in ("index.html", "index.htm"))
+            if (
+                _path_contains_calibration_key(url_path)
+                or _path_contains_calibration_key(str(translated))
+                or any(_path_contains_calibration_key(str(p)) for p in candidates)
+            ):
+                self.send_error(403, "Calibration key is not served")
+                return None
             if ".." in url_path.split("/") or any(not p.is_relative_to(self.root) for p in candidates):
                 self.send_error(403, "Static path outside the review root")
                 return None

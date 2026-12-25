@@ -399,7 +399,7 @@ function runScenario(storageMap, { fetch, protocol = 'http:' } = {}) {
   const els = runScenario({});
   assert.equal(els['sum-pages-done'].textContent, 'Pages complete: 2 / 5');
   assert.equal(els['sum-systems'].textContent, 'Systems: 13 / 30');
-  assert.equal(els['sum-bars'].textContent, 'Bars: 72 / 145');
+  assert.equal(els['sum-bars'].textContent, 'Bars: 0 / 145');
   assert.equal(els['next-page-btn'].textContent, 'Next unreviewed: Part I, No. 2 · p. 12 →');
   assert.match(els['parts-container'].innerHTML, /1\/3 pages passed/);
 }
@@ -496,7 +496,7 @@ function runScenario(storageMap, { fetch, protocol = 'http:' } = {}) {
   assert.deepEqual(calls, ['GET', 'POST', 'GET']);
   assert.equal(els['sum-disk-sync'].textContent, 'Disk synced · 4 reviews');
   assert.equal(els['sum-disk-sync'].classList.contains('pass'), true);
-  assert.equal(els['sum-issues'].textContent, 'Issues: 1');
+  assert.equal(els['sum-issues'].textContent, 'Issues: 2');
   assert.equal(els['sum-edits'].textContent, 'Pending edits: 2');
   assert.equal(els['export-all-btn'].textContent, 'Export All Reviews (4)');
 
@@ -524,11 +524,11 @@ function runScenario(storageMap, { fetch, protocol = 'http:' } = {}) {
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(calls, ['GET', 'POST', 'GET', 'GET']);
   assert.equal(els['sum-disk-sync'].textContent, 'Disk synced · 3 reviews');
-  assert.equal(els['sum-issues'].textContent, 'Issues: 0');
+  assert.equal(els['sum-issues'].textContent, 'Issues: 1');
   assert.equal(els['export-all-btn'].textContent, 'Export All Reviews (4)');
 }
 
-// Scenario 5: Newer local clear beats older disk entry (not exported, backfills clear) and pass+note counts as done.
+// Scenario 5: Newer local clear beats older disk entry; unresolved pass+note blocks completion.
 {
   const p12 = 'ddt-01-review-v2:bsb00023110_00032:part1_02_io_son_ferito_corr:review_part1_02_io_son_ferito_p02_00032';
   const canon = 'ddt-01-review-v2:bsb00023110_00100:part1_14_canon_06_corr:review_part1_14_canon_06_p01_00100';
@@ -566,12 +566,28 @@ function runScenario(storageMap, { fetch, protocol = 'http:' } = {}) {
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(postedBody.entries[p12].clear, true);
   assert.equal(postedBody.entries[p12].saved_utc, recent);
-  assert.equal(els['sum-issues'].textContent, 'Issues: 0');
-  assert.equal(els['sum-pages-done'].textContent, 'Pages complete: 3 / 5');
+  assert.equal(els['sum-issues'].textContent, 'Issues: 1');
+  assert.equal(els['sum-pages-done'].textContent, 'Pages complete: 2 / 5');
   assert.equal(els['export-all-btn'].textContent, 'Export All Reviews (1)');
   await els.dispatch('export-all-btn:click');
   const bundle = JSON.parse(await els.downloads[0].href.text());
   assert.deepEqual(Object.keys(bundle.entries), [canon]);
+}
+
+// Scenario 5b: pass+note with note_resolved:true is not blocking.
+{
+  const canon = 'ddt-01-review-v2:bsb00023110_00100:part1_14_canon_06_corr:review_part1_14_canon_06_p01_00100';
+  const els = runScenario({
+    [canon]: JSON.stringify({
+      system_grades: {
+        1: { grade: 'pass', note: 'checked against scan', note_resolved: true },
+        2: { grade: 'pass', note: '' },
+        3: { grade: 'pass', note: '' },
+      },
+    }),
+  });
+  assert.equal(els['sum-issues'].textContent, 'Issues: 0');
+  assert.equal(els['sum-pages-done'].textContent, 'Pages complete: 3 / 5');
 }
 
 // Scenario 6: file:// and an ordinary static server both leave sync inactive.
@@ -596,3 +612,550 @@ for (const [protocol, expectedCalls] of [['file:', 0], ['http:', 1]]) {
         text=True,
     )
     assert proc.returncode == 0, f"stdout={proc.stdout}\nstderr={proc.stderr}"
+
+
+def test_python_js_review_classification_parity(tmp_path: Path):
+    from edition_pipeline.review_status import classify_page_review
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    data = {
+        "edition": "parity",
+        "total_works": 1,
+        "total_pages": 1,
+        "total_systems": 2,
+        "total_bars": 2,
+        "works": [{
+            "key": "parity_work",
+            "part_key": "part1",
+            "part_label": "Part I",
+            "part_subtitle": "",
+            "label": "Parity",
+            "title": "Parity",
+            "catalogue": "",
+            "mei_file": "parity.mei",
+            "page_range": "p. 1",
+            "layout_label": "2 staves · keyboard",
+            "editorial_status": "ai-audited-pending-human-review",
+            "review_note": "",
+            "review_date": "",
+            "review_tier": "ai-audited",
+            "acceptance_state": "unreviewed",
+            "pages": [{
+                "page_idx": 1,
+                "printed_page": 1,
+                "bsb_stem": "parity",
+                "physical_bsb_stem": "parity",
+                "unit_id": "parity_work_corr",
+                "review_id": "review_parity",
+                "surface_id": "",
+                "edited_mei_rel": "parity.mei",
+                "href": "parity.html",
+                "total_systems": 2,
+                "total_bars": 2,
+                "tracked_review": None,
+                "mei_sha256": "abc",
+                "measure_target_hashes": {"m1": "h1", "m2": "h2"},
+                "system_target_hashes": {"1": "s1", "2": "s2"},
+                "gate_passed": True,
+                "gate_blocking_errors": 0,
+                "gate_warnings": 0,
+            }],
+            "total_bars": 2,
+            "total_systems": 2,
+            "all_gate_passed": True,
+        }],
+    }
+    out_html = tmp_path / "index.html"
+    bri.build_review_index_html(data, out_html=out_html)
+    html_text = out_html.read_text(encoding="utf-8")
+    script = re.search(r"<script>(.*?)</script>", html_text, re.S).group(1)
+    fixtures = [
+        {"name": "unreviewed", "saved": {}},
+        {"name": "system", "saved": {"system_grades": {"1": {"grade": "pass"}, "2": {"grade": "pass"}}}},
+        {"name": "manual-bars", "saved": {"grades": {
+            "m1": {"grade": "pass", "target_sha256": "h1", "grading_method": "manual"},
+            "m2": {"grade": "pass", "target_sha256": "h2", "grading_method": "manual"},
+        }}},
+        {"name": "bulk-only", "saved": {"grades": {
+            "m1": {"grade": "pass", "target_sha256": "h1", "grading_method": "bulk_pass"},
+            "m2": {"grade": "pass", "target_sha256": "h2", "grading_method": "bulk_pass"},
+        }}},
+        {"name": "unresolved-note", "saved": {"grades": {"m1": {"grade": "pass", "note": "check", "target_sha256": "h1"}}}},
+        {"name": "resolved-note", "saved": {"grades": {
+            "m1": {"grade": "pass", "note": "check", "note_resolved": True, "target_sha256": "h1"},
+            "m2": {"grade": "pass", "target_sha256": "h2"},
+        }}},
+        {"name": "stale", "saved": {"grades": {"m1": {"grade": "pass", "target_sha256": "old"}}}},
+        {"name": "minor", "saved": {"grades": {"m1": {"grade": "minor", "target_sha256": "h1"}}}},
+    ]
+    runner = tmp_path / "parity.mjs"
+    runner.write_text(
+        """
+import fs from 'node:fs';
+import vm from 'node:vm';
+const script = fs.readFileSync(process.argv[2], 'utf8');
+const fixtures = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+const context = {
+  window: { location: { protocol: 'file:' }, addEventListener() {}, __REVIEW_INDEX_INTERNALS__: null },
+  document: {
+    hidden: false,
+    getElementById: (id) => ({
+      id, textContent: id === 'review-index-data' ? JSON.stringify({works:[]}) : '',
+      innerHTML: '', classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+      addEventListener() {},
+    }),
+    querySelectorAll: () => [],
+    addEventListener() {},
+    createElement: () => ({ click() {} }),
+  },
+  localStorage: { getItem: () => null },
+  console,
+};
+context.window.document = context.document;
+vm.runInNewContext(script, context);
+const internals = context.window.__REVIEW_INDEX_INTERNALS__;
+const page = {
+  total_bars: 2, total_systems: 2, mei_sha256: 'abc',
+  measure_target_hashes: { m1: 'h1', m2: 'h2' },
+  system_target_hashes: { 1: 's1', 2: 's2' },
+  tracked_review: null,
+};
+const work = { editorial_status: 'ai-audited-pending-human-review', mei_sha256: 'abc' };
+const out = fixtures.map((fx) => {
+  const prog = internals.readPageProgress(fx.saved, page);
+  const ev = internals.evaluatePageState(work, page, prog, fx.saved);
+  return { name: fx.name, acceptance_state: ev.acceptance_state, review_tier: ev.review_tier, isDone: ev.isDone, effBars: ev.effBars };
+});
+process.stdout.write(JSON.stringify(out));
+""",
+        encoding="utf-8",
+    )
+    script_path = tmp_path / "index.js"
+    fixtures_path = tmp_path / "fixtures.json"
+    script_path.write_text(script, encoding="utf-8")
+    fixtures_path.write_text(json.dumps(fixtures), encoding="utf-8")
+    proc = subprocess.run(["node", str(runner), str(script_path), str(fixtures_path)], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+    js_rows = {row["name"]: row for row in json.loads(proc.stdout)}
+    page = data["works"][0]["pages"][0]
+    for fx in fixtures:
+        saved = fx["saved"]
+        py = classify_page_review(
+            total_bars=2,
+            total_systems=2,
+            grades=saved.get("grades") or {},
+            system_grades=saved.get("system_grades") or {},
+            measure_target_hashes=page["measure_target_hashes"],
+            system_target_hashes=page["system_target_hashes"],
+            mei_sha256="abc",
+        )
+        js = js_rows[fx["name"]]
+        assert js["acceptance_state"] == py["acceptance_state"], (fx["name"], js, py)
+        assert js["review_tier"] == py["review_tier"], (fx["name"], js, py)
+
+
+TWO_PAGE_INDEX_MEI = """<?xml version="1.0" encoding="UTF-8"?>
+<mei xmlns="http://www.music-encoding.org/ns/mei">
+  <meiHead><fileDesc><titleStmt><title>t</title></titleStmt><pubStmt/></fileDesc></meiHead>
+  <music>
+    <facsimile>
+      <surface xml:id="s1"><graphic target="bsb00023110_00025.jpg"/></surface>
+      <surface xml:id="s2"><graphic target="bsb00023110_00026.jpg"/></surface>
+    </facsimile>
+    <body><mdiv><score>
+      <scoreDef><staffGrp><staffDef n="1" clef.shape="G" clef.line="2"/></staffGrp></scoreDef>
+      <section>
+        <pb n="1" facs="#s1"/>
+        <measure xml:id="m1" n="1"><staff n="1"><layer n="1"><note pname="c" oct="4" dur="4"/></layer></staff></measure>
+        <pb n="2" facs="#s2"/>
+        <measure xml:id="m2" n="2"><staff n="1"><layer n="1"><note pname="d" oct="4" dur="4"/></layer></staff></measure>
+      </section>
+    </score></mdiv></body>
+  </music>
+</mei>
+"""
+
+
+def test_incomplete_html_never_earns_proofread(tmp_path: Path):
+    val_dir = tmp_path / "validation"
+    val_dir.mkdir(parents=True)
+    mei_rel = "work_corr.mei"
+    (tmp_path / mei_rel).write_text(TWO_PAGE_INDEX_MEI, encoding="utf-8")
+    (val_dir / "editorial-works.json").write_text(json.dumps({"works": [{
+        "key": "part1_01_wir_glaeuben_all",
+        "file": mei_rel,
+        "printed_page_range": {"from": "5", "to": "6"},
+        "staff_roles": {"1": "organ_upper"},
+        "editorial_status": "ai-audited-pending-human-review",
+    }]}), encoding="utf-8")
+    _write_fake_workbench_html(
+        tmp_path / "validation/runs/pilot_a/stage3/review_part1_01_wir_glaeuben_all_p01_00025.html",
+        review_id="review_part1_01_wir_glaeuben_all_p01_00025",
+        bsb_stem="bsb00023110_00025",
+        unit_id="part1_01_wir_glaeuben_all_corr",
+        printed_page=5,
+        surface_index=1,
+        total_systems=1,
+        total_bars=1,
+    )
+    data = bri.collect_index_data(root=tmp_path, out_html=tmp_path / "validation/runs/index.html")
+    pages = data["works"][0]["pages"]
+    assert len(pages) == 2
+    assert pages[1]["rendered"] is False
+    assert pages[1]["href"] == ""
+    assert data["works"][0]["review_tier"] != "human-proofread"
+    html = bri.build_review_index_html(data, out_html=tmp_path / "validation/runs/index.html").read_text(encoding="utf-8")
+    assert "not rendered" in html
+    script = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
+    runner = tmp_path / "partial_html.mjs"
+    runner.write_text(
+        """
+import fs from 'node:fs';
+import vm from 'node:vm';
+const html = fs.readFileSync(process.argv[2], 'utf8');
+const data = html.match(/id="review-index-data">([^<]+)/)[1];
+const script = fs.readFileSync(process.argv[3], 'utf8');
+const els = {};
+for (const id of ['review-index-data','file-origin-banner','parts-container','empty-state','sum-systems','sum-bars','sum-pages-done','sum-issues','sum-edits','next-page-btn','part-filter','status-filter','search-input','sum-disk-sync','export-all-btn']) {
+  els[id] = { id, textContent: id === 'review-index-data' ? data : '', innerHTML: '', classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, addEventListener() {} };
+}
+const context = {
+  window: { location: { protocol: 'file:' }, addEventListener() {} },
+  document: { hidden: false, getElementById: (id) => els[id] || null, querySelectorAll: () => [], addEventListener() {}, createElement: () => ({ click() {} }) },
+  localStorage: { getItem: () => null },
+  console,
+};
+context.window.document = context.document;
+vm.runInNewContext(script, context);
+process.stdout.write(els['parts-container'].innerHTML);
+""",
+        encoding="utf-8",
+    )
+    html_path = tmp_path / "validation/runs/index.html"
+    script_path = tmp_path / "index.js"
+    script_path.write_text(script, encoding="utf-8")
+    proc = subprocess.run(["node", str(runner), str(html_path), str(script_path)], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+    assert "all pages passed" not in proc.stdout
+    assert "not rendered" in proc.stdout
+    assert "human-proofread" not in proc.stdout
+
+
+def test_work_level_js_python_parity(tmp_path: Path):
+    from edition_pipeline.review_status import classify_page_review, classify_work_review
+
+    def page(idx, hashes):
+        return {
+            "page_idx": idx, "printed_page": idx, "bsb_stem": f"stem{idx}", "physical_bsb_stem": f"stem{idx}",
+            "unit_id": "parity_work_corr", "review_id": f"review_parity_p{idx:02d}", "surface_id": f"s{idx}",
+            "edited_mei_rel": "parity.mei", "href": f"p{idx}.html", "rendered": True,
+            "total_systems": 1, "total_bars": 1, "tracked_review": None, "mei_sha256": "abc",
+            "measure_target_hashes": hashes, "system_target_hashes": {"1": f"s{idx}"},
+            "gate_passed": True, "gate_blocking_errors": 0, "gate_warnings": 0,
+        }
+
+    pages = [page(1, {"m1": "h1"}), page(2, {"m2": "h2"})]
+    base_work = {
+        "key": "parity_work", "part_key": "part1", "part_label": "Part I", "part_subtitle": "",
+        "label": "Parity", "title": "Parity", "catalogue": "", "mei_file": "parity.mei",
+        "page_range": "pp. 1–2", "layout_label": "1 staff", "editorial_status": "ai-audited-pending-human-review",
+        "review_note": "", "review_date": "", "review_input_sha256": "abc", "mei_sha256": "abc",
+        "music_sha256": "mus", "review_tier": "ai-audited", "acceptance_state": "unreviewed",
+        "pages": pages, "total_bars": 2, "total_systems": 2, "all_gate_passed": True,
+    }
+    scenarios = {
+        "release_approved": {
+            "work": {
+                **base_work,
+                "editorial_status": "finalized",
+                "acceptance_state": "release_approved",
+                "review_tier": "human-sampled",
+            },
+            "storage": {},
+            "py_work": {
+                "key": "parity_work", "editorial_status": "finalized",
+                "review": {
+                    "reviewer": "Ada", "date": "2026-12-12", "input_sha256": "abc",
+                    "checks": {
+                        "musical_comparison": True, "source_metadata": True,
+                        "staff_roles": True, "annotations": True,
+                    },
+                },
+            },
+            "saved": [{}, {}],
+        },
+        "partial": {
+            "work": base_work,
+            "storage": {
+                "ddt-01-review-v2:stem1:parity_work_corr:review_parity_p01": json.dumps({
+                    "grades": {"m1": {"grade": "pass", "target_sha256": "h1", "grading_method": "manual"}},
+                    "meta": {"mei_sha256": "abc"},
+                }),
+            },
+            "py_work": {"key": "parity_work", "editorial_status": "ai-audited-pending-human-review", "review": {"input_sha256": "abc"}},
+            "saved": [{"grades": {"m1": {"grade": "pass", "target_sha256": "h1", "grading_method": "manual"}}, "meta": {"mei_sha256": "abc"}}, {}],
+        },
+        "corrected_note": {
+            "work": {**base_work, "editorial_status": "corrected", "acceptance_state": "editorially_approved", "review_tier": "human-sampled"},
+            "storage": {
+                "ddt-01-review-v2:stem1:parity_work_corr:review_parity_p01": json.dumps({
+                    "grades": {"m1": {"grade": "pass", "note": "check", "target_sha256": "h1"}},
+                    "meta": {"mei_sha256": "abc"},
+                }),
+            },
+            "py_work": {"key": "parity_work", "editorial_status": "corrected", "review": {"input_sha256": "abc"}},
+            "saved": [{"grades": {"m1": {"grade": "pass", "note": "check", "target_sha256": "h1"}}, "meta": {"mei_sha256": "abc"}}, {}],
+        },
+        "stale": {
+            "work": base_work,
+            "storage": {
+                "ddt-01-review-v2:stem1:parity_work_corr:review_parity_p01": json.dumps({
+                    "grades": {"m1": {"grade": "pass", "target_sha256": "old"}},
+                    "meta": {"mei_sha256": "abc"},
+                }),
+            },
+            "py_work": {"key": "parity_work", "editorial_status": "ai-audited-pending-human-review"},
+            "saved": [{"grades": {"m1": {"grade": "pass", "target_sha256": "old"}}, "meta": {"mei_sha256": "abc"}}, {}],
+        },
+        "bulk": {
+            "work": base_work,
+            "storage": {
+                "ddt-01-review-v2:stem1:parity_work_corr:review_parity_p01": json.dumps({
+                    "grades": {"m1": {"grade": "pass", "target_sha256": "h1", "grading_method": "bulk_pass"}},
+                }),
+                "ddt-01-review-v2:stem2:parity_work_corr:review_parity_p02": json.dumps({
+                    "grades": {"m2": {"grade": "pass", "target_sha256": "h2", "grading_method": "bulk_pass"}},
+                }),
+            },
+            "py_work": {"key": "parity_work", "editorial_status": "ai-audited-pending-human-review"},
+            "saved": [
+                {"grades": {"m1": {"grade": "pass", "target_sha256": "h1", "grading_method": "bulk_pass"}}},
+                {"grades": {"m2": {"grade": "pass", "target_sha256": "h2", "grading_method": "bulk_pass"}}},
+            ],
+        },
+        "partial_html": {
+            "work": {**base_work, "pages": [pages[0], {**pages[1], "rendered": False, "href": ""}]},
+            "storage": {
+                "ddt-01-review-v2:stem1:parity_work_corr:review_parity_p01": json.dumps({
+                    "grades": {"m1": {"grade": "pass", "target_sha256": "h1", "grading_method": "manual"}},
+                    "meta": {"mei_sha256": "abc"},
+                }),
+            },
+            "py_work": {"key": "parity_work", "editorial_status": "ai-audited-pending-human-review"},
+            "saved": [{"grades": {"m1": {"grade": "pass", "target_sha256": "h1", "grading_method": "manual"}}, "meta": {"mei_sha256": "abc"}}, {}],
+        },
+    }
+
+    expected = {}
+    for name, scenario in scenarios.items():
+        classified = []
+        work_pages = scenario["work"]["pages"]
+        for idx, saved in enumerate(scenario["saved"]):
+            page_meta = work_pages[idx]
+            classified.append(classify_page_review(
+                total_bars=page_meta["total_bars"],
+                total_systems=page_meta["total_systems"],
+                grades=saved.get("grades") or {},
+                system_grades=saved.get("system_grades") or {},
+                measure_target_hashes=page_meta["measure_target_hashes"],
+                system_target_hashes=page_meta["system_target_hashes"],
+                mei_sha256="abc",
+                bundle_mei_sha256=(saved.get("meta") or {}).get("mei_sha256"),
+                work_hash_bound=True,
+                work_corrected=scenario["py_work"].get("editorial_status") == "corrected",
+            ))
+        py = classify_work_review(scenario["py_work"], pages=classified, mei_sha256="abc", music_sha256="mus")
+        expected[name] = {"acceptance_state": py["acceptance_state"], "review_tier": py["review_tier"]}
+
+    data = {
+        "edition": "parity", "total_works": 1, "total_pages": 2, "total_systems": 2, "total_bars": 2,
+        "works": [base_work], "storage_prefix": "ddt-01-review-v2:",
+    }
+    html_text = bri.build_review_index_html(data, out_html=tmp_path / "index.html").read_text(encoding="utf-8")
+    script = re.search(r"<script>(.*?)</script>", html_text, re.S).group(1)
+    runner = tmp_path / "work_parity.mjs"
+    runner.write_text(
+        """
+import fs from 'node:fs';
+import vm from 'node:vm';
+const script = fs.readFileSync(process.argv[2], 'utf8');
+const scenarios = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+function run(work, storageMap) {
+  const els = {};
+  const ids = ['review-index-data','file-origin-banner','parts-container','empty-state','sum-systems','sum-bars','sum-pages-done','sum-issues','sum-edits','next-page-btn','part-filter','status-filter','search-input','sum-disk-sync','export-all-btn'];
+  for (const id of ids) {
+    els[id] = { id, textContent: id === 'review-index-data' ? JSON.stringify({works:[work], total_pages:2, storage_prefix:'ddt-01-review-v2:'}) : '', innerHTML: '', classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, addEventListener() {} };
+  }
+  const context = {
+    window: { location: { protocol: 'file:' }, addEventListener() {} },
+    document: { hidden: false, getElementById: (id) => els[id] || null, querySelectorAll: () => [], addEventListener() {}, createElement: () => ({ click() {} }) },
+    localStorage: { getItem: (k) => Object.prototype.hasOwnProperty.call(storageMap, k) ? storageMap[k] : null },
+    console,
+  };
+  context.window.document = context.document;
+  vm.runInNewContext(script, context);
+  return els['parts-container'].innerHTML;
+}
+const out = {};
+for (const [name, scenario] of Object.entries(scenarios)) {
+  out[name] = run(scenario.work, scenario.storage);
+}
+process.stdout.write(JSON.stringify(out));
+""",
+        encoding="utf-8",
+    )
+    script_path = tmp_path / "index.js"
+    scenarios_path = tmp_path / "scenarios.json"
+    script_path.write_text(script, encoding="utf-8")
+    scenarios_path.write_text(json.dumps({k: {"work": v["work"], "storage": v["storage"]} for k, v in scenarios.items()}), encoding="utf-8")
+    proc = subprocess.run(["node", str(runner), str(script_path), str(scenarios_path)], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+    rendered = json.loads(proc.stdout)
+    for name, html in rendered.items():
+        py = expected[name]
+        assert py["review_tier"] in html, (name, py, html)
+        if name == "partial":
+            assert "human-sampled" in html
+            assert "ai-audited" not in html.split("status-badge")[-1]
+        if name == "partial_html":
+            assert "not rendered" in html
+            assert "human-proofread" not in html
+            assert "all pages passed" not in html
+        if name == "release_approved":
+            assert "release approved" in html
+
+
+def test_review3_index_surface_resolution_unrendered_corrected_and_position_receipts(tmp_path: Path):
+    from edition_pipeline.review_status import compute_mei_review_targets
+    mei_dir = tmp_path / "01_scheidt_tabulatura_nova_final"
+    mei_dir.mkdir(parents=True)
+    mei_path = mei_dir / "part1_02_io_son_ferito_corr.mei"
+    mei_path.write_text(
+        """<?xml version="1.0" encoding="UTF-8"?>
+<mei xmlns="http://www.music-encoding.org/ns/mei">
+  <meiHead><fileDesc><titleStmt><title>t</title></titleStmt><pubStmt/></fileDesc></meiHead>
+  <music>
+    <facsimile>
+      <surface xml:id="s1"><graphic target="bsb00023110_00031.jpg"/></surface>
+      <surface xml:id="s2"><graphic target="bsb00023110_00032.jpg"/></surface>
+    </facsimile>
+    <body><mdiv><score>
+      <scoreDef><staffGrp><staffDef n="1" clef.shape="G" clef.line="2"/></staffGrp></scoreDef>
+      <section>
+        <pb n="1" facs="#s1"/>
+        <measure xml:id="m1" n="1"><staff n="1"><layer n="1"><note xml:id="n1" pname="c" oct="4" dur="4"/></layer></staff></measure>
+        <pb n="2" facs="#s2"/>
+        <measure xml:id="m2" n="2"><staff n="1"><layer n="1"><note xml:id="n2" pname="d" oct="4" dur="4"/></layer></staff></measure>
+        <sb/>
+        <measure xml:id="m3" n="3"><staff n="1"><layer n="1"><note xml:id="n3" pname="e" oct="4" dur="4"/></layer></staff></measure>
+      </section>
+    </score></mdiv></body>
+  </music>
+</mei>
+""",
+        encoding="utf-8",
+    )
+    targets = compute_mei_review_targets(mei_path)
+    val_dir = tmp_path / "validation"
+    val_dir.mkdir(parents=True)
+    (val_dir / "profile.json").write_text(
+        json.dumps({"work_review_checks": ["custom_gate"]}),
+        encoding="utf-8",
+    )
+    manifest = {
+        "works": [
+            {
+                "key": "part1_02_io_son_ferito",
+                "file": "01_scheidt_tabulatura_nova_final/part1_02_io_son_ferito_corr.mei",
+                "catalogue": "SSWV 103",
+                "printed_page_range": {"from": "11", "to": "12"},
+                "staff_roles": {"1": "organ_upper"},
+                "editorial_status": "corrected",
+                "review": {"date": "2026-12-14", "reviewer": "Ada", "input_sha256": targets["mei_sha256"]},
+            },
+            {
+                "key": "part1_03_pos_only",
+                "file": "01_scheidt_tabulatura_nova_final/part1_02_io_son_ferito_corr.mei",
+                "catalogue": "SSWV 104",
+                "printed_page_range": {"from": "11", "to": "12"},
+                "staff_roles": {"1": "organ_upper"},
+                "editorial_status": "ai-audited-pending-human-review",
+                "review": None,
+            },
+        ]
+    }
+    (val_dir / "editorial-works.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    # Write ONLY page 2 HTML without surface_index in meta + stray out-of-range page 99 HTML.
+    stage3 = tmp_path / "validation/runs/part1_02_io_son_ferito/stage3"
+    stage3.mkdir(parents=True)
+    p2_html = stage3 / "review_part1_02_io_son_ferito_p02_00032.html"
+    p2_html.write_text(
+        "<script>window.__REVIEW_META__ = "
+        + json.dumps({
+            "review_id": "review_part1_02_io_son_ferito_p02_00032",
+            "bsb_stem": "bsb00023110_00032",
+            "printed_page": 12,
+            "total_systems": 2,
+            "total_bars": 2,
+        })
+        + ";</script>",
+        encoding="utf-8",
+    )
+    stray_html = stage3 / "review_part1_02_io_son_ferito_p99_00099.html"
+    stray_html.write_text(
+        "<script>window.__REVIEW_META__ = "
+        + json.dumps({"review_id": "review_part1_02_io_son_ferito_p99_00099", "surface_index": 99})
+        + ";</script>",
+        encoding="utf-8",
+    )
+    pos_dir = tmp_path / "pos_receipts"
+    pos_dir.mkdir()
+    (pos_dir / "part1_03_pos_only.json").write_text(
+        json.dumps({"work_key": "part1_03_pos_only", "input_sha256": targets["mei_sha256"], "unresolved_flag_count": 0}),
+        encoding="utf-8",
+    )
+
+    out_html = tmp_path / "validation/runs/index.html"
+    data = bri.collect_index_data(root=tmp_path, out_html=out_html, position_receipts_dir=pos_dir)
+    w0 = data["works"][0]
+    assert len(w0["pages"]) == 2
+    assert w0["pages"][0]["page_idx"] == 1 and w0["pages"][0]["rendered"] is False
+    assert w0["pages"][1]["page_idx"] == 2 and w0["pages"][1]["rendered"] is True
+    assert w0["total_bars"] == 3 and w0["total_systems"] == 3
+    assert data["works"][1]["review_tier"] == "position-checked"
+
+    # Run inline JS in Node and confirm unrendered surface 1 of corrected work gets 0 credited systems.
+    html_text = bri.build_review_index_html(data, out_html=out_html).read_text(encoding="utf-8")
+    data_json = re.search(r'<script type="application/json" id="review-index-data">(.*?)</script>', html_text, re.S).group(1)
+    script = re.search(r"<script>(.*?)</script>", html_text, re.S).group(1)
+    runner = tmp_path / "check_unrendered.mjs"
+    runner.write_text(
+        """
+import fs from 'node:fs';
+import vm from 'node:vm';
+const dataJson = fs.readFileSync(process.argv[2], 'utf8');
+const script = fs.readFileSync(process.argv[3], 'utf8');
+const ids = ['review-index-data','file-origin-banner','parts-container','empty-state','sum-systems','sum-bars','sum-pages-done','sum-issues','sum-edits','next-page-btn','part-filter','status-filter','search-input','sum-disk-sync','export-all-btn'];
+const els = Object.fromEntries(ids.map((id) => [id, { id, textContent: id === 'review-index-data' ? dataJson : '', innerHTML: '', classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, addEventListener() {} }]));
+const context = {
+  window: { location: { protocol: 'file:' }, addEventListener() {} },
+  document: { hidden: false, getElementById: (id) => els[id] || null, querySelectorAll: () => [], addEventListener() {}, createElement: () => ({ click() {} }) },
+  localStorage: { getItem: () => null },
+  console,
+};
+context.window.document = context.document;
+vm.runInNewContext(script, context);
+process.stdout.write(JSON.stringify({ systems: els['sum-systems'].textContent, pages: els['sum-pages-done'].textContent }));
+""",
+        encoding="utf-8",
+    )
+    (tmp_path / "idx_data.json").write_text(data_json, encoding="utf-8")
+    (tmp_path / "idx_script.js").write_text(script, encoding="utf-8")
+    proc = subprocess.run(["node", str(runner), str(tmp_path / "idx_data.json"), str(tmp_path / "idx_script.js")], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+    res = json.loads(proc.stdout)
+    # Work 0 has 3 systems (surface 1 unrendered = 1 sys -> 0 credited; surface 2 rendered = 2 sys -> 2 credited).
+    # Work 1 has 3 unrendered systems -> 0 credited. Total = 2 / 6, pages complete = 1 / 4.
+    assert res["systems"] == "Systems: 2 / 6"
+    assert res["pages"] == "Pages complete: 1 / 4"

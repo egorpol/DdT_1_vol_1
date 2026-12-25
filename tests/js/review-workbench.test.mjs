@@ -39,6 +39,10 @@ test('review_workbench.js parses cleanly and exposes pure helpers without DOM', 
   assert.equal(typeof internals.computeNeighborSnap, 'function');
   assert.equal(typeof internals.allocateCustomZoneId, 'function');
   assert.equal(typeof internals.reconcileSavedState, 'function');
+  assert.equal(typeof internals.accumulateDwellSeconds, 'function');
+  assert.equal(typeof internals.checkTargetStaleness, 'function');
+  assert.equal(typeof internals.evaluateNoteBlocking, 'function');
+  assert.equal(typeof internals.normalizeGradeRecord, 'function');
   assert.equal(typeof internals.hashMeiText, 'function');
   assert.equal(typeof internals.formatZoneXml, 'function');
   assert.equal(typeof internals.buildZoneDiffs, 'function');
@@ -516,7 +520,7 @@ test('workbench DOM wiring handles atomic import rollback, empty-string edit, ov
 
   // 1. Legacy v1 localStorage grade migrated cleanly
   assert.equal(card1.dataset.grade, 'pass');
-  assert.equal(doc.getElementById('stat-pass').textContent, 'Pass: 1');
+  assert.equal(doc.getElementById('stat-pass').textContent, 'Pass: 0');
   assert.match(exportText.value, /legacy note/);
 
   // 2. Failed/foreign JSON import MUST NOT overwrite state OR rewind edits made while file is reading
@@ -2519,4 +2523,284 @@ test('position prefs, flagged-first sort, position filter, and Staff Ruler SVG o
   s2.grid.children[0].remove = () => { detachCount++; return origRemove(); };
   await root.dispatch('keydown', { key: 'l', target: body });
   assert.equal(detachCount, 0);
+});
+
+test('dwell seconds, target-hash staleness, bulk_pass, note_resolved, and isolated prefixes', () => {
+  const { internals } = loadInternals();
+  assert.equal(internals.accumulateDwellSeconds(1.2, 500), 1.7);
+  assert.equal(internals.accumulateDwellSeconds(0, 120000), 60);
+  assert.equal(internals.checkTargetStaleness({ target_sha256: 'aaa' }, 'bbb'), true);
+  assert.equal(internals.checkTargetStaleness({ target_sha256: 'aaa' }, 'aaa'), false);
+  assert.equal(internals.evaluateNoteBlocking({ grade: 'pass', note: 'check' }), true);
+  assert.equal(internals.evaluateNoteBlocking({ grade: 'pass', note: 'check', note_resolved: true }), false);
+  const stale = internals.reconcileSavedState(
+    { grades: { m1: { grade: 'pass', note: 'keep me', target_sha256: 'old' } } },
+    { measureTargetHashes: { m1: 'new' } },
+  );
+  assert.equal(stale.grades.m1.note, 'keep me');
+  assert.equal(stale.grades.m1.stale, true);
+  const bulk = internals.normalizeGradeRecord({ grade: 'pass', grading_method: 'bulk_pass', seconds: 0 });
+  assert.equal(bulk.grading_method, 'bulk_pass');
+  assert.match(WORKBENCH_SRC, /ddt-01-calibration-v1:|STORAGE_PREFIX/);
+  assert.match(WORKBENCH_SRC, /grading_method: method/);
+  assert.match(WORKBENCH_SRC, /ALLOW_LEGACY_KEYS/);
+  assert.throws(
+    () => internals.parseImportPayload({ grades: { m1: { grade: 'pass', note: '', note_resolved: 'false' } } }),
+    /note_resolved must be a boolean/,
+  );
+  assert.throws(
+    () => internals.parseImportPayload({ grades: { m1: { grade: 'pass', note: '', seconds: 'oops' } } }),
+    /seconds must be a finite number/,
+  );
+  assert.throws(
+    () => internals.parseImportPayload(
+      { storage_prefix: 'ddt-01-calibration-v1:demo:', grades: { m1: { grade: 'pass', note: '' } } },
+      { storage_prefix: 'ddt-01-review-v2:' },
+    ),
+    /storage_prefix/,
+  );
+  assert.match(WORKBENCH_SRC, /addEventListener\('blur'/);
+  assert.match(WORKBENCH_SRC, /dwell\.bar/);
+  assert.match(WORKBENCH_SRC, /dwell\.system/);
+  const obsolete = internals.reconcileSavedState(
+    {
+      meta: { mei_sha256: 'oldmei' },
+      grades: { gone: { grade: 'minor', note: 'keep deleted', target_sha256: '' } },
+      system_grades: { '9': { grade: 'major', note: 'keep sys' } },
+    },
+    { validBarIds: new Set(['m1']), validSysIds: new Set(['1']), meiSha256: 'newmei', measureTargetHashes: { m1: 'h1' }, systemTargetHashes: { '1': 's1' } },
+  );
+  assert.equal(obsolete.grades.gone.stale, true);
+  assert.equal(obsolete.grades.gone.obsolete, true);
+  assert.equal(obsolete.grades.gone.note, 'keep deleted');
+  assert.equal(obsolete.system_grades['9'].obsolete, true);
+});
+
+test('dwell lifecycle pauses idempotently and persists pagehide seconds', async () => {
+  let now = 1_000_000;
+  const dateNow = Date.now;
+  Date.now = () => now;
+  try {
+    const root = new MockElement('html');
+    const body = root.append(new MockElement('body'));
+    for (const id of ['stat-sys', 'stat-graded', 'stat-pass', 'stat-minor', 'stat-major', 'stat-edits', 'stat-acc', 'copy-status']) {
+      body.append(new MockElement('span', { id }));
+    }
+    body.append(new MockElement('button', { id: 'toggle-raw-btn' }));
+    body.append(new MockElement('select', { id: 'filter-select', value: 'all' }));
+    body.append(new MockElement('select', { id: 'copy-format', value: 'text' }));
+    body.append(new MockElement('textarea', { id: 'export-text' }));
+    body.append(new MockElement('input', { id: 'import-input' }));
+    const sec1 = body.append(new MockElement('section', {
+      classes: ['system-block'],
+      dataset: { system: '1', barRange: 'm. 1', flagged: '0', kb: '0', events: '0' },
+    }));
+    sec1.append(new MockElement('span', { classes: ['edited-pill', 'is-hidden'], dataset: { sysEditedBadge: '' } }));
+    const sysPass = sec1.append(new MockElement('button', { classes: ['grade-btn'], dataset: { sysGrade: 'pass' } }));
+    sec1.append(new MockElement('button', { dataset: { action: 'pass-all-bars' } }));
+    sec1.append(new MockElement('button', { dataset: { action: 'toggle-sys-bars' } }));
+    sec1.append(new MockElement('textarea', { classes: ['sys-note'] }));
+    const sysDrawer = sec1.append(new MockElement('div', { classes: ['code-drawer'], dataset: { targetKind: 'system', targetId: '1' } }));
+    sysDrawer.append(new MockElement('pre', { dataset: { meiView: '' } }));
+    sysDrawer.append(new MockElement('textarea', { classes: ['is-hidden'], dataset: { meiEditor: '' } }));
+    sysDrawer.append(new MockElement('button', { dataset: { action: 'toggle-edit' } }));
+    sysDrawer.append(new MockElement('button', { classes: ['is-hidden'], dataset: { action: 'reset-mei' } }));
+    sysDrawer.append(new MockElement('button', { dataset: { action: 'expand-mei' } }));
+    sysDrawer.append(new MockElement('button', { dataset: { action: 'copy-mei' } }));
+    sysDrawer.append(new MockElement('span', { dataset: { xmlStatus: '' } }));
+    const card1 = sec1.append(new MockElement('article', {
+      classes: ['bar-card'],
+      dataset: { barId: 'm1', measureN: '1', system: '1', flagged: '0', kb: '0', events: '0' },
+    }));
+    card1.append(new MockElement('span', { classes: ['edited-pill', 'is-hidden'], dataset: { editedBadge: '' } }));
+    const passBtn = card1.append(new MockElement('button', { classes: ['grade-btn'], dataset: { grade: 'pass' } }));
+    card1.append(new MockElement('button', { classes: ['grade-btn'], dataset: { grade: 'minor' } }));
+    card1.append(new MockElement('textarea', { classes: ['bar-note'] }));
+    const drawer1 = card1.append(new MockElement('div', { classes: ['code-drawer'], dataset: { targetKind: 'measure', targetId: 'm1' } }));
+    drawer1.append(new MockElement('pre', { dataset: { meiView: '' } }));
+    drawer1.append(new MockElement('textarea', { classes: ['is-hidden'], dataset: { meiEditor: '' } }));
+    drawer1.append(new MockElement('button', { dataset: { action: 'toggle-edit' } }));
+    drawer1.append(new MockElement('button', { classes: ['is-hidden'], dataset: { action: 'reset-mei' } }));
+    drawer1.append(new MockElement('button', { dataset: { action: 'expand-mei' } }));
+    drawer1.append(new MockElement('button', { dataset: { action: 'copy-mei' } }));
+    drawer1.append(new MockElement('span', { dataset: { xmlStatus: '' } }));
+
+    const storage = new Map();
+    const localStorage = {
+      getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+      setItem: (k, v) => storage.set(k, String(v)),
+    };
+    const docListeners = new Map();
+    const winListeners = new Map();
+    const doc = {
+      body,
+      hidden: false,
+      hasFocus: () => true,
+      getElementById: (id) => root.querySelector('#' + id),
+      querySelectorAll: (sel) => root.querySelectorAll(sel),
+      querySelector: (sel) => root.querySelector(sel),
+      addEventListener: (type, fn) => {
+        if (!docListeners.has(type)) docListeners.set(type, []);
+        docListeners.get(type).push(fn);
+      },
+    };
+    class MockDOMParser {
+      parseFromString() { return { querySelector: () => null }; }
+    }
+    const { ctx } = loadInternals({
+      document: doc,
+      localStorage,
+      DOMParser: MockDOMParser,
+      Date,
+      addEventListener: (type, fn) => {
+        if (!winListeners.has(type)) winListeners.set(type, []);
+        winListeners.get(type).push(fn);
+      },
+      __REVIEW_META__: {
+        review_id: 'review_test',
+        bsb_stem: 'bsb00023110_00082',
+        printed_page: 62,
+        total_systems: 1,
+        total_bars: 1,
+        mei_sha256: 'abc',
+        measure_target_hashes: { m1: 'h1' },
+        system_target_hashes: { '1': 's1' },
+        defaults: { layout: 'stacked', scope: 'both', raw: 'hidden', code: 'mei', zoom: 'm' },
+      },
+      __REVIEW_ORIG_MEI__: {
+        systems: { '1': '<measure xml:id="m1" n="1"><note pname="c"/></measure>' },
+        measures: { m1: '<measure xml:id="m1" n="1"><note pname="c"/></measure>' },
+      },
+    });
+    ctx.window = ctx;
+    await card1.click();
+    now += 1500;
+    for (const fn of winListeners.get('blur') || []) fn();
+    for (const fn of winListeners.get('blur') || []) fn();
+    doc.hidden = true;
+    for (const fn of docListeners.get('visibilitychange') || []) fn();
+    await passBtn.click();
+    const stateKey = [...storage.keys()].find((k) => k.includes('review_test')) || [...storage.keys()][0];
+    const afterPause = JSON.parse(storage.get(stateKey) || '{}');
+    const pausedSeconds = Number(afterPause.grades?.m1?.seconds || 0);
+    assert.ok(pausedSeconds >= 1.5);
+    now += 5000;
+    doc.hidden = false;
+    for (const fn of winListeners.get('focus') || []) fn();
+    for (const fn of docListeners.get('visibilitychange') || []) fn();
+    now += 700;
+    await passBtn.click();
+    await sysPass.click();
+    now += 400;
+    for (const fn of winListeners.get('pagehide') || []) fn();
+    const saved = JSON.parse(storage.get(stateKey) || '{}');
+    assert.ok(Number(saved.grades.m1.seconds) >= pausedSeconds);
+    assert.ok(saved.system_grades?.['1']?.seconds >= 0);
+  } finally {
+    Date.now = dateNow;
+  }
+});
+
+test('file import preserves stale mei_sha256 and obsolete grades in stats; idle pagehide skips saveState', async () => {
+  const root = new MockElement('html');
+  const body = root.append(new MockElement('body'));
+  for (const id of ['stat-sys', 'stat-graded', 'stat-pass', 'stat-minor', 'stat-major', 'stat-edits', 'stat-acc', 'copy-status']) {
+    body.append(new MockElement('span', { id }));
+  }
+  body.append(new MockElement('button', { id: 'toggle-raw-btn' }));
+  body.append(new MockElement('select', { id: 'filter-select', value: 'all' }));
+  const copyFormat = body.append(new MockElement('select', { id: 'copy-format', value: 'text' }));
+  const exportText = body.append(new MockElement('textarea', { id: 'export-text' }));
+  const importInput = body.append(new MockElement('input', { id: 'import-input' }));
+  const sec1 = body.append(new MockElement('section', {
+    classes: ['system-block'],
+    dataset: { system: '1', barRange: 'm. 1', flagged: '0', kb: '0', events: '0' },
+  }));
+  sec1.append(new MockElement('span', { classes: ['edited-pill', 'is-hidden'], dataset: { sysEditedBadge: '' } }));
+  sec1.append(new MockElement('button', { classes: ['grade-btn'], dataset: { sysGrade: 'pass' } }));
+  sec1.append(new MockElement('button', { dataset: { action: 'pass-all-bars' } }));
+  sec1.append(new MockElement('button', { dataset: { action: 'toggle-sys-bars' } }));
+  sec1.append(new MockElement('textarea', { classes: ['sys-note'] }));
+  const card1 = sec1.append(new MockElement('article', {
+    classes: ['bar-card'],
+    dataset: { barId: 'm1', measureN: '1', system: '1', flagged: '0', kb: '0', events: '0' },
+  }));
+  card1.append(new MockElement('span', { classes: ['edited-pill', 'is-hidden'], dataset: { editedBadge: '' } }));
+  card1.append(new MockElement('button', { classes: ['grade-btn'], dataset: { grade: 'pass' } }));
+  card1.append(new MockElement('textarea', { classes: ['bar-note'] }));
+
+  const storage = new Map();
+  let setCalls = 0;
+  const localStorage = {
+    getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+    setItem: (k, v) => { setCalls += 1; storage.set(k, String(v)); },
+  };
+  const winListeners = new Map();
+  const doc = {
+    body,
+    hidden: false,
+    hasFocus: () => true,
+    getElementById: (id) => root.querySelector('#' + id),
+    querySelectorAll: (sel) => root.querySelectorAll(sel),
+    querySelector: (sel) => root.querySelector(sel),
+    addEventListener: () => {},
+  };
+  const { ctx } = loadInternals({
+    document: doc,
+    localStorage,
+    alert: () => {},
+    DOMParser: class { parseFromString() { return { querySelector: () => null }; } },
+    addEventListener: (type, fn) => {
+      if (!winListeners.has(type)) winListeners.set(type, []);
+      winListeners.get(type).push(fn);
+    },
+    __REVIEW_META__: {
+      review_id: 'review_test',
+      bsb_stem: 'bsb00023110_00082',
+      printed_page: 62,
+      total_systems: 1,
+      total_bars: 1,
+      mei_sha256: 'new_mei_hash',
+      measure_target_hashes: { m1: 'h1_new' },
+      system_target_hashes: { '1': 's1_new' },
+      defaults: { layout: 'stacked', scope: 'both', raw: 'hidden', code: 'mei', zoom: 'm' },
+    },
+    __REVIEW_ORIG_MEI__: {
+      systems: { '1': '<measure xml:id="m1" n="1"/>' },
+      measures: { m1: '<measure xml:id="m1" n="1"/>' },
+    },
+  });
+  ctx.window = ctx;
+
+  // Idle pagehide MUST NOT write to localStorage (prevents clobbering newer disk state).
+  const beforeIdleWrites = setCalls;
+  for (const fn of winListeners.get('pagehide') || []) fn();
+  assert.equal(setCalls, beforeIdleWrites);
+
+  // Import a snapshot from an older MEI revision containing an obsolete bar with a major issue.
+  const importedJson = JSON.stringify({
+    meta: { bsb_stem: 'bsb00023110_00082', mei_sha256: 'old_mei_hash' },
+    grades: {
+      m1: { grade: 'pass', note: '', target_sha256: 'h1_old' },
+      m999: { grade: 'major', note: 'removed bar', target_sha256: 'h999_old' },
+    },
+  });
+  importInput.files = [{ text: async () => importedJson }];
+  await importInput.dispatch('change');
+
+  copyFormat.value = 'json';
+  await copyFormat.dispatch('change');
+  const exported = JSON.parse(exportText.value);
+  assert.equal(exported.meta.mei_sha256, 'old_mei_hash');
+  assert.equal(exported.grades.m1.stale, true);
+  assert.equal(exported.grades.m999.obsolete, true);
+  assert.equal(exported.summary.obsolete_targets, 1);
+  assert.equal(exported.summary.stale_targets, 2);
+  assert.equal(exported.summary.major, 1);
+  assert.equal(exported.summary.unresolved_notes, 1);
+  assert.equal(exported.summary.issues, 4);
+
+  copyFormat.value = 'text';
+  await copyFormat.dispatch('change');
+  assert.match(exportText.value, /obsolete targets: 1/);
 });

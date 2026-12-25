@@ -37,6 +37,16 @@ from ai_editorial_loop.review_3pane import (
     extract_edited_mei_details,
 )
 import render_3pane_review as r3
+from edition_pipeline.review_status import (
+    PRODUCTION_STORAGE_PREFIX,
+    classify_page_review,
+    classify_work_review,
+    compute_mei_review_targets,
+    load_position_receipts,
+    load_work_review_checks,
+    position_receipt_valid,
+    resolve_surface_index_strict,
+)
 
 _META_RE = re.compile(r"window\.__REVIEW_META__\s*=\s*(\{.*?\});", re.S)
 _BSB_STEM_RE = re.compile(r"(bsb\d+_(\d{5}))")
@@ -370,7 +380,13 @@ def format_layout_label(staff_roles: dict[str, str] | None) -> str:
     return f"{len(role_vals)} staves · open score"
 
 
-def collect_index_data(root: Path = ROOT, out_html: Path | None = None) -> dict[str, Any]:
+def collect_index_data(
+    root: Path = ROOT,
+    out_html: Path | None = None,
+    *,
+    calibration_mode: bool = False,
+    position_receipts_dir: Path | None = None,
+) -> dict[str, Any]:
     """Collect work catalog metadata and discovered Review Workbench v3 HTML pages."""
     manifest_path = root / "validation" / "editorial-works.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -379,6 +395,8 @@ def collect_index_data(root: Path = ROOT, out_html: Path | None = None) -> dict[
     import build_site
 
     site_by_key = {w["key"]: w for w in getattr(build_site, "WORKS", [])}
+    position_receipts = load_position_receipts(position_receipts_dir)
+    work_review_checks = load_work_review_checks(root)
 
     works_out: list[dict[str, Any]] = []
     total_pages = 0
@@ -393,52 +411,199 @@ def collect_index_data(root: Path = ROOT, out_html: Path | None = None) -> dict[
         part_label, part_subtitle = PART_TITLES.get(part_key, (part_key.title(), ""))
 
         work_page_reviews = w.get("page_reviews") or {}
+        mei_path = root / (w.get("file") or "")
+        targets = None
+        if mei_path.is_file():
+            try:
+                targets = compute_mei_review_targets(mei_path)
+            except (OSError, ValueError):
+                targets = None
         html_files = sorted(stage3_dir.glob(f"review_{key}_p*_*.html")) if stage3_dir.is_dir() else []
         pages_out: list[dict[str, Any]] = []
-        for idx, hp in enumerate(html_files, start=1):
-            meta = extract_review_meta(hp)
-            rel_href = os.path.relpath(hp.resolve(), out_base).replace(os.sep, "/")
-            page_bars = int(meta.get("total_bars") or 0)
-            page_sys = int(meta.get("total_systems") or 0)
-            total_bars += page_bars
-            total_systems += page_sys
-            review_id = meta.get("review_id") or hp.stem
-            bsb_stem = meta.get("bsb_stem") or ""
-            printed_page = meta.get("printed_page")
-            tracked_review = _lookup_tracked_page_review(
-                work_page_reviews,
-                review_id=review_id,
-                bsb_stem=bsb_stem,
-                printed_page=printed_page,
-            )
-            pages_out.append({
-                "page_idx": int(meta.get("surface_index") or idx),
-                "printed_page": printed_page,
-                "bsb_stem": bsb_stem,
-                "physical_bsb_stem": meta.get("physical_bsb_stem") or bsb_stem,
-                "unit_id": meta.get("unit_id") or "",
-                "review_id": review_id,
-                "surface_id": meta.get("surface_id") or "",
-                "edited_mei_rel": meta.get("edited_mei_rel") or w["file"],
-                "href": rel_href,
-                "render_mode": meta.get("render_mode") or "",
-                "workbench_version": int(meta.get("workbench_version") or 0),
-                "total_systems": page_sys,
-                "total_bars": page_bars,
-                "total_zones": int(meta.get("total_zones") or 0),
-                "gate_passed": bool(meta.get("gate_passed", False)),
-                "gate_blocking_errors": int(meta.get("gate_blocking_errors") or 0),
-                "gate_warnings": int(meta.get("gate_warnings") or 0),
-                "has_audio": bool(meta.get("has_audio", False)),
-                "has_interactive_svg": bool(meta.get("has_interactive_svg", False)),
-                "tracked_review": tracked_review,
-            })
+        if targets:
+            target_pages = list(targets.get("pages") or [])
+            target_pages_by_idx = {
+                int(cand.get("surface_index") or 0): cand
+                for cand in target_pages
+                if int(cand.get("surface_index") or 0) > 0
+            }
+            rendered_by_idx: dict[int, dict[str, Any]] = {}
+            for hp in html_files:
+                meta = extract_review_meta(hp)
+                review_id = meta.get("review_id") or hp.stem
+                meta_for_match = {**meta, "review_id": review_id}
+                try:
+                    page_idx = resolve_surface_index_strict(meta_for_match, target_pages)
+                except ValueError:
+                    continue
+                if page_idx is None or page_idx not in target_pages_by_idx:
+                    continue
+                target_page = target_pages_by_idx[page_idx]
+                rel_href = os.path.relpath(hp.resolve(), out_base).replace(os.sep, "/")
+                bsb_stem = meta.get("bsb_stem") or target_page.get("bsb_stem") or ""
+                printed_page = meta.get("printed_page") if meta.get("printed_page") is not None else target_page.get("printed_page")
+                tracked_review = _lookup_tracked_page_review(
+                    work_page_reviews,
+                    review_id=review_id,
+                    bsb_stem=bsb_stem,
+                    printed_page=printed_page,
+                )
+                page_bars = int(target_page.get("total_bars") or 0)
+                page_sys = int(target_page.get("total_systems") or 0)
+                rendered_by_idx[page_idx] = {
+                    "page_idx": page_idx,
+                    "printed_page": printed_page,
+                    "bsb_stem": bsb_stem,
+                    "physical_bsb_stem": meta.get("physical_bsb_stem") or bsb_stem,
+                    "unit_id": meta.get("unit_id") or "",
+                    "review_id": review_id,
+                    "surface_id": meta.get("surface_id") or target_page.get("surface_id") or "",
+                    "edited_mei_rel": meta.get("edited_mei_rel") or w["file"],
+                    "href": rel_href,
+                    "rendered": True,
+                    "render_mode": meta.get("render_mode") or "",
+                    "workbench_version": int(meta.get("workbench_version") or 0),
+                    "total_systems": page_sys,
+                    "total_bars": page_bars,
+                    "total_zones": int(meta.get("total_zones") or 0),
+                    "gate_passed": bool(meta.get("gate_passed", False)),
+                    "gate_blocking_errors": int(meta.get("gate_blocking_errors") or 0),
+                    "gate_warnings": int(meta.get("gate_warnings") or 0),
+                    "has_audio": bool(meta.get("has_audio", False)),
+                    "has_interactive_svg": bool(meta.get("has_interactive_svg", False)),
+                    "tracked_review": tracked_review,
+                    "mei_sha256": targets.get("mei_sha256") or meta.get("mei_sha256") or "",
+                    "music_sha256": targets.get("music_sha256") or meta.get("music_sha256") or "",
+                    "measure_target_hashes": target_page.get("measure_target_hashes") or meta.get("measure_target_hashes") or {},
+                    "system_target_hashes": target_page.get("system_target_hashes") or meta.get("system_target_hashes") or {},
+                }
+            for target_page in target_pages:
+                surface_index = int(target_page.get("surface_index") or 0)
+                if surface_index in rendered_by_idx:
+                    pages_out.append(rendered_by_idx[surface_index])
+                    continue
+                printed_page = target_page.get("printed_page")
+                bsb_stem = target_page.get("bsb_stem") or ""
+                tracked_review = _lookup_tracked_page_review(
+                    work_page_reviews,
+                    review_id="",
+                    bsb_stem=bsb_stem,
+                    printed_page=printed_page,
+                )
+                pages_out.append({
+                    "page_idx": surface_index,
+                    "printed_page": printed_page,
+                    "bsb_stem": bsb_stem,
+                    "physical_bsb_stem": bsb_stem,
+                    "unit_id": "",
+                    "review_id": "",
+                    "surface_id": target_page.get("surface_id") or "",
+                    "edited_mei_rel": w["file"],
+                    "href": "",
+                    "rendered": False,
+                    "render_mode": "",
+                    "workbench_version": 0,
+                    "total_systems": int(target_page.get("total_systems") or 0),
+                    "total_bars": int(target_page.get("total_bars") or 0),
+                    "total_zones": 0,
+                    "gate_passed": False,
+                    "gate_blocking_errors": 0,
+                    "gate_warnings": 0,
+                    "has_audio": False,
+                    "has_interactive_svg": False,
+                    "tracked_review": tracked_review,
+                    "mei_sha256": targets.get("mei_sha256") or "",
+                    "music_sha256": targets.get("music_sha256") or "",
+                    "measure_target_hashes": target_page.get("measure_target_hashes") or {},
+                    "system_target_hashes": target_page.get("system_target_hashes") or {},
+                })
+        else:
+            for idx, hp in enumerate(html_files, start=1):
+                meta = extract_review_meta(hp)
+                rel_href = os.path.relpath(hp.resolve(), out_base).replace(os.sep, "/")
+                review_id = meta.get("review_id") or hp.stem
+                bsb_stem = meta.get("bsb_stem") or ""
+                printed_page = meta.get("printed_page")
+                tracked_review = _lookup_tracked_page_review(
+                    work_page_reviews,
+                    review_id=review_id,
+                    bsb_stem=bsb_stem,
+                    printed_page=printed_page,
+                )
+                page_idx = int(meta.get("surface_index") or idx)
+                page_bars = int(meta.get("total_bars") or 0)
+                page_sys = int(meta.get("total_systems") or 0)
+                pages_out.append({
+                    "page_idx": page_idx,
+                    "printed_page": printed_page,
+                    "bsb_stem": bsb_stem,
+                    "physical_bsb_stem": meta.get("physical_bsb_stem") or bsb_stem,
+                    "unit_id": meta.get("unit_id") or "",
+                    "review_id": review_id,
+                    "surface_id": meta.get("surface_id") or "",
+                    "edited_mei_rel": meta.get("edited_mei_rel") or w["file"],
+                    "href": rel_href,
+                    "rendered": True,
+                    "render_mode": meta.get("render_mode") or "",
+                    "workbench_version": int(meta.get("workbench_version") or 0),
+                    "total_systems": page_sys,
+                    "total_bars": page_bars,
+                    "total_zones": int(meta.get("total_zones") or 0),
+                    "gate_passed": bool(meta.get("gate_passed", False)),
+                    "gate_blocking_errors": int(meta.get("gate_blocking_errors") or 0),
+                    "gate_warnings": int(meta.get("gate_warnings") or 0),
+                    "has_audio": bool(meta.get("has_audio", False)),
+                    "has_interactive_svg": bool(meta.get("has_interactive_svg", False)),
+                    "tracked_review": tracked_review,
+                    "mei_sha256": meta.get("mei_sha256") or "",
+                    "music_sha256": meta.get("music_sha256") or "",
+                    "measure_target_hashes": meta.get("measure_target_hashes") or {},
+                    "system_target_hashes": meta.get("system_target_hashes") or {},
+                })
         pages_out.sort(key=lambda p: (p["page_idx"], p["href"]))
 
         total_pages += len(pages_out)
+        total_bars += sum(p["total_bars"] for p in pages_out)
+        total_systems += sum(p["total_systems"] for p in pages_out)
         pr = w.get("printed_page_range") or {}
         p_from, p_to = str(pr.get("from", "")), str(pr.get("to", ""))
         page_range_label = f"p. {p_from}" if p_from and p_from == p_to else f"pp. {p_from}–{p_to}"
+
+        work_status = None
+        if targets:
+            recorded = (w.get("review") or {}).get("input_sha256") if isinstance(w.get("review"), dict) else None
+            hash_bound = recorded == targets["mei_sha256"]
+            hash_mismatch = isinstance(recorded, str) and recorded and recorded != targets["mei_sha256"]
+            position_receipt = position_receipts.get(key)
+            position_ok = position_receipt_valid(
+                position_receipt,
+                mei_sha256=targets["mei_sha256"],
+                music_sha256=targets["music_sha256"],
+            )
+            classified_pages = []
+            for p in pages_out:
+                unrendered = p.get("rendered") is False
+                classified_pages.append(classify_page_review(
+                    total_bars=p["total_bars"],
+                    total_systems=p["total_systems"],
+                    measure_target_hashes=p.get("measure_target_hashes") or {},
+                    system_target_hashes=p.get("system_target_hashes") or {},
+                    mei_sha256=targets["mei_sha256"],
+                    tracked_review=None if (hash_mismatch or unrendered) else p.get("tracked_review"),
+                    work_hash_bound=hash_bound and not hash_mismatch and not unrendered,
+                    work_corrected=(
+                        w.get("editorial_status") == "corrected" and hash_bound and not hash_mismatch and not unrendered
+                    ),
+                    position_checked=position_ok,
+                ))
+            work_status = classify_work_review(
+                w,
+                pages=classified_pages,
+                mei_sha256=targets["mei_sha256"],
+                music_sha256=targets["music_sha256"],
+                position_receipt=position_receipt,
+                work_review_checks=work_review_checks,
+            )
 
         works_out.append({
             "key": key,
@@ -454,11 +619,34 @@ def collect_index_data(root: Path = ROOT, out_html: Path | None = None) -> dict[
             "editorial_status": w.get("editorial_status") or "ai-audited-pending-human-review",
             "review_note": (w.get("review") or {}).get("notes") or "",
             "review_date": (w.get("review") or {}).get("date") or "",
+            "review_input_sha256": (w.get("review") or {}).get("input_sha256") or "",
+            "mei_sha256": (targets or {}).get("mei_sha256") or "",
+            "music_sha256": (targets or {}).get("music_sha256") or "",
+            "review_tier": (work_status or {}).get("review_tier") or (
+                "human-sampled" if w.get("editorial_status") == "corrected" else "ai-audited"
+            ),
+            "acceptance_state": (work_status or {}).get("acceptance_state") or (
+                "editorially_approved" if w.get("editorial_status") == "corrected" else "unreviewed"
+            ),
             "pages": pages_out,
             "total_bars": sum(p["total_bars"] for p in pages_out),
             "total_systems": sum(p["total_systems"] for p in pages_out),
             "all_gate_passed": bool(pages_out) and all(p["gate_passed"] for p in pages_out),
         })
+
+    calibration = None
+    cal_path = root / "validation" / "calibration_summary.json"
+    if cal_path.is_file():
+        try:
+            loaded = json.loads(cal_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                calibration = {
+                    key: loaded[key]
+                    for key in ("run_id", "catch_rate", "wilson_ci_95", "planted_count", "detected_count")
+                    if key in loaded
+                }
+        except (OSError, ValueError):
+            calibration = None
 
     return {
         "edition": "Samuel Scheidt · Tabulatura Nova (DdT 1, vol. 1, BSB bsb00023110)",
@@ -467,14 +655,31 @@ def collect_index_data(root: Path = ROOT, out_html: Path | None = None) -> dict[
         "total_systems": total_systems,
         "total_bars": total_bars,
         "works": works_out,
+        "storage_prefix": PRODUCTION_STORAGE_PREFIX,
+        "api_path": "/api/review-state",
+        "calibration_mode": bool(calibration_mode),
+        **({"calibration": calibration} if calibration else {}),
     }
 
 
 def build_review_index_html(
     data: dict[str, Any],
     out_html: Path,
+    storage_prefix: str | None = None,
+    api_path: str | None = None,
 ) -> Path:
     """Render ``validation/runs/index.html`` with live read-only localStorage review progress."""
+    if storage_prefix:
+        data = {**data, "storage_prefix": storage_prefix}
+    if api_path:
+        data = {**data, "api_path": api_path}
+    prefix = data.get("storage_prefix") or PRODUCTION_STORAGE_PREFIX
+    data = {
+        **data,
+        "calibration_mode": bool(
+            data.get("calibration_mode") or prefix != PRODUCTION_STORAGE_PREFIX
+        ),
+    }
     payload_json = _safe_script_json(data)
     parts_seen: list[tuple[str, str, str]] = []
     for w in data["works"]:
@@ -868,6 +1073,7 @@ def build_review_index_html(
       <span class="pill minor is-hidden" id="sum-issues">Issues: 0</span>
       <span class="pill edit is-hidden" id="sum-edits">Pending edits: 0</span>
       <span class="pill is-hidden" id="sum-disk-sync"></span>
+      <span class="pill is-hidden" id="sum-calibration"></span>
     </div>
   </div>
   <div class="controls-row">
@@ -922,6 +1128,14 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
   const WORKS = Array.isArray(DATA.works) ? DATA.works : [];
   const PAGES = WORKS.flatMap((w) => w.pages || []);
   const EDIT_KEYS = ['system_mei_edits', 'measure_mei_edits', 'zone_edits', 'facs_links'];
+  const STORAGE_PREFIX = (typeof DATA.storage_prefix === 'string' && DATA.storage_prefix)
+    ? DATA.storage_prefix : 'ddt-01-review-v2:';
+  const API_PATH = (typeof DATA.api_path === 'string' && DATA.api_path) ? DATA.api_path : '/api/review-state';
+  const ALLOW_LEGACY_KEYS = STORAGE_PREFIX === 'ddt-01-review-v2:';
+  function apiUrl(extraQuery) {{
+    if (!extraQuery) return API_PATH;
+    return API_PATH.includes('?') ? (API_PATH + '&' + extraQuery) : (API_PATH + '?' + extraQuery);
+  }}
   let diskEntries = {{}};
   let diskSyncAvailable = false;
   let diskRefresh = null;
@@ -946,16 +1160,18 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
   }}
 
   function storageKey(page, unitId = page.unit_id) {{
-    return 'ddt-01-review-v2:' + page.bsb_stem + ':' + (unitId ? unitId + ':' : '') + page.review_id;
+    return STORAGE_PREFIX + page.bsb_stem + ':' + (unitId ? unitId + ':' : '') + page.review_id;
   }}
 
   function readLocalReview(page) {{
     try {{
       const raw = localStorage.getItem(storageKey(page))
-        || (page.unit_id ? localStorage.getItem(storageKey(page, '')) : null);
+        || (ALLOW_LEGACY_KEYS && page.unit_id ? localStorage.getItem(storageKey(page, '')) : null);
       if (raw) return objectMap(JSON.parse(raw));
-      const legacy = localStorage.getItem('ddt-01-3pane-review:' + page.bsb_stem + ':' + page.review_id);
-      if (legacy) return {{ grades: objectMap(JSON.parse(legacy)) }};
+      if (ALLOW_LEGACY_KEYS) {{
+        const legacy = localStorage.getItem('ddt-01-3pane-review:' + page.bsb_stem + ':' + page.review_id);
+        if (legacy) return {{ grades: objectMap(JSON.parse(legacy)) }};
+      }}
     }} catch (_err) {{
       // Storage may be disabled or contain a malformed snapshot.
     }}
@@ -968,6 +1184,21 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
 
   function hasNote(rec) {{
     return typeof rec?.note === 'string' && rec.note.trim() !== '';
+  }}
+
+  function noteUnresolved(rec) {{
+    if (!hasNote(rec)) return false;
+    return !(gradeOf(rec) === 'pass' && rec.note_resolved === true);
+  }}
+
+  function recordStale(rec, expected, savedMeta, page) {{
+    const recorded = rec && typeof rec === 'object' ? rec.target_sha256 : '';
+    if (typeof recorded === 'string' && recorded && expected && recorded !== expected) return true;
+    const bundleHash = savedMeta && savedMeta.mei_sha256;
+    if (bundleHash && page.mei_sha256 && bundleHash !== page.mei_sha256 && !(typeof recorded === 'string' && recorded)) {{
+      return true;
+    }}
+    return false;
   }}
 
   function hasActivity(entry) {{
@@ -1001,7 +1232,7 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
   }}
 
   function bundleEntry(page, saved, savedUtc) {{
-    const progress = readPageProgress(saved);
+      const progress = readPageProgress(saved, page);
     return {{
       storage_key: storageKey(page),
       saved_utc: savedUtc,
@@ -1017,6 +1248,7 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
         total_systems: page.total_systems,
         total_bars: page.total_bars,
         workbench_version: 3,
+        mei_sha256: (saved.meta && saved.meta.mei_sha256) || page.mei_sha256,
       }},
       summary: {{
         ...objectMap(saved.summary),
@@ -1045,7 +1277,7 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
   }}
 
   async function loadDiskEntries() {{
-    const res = await fetch('/api/review-state', {{ cache: 'no-store' }});
+    const res = await fetch(API_PATH, {{ cache: 'no-store' }});
     if (!res.ok) throw new Error('Review sync request failed');
     const data = await res.json();
     if (data?.server !== true || data.kind !== 'review-workbench-bundle' || data.format_version !== 1) {{
@@ -1075,7 +1307,7 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
             }}
           }}
           if (Object.keys(entries).length) {{
-            const res = await fetch('/api/review-state', {{
+            const res = await fetch(API_PATH, {{
               method: 'POST', headers: {{ 'Content-Type': 'application/json' }},
               body: JSON.stringify({{ entries, mode: 'merge' }}),
             }});
@@ -1094,31 +1326,72 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
     return diskRefresh;
   }}
 
-  function readPageProgress(saved) {{
+  function readPageProgress(saved, page) {{
     const out = {{
       graded: 0,
       passed: 0,
+      passedManual: 0,
+      passedBulk: 0,
+      staleBars: 0,
       sysGraded: 0,
       sysPassed: 0,
+      staleSystems: 0,
       minor: 0,
       major: 0,
       noteOnly: 0,
+      unresolvedNotes: 0,
       meiEdits: 0,
       zoneEdits: 0,
+      hashBoundManualPasses: 0,
+      unhashedManualPasses: 0,
     }};
-    for (const entry of Object.values(objectMap(saved.grades))) {{
+    const meta = objectMap(saved.meta);
+    const measureHashes = objectMap(page?.measure_target_hashes);
+    const systemHashes = objectMap(page?.system_target_hashes);
+    const hashIds = Object.keys(measureHashes);
+    for (const [id, entry] of Object.entries(objectMap(saved.grades))) {{
       const g = gradeOf(entry);
-      if (g === 'pass') {{ out.graded++; out.passed++; }}
-      else if (g === 'minor') {{ out.graded++; out.minor++; }}
-      else if (g === 'major') {{ out.graded++; out.major++; }}
-      if (g !== 'minor' && g !== 'major' && hasNote(entry)) out.noteOnly++;
+      const rec = typeof entry === 'object' && entry ? entry : {{ grade: g, note: '' }};
+      const unknown = hashIds.length > 0 && !Object.prototype.hasOwnProperty.call(measureHashes, id);
+      const stale = unknown || recordStale(rec, measureHashes[id], meta, page || {{}});
+      if (g === 'minor') out.minor++;
+      else if (g === 'major') out.major++;
+      if (noteUnresolved(rec)) {{
+        out.unresolvedNotes++;
+        if (g !== 'minor' && g !== 'major') out.noteOnly++;
+      }}
+      if (stale) {{ out.staleBars++; continue; }}
+      if (g === 'pass' || g === 'minor' || g === 'major') out.graded++;
+      if (g === 'pass' && !noteUnresolved(rec)) {{
+        out.passed++;
+        if (rec.grading_method === 'bulk_pass') out.passedBulk++;
+        else {{
+          out.passedManual++;
+          const recorded = typeof rec.target_sha256 === 'string' ? rec.target_sha256 : '';
+          if (hashIds.length > 0) {{
+            if (recorded && recorded === measureHashes[id]) out.hashBoundManualPasses++;
+          }} else {{
+            out.unhashedManualPasses++;
+          }}
+        }}
+      }}
     }}
-    for (const entry of Object.values(objectMap(saved.system_grades))) {{
+    const sysHashIds = Object.keys(systemHashes);
+    for (const [id, entry] of Object.entries(objectMap(saved.system_grades))) {{
       const g = gradeOf(entry);
-      if (g === 'pass') {{ out.sysGraded++; out.sysPassed++; }}
-      else if (g === 'minor') {{ out.sysGraded++; out.minor++; }}
-      else if (g === 'major') {{ out.sysGraded++; out.major++; }}
-      if (g !== 'minor' && g !== 'major' && hasNote(entry)) out.noteOnly++;
+      const rec = typeof entry === 'object' && entry ? entry : {{ grade: g, note: '' }};
+      const sid = String(id);
+      const unknown = sysHashIds.length > 0 && !Object.prototype.hasOwnProperty.call(systemHashes, sid);
+      const stale = unknown || recordStale(rec, systemHashes[sid], meta, page || {{}});
+      if (g === 'minor') out.minor++;
+      else if (g === 'major') out.major++;
+      if (noteUnresolved(rec)) {{
+        out.unresolvedNotes++;
+        if (g !== 'minor' && g !== 'major') out.noteOnly++;
+      }}
+      if (stale) {{ out.staleSystems++; continue; }}
+      if (g === 'pass' || g === 'minor' || g === 'major') out.sysGraded++;
+      if (g === 'pass' && !noteUnresolved(rec)) out.sysPassed++;
     }}
     out.meiEdits = Object.keys(objectMap(saved.measure_mei_edits)).length
       + Object.keys(objectMap(saved.system_mei_edits)).length;
@@ -1127,38 +1400,68 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
     return out;
   }}
 
-  function evaluatePageState(work, page, prog) {{
+  function evaluatePageState(work, page, prog, saved) {{
     const totalBars = Number(page.total_bars || 0);
     const totalSystems = Number(page.total_systems || 0);
     const totalEdits = prog.meiEdits + prog.zoneEdits;
-    const hasBlocking = prog.minor > 0 || prog.major > 0 || totalEdits > 0;
+    const unresolved = prog.unresolvedNotes > 0 || prog.noteOnly > 0;
+    const hasBlocking = prog.minor > 0 || prog.major > 0 || totalEdits > 0 || unresolved;
     const tr = page.tracked_review && typeof page.tracked_review === 'object' ? page.tracked_review : null;
+    const recorded = work.review_input_sha256 || '';
+    const liveHash = page.mei_sha256 || work.mei_sha256 || '';
+    const hashBound = Boolean(recorded && liveHash && recorded === liveHash);
+    const hashMismatch = Boolean(recorded && liveHash && recorded !== liveHash);
     const trackedPass = Boolean(
       tr
       && tr.status === 'pass'
       && Number(tr.issues || 0) === 0
       && Number(tr.mei_edits || 0) === 0
+      && !hashMismatch
+      && (!liveHash || hashBound)
     );
-    const workCorrected = work.editorial_status === 'corrected';
-    const localBarsDone = totalBars > 0 && prog.passed >= totalBars;
-    const localSystemsDone = totalSystems > 0 && prog.sysPassed >= totalSystems;
-    const isTrackedVerified = workCorrected || trackedPass;
-    const isDone = !hasBlocking && (localBarsDone || localSystemsDone || isTrackedVerified);
+    const workCorrected = work.editorial_status === 'corrected' && !hashMismatch && (!liveHash || hashBound);
+    const measureHashes = objectMap(page?.measure_target_hashes);
+    const hashIds = Object.keys(measureHashes);
+    const localBarsDone = hashIds.length > 0
+      ? (totalBars > 0 && prog.hashBoundManualPasses >= hashIds.length && prog.staleBars === 0 && !hasBlocking)
+      : (totalBars > 0 && prog.unhashedManualPasses >= totalBars && prog.staleBars === 0);
+    const localSystemsDone = totalSystems > 0 && prog.sysPassed >= totalSystems && prog.staleSystems === 0;
+    const localBlocking = hasBlocking || prog.staleBars > 0 || prog.staleSystems > 0;
+    const unrendered = Boolean(page && page.rendered === false);
+    const isTrackedVerified = !unrendered && !localBlocking && (workCorrected || trackedPass);
+    const stale = !unrendered && (prog.staleBars > 0 || prog.staleSystems > 0 || hashMismatch);
+    const bulkOnly = !unrendered && prog.passedBulk > 0 && prog.passedManual === 0 && prog.sysPassed === 0 && !isTrackedVerified;
+    const isDone = !unrendered && !hasBlocking && !stale && !bulkOnly && (localBarsDone || localSystemsDone || isTrackedVerified);
 
-    let effBars = Math.min(prog.graded, totalBars);
-    let effSys = Math.min(prog.sysGraded, totalSystems);
-    if (isDone) {{
-      effBars = totalBars;
-      effSys = totalSystems;
-    }} else {{
-      if (tr && Number(tr.systems_passed || 0) > effSys) {{
-        effSys = Math.min(Number(tr.systems_passed || 0), totalSystems);
-      }}
-      if (totalSystems > 0 && effSys > 0) {{
-        const sysBarEquiv = Math.round((effSys / totalSystems) * totalBars);
-        if (sysBarEquiv > effBars) effBars = Math.min(sysBarEquiv, totalBars);
-      }}
+    const effBars = unrendered ? 0 : Math.min(prog.graded, totalBars);
+    let effSys = unrendered ? 0 : Math.min(prog.sysGraded, totalSystems);
+    if (!unrendered && !stale && isTrackedVerified && tr && Number(tr.systems_passed || 0) > effSys) {{
+      effSys = Math.min(Number(tr.systems_passed || 0), totalSystems);
     }}
+    if (!unrendered && !stale && isTrackedVerified && totalSystems > 0 && effSys === 0) {{
+      effSys = totalSystems;
+    }}
+
+    let acceptance = 'unreviewed';
+    if (unrendered) acceptance = 'unreviewed';
+    else if (stale) acceptance = 'changed_since_review';
+    else if (totalEdits > 0) acceptance = unresolved || prog.minor || prog.major ? 'reviewed_with_unresolved_notes' : 'partially_reviewed';
+    else if (unresolved || prog.minor > 0 || prog.major > 0) acceptance = 'reviewed_with_unresolved_notes';
+    else if (localBarsDone) acceptance = 'bar_reviewed';
+    else if (isTrackedVerified) acceptance = 'editorially_approved';
+    else if (localSystemsDone) acceptance = 'system_reviewed';
+    else if (prog.graded || prog.sysGraded || prog.passedBulk) acceptance = 'partially_reviewed';
+
+    let reviewTier = 'ai-audited';
+    if (unrendered) reviewTier = (work.review_tier === 'position-checked') ? 'position-checked' : 'ai-audited';
+    else if (acceptance === 'bar_reviewed') reviewTier = 'human-proofread';
+    else if (bulkOnly) reviewTier = (work.review_tier === 'position-checked') ? 'position-checked' : 'ai-audited';
+    else if (prog.passedManual > 0 || prog.sysPassed > 0 || isTrackedVerified || acceptance === 'system_reviewed' || acceptance === 'editorially_approved') {{
+      reviewTier = 'human-sampled';
+    }} else if (work.review_tier === 'position-checked') {{
+      reviewTier = 'position-checked';
+    }}
+
     return {{
       totalBars,
       totalSystems,
@@ -1172,6 +1475,10 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
       isDone,
       effBars,
       effSys,
+      acceptance_state: acceptance,
+      review_tier: reviewTier,
+      stale,
+      bulkOnly,
     }};
   }}
 
@@ -1194,16 +1501,16 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
       const pages = (w.pages || []).map((p) => {{
         const merged = mergedReview(p);
         if (hasActivity(merged)) totActiveReviews++;
-        const prog = readPageProgress(merged);
-        const ev = evaluatePageState(w, p, prog);
+        const prog = readPageProgress(merged, p);
+        const ev = evaluatePageState(w, p, prog, merged);
         totGraded += ev.effBars;
         totBars += ev.totalBars;
         totSysGraded += ev.effSys;
         totSystems += ev.totalSystems;
         if (ev.isDone) totPagesDone++;
-        totIssues += prog.minor + prog.major;
+        totIssues += prog.minor + prog.major + prog.noteOnly;
         totEdits += ev.totalEdits;
-        if (!nextUnreviewed && !ev.isDone && (state.part === 'all' || w.part_key === state.part)) {{
+        if (!nextUnreviewed && !ev.isDone && p.href && (state.part === 'all' || w.part_key === state.part)) {{
           nextUnreviewed = {{ href: p.href, label: w.label + ' · p. ' + p.printed_page }};
         }}
         return {{ ...p, prog, ...ev }};
@@ -1217,10 +1524,46 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
       const wMajor = pages.reduce((acc, p) => acc + p.prog.major, 0);
       const wNotes = pages.reduce((acc, p) => acc + p.prog.noteOnly, 0);
       const wEdits = pages.reduce((acc, p) => acc + p.totalEdits, 0);
-      const hasWorkBlocking = wMinor > 0 || wMajor > 0 || wEdits > 0;
-      const wDone = !hasWorkBlocking && (w.editorial_status === 'corrected' || (pages.length > 0 && pages.every((p) => p.isDone)));
+      const hasWorkBlocking = wMinor > 0 || wMajor > 0 || wNotes > 0 || wEdits > 0
+        || pages.some((p) => p.stale || p.prog.unresolvedNotes > 0);
+      const liveAllBar = pages.length > 0 && pages.every((p) => p.acceptance_state === 'bar_reviewed');
+      const liveAllSys = pages.length > 0 && pages.every((p) =>
+        ['system_reviewed', 'bar_reviewed', 'editorially_approved', 'release_approved'].includes(p.acceptance_state)
+      );
+      let workAcceptance = 'unreviewed';
+      if (pages.some((p) => p.stale)) workAcceptance = 'changed_since_review';
+      else if (hasWorkBlocking) workAcceptance = (wMinor || wMajor || wNotes) ? 'reviewed_with_unresolved_notes' : 'partially_reviewed';
+      else if (w.acceptance_state === 'release_approved' && !hasWorkBlocking && !pages.some((p) => p.stale)) {{
+        workAcceptance = 'release_approved';
+      }} else if (liveAllBar) workAcceptance = 'bar_reviewed';
+      else if (w.editorial_status === 'corrected' && w.review_input_sha256 && w.review_input_sha256 === w.mei_sha256) {{
+        workAcceptance = 'editorially_approved';
+      }} else if (liveAllSys) workAcceptance = 'system_reviewed';
+      else if (wPagesDone > 0 || wGraded > 0 || wSysGraded > 0 || pages.some((p) => p.acceptance_state && p.acceptance_state !== 'unreviewed')) workAcceptance = 'partially_reviewed';
+      let workTier = 'ai-audited';
+      if (liveAllBar) workTier = 'human-proofread';
+      else if (
+        pages.some((p) => p.review_tier === 'human-sampled' || p.review_tier === 'human-proofread' || p.acceptance_state === 'bar_reviewed')
+        || liveAllSys
+        || workAcceptance === 'editorially_approved'
+      ) {{
+        workTier = 'human-sampled';
+      }} else if (pages.length > 0 && pages.every((p) => p.review_tier === 'position-checked' || p.bulkOnly)) {{
+        workTier = pages.some((p) => p.review_tier === 'position-checked') ? 'position-checked' : 'ai-audited';
+      }} else if (w.review_tier === 'position-checked') {{
+        workTier = 'position-checked';
+      }}
+      const wDone = !hasWorkBlocking && (
+        workAcceptance === 'release_approved'
+        || workAcceptance === 'bar_reviewed'
+        || workAcceptance === 'system_reviewed'
+        || workAcceptance === 'editorially_approved'
+      );
       const wInProgress = !wDone && (wPagesDone > 0 || wGraded > 0 || wSysGraded > 0 || hasWorkBlocking);
-      return {{ ...w, pages, wGraded, wBars, wSysGraded, wSys, wPagesDone, wMinor, wMajor, wNotes, wEdits, wDone, wInProgress }};
+      return {{
+        ...w, pages, wGraded, wBars, wSysGraded, wSys, wPagesDone, wMinor, wMajor, wNotes, wEdits,
+        wDone, wInProgress, review_tier: workTier, acceptance_state: workAcceptance,
+      }};
     }});
 
     const sysEl = document.getElementById('sum-systems');
@@ -1235,6 +1578,13 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
     const edEl = document.getElementById('sum-edits');
     edEl.textContent = 'Pending edits: ' + totEdits;
     edEl.classList.toggle('is-hidden', totEdits === 0);
+    const calEl = document.getElementById('sum-calibration');
+    if (calEl && DATA.calibration && typeof DATA.calibration.catch_rate === 'number') {{
+      const ci = Array.isArray(DATA.calibration.wilson_ci_95) ? DATA.calibration.wilson_ci_95 : [0, 0];
+      calEl.textContent = 'Calibration catch ' + Number(DATA.calibration.catch_rate).toFixed(3)
+        + ' (95% CI ' + Number(ci[0]).toFixed(3) + '–' + Number(ci[1]).toFixed(3) + ')';
+      calEl.classList.remove('is-hidden');
+    }}
     const expBtn = document.getElementById('export-all-btn');
     if (expBtn) {{
       expBtn.textContent = totActiveReviews > 0
@@ -1255,7 +1605,7 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
       if (state.part !== 'all' && w.part_key !== state.part) return false;
       if (state.status === 'pending' && w.wDone) return false;
       if (state.status === 'in_progress' && !w.wInProgress) return false;
-      if (state.status === 'issues' && (w.wMinor + w.wMajor + w.wEdits) === 0) return false;
+      if (state.status === 'issues' && (w.wMinor + w.wMajor + w.wNotes + w.wEdits) === 0) return false;
       if (state.status === 'done' && !w.wDone) return false;
       if (q) {{
         const hay = [
@@ -1311,8 +1661,19 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
         ].filter(Boolean).join(' ');
         let statusLabel = 'pending human review';
         let statusCls = 'pending';
-        if (w.editorial_status === 'corrected' && w.wDone) {{
-          statusLabel = 'corrected ✓';
+        const workTier = w.review_tier || 'ai-audited';
+        const workAcceptance = w.acceptance_state || 'unreviewed';
+        if (w.pages.some((p) => p.stale)) {{
+          statusLabel = 'changed since review';
+          statusCls = 'pending';
+        }} else if (workAcceptance === 'release_approved') {{
+          statusLabel = workTier === 'human-proofread' ? 'release approved · human-proofread' : 'release approved · ' + workTier;
+          statusCls = 'corrected';
+        }} else if (workTier === 'human-proofread' && w.wDone) {{
+          statusLabel = 'human-proofread';
+          statusCls = 'corrected';
+        }} else if (w.editorial_status === 'corrected' && w.wDone) {{
+          statusLabel = 'human-sampled (system)';
           statusCls = 'corrected';
         }} else if (w.editorial_status === 'corrected') {{
           statusLabel = 'corrected (local issues)';
@@ -1323,6 +1684,8 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
         }} else if (w.wPagesDone > 0) {{
           statusLabel = w.wPagesDone + '/' + w.pages.length + ' pages passed';
           statusCls = 'pending';
+        }} else {{
+          statusLabel = workTier === 'ai-audited' ? 'ai-audited' : workTier;
         }}
 
         chunks.push('<article class="' + cardCls + '">');
@@ -1343,6 +1706,7 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
           + '<span class="progress-track" title="' + escHtml(trackTitle) + '">'
           + '<span class="progress-fill" style="width:' + pct + '%"></span></span>'
           + '<span class="status-badge ' + statusCls + '">' + escHtml(statusLabel) + '</span>'
+          + '<span class="status-badge">' + escHtml(workTier) + '</span>'
           + '</div>'
         );
         chunks.push('</div>');
@@ -1375,8 +1739,10 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
           const tipParts = [
             'DdT p. ' + p.printed_page + ' (' + p.bsb_stem + ')',
             p.total_systems + ' sys · ' + p.total_bars + ' bars',
-            'Gate: ' + (p.gate_passed ? 'PASS' : 'FAIL') + ' (' + p.gate_blocking_errors + ' err, ' + p.gate_warnings + ' warn)',
           ];
+          if (!DATA.calibration_mode) {{
+            tipParts.push('Gate: ' + (p.gate_passed ? 'PASS' : 'FAIL') + ' (' + p.gate_blocking_errors + ' err, ' + p.gate_warnings + ' warn)');
+          }}
           if (p.tracked_review && p.tracked_review.status) {{
             const tr = p.tracked_review;
             const trMeta = [tr.status, tr.date, tr.reviewer].filter(Boolean).join(', ');
@@ -1392,13 +1758,22 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
           }}
           const tip = tipParts.join(' · ');
 
-          chunks.push(
-            '<a class="' + pCls + '" href="' + escHtml(p.href) + '" title="' + escHtml(tip) + '">'
-            + '<span class="p-num">p. ' + escHtml(p.printed_page) + '</span>'
-            + '<span class="p-meta">' + p.total_bars + 'b</span>'
-            + badgeHtml
-            + '</a>'
-          );
+          if (p.rendered === false) {{
+            chunks.push(
+              '<span class="' + pCls + '" title="' + escHtml(tip + ' · not rendered') + '" aria-disabled="true">'
+              + '<span class="p-num">p. ' + escHtml(p.printed_page) + '</span>'
+              + '<span class="p-meta">not rendered</span>'
+              + '</span>'
+            );
+          }} else {{
+            chunks.push(
+              '<a class="' + pCls + '" href="' + escHtml(p.href) + '" title="' + escHtml(tip) + '">'
+              + '<span class="p-num">p. ' + escHtml(p.printed_page) + '</span>'
+              + '<span class="p-meta">' + p.total_bars + 'b</span>'
+              + badgeHtml
+              + '</a>'
+            );
+          }}
         }}
         if (!w.pages.length) {{
           chunks.push('<span class="status-badge">Not rendered yet</span>');
@@ -1468,6 +1843,14 @@ LC_NUMERIC=C MPLCONFIGDIR=.venv/.mplconfig .venv/bin/python scripts/build_review
     render();
     if (diskSyncAvailable) void refreshDisk();
   }});
+
+  window.__REVIEW_INDEX_INTERNALS__ = {{
+    readPageProgress,
+    evaluatePageState,
+    noteUnresolved,
+    recordStale,
+    storageKey,
+  }};
 
   render();
   if (typeof fetch === 'function' && ['http:', 'https:'].includes(window.location.protocol)) {{
@@ -1554,6 +1937,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Compute CV notehead-position flags and Staff Ruler overlays for rendered Workbench pages",
     )
+    ap.add_argument(
+        "--position-receipts-dir",
+        type=Path,
+        default=None,
+        help="Optional directory of hash-bound CV position receipts for review tier classification",
+    )
     return ap
 
 
@@ -1611,7 +2000,11 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.no_index:
         out_html = (args.out or (root / "validation" / "runs" / "index.html")).resolve()
-        data = collect_index_data(root=root, out_html=out_html)
+        data = collect_index_data(
+            root=root,
+            out_html=out_html,
+            position_receipts_dir=args.position_receipts_dir,
+        )
         build_review_index_html(data, out_html=out_html)
         print(
             f"Wrote review index: {out_html} ({out_html.stat().st_size:,} bytes; "

@@ -130,6 +130,29 @@ def test_server_sync_merge_clear_errors_and_static_confinement(tmp_path):
         for path in ("/../secret.html", "/%2e%2e/secret.html", "/escape.html", "/nested/"):
             assert request("GET", path)[0] == 403
         assert request("GET", "/api/unknown")[0] == 404
+        (root / "calibration_key.json").write_text("{}", encoding="utf-8")
+        (root / "nested" / "foo_calibration_key.json").write_text("{}", encoding="utf-8")
+        assert request("GET", "/calibration_key.json")[0] == 403
+        assert request("GET", "/nested/foo_calibration_key.json")[0] == 403
+        assert request("GET", "/api/calibration-state")[0] == 400
+        cal_route = "/api/calibration-state?" + urlencode({"run": "demo"})
+        status, cal_bundle = request("GET", cal_route)
+        assert status == 200 and cal_bundle["entries"] == {}
+        prod_key = storage_key("bsb00023110_00031", "test", 1)
+        assert request("POST", cal_route, body={"storage_key": prod_key, "payload": grade("nope")})[0] == 400
+        cal_key = "ddt-01-calibration-v1:demo:page:review_cal"
+        cal_payload = {
+            "storage_key": cal_key,
+            "payload": {"grades": {"m1": {
+                "grade": "minor", "note": "planted", "seconds": 1.5,
+                "graded_utc": NEW, "reviewer": "Ada", "target_sha256": "abc",
+                "grading_method": "manual", "note_resolved": False,
+            }}},
+            "saved_utc": NEW,
+        }
+        assert request("POST", cal_route, body=cal_payload, headers={"Origin": f"http://localhost:{port}"})[0] == 200
+        assert request("GET", cal_route)[1]["entries"][cal_key]["grades"]["m1"]["seconds"] == 1.5
+        assert request("GET", API)[1]["entries"] == {}
         assert request("GET", API + "?key=")[0] == 400
         assert request("DELETE", API)[0] == 400
         assert request("POST", body={"storage_key": "wrong", "payload": {}})[0] == 400
@@ -207,11 +230,16 @@ def write_mei(root: Path, key: str, stems=("bsb00023110_00098", "bsb00023110_000
     for i, stem in enumerate(stems, 1):
         surfaces.append(
             f'<surface xml:id="{key}_s{i}" ulx="0" uly="0" lrx="100" lry="100">'
-            f'<graphic target="{stem}.jpg"/><zone xml:id="{key}_z{i}" type="measure" '
-            'ulx="0" uly="0" lrx="50" lry="50"/></surface>'
+            f'<graphic target="{stem}.jpg"/>'
+            f'<zone xml:id="{key}_z{i}" type="measure" ulx="0" uly="0" lrx="50" lry="50"/>'
+            f'<zone xml:id="{key}_z{i}b" type="measure" ulx="50" uly="0" lrx="100" lry="50"/>'
+            f'</surface>'
         )
         section.append(
-            f'<pb n="{i}" facs="#{key}_s{i}"/><measure xml:id="{key}_m{i}" n="{i}" facs="#{key}_z{i}"/>'
+            f'<pb n="{i}" facs="#{key}_s{i}"/>'
+            f'<measure xml:id="{key}_m{i}" n="{i}" facs="#{key}_z{i}"/>'
+            f'<sb/>'
+            f'<measure xml:id="{key}_m{i}b" n="{i}b" facs="#{key}_z{i}b"/>'
         )
     path.write_text(
         f'<mei xmlns="{apply.MEI_NS}"><music><facsimile>{"".join(surfaces)}</facsimile>'
@@ -231,7 +259,7 @@ def entry(work, index, scan, **fields):
             "surface_id": f"{work}_s{index}", "surface_index": index,
             "bsb_stem": stem, "physical_bsb_stem": stem, "printed_page": scan - 20,
             "review_id": key.split(":")[-1], "unit_id": f"{work}_corr",
-            "total_systems": 2, "total_bars": 4,
+            "total_systems": 2, "total_bars": 2,
         },
         **fields,
     }
@@ -336,7 +364,7 @@ def test_bundle_stages_two_pages_once_and_composes_overrides_across_shared_scans
     result = apply.apply_review_bundle(bundle, root=tmp_path, dry_run=False)
     assert all(r["committed"] for r in result["applied_works"])
     assert result["applied_works"][0]["measure_mei_edits_applied"] == 1
-    assert gated == [["2", "2"], ["2"], ["2", "2"], ["2"]]
+    assert gated == [["2", "0", "2", "0"], ["2", "0"], ["2", "0", "2", "0"], ["2", "0"]]
     assert regenerated == ["one", "two", "one", "two"]
     pages = json.loads(overrides.read_text())["pages"]
     assert set(pages["bsb00023110_00098"]) == {"one_z1", "two_z1"}
@@ -460,3 +488,134 @@ def test_real_score_bundle_cli_from_review_server(tmp_path):
         "clean_pass=1, issues_no_edits=1, edited_pages=2, edited_works=1, "
         "gate_passed=true, blocking_errors=0, tracked MEI and overrides unchanged."
     )
+
+
+def test_server_rejects_invalid_grade_metadata_without_writing(tmp_path):
+    root = tmp_path / "repo"
+    root.mkdir()
+    (root / "index.html").write_text("Workbench")
+    state = root / "validation/runs/local_review_state.json"
+    key = storage_key("bsb00023110_00031", "test", 1)
+    with http_requests(root, state) as (request, port):
+        origin = {"Origin": f"http://localhost:{port}"}
+        ok = {"storage_key": key, "payload": {"grades": {"m1": {"grade": "pass", "note": "", "seconds": 1.0, "note_resolved": False, "grading_method": "manual"}}}}
+        assert request("POST", body=ok, headers=origin)[0] == 200
+        before = state.read_bytes()
+        bad_seconds = {"storage_key": key, "payload": {"grades": {"m1": {"grade": "pass", "note": "", "seconds": "oops"}}}}
+        assert request("POST", body=bad_seconds, headers=origin)[0] == 400
+        activity_less = {"storage_key": key, "payload": {"grades": {"m1": {"seconds": "oops"}}}}
+        assert request("POST", body=activity_less, headers=origin)[0] == 400
+        null_seconds = {"storage_key": key, "payload": {"grades": {"m1": {"grade": "pass", "note": "", "seconds": None}}}}
+        assert request("POST", body=null_seconds, headers=origin)[0] == 400
+        bad_note = {"storage_key": key, "payload": {"grades": {"m1": {"grade": "pass", "note": "x", "note_resolved": "false"}}}}
+        assert request("POST", body=bad_note, headers=origin)[0] == 400
+        assert state.read_bytes() == before
+
+
+def test_calibration_symlink_run_dir_is_rejected(tmp_path):
+    root = tmp_path / "repo"
+    runs = root / "validation/runs/calibration"
+    runs.mkdir(parents=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (runs / "demo").symlink_to(outside)
+    with pytest.raises(ValueError):
+        server.CalibrationStateStore(root, "demo")
+
+
+def test_apply_live_mei_totals_override_bundle_meta(tmp_path):
+    write_mei(tmp_path, "one")
+    write_manifest(tmp_path, work("one"))
+    payload = entry("one", 1, 98, system_grades={"1": {"grade": "pass"}, "2": {"grade": "pass"}})
+    payload[1]["meta"]["total_bars"] = 1
+    payload[1]["meta"]["total_systems"] = 1
+    bundle = write_bundle(tmp_path / "reviews.json", payload)
+    summary = apply.inspect_review_bundle(bundle, root=tmp_path)
+    page = (summary["pages_clean_pass"] or summary["pages_in_progress"] or summary["pages_with_issues_no_edits"])[0]
+    assert page["total_bars"] == 2
+    assert page["total_systems"] == 2
+
+
+def test_ready_works_blocks_stale_tracked_review_hash(tmp_path):
+    mei = write_mei(tmp_path, "canon_01")
+    from edition_pipeline.review_status import compute_mei_review_targets
+    digest = compute_mei_review_targets(mei)["mei_sha256"]
+    write_manifest(
+        tmp_path,
+        work(
+            "canon_01",
+            review={"input_sha256": "0" * 64, "reviewer": "Ada", "date": "2026-12-12"},
+            page_reviews={
+                "bsb00023110_00098": {"status": "pass", "issues": 0, "mei_edits": 0},
+                "bsb00023110_00099": {"status": "pass", "issues": 0, "mei_edits": 0},
+            },
+        ),
+    )
+    bundle = write_bundle(tmp_path / "reviews.json")
+    summary = apply.inspect_review_bundle(bundle, root=tmp_path)
+    assert "canon_01" not in summary["ready_to_promote_works"]
+    write_manifest(
+        tmp_path,
+        work(
+            "canon_01",
+            review={"input_sha256": digest, "reviewer": "Ada", "date": "2026-12-12"},
+            page_reviews={
+                "bsb00023110_00098": {"status": "pass", "issues": 0, "mei_edits": 0},
+                "bsb00023110_00099": {"status": "pass", "issues": 0, "mei_edits": 0},
+            },
+        ),
+    )
+    summary = apply.inspect_review_bundle(bundle, root=tmp_path)
+    assert summary["ready_to_promote_works"] == ["canon_01"]
+
+    write_mei(tmp_path, "canon_01")
+    write_manifest(
+        tmp_path,
+        work(
+            "canon_01",
+            page_reviews={
+                "bsb00023110_00098": {"status": "pass", "issues": 0, "mei_edits": 0},
+                "bsb00023110_00099": {"status": "pass", "issues": 0, "mei_edits": 0},
+            },
+        ),
+    )
+    unsigned = apply.inspect_review_bundle(write_bundle(tmp_path / "empty.json"), root=tmp_path)
+    assert "canon_01" not in unsigned["ready_to_promote_works"]
+
+
+def test_review3_server_clear_validates_before_delete_and_rejects_bad_types(tmp_path):
+    root = tmp_path / "repo"
+    root.mkdir()
+    (root / "index.html").write_text("Workbench")
+    state = root / "validation/runs/local_review_state.json"
+    key = storage_key("bsb00023110_00031", "test", 1)
+    with http_requests(root, state) as (request, port):
+        origin = {"Origin": f"http://localhost:{port}"}
+        ok = {"storage_key": key, "payload": {"grades": {"m1": {"grade": "pass", "note": "", "seconds": 1.0}}}}
+        assert request("POST", body=ok, headers=origin)[0] == 200
+        before = state.read_bytes()
+        # clear=True with invalid payload must reject 400 WITHOUT deleting the stored entry.
+        bad_clear = {
+            "storage_key": key,
+            "clear": True,
+            "payload": {"grades": {"m1": {"grade": "pass", "seconds": "oops"}}},
+        }
+        assert request("POST", body=bad_clear, headers=origin)[0] == 400
+        assert state.read_bytes() == before
+        # Unhashable grading_method list must return 400 (not 500 TypeError).
+        bad_method = {"storage_key": key, "payload": {"grades": {"m1": {"grade": "pass", "grading_method": []}}}}
+        assert request("POST", body=bad_method, headers=origin)[0] == 400
+        # Huge integer seconds overflowing float() must return 400 (not 500 OverflowError).
+        huge_seconds = {"storage_key": key, "payload": {"grades": {"m1": {"grade": "pass", "seconds": 10**400}}}}
+        assert request("POST", body=huge_seconds, headers=origin)[0] == 400
+        assert state.read_bytes() == before
+
+
+def test_review3_apply_fails_closed_when_live_mei_unreadable(tmp_path):
+    mei = write_mei(tmp_path, "broken")
+    write_manifest(tmp_path, work("broken"))
+    mei.write_text("<mei><broken", encoding="utf-8")
+    payload = entry("broken", 1, 98, grades={"m1": {"grade": "pass", "grading_method": "manual"}})
+    bundle = write_bundle(tmp_path / "reviews.json", payload)
+    with pytest.raises(apply.ReviewApplyError, match="could not compute live MEI review targets"):
+        apply.inspect_review_bundle(bundle, root=tmp_path)

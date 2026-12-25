@@ -1172,6 +1172,9 @@ def build_3pane_review_html(
     render_mode: str | None = None,
     facs_image_path: Path | None = None,
     position_data: dict[str, Any] | None = None,
+    storage_prefix: str = "ddt-01-review-v2:",
+    api_path: str = "/api/review-state",
+    calibration_mode: bool = False,
 ) -> Path:
     """Write the interactive Review Workbench (v3) HTML page and return its path."""
     _validate_choice("default_scope", default_scope, VALID_SCOPES)
@@ -1180,6 +1183,17 @@ def build_3pane_review_html(
     _validate_choice("default_code", default_code, VALID_CODE_MODES)
     _validate_choice("default_zoom", default_zoom, VALID_ZOOMS)
     _validate_choice("default_zones", default_zones, VALID_ZONE_MODES)
+    if calibration_mode:
+        position_data = None
+        raw_crops = None
+        gate_report = {
+            **(gate_report or {}),
+            "passed": True,
+            "blocking_error_count": 0,
+            "warning_count": 0,
+            "blocking_errors": [],
+            "warnings": [],
+        }
 
     if edited_mei_path is not None and any(
         x is None
@@ -1330,6 +1344,41 @@ def build_3pane_review_html(
     has_staff_rulers = bool(pos_rulers_by_sys)
     default_ruler_state = "on" if has_staff_rulers else "off"
     default_sort_state = "flagged" if has_position_flags else "score"
+    if calibration_mode:
+        has_position_data = False
+        has_position_flags = False
+        has_staff_rulers = False
+        default_ruler_state = "off"
+        default_sort_state = "score"
+        pos_payload = {}
+        pos_measures = {}
+        pos_rulers_by_sys = {}
+
+    review_targets: dict[str, Any] = {}
+    mei_sha256 = ""
+    music_sha256 = ""
+    measure_target_hashes: dict[str, str] = {}
+    system_target_hashes: dict[str, str] = {}
+    if edited_mei_path is not None and Path(edited_mei_path).is_file():
+        try:
+            from edition_pipeline.review_status import compute_mei_review_targets
+
+            review_targets = compute_mei_review_targets(edited_mei_path)
+            mei_sha256 = str(review_targets.get("mei_sha256") or "")
+            music_sha256 = str(review_targets.get("music_sha256") or "")
+            pages = review_targets.get("pages") or []
+            page = None
+            if surface_index and 1 <= int(surface_index) <= len(pages):
+                page = pages[int(surface_index) - 1]
+            elif pages:
+                page = pages[0]
+            if page:
+                measure_target_hashes = dict(page.get("measure_target_hashes") or {})
+                system_target_hashes = dict(page.get("system_target_hashes") or {})
+            else:
+                measure_target_hashes = dict(review_targets.get("measure_target_hashes") or {})
+        except Exception:
+            review_targets = {}
 
     review_meta = {
         "workbench_version": 3,
@@ -1351,10 +1400,17 @@ def build_3pane_review_html(
         "has_interactive_svg": bool(system_svgs),
         "has_audio": has_audio,
         "has_position_data": has_position_data,
-        "position_flagged_count": int(pos_payload.get("flagged_measure_count") or 0),
-        "gate_passed": gate_report.get("passed", False),
-        "gate_blocking_errors": gate_report.get("blocking_error_count", 0),
-        "gate_warnings": gate_report.get("warning_count", 0),
+        "position_flagged_count": 0 if calibration_mode else int(pos_payload.get("flagged_measure_count") or 0),
+        "calibration_mode": bool(calibration_mode),
+        "storage_prefix": storage_prefix,
+        "api_path": api_path,
+        "mei_sha256": mei_sha256,
+        "music_sha256": music_sha256,
+        "measure_target_hashes": measure_target_hashes,
+        "system_target_hashes": system_target_hashes,
+        "gate_passed": True if calibration_mode else gate_report.get("passed", False),
+        "gate_blocking_errors": 0 if calibration_mode else gate_report.get("blocking_error_count", 0),
+        "gate_warnings": 0 if calibration_mode else gate_report.get("warning_count", 0),
         "defaults": {
             "layout": default_layout,
             "scope": default_scope,
@@ -1412,7 +1468,7 @@ def build_3pane_review_html(
         sys_events_html = _render_event_chips_html(sys_events, show_measure_prefix=True)
         sys_has_events = "1" if sys_events else "0"
         sys_has_kb = "1" if bundle.get("kritische_bemerkungen") else "0"
-        sys_has_findings = "1" if bundle.get("findings_count") else "0"
+        sys_has_findings = "0" if calibration_mode else ("1" if bundle.get("findings_count") else "0")
 
         bars_html: list[str] = []
         sys_pos_flagged_count = 0
@@ -1427,7 +1483,7 @@ def build_3pane_review_html(
             raw_m_src = _rel_src(raw_meas_map.get(raw_mid), out_html)
             ed_m_src = _rel_src(ed_meas_map.get(mid), out_html)
 
-            findings = m.get("findings", [])
+            findings = [] if calibration_mode else m.get("findings", [])
             has_findings = "1" if findings else "0"
             has_kb = "1" if m.get("kritische_bemerkungen") else "0"
             m_events = events_by_measure.get(mid, [])
@@ -1462,6 +1518,8 @@ def build_3pane_review_html(
                     for f in findings[:12]
                 ) + pos_items_html
                 findings_badges = f'<ul class="findings-list">{items}</ul>'
+            elif calibration_mode:
+                findings_badges = ""
             else:
                 findings_badges = '<div class="clean-badge">Gate clean</div>'
 
@@ -1550,6 +1608,7 @@ def build_3pane_review_html(
                   {pos_badge_html}
                   {alignment_badges}
                   <span class="edited-pill is-hidden" data-edited-badge>MEI edited</span>
+                  <span class="stale-target-badge is-hidden" data-stale-target-badge>Changed since review</span>
                   <span class="muted">Sys {sys_no}, T.{s_idx} · <code>{html.escape(mid)}</code> · {html.escape(fills_txt)}</span>
                 </div>
                 <div class="bar-controls">
@@ -1603,7 +1662,10 @@ def build_3pane_review_html(
               </div>
               <div class="bar-footer">
                 <div class="bar-findings">{findings_badges}</div>
-                <textarea class="bar-note" rows="2" placeholder="Editorial / grading notes for m. {html.escape(str(mn), quote=True)}…"></textarea>
+                <div class="note-col">
+                  <textarea class="bar-note" rows="2" placeholder="Editorial / grading notes for m. {html.escape(str(mn), quote=True)}…"></textarea>
+                  <label class="note-resolved is-hidden" data-note-resolved-wrap><input type="checkbox" data-note-resolved> Mark note resolved</label>
+                </div>
               </div>
             </article>""")
 
@@ -1654,7 +1716,8 @@ def build_3pane_review_html(
           <header class="sys-head">
             <div class="sys-title">
               <h2>System {sys_no} <span class="muted">({html.escape(bar_range_str)} · {bundle['measure_count']} bars · {html.escape(meter_str)} · {html.escape(clefs_str)} · key {html.escape(inc['key_sig'])})</span></h2>
-              <span class="sys-badge {'badge-warn' if bundle['findings_count'] else 'badge-ok'}">{bundle['findings_count']} finding(s)</span>
+              {'' if calibration_mode else f'<span class="sys-badge {"badge-warn" if bundle["findings_count"] else "badge-ok"}">{bundle["findings_count"]} finding(s)</span>'}
+              <span class="stale-target-badge is-hidden" data-sys-stale-target-badge>Changed since review</span>
               {sys_pos_badge}
               <span class="edited-pill is-hidden" data-sys-edited-badge>Sys MEI edited</span>
               <span class="sys-badge badge-warn is-hidden" data-sys-conflict-badge>⚠ Sys Pass with Major bar</span>
@@ -1689,6 +1752,7 @@ def build_3pane_review_html(
             </div>
             <div class="sys-editorial-row">
               <textarea class="sys-note" rows="2" placeholder="System-wide editorial / correction notes for System {sys_no} ({html.escape(bar_range_str, quote=True)}) — ideal for sparse passages or cross-bar changes…"></textarea>
+              <label class="note-resolved is-hidden" data-sys-note-resolved-wrap><input type="checkbox" data-sys-note-resolved> Mark note resolved</label>
             </div>
             <div class="code-drawer sys-code-drawer" data-target-kind="system" data-target-id="{sys_no}">
               {sys_events_html}
@@ -2280,6 +2344,15 @@ def build_3pane_review_html(
 
   /* System Editorial Row */
   .sys-editorial-row {{ margin-top: 8px; }}
+  .stale-target-badge {{
+    font-size: 0.72rem; font-weight: 700; color: #9a3412; background: #ffedd5;
+    border: 1px solid #fdba74; border-radius: 999px; padding: 0 6px;
+  }}
+  .note-resolved {{ display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--muted); margin-top: 4px; }}
+  .reviewer-input {{
+    min-width: 9rem; padding: 3px 8px; border: 1px solid var(--line-strong, #bdb9a8);
+    border-radius: 6px; font: inherit; font-size: 12px;
+  }}
   textarea.sys-note, textarea.bar-note {{
     width: 100%; font: inherit; font-size: 0.82rem; padding: 6px 8px;
     border: 1px solid var(--line); border-radius: 5px; resize: vertical; background: #fff;
@@ -2419,7 +2492,7 @@ def build_3pane_review_html(
   <div class="topbar-row">
     <div class="title-block">
       <h1 title="{html.escape(title, quote=True)}">{html.escape(title)}</h1>
-      <div class="muted">{html.escape(bsb_stem)} · DdT p. {printed_page} · Gate: {'PASSED' if review_meta['gate_passed'] else 'BLOCKED'} ({review_meta['gate_blocking_errors']} err, {review_meta['gate_warnings']} warn)</div>
+      <div class="muted">{html.escape(bsb_stem)} · DdT p. {printed_page} · {'Review copy' if calibration_mode else ("Gate: " + ("PASSED" if review_meta['gate_passed'] else "BLOCKED") + f" ({review_meta['gate_blocking_errors']} err, {review_meta['gate_warnings']} warn)")}</div>
     </div>
     <div class="stats" id="stats-bar">
       <span class="pill" id="stat-sys" title="Graded systems and system issue counts">Sys: 0/{len(bundles)}</span>
@@ -2451,6 +2524,8 @@ def build_3pane_review_html(
       <button type="button" id="toggle-settings-btn" aria-controls="settings-bar" aria-expanded="false">View ▾</button>
     </div>
     <div class="io-controls">
+      <label class="ctrl-label" for="reviewer-name">Reviewer</label>
+      <input type="text" id="reviewer-name" class="reviewer-input" placeholder="optional name" autocomplete="name">
       <button type="button" class="primary" id="copy-text-btn">Copy to Chat</button>
       <button type="button" id="copy-json-btn">Copy JSON</button>
       <button type="button" id="export-btn">Export JSON</button>
