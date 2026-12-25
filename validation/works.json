@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "scope": "Assembled works in progress (46 numbered works / 57 SSWV works: Part I, Part II & Part III complete; SSWV 102–103 pp. 5–15, SSWV 108–110 pp. 51–58, SSWV 115–120 pp. 78–80, and SSWV 132 pp. 115–119 corrected; SSWV 104–107, 111–114, 121–131, 133–158 pp. 16–50, 59–77, 80–83, 89–114, 120–151, 157–223 AI-audited); this list does not declare the directory release-ready.",
+  "scope": "Assembled works in progress (46 numbered works / 57 SSWV works: Part I, Part II & Part III complete; SSWV 108–110 pp. 51–58, SSWV 115–120 pp. 78–80, and SSWV 132 pp. 115–119 corrected; SSWV 102–107, 111–114, 121–131, 133–158 pp. 5–50, 59–77, 80–83, 89–114, 120–151, 157–223 AI-audited); this list does not declare the directory release-ready.",
   "release_version": null,
   "release_date": null,
   "immutable_git_ref": null,
@@ -22,20 +22,9 @@
         "1": "organ_upper",
         "2": "organ_lower"
       },
-      "editorial_status": "corrected",
-      "review": {
-        "reviewer": "Egor Polyakov",
-        "date": "2026-12-14",
-        "input_sha256": "84644fd82b6726e3dc795e9221d75e3fb43ce982d6ffe40e0785302843eeaf70",
-        "checks": {
-          "musical_comparison": true,
-          "source_metadata": true,
-          "staff_roles": true,
-          "annotations": true
-        },
-        "notes": "Score proofread and verified via MIDI playback against DdT 1892 with no issues (input_sha256 refreshed after verifying commit 3a688a2 touched only 83 rest/mRest @loc/@ho attributes with 0 musical/header diffs and 0 SVG rest collisions)."
-      },
-      "annotation_reviews": {}
+      "editorial_status": "ai-audited-pending-human-review",
+      "annotation_reviews": {},
+      "reopened_note": "Reopened after the Band 1 optical audit identified pitch positions requiring new verification against the 1892 print."
     },
     {
       "key": "part1_02_io_son_ferito",
@@ -54,87 +43,9 @@
         "1": "organ_upper",
         "2": "organ_lower"
       },
-      "editorial_status": "corrected",
-      "review": {
-        "reviewer": "Egor Polyakov",
-        "date": "2026-12-19",
-        "input_sha256": "06da73322b6898bcdf228306d7d621bfd4313919f5bca4c5832d405ae43d2a0a",
-        "checks": {
-          "musical_comparison": true,
-          "source_metadata": true,
-          "staff_roles": true,
-          "annotations": true
-        },
-        "notes": "Review Workbench v3 proofreading against DdT 1892 pp. 11–15 complete (35/35 systems Pass across 165 bars, 0 issues, 0 XML edits)."
-      },
-      "page_reviews": {
-        "bsb00023110_00031": {
-          "review_id": "review_part1_02_io_son_ferito_p01_00031",
-          "printed_page": 11,
-          "reviewer": "Egor Polyakov",
-          "date": "2026-12-17",
-          "status": "pass",
-          "systems_passed": 7,
-          "systems_total": 7,
-          "bars_total": 38,
-          "issues": 0,
-          "mei_edits": 0,
-          "notes": "Review Workbench v3 proofreading against DdT 1892 p. 11 complete (7/7 systems Pass, 0 issues, 0 XML edits)."
-        },
-        "bsb00023110_00032": {
-          "review_id": "review_part1_02_io_son_ferito_p02_00032",
-          "printed_page": 12,
-          "reviewer": "Egor Polyakov",
-          "date": "2026-12-19",
-          "status": "pass",
-          "systems_passed": 7,
-          "systems_total": 7,
-          "bars_total": 29,
-          "issues": 0,
-          "mei_edits": 0,
-          "notes": "Review Workbench v3 proofreading against DdT 1892 p. 12 complete (7/7 systems Pass, 0 issues, 0 XML edits)."
-        },
-        "bsb00023110_00033": {
-          "review_id": "review_part1_02_io_son_ferito_p03_00033",
-          "printed_page": 13,
-          "reviewer": "Egor Polyakov",
-          "date": "2026-12-19",
-          "status": "pass",
-          "systems_passed": 7,
-          "systems_total": 7,
-          "bars_total": 30,
-          "issues": 0,
-          "mei_edits": 0,
-          "notes": "Review Workbench v3 proofreading against DdT 1892 p. 13 complete (7/7 systems Pass, 0 issues, 0 XML edits)."
-        },
-        "bsb00023110_00034": {
-          "review_id": "review_part1_02_io_son_ferito_p04_00034",
-          "printed_page": 14,
-          "reviewer": "Egor Polyakov",
-          "date": "2026-12-19",
-          "status": "pass",
-          "systems_passed": 7,
-          "systems_total": 7,
-          "bars_total": 35,
-          "issues": 0,
-          "mei_edits": 0,
-          "notes": "Review Workbench v3 proofreading against DdT 1892 p. 14 complete (7/7 systems Pass, 0 issues, 0 XML edits)."
-        },
-        "bsb00023110_00035": {
-          "review_id": "review_part1_02_io_son_ferito_p05_00035",
-          "printed_page": 15,
-          "reviewer": "Egor Polyakov",
-          "date": "2026-12-19",
-          "status": "pass",
-          "systems_passed": 7,
-          "systems_total": 7,
-          "bars_total": 33,
-          "issues": 0,
-          "mei_edits": 0,
-          "notes": "Review Workbench v3 proofreading against DdT 1892 p. 15 complete (7/7 systems Pass, 0 issues, 0 XML edits)."
-        }
-      },
-      "annotation_reviews": {}
+      "editorial_status": "ai-audited-pending-human-review",
+      "annotation_reviews": {},
+      "reopened_note": "Reopened after the Band 1 optical audit identified pitch positions requiring new verification against the 1892 print."
     },
     {
       "key": "part1_03_vater_unser",

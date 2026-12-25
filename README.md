@@ -14,7 +14,7 @@ View it in the browser (with synchronized BSB facsimile and keyboard/organ MIDI 
 | Encoding            | MEI 5.1, Common Music Notation customization (`5.1+CMN`)                                                     |
 | Editorial unit      | One MEI file per complete work                                                                               |
 | Facsimile alignment | IIIF-linked surfaces with measure-level zones                                                                |
-| Current state       | All 46 of 46 numbered works (`57` of `57` SSWV works — 100% of Band 1: *Erster*, *Zweiter*, and *Dritter Theil* complete) assembled: `SSWV 102–103`, `SSWV 108–110`, `SSWV 115–120`, and `SSWV 132` human-verified (`corrected`); `SSWV 104`–`107`, `SSWV 111`–`114`, `SSWV 121`–`131`, and `SSWV 133`–`158` AI-audited and under human review |
+| Current state       | All 46 of 46 numbered works (`57` of `57` SSWV works — 100% of Band 1: *Erster*, *Zweiter*, and *Dritter Theil* complete) assembled: `SSWV 108–110`, `SSWV 115–120`, and `SSWV 132` human-verified (`corrected`); `SSWV 102`–`107`, `SSWV 111`–`114`, `SSWV 121`–`131`, and `SSWV 133`–`158` AI-audited and under human review |
 
 ## Source edition
 
@@ -44,8 +44,8 @@ Preceded by Scheidt's *Vorreden* (pp. 3–4, BSB `00023–00024`) and followed b
 
 | Work           | Title                                                            | Catalogue     | Printed pages | BSB images    | Measures | MEI stem                    | Status                            |
 | -------------- | ---------------------------------------------------------------- | ------------- | ------------: | ------------: | -------: | --------------------------- | --------------------------------- |
-| Part I, No. 1  | *1. Cantio Sacra: Wir gläuben all' an einen Gott* (4 Verse)      | SSWV 102      |          5–10 | `00025–00030` |      248 | `part1_01_wir_glaeuben_all` | `corrected`                       |
-| Part I, No. 2  | *2. Fantasia super: Io son ferito lasso (Fuga quadruplici)*      | SSWV 103      |         11–15 | `00031–00035` |      165 | `part1_02_io_son_ferito`    | `corrected`                       |
+| Part I, No. 1  | *1. Cantio Sacra: Wir gläuben all' an einen Gott* (4 Verse)      | SSWV 102      |          5–10 | `00025–00030` |      248 | `part1_01_wir_glaeuben_all` | `ai-audited-pending-human-review`                       |
+| Part I, No. 2  | *2. Fantasia super: Io son ferito lasso (Fuga quadruplici)*      | SSWV 103      |         11–15 | `00031–00035` |      165 | `part1_02_io_son_ferito`    | `ai-audited-pending-human-review`                       |
 | Part I, No. 3  | *3. Cantio Sacra: Vater unser im Himmelreich* (9 Verse)          | SSWV 104      |         16–24 | `00036–00044` |      329 | `part1_03_vater_unser`      | `ai-audited-pending-human-review` |
 | Part I, No. 4  | *4. Fantasia super: Ut, Re, Mi, Fa, Sol, La*                     | SSWV 105      |         25–32 | `00045–00052` |      383 | `part1_04_ut_re_mi_fa_sol_la` | `ai-audited-pending-human-review` |
 | Part I, No. 5  | *5. Cantio Sacra: Warum betrübst du dich, mein Herz* (12 Verse)  | SSWV 106      |         33–39 | `00053–00059` |      277 | `part1_05_warum_betruebst_du_dich` | `ai-audited-pending-human-review` |
@@ -120,7 +120,7 @@ Status terms are used as follows:
 
 - `pending`: no complete work-level MEI has been assembled.
 - `ai-audited-pending-human-review`: assembled work-level MEI verified through Stage 2 vision editing, Stage 3 independent visual audit, deterministic MEI/CAMAT/Verovio gates, and rest-placement optimization; human score and MIDI proofreading is in progress.
-- `corrected`: human score proofreading and MIDI playback review against DdT 1892 and consistency checks are complete (`SSWV 102–103`, `SSWV 108–110`, `SSWV 115–120`, `SSWV 132` verified by Egor Polyakov).
+- `corrected`: human score proofreading and MIDI playback review against DdT 1892 and consistency checks are complete (`SSWV 108–110`, `SSWV 115–120`, `SSWV 132` verified by Egor Polyakov).
 - `finalized`: metadata, editorial review, validation, and publication naming are complete.
 
 The work lists in [`validation/`](validation/README.md) record the same terms in `editorial_status`.

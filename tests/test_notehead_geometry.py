@@ -710,7 +710,8 @@ def test_band1_breve_double_bar_checks_and_real_workbench_render(tmp_path):
     )
     assert j_br.decision == "accept"
 
-    # 2. SSWV 156 m.118 (00239): invented 5th breve a2 on staff 2 is flagged!
+    # 2. SSWV 156 m.118 (00239): remediated 4-voice chord passes cleanly, while
+    # an invented 5th breve a2 on staff 2 is still flagged by the breve detector!
     mei_156 = ROOT / "01_scheidt_tabulatura_nova_final" / "part3_18_jesus_christus_unser_heiland_corr.mei"
     r156 = ET.parse(mei_156).getroot()
     surfs = r156.findall(f".//{MEI}facsimile/{MEI}surface")
@@ -718,15 +719,30 @@ def test_band1_breve_double_bar_checks_and_real_workbench_render(tmp_path):
     page_239 = ng.load_page_for_mei(r156, surface_index=sidx_239)
     assert page_239 is not None
     m118 = next(m for m in r156.iter(f"{MEI}measure") if m.get("n") == "118")
-    res_118 = ng.score_notes(r156, page_239, measure_ids={m118.get(XML_ID)})
-    assert res_118.by_measure_id[m118.get(XML_ID)].breve_flagged is True
+    m118_id = m118.get(XML_ID)
+    res_118_clean = ng.score_notes(r156, page_239, measure_ids={m118_id})
+    assert res_118_clean.by_measure_id[m118_id].breve_flagged is False
 
-    # 3. End-to-end render_3pane_review --work-mei --position-check on SSWV 137 p.143 (00163, has m.73 & m.76 errors)
+    import copy
+    r156_bad = copy.deepcopy(r156)
+    m118_bad = next(m for m in r156_bad.iter(f"{MEI}measure") if m.get(XML_ID) == m118_id)
+    st2 = next(s for s in m118_bad.findall(f"{MEI}staff") if s.get("n") == "2")
+    l3 = ET.SubElement(st2, f"{MEI}layer", {"n": "3"})
+    ET.SubElement(l3, f"{MEI}note", {XML_ID: "synthetic_a2_breve", "pname": "a", "oct": "2", "dur": "breve"})
+    res_118_bad = ng.score_notes(r156_bad, page_239, measure_ids={m118_id})
+    assert res_118_bad.by_measure_id[m118_id].breve_flagged is True
+
+    # 3. End-to-end render_3pane_review --work-mei --position-check on SSWV 137 p.143 (00163, planted shift on m.76)
     import render_3pane_review
     mei_137 = ROOT / "01_scheidt_tabulatura_nova_final" / "part2_11_allemande_also_gehts_corr.mei"
+    r137 = ET.parse(mei_137).getroot()
+    n76 = next(n for n in r137.iter(f"{MEI}note") if n.get(XML_ID) == "rg2twkr_s2_l1_n1")
+    n76.set("pname", "c")
+    shifted_137 = tmp_path / "part2_11_allemande_also_gehts_shifted.mei"
+    shifted_137.write_bytes(ET.tostring(r137, encoding="utf-8", xml_declaration=True))
     out_html = tmp_path / "review_137_p02.html"
     rc = render_3pane_review.main([
-        "--work-mei", str(mei_137),
+        "--work-mei", str(shifted_137),
         "--work-page", "2",
         "--out", str(out_html),
         "--position-check",

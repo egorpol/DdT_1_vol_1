@@ -3,9 +3,12 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import io
 import json
 import shutil
+import subprocess
 import sys
+import tarfile
 import xml.etree.ElementTree as ET
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -30,56 +33,127 @@ AUDIT = ROOT / "validation/runs/band1_position_audit.json"
 OPUS = ROOT / "process_reviews/reviews/opus_5_6_max_review.md"
 MANIFEST = json.loads((ROOT / "validation/works.json").read_text())
 PROFILE = json.loads((ROOT / "validation/profile.json").read_text())
+PRE_REMEDIATION_COMMIT = "da0e0df"
 PRINT_CLAIMS = {
     "ann_part1_14_canon_09_2", "ann_part1_14_canon_11_2", "annot_p91_m27_breve_pitch",
     "annot_p91_m32_breve_pitch", "annot_p143_m31_clef_slip", "annot_p178_m35_octave",
     "annot_p186_m4_third_low",
 }
+SAMPLE_PRINT_CLAIM_TEXT = (
+    "Final measure holds a diplomatic longa (dur='long', 16 quarters) in 4/2 cut time (metcon='false'). "
+    "The 1892 DdT longa punches on Staves 1–2 sit slightly misaligned vertically."
+)
+
+
+@pytest.fixture(scope="module")
+def pre_remediation_root(tmp_path_factory):
+    """Materialize the pre-remediation Band 1 baseline (da0e0df) for packet/applier regressions."""
+    check = subprocess.run(
+        ["git", "cat-file", "-e", f"{PRE_REMEDIATION_COMMIT}^{{commit}}"],
+        cwd=ROOT, capture_output=True,
+    )
+    if check.returncode != 0:
+        pytest.skip(f"Pre-remediation commit {PRE_REMEDIATION_COMMIT} is not available in git history")
+    archive = subprocess.run(
+        [
+            "git", "archive", "--format=tar", PRE_REMEDIATION_COMMIT,
+            "validation/works.json", "validation/editorial-works.json", "validation/profile.json",
+            PROFILE["schema"], "README.md", "CHANGELOG.md", "01_scheidt_tabulatura_nova_final",
+        ],
+        cwd=ROOT, check=True, capture_output=True,
+    )
+    out = tmp_path_factory.mktemp("pre_a2_corpus")
+    with tarfile.open(fileobj=io.BytesIO(archive.stdout), mode="r:") as tf:
+        tf.extractall(out, filter="data")
+    return out
 
 
 def element(root, xid):
     return next(e for e in root.iter() if e.get(XML_ID) == xid)
 
 
-def print_rows(work, root=ROOT, profile=PROFILE, mode="review"):
-    return [row for row in rules.edition_rows(work, root_dir=root, profile=profile, manifest=MANIFEST, mode=mode)
+def print_rows(work, root=ROOT, profile=PROFILE, mode="review", manifest=MANIFEST):
+    return [row for row in rules.edition_rows(work, root_dir=root, profile=profile, manifest=manifest, mode=mode)
             if row["check"] == "ddt.print_claim_evidence"]
 
 
-def test_print_claim_guard_on_every_band1_encoding_note():
+def test_print_claim_guard_on_every_band1_encoding_note(pre_remediation_root):
     assert len(MANIFEST["works"]) == 57
-    annotation_count = sum(len(ET.parse(ROOT / w["file"]).findall(
+    # Remediated live Band 1 corpus: strict guard active, 0 unverified print claims.
+    assert PROFILE["reject_unverified_print_claims_on_review"] is True
+    live_count = sum(len(ET.parse(ROOT / w["file"]).findall(
         f".//{MEI}music//{MEI}annot[@type='editorial'][@label='encoding-note']")) for w in MANIFEST["works"])
-    # This checkout contains 74 encoding notes across its 57 published works.
-    assert annotation_count == 74
-    hits = [row for work in MANIFEST["works"] for row in print_rows(work)]
+    assert live_count == 67
+    assert [row for work in MANIFEST["works"] for row in print_rows(work)] == []
+    assert [row for work in MANIFEST["works"] for row in print_rows(work, mode="release")] == []
+
+    # Pre-remediation baseline (da0e0df): 74 encoding notes -> exact 7/7 hits, 0/67 FPs.
+    pre_manifest = json.loads((pre_remediation_root / "validation/works.json").read_text())
+    pre_profile = json.loads((pre_remediation_root / "validation/profile.json").read_text())
+    pre_count = sum(len(ET.parse(pre_remediation_root / w["file"]).findall(
+        f".//{MEI}music//{MEI}annot[@type='editorial'][@label='encoding-note']")) for w in pre_manifest["works"])
+    assert pre_count == 74
+    hits = [
+        row for work in pre_manifest["works"]
+        for row in print_rows(work, root=pre_remediation_root, profile=pre_profile, manifest=pre_manifest)
+    ]
     assert len(hits) == 7
     assert {row["xml_id"] for row in hits} == PRINT_CLAIMS
     assert {row["severity"] for row in hits} == {"warning"}
+
+
+def test_band1_live_remediation_ledger_and_invariants():
+    ledger = json.loads((ROOT / "validation/remediation/band1_a2_ops.json").read_text())
+    positions = json.loads((ROOT / "validation/remediation/band1_position_decisions.json").read_text())
+    assert len(ledger["works"]) == 29
+    assert sum(len(w["ops"]) for w in ledger["works"]) == 183
+    assert sum(len(w["decisions_applied"]) for w in ledger["works"]) == 82
+    assert len(positions["decisions"]) == 82
+    for row in ledger["works"]:
+        digest = hashlib.sha256((ROOT / row["mei_file"]).read_bytes()).hexdigest()
+        assert row["sha256_after"] == digest, f"Live MEI drifted from ledger sha256_after: {row['work_key']}"
+    for name in ("works", "editorial-works"):
+        manifest = json.loads((ROOT / f"validation/{name}.json").read_text())
+        for work in manifest["works"]:
+            if work["key"] in applier.REOPEN:
+                assert work["editorial_status"] == applier.REOPENED_STATUS
+                assert not {"review", "page_reviews"} & work.keys()
+    reopened = (ROOT / next(w["file"] for w in MANIFEST["works"] if w["key"] == applier.REOPEN_103)).read_text()
+    assert "0 issues, 0 XML edits" not in reopened
+    assert applier.REOPENED_NOTE in reopened
+    changelog = (ROOT / "CHANGELOG.md").read_text()
+    assert all(claim not in changelog for _, claim in applier.CHANGELOG_CLAIMS.values())
+    assert applier.CHANGELOG_BULLET in changelog
 
 
 def test_print_claim_guard_responsibility_hash_thresholds(tmp_path):
     work = next(w for w in MANIFEST["works"] if w["catalogue"] == "SSWV 123")
     target = tmp_path / work["file"]
     target.parent.mkdir()
-    raw = (ROOT / work["file"]).read_bytes()
-    target.write_bytes(raw)
+    mei = ET.parse(ROOT / work["file"]).getroot()
     aid = "ann_part1_14_canon_09_2"
-    assert print_rows(work, tmp_path, mode="release")[0]["severity"] == "error"
+    annot = element(mei, aid)
+    annot.text = SAMPLE_PRINT_CLAIM_TEXT
+    annot.set("resp", "#resp.ai_loop")
+    raw = ET.tostring(mei, encoding="utf-8", xml_declaration=True)
+    target.write_bytes(raw)
+    warn_profile = {**PROFILE, "reject_unverified_print_claims_on_review": False}
+    assert print_rows(work, tmp_path, warn_profile, mode="review")[0]["severity"] == "warning"
+    assert print_rows(work, tmp_path, warn_profile, mode="release")[0]["severity"] == "error"
     assert print_rows(work, tmp_path, {**PROFILE, "reject_unverified_print_claims_on_review": True})[0]["severity"] == "error"
     digest = hashlib.sha256(raw).hexdigest()
     human = {"reviewer": "Human", "date": "2020-01-01", "input_sha256": digest}
-    assert not print_rows({**work, "annotation_reviews": {aid: human}}, tmp_path)
-    assert print_rows({**work, "annotation_reviews": {aid: {**human, "input_sha256": "stale"}}}, tmp_path)
+    assert not print_rows({**work, "annotation_reviews": {aid: human}}, tmp_path, warn_profile)
+    assert print_rows({**work, "annotation_reviews": {aid: {**human, "input_sha256": "stale"}}}, tmp_path, warn_profile)
     ev = {"input_sha256": digest, "verified": True, "measured_position": 4.0}
-    assert not print_rows({**work, "annotation_optical_evidence": {aid: ev}}, tmp_path)
+    assert not print_rows({**work, "annotation_optical_evidence": {aid: ev}}, tmp_path, warn_profile)
     for bad in (True, "4.0", float("nan"), float("inf"), None):
-        assert print_rows({**work, "annotation_optical_evidence": {aid: {**ev, "measured_position": bad}}}, tmp_path)
+        assert print_rows({**work, "annotation_optical_evidence": {aid: {**ev, "measured_position": bad}}}, tmp_path, warn_profile)
     mei = ET.fromstring(raw)
     for resp, expected in (("#resp.camat", True), ("#missing", True), ("#resp.ai_loop #resp.editor", False)):
         element(mei, aid).set("resp", resp)
         target.write_bytes(ET.tostring(mei))
-        assert bool(print_rows(work, tmp_path)) is expected
+        assert bool(print_rows(work, tmp_path, warn_profile)) is expected
 
 
 @pytest.mark.parametrize("saying", [
@@ -286,11 +360,11 @@ def test_packet_api_path_origin_json_and_atomic_upserts(tmp_path, monkeypatch):
 
 
 @pytest.fixture(scope="module")
-def packet(tmp_path_factory):
+def packet(tmp_path_factory, pre_remediation_root):
     if not AUDIT.is_file() or not OPUS.is_file():
         pytest.skip("Linked Band 1 position audit and Opus review are required")
     out = tmp_path_factory.mktemp("a2") / "band1_a2_verification"
-    data = builder.build_packet(AUDIT, OPUS, out, render_assets=False)
+    data = builder.build_packet(AUDIT, OPUS, out, root=pre_remediation_root, render_assets=False)
     return out / "packet.json", data
 
 
@@ -327,7 +401,7 @@ def test_packet_complete_and_deterministic_data_contract(packet):
     assert (path.parent / "index.html").stat().st_size
 
 
-def test_verovio_slices_preserve_scoped_staff_styles_and_render_work_once(tmp_path, packet, monkeypatch):
+def test_verovio_slices_preserve_scoped_staff_styles_and_render_work_once(tmp_path, packet, pre_remediation_root, monkeypatch):
     _, data = packet
     bars = [pick(data, 137, n) for n in (73, 76)]
     (tmp_path / "svgs").mkdir()
@@ -339,7 +413,7 @@ def test_verovio_slices_preserve_scoped_staff_styles_and_render_work_once(tmp_pa
         return render(path)
 
     monkeypatch.setattr(builder, "render_mei_to_svg_pages", counted)
-    work = ROOT / bars[0]["mei_file"]
+    work = pre_remediation_root / bars[0]["mei_file"]
     builder._svg_assets(work, bars, tmp_path)
     assert calls == [work]
     for bar in bars:
@@ -352,17 +426,18 @@ def test_verovio_slices_preserve_scoped_staff_styles_and_render_work_once(tmp_pa
         assert svg.find(f"{svg_ns}rect[@data-measure='{bar['measure_id']}']") is not None
 
 
-def corpus_copy(tmp_path, *, cats=None):
+def corpus_copy(tmp_path, source_root, *, cats=None):
+    source_manifest = json.loads((source_root / "validation/works.json").read_text())
     for filename in ("validation/works.json", "validation/editorial-works.json", "validation/profile.json",
                      PROFILE["schema"], "README.md", "CHANGELOG.md"):
         target = tmp_path / filename
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / filename, target)
-    for work in MANIFEST["works"]:
+        shutil.copyfile(source_root / filename, target)
+    for work in source_manifest["works"]:
         if cats is None or int(work["catalogue"].split()[1]) in cats:
             target = tmp_path / work["file"]
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ROOT / work["file"], target)
+            shutil.copyfile(source_root / work["file"], target)
 
 
 def save_decisions(tmp_path, data, selected):
@@ -376,9 +451,9 @@ CONFIRMED = {"status": "apply_fix", "accidentals_verified": True,
              "human_note": "Compared with the print", "decided_utc": "2026-12-24T11:00:00Z"}
 
 
-def test_real_works_apply_dry_run_and_publish_with_reopen_and_changelog(tmp_path, packet):
+def test_real_works_apply_dry_run_and_publish_with_reopen_and_changelog(tmp_path, packet, pre_remediation_root):
     packet_path, data = packet
-    corpus_copy(tmp_path)
+    corpus_copy(tmp_path, pre_remediation_root)
     pairs = [(102, 241), (107, 181), (123, 12), (125, 16), (125, 17), (127, 95), (127, 100),
              (137, 76), (137, 163), (145, 35), (147, 74), (156, 118), (156, 201)]
     selected = [(pick(data, cat, bar), CONFIRMED) for cat, bar in pairs]
@@ -453,9 +528,9 @@ def test_real_works_apply_dry_run_and_publish_with_reopen_and_changelog(tmp_path
     assert retry["ok"] and retry["ops"] == 0
 
 
-def test_applier_refuses_unconfirmed_accidentals_and_mismatched_tie(tmp_path, packet):
+def test_applier_refuses_unconfirmed_accidentals_and_mismatched_tie(tmp_path, packet, pre_remediation_root):
     packet_path, data = packet
-    corpus_copy(tmp_path, cats={125})
+    corpus_copy(tmp_path, pre_remediation_root, cats={125})
     item = pick(data, 125, 17)
     target = tmp_path / item["mei_file"]
     before = target.read_bytes()
@@ -471,9 +546,9 @@ def test_applier_refuses_unconfirmed_accidentals_and_mismatched_tie(tmp_path, pa
 
 
 @pytest.mark.parametrize("kind", ["layer", "measure"])
-def test_dsl_replacement_cannot_silently_drop_cross_bar_tie(tmp_path, packet, kind):
+def test_dsl_replacement_cannot_silently_drop_cross_bar_tie(tmp_path, packet, pre_remediation_root, kind):
     packet_path, data = packet
-    corpus_copy(tmp_path, cats={125})
+    corpus_copy(tmp_path, pre_remediation_root, cats={125})
     item = pick(data, 125, 17)
     target = tmp_path / item["mei_file"]
     before = target.read_bytes()
@@ -491,10 +566,10 @@ def test_dsl_replacement_cannot_silently_drop_cross_bar_tie(tmp_path, packet, ki
     assert not (tmp_path / "validation/remediation").exists()
 
 
-def test_cross_bar_tie_guard_allows_rekeyed_note_in_the_same_replaced_voice(packet):
+def test_cross_bar_tie_guard_allows_rekeyed_note_in_the_same_replaced_voice(packet, pre_remediation_root):
     _, data = packet
     item = pick(data, 125, 17)
-    original = ET.parse(ROOT / item["mei_file"]).getroot()
+    original = ET.parse(pre_remediation_root / item["mei_file"]).getroot()
     rekeyed = copy.deepcopy(original)
     old_id = "w1j78elc_s3_l1_n1"
     element(rekeyed, old_id).set(XML_ID, "recompiled_longa")
@@ -514,9 +589,9 @@ def test_cross_bar_tie_guard_allows_rekeyed_note_in_the_same_replaced_voice(pack
     ]
 
 
-def test_real_optical_gate_and_accidental_pipeline_agree_in_dry_run_and_apply(tmp_path, packet):
+def test_real_optical_gate_and_accidental_pipeline_agree_in_dry_run_and_apply(tmp_path, packet, pre_remediation_root):
     packet_path, data = packet
-    corpus_copy(tmp_path, cats={102, 156})
+    corpus_copy(tmp_path, pre_remediation_root, cats={102, 156})
     good, held = pick(data, 102, 241), pick(data, 156, 147)
     assert (good["surface_index"], held["surface_index"], held["measure_id"]) == (6, 4, "n140c836")
     scan_dir = ROOT / "01_scheidt_tabulatura_nova_bsb00023110/img"
@@ -562,9 +637,9 @@ def test_changelog_annotation_count_inflection(initial, expected):
     assert revised == f"- `{filename}`; `{expected}` `encoding-note` {suffix}."
 
 
-def test_applier_optical_hold_requires_override_for_that_measure(tmp_path, packet, monkeypatch):
+def test_applier_optical_hold_requires_override_for_that_measure(tmp_path, packet, pre_remediation_root, monkeypatch):
     packet_path, data = packet
-    corpus_copy(tmp_path, cats={102})
+    corpus_copy(tmp_path, pre_remediation_root, cats={102})
     item = pick(data, 102, 241)
     target = tmp_path / item["mei_file"]
     original = target.read_bytes()
@@ -579,22 +654,22 @@ def test_applier_optical_hold_requires_override_for_that_measure(tmp_path, packe
     assert target.read_bytes() != original
 
 
-def test_strict_guard_requires_other_work_claims_to_be_resolved(tmp_path, packet):
+def test_strict_guard_requires_other_work_claims_to_be_resolved(tmp_path, packet, pre_remediation_root):
     packet_path, data = packet
-    corpus_copy(tmp_path)
+    corpus_copy(tmp_path, pre_remediation_root)
     item = pick(data, 123, 12)
     decisions_path = save_decisions(tmp_path, data, [(item, CONFIRMED)])
     result = applier.apply_packet(packet_path, decisions_path, root=tmp_path, strict_print_guard=True)
     assert not result["ok"]
     assert "ann_part1_14_canon_09_2" not in result["errors"][0]
     assert "annot_p178_m35_octave" in result["errors"][0]
-    assert (tmp_path / item["mei_file"]).read_bytes() == (ROOT / item["mei_file"]).read_bytes()
+    assert (tmp_path / item["mei_file"]).read_bytes() == (pre_remediation_root / item["mei_file"]).read_bytes()
     assert json.loads((tmp_path / "validation/profile.json").read_text())["reject_unverified_print_claims_on_review"] is False
 
 
-def test_custom_accidental_and_keep_decisions_have_distinct_resolutions(tmp_path, packet):
+def test_custom_accidental_and_keep_decisions_have_distinct_resolutions(tmp_path, packet, pre_remediation_root):
     packet_path, data = packet
-    corpus_copy(tmp_path, cats={123, 137})
+    corpus_copy(tmp_path, pre_remediation_root, cats={123, 137})
     custom, verified, dismissed = pick(data, 137, 76), pick(data, 123, 12), pick(data, 137, 73)
     selected = [
         (custom, {**CONFIRMED, "status": "apply_custom",
