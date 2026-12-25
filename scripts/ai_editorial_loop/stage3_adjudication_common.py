@@ -7,13 +7,35 @@ Strictly stdlib-only so both Antigravity `run_workflow` (system python3) and pyt
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
+from ai_editorial_loop.dsl import DSLSyntaxError, compile_layer_dsl, compile_measure_dsl
 from edition_pipeline.fingerprints import sha256_json
-from edition_pipeline.receipts import REPO_ROOT, atomic_write_json, build_stage3b_receipt, write_receipt
+from edition_pipeline.receipts import (
+    REPO_ROOT,
+    ReceiptVerificationError,
+    atomic_write_json,
+    build_stage3b_receipt,
+    verify_stage3a_receipt,
+    write_receipt,
+)
+
+VALID_BARLINES = {
+    "single", "dbl", "end", "rptstart", "rptend", "rptboth", "invis", "dashed", "dotted", None, "",
+}
+VALID_METCON = {"true", "false", None, ""}
+KNOWN_PATCH_OPS = frozenset({
+    "set_pitch", "set_dur", "set_accid", "add_tie", "remove_tie", "add_slur", "remove_slur",
+    "add_dir", "insert_breve_rest", "remove_space", "replace_with_mrest", "set_clef",
+    "move_note_layer", "delete_event", "set_barline", "set_meter", "add_fermata",
+    "add_editorial_annot", "remove_editorial_annot", "set_cross_staff",
+    "replace_layer_dsl", "replace_measure_dsl",
+})
 
 ADJUDICATION_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -86,6 +108,72 @@ DECISION RULES:
 5. Keep `evidence` concise (1–3 sentences citing exact staff/layer/beat/line-or-space seen in the zoomed BSB crop).
 """
 
+BLIND_ADJUDICATION_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "batch_id": {"type": "string"},
+        "stem": {"type": "string"},
+        "decisions": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "measure_id": {"type": "string"},
+                    "measure_n": {"type": "string"},
+                    "system": {"type": "integer"},
+                    "staff_line_or_space": {"type": "string"},
+                    "pitch_reading": {"type": "string"},
+                    "chosen_reading": {
+                        "type": "string",
+                        "enum": ["A", "B", "custom", "editorial_note", "needs_coordinator_review"],
+                    },
+                    "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
+                    "evidence": {"type": "string"},
+                    "layer_duration_check": {"type": "string"},
+                    "custom_staff_dsl": {"type": ["object", "null"]},
+                    "custom_right_barline": {"type": ["string", "null"]},
+                    "custom_left_barline": {"type": ["string", "null"]},
+                    "custom_metcon": {"type": ["string", "null"]},
+                },
+                "required": [
+                    "measure_id",
+                    "measure_n",
+                    "system",
+                    "staff_line_or_space",
+                    "pitch_reading",
+                    "chosen_reading",
+                    "confidence",
+                    "evidence",
+                    "layer_duration_check",
+                    "custom_staff_dsl",
+                ],
+            },
+        },
+        "batch_notes": {"type": "string"},
+    },
+    "required": ["batch_id", "stem", "decisions", "batch_notes"],
+}
+
+BLIND_ADJUDICATOR_INSTRUCTIONS = """You are an independent Stage 3b musicological adjudicator for Samuel Scheidt's Tabulatura Nova (DdT Vol. 1, ed. Max Seiffert, 1892, BSB bsb00023110).
+
+ROLE & ISOLATION:
+- You are READ-ONLY. Never modify any file on disk and never run shell commands.
+- Inspect ONLY the BSB facsimile crops listed in the prompt. Two unlabelled readings are provided; xml:ids are omitted.
+- Two unlabelled canonical readings (Reading A and Reading B) are provided. You do not know which source produced which reading.
+
+DECISION RULES:
+1. For EVERY measure, `read_file` the zoomed `facs_measure_png` and `facs_system_png` (plus facsimile neighbor crops when listed).
+2. FIRST record `staff_line_or_space` for the disputed landmark, THEN `pitch_reading`.
+3. Choose `chosen_reading`:
+   - `"A"` or `"B"` if that reading matches the 1892 BSB print.
+   - `"custom"` if neither reading is faithful; supply `custom_staff_dsl` compiled as Voice DSL.
+   - `"editorial_note"` only for non-pitch printed quirks that need an annotation rather than a notation change.
+   - `"needs_coordinator_review"` if the ink is illegible or the decision is structural.
+4. `editorial_note` is forbidden for pitch, octave, or accidental disputes.
+5. Verify layer duration arithmetic in `layer_duration_check` before choosing a replacement reading.
+6. Keep `evidence` concise (1–3 sentences citing the zoomed BSB crop).
+"""
+
 _PACKET_SYS_RE = re.compile(r"^## System (\d+)\b", re.M)
 _PACKET_MEAS_RE = re.compile(r"^### m\.([^\s(]+)\s+\(`([^`]+)`", re.M)
 _PACKET_FIELD_RE = re.compile(r"^- ([^:]+):\s*`([^`]+)`", re.M)
@@ -117,6 +205,72 @@ def load_stage3_findings(
         else:
             raise ValueError(f"Unsupported Stage 3 findings JSON shape in {path}")
     return slices
+
+
+def select_stage3_findings_json(
+    stage3_dir: Path,
+    *,
+    mode: str | None = None,
+    findings_json: str | None = None,
+    root: Path = REPO_ROOT,
+) -> str:
+    """Choose the Stage 3b findings file from explicit mode and a verified Stage 3a receipt."""
+    if findings_json is not None:
+        return str(findings_json)
+
+    receipt_path = stage3_dir / "stage3a_audit_receipt.json"
+    receipt = None
+    if receipt_path.is_file():
+        try:
+            receipt = verify_stage3a_receipt(receipt_path, root=root)
+        except ReceiptVerificationError as exc:
+            raise ValueError(f"Stage 3a receipt failed verification: {exc}") from exc
+
+    comparison = stage3_dir / "stage3_comparison_findings.json"
+    readings = stage3_dir / "stage3_blind_readings.json"
+    anchored = stage3_dir / "stage3_audit_findings.json"
+
+    def _receipt_findings_name() -> str | None:
+        artifacts = (receipt or {}).get("artifacts") or {}
+        findings_art = artifacts.get("findings")
+        if isinstance(findings_art, dict) and findings_art.get("path"):
+            return Path(str(findings_art["path"])).name
+        return None
+
+    def _fail_if_stale_blind_comparison() -> None:
+        if not receipt or receipt.get("mode") != "blind":
+            return
+        artifacts = receipt.get("artifacts") or {}
+        if not comparison.is_file():
+            if "findings" not in artifacts:
+                raise ValueError(
+                    "Verified blind Stage 3a receipt has readings but no comparison findings; "
+                    "refusing to adjudicate a stale or missing comparison file"
+                )
+            return
+        if readings.is_file() and comparison.stat().st_mtime_ns < readings.stat().st_mtime_ns:
+            raise ValueError(
+                "stage3_comparison_findings.json is older than stage3_blind_readings.json; "
+                "refusing to adjudicate a stale comparison file"
+            )
+
+    if mode == "anchored":
+        return "stage3_audit_findings.json"
+    if mode == "blind_comparison":
+        _fail_if_stale_blind_comparison()
+        return "stage3_comparison_findings.json"
+
+    if receipt is not None:
+        receipt_mode = receipt.get("mode")
+        if receipt_mode == "blind":
+            _fail_if_stale_blind_comparison()
+            return _receipt_findings_name() or "stage3_comparison_findings.json"
+        if receipt_mode == "anchored":
+            return _receipt_findings_name() or "stage3_audit_findings.json"
+
+    if comparison.is_file():
+        return "stage3_comparison_findings.json"
+    return "stage3_audit_findings.json"
 
 
 def _parse_audit_packet_fallback(packet_path: Path) -> dict[str, Any]:
@@ -174,8 +328,13 @@ def _parse_audit_packet_fallback(packet_path: Path) -> dict[str, Any]:
 def load_stage2_bundle_index(
     stage2_dir: Path | None,
     stage3_dir: Path | None = None,
+    *,
+    allow_packet_fallback: bool = False,
 ) -> dict[str, dict[str, Any]]:
-    """Index final Stage 2 bundles (with Stage 3 packet fallback) by stem -> measure maps."""
+    """Index final Stage 2 bundles by stem -> measure maps.
+
+    Regex parsing of Stage 3 audit packets is disabled unless ``allow_packet_fallback=True``.
+    """
     index: dict[str, dict[str, Any]] = {}
 
     if stage2_dir is not None and stage2_dir.is_dir():
@@ -220,12 +379,31 @@ def load_stage2_bundle_index(
                     by_mn[rec["measure_n"]] = rec
                     ordered.append(rec)
 
-            entry = {"by_mid": by_mid, "by_mn": by_mn, "ordered": ordered, "stage2_mei": rep.get("final_mei")}
+            mei_candidates = []
+            final_mei = rep.get("final_mei")
+            if final_mei:
+                mei_candidates.append(Path(final_mei))
+                mei_candidates.append(stage2_dir / Path(str(final_mei)).name)
+            mei_candidates.append(stage2_dir / f"{stem}_stage2.mei")
+            mei_path = next((p for p in mei_candidates if p.is_file()), None)
+            if mei_path is not None:
+                try:
+                    from compare_readings import index_page_non_dsl_controls
+                    import xml.etree.ElementTree as ET
+                    controls_by_mid = index_page_non_dsl_controls(ET.parse(mei_path).getroot())
+                except (OSError, ValueError):
+                    controls_by_mid = {}
+                for rec in ordered:
+                    ctrls = list(controls_by_mid.get(rec["measure_id"]) or [])
+                    rec["stage2_non_dsl_controls"] = ctrls
+                    rec["stage2_has_non_dsl_controls"] = bool(ctrls)
+
+            entry = {"by_mid": by_mid, "by_mn": by_mn, "ordered": ordered, "stage2_mei": str(mei_path) if mei_path else rep.get("final_mei")}
             index[stem] = entry
             if rep.get("bsb_stem") and rep["bsb_stem"] not in index:
                 index[rep["bsb_stem"]] = entry
 
-    if stage3_dir is not None and stage3_dir.is_dir():
+    if allow_packet_fallback and stage3_dir is not None and stage3_dir.is_dir():
         for pkt in sorted(stage3_dir.glob("stage3_audit_packet_*.md")):
             suffix = pkt.stem.removeprefix("stage3_audit_packet_")
             stem = f"bsb00023110_{suffix}" if suffix.isdigit() else suffix
@@ -235,17 +413,80 @@ def load_stage2_bundle_index(
     return index
 
 
+def _meter_quarters(meter: dict[str, Any] | None) -> Fraction | None:
+    if not meter:
+        return None
+    try:
+        count = sum(int(part) for part in str(meter.get("count") or "").split("+") if part)
+        unit = int(meter.get("unit") or 0)
+    except (TypeError, ValueError):
+        return None
+    if count <= 0 or unit <= 0:
+        return None
+    if meter.get("sym") == "cut" and (count, unit) == (2, 2):
+        count = 4
+    return Fraction(4 * count, unit)
+
+
+def _findings_are_blind(audit_slices: list[dict[str, Any]], mode: str | None) -> bool:
+    if mode == "blind_comparison":
+        return True
+    if mode == "anchored":
+        return False
+    for sl in audit_slices:
+        for finding in sl.get("findings") or []:
+            if finding.get("stage2_reading") is not None or finding.get("stage3a_reading") is not None:
+                return True
+    return False
+
+
+def _blind_ab_key(seed: str, stem: str, measure_id: str) -> dict[str, str]:
+    bit = hashlib.sha256(f"{seed}:{stem}:{measure_id}".encode("utf-8")).digest()[0] & 1
+    if bit == 0:
+        return {"A": "stage2", "B": "stage3a"}
+    return {"A": "stage3a", "B": "stage2"}
+
+
+def _resolve_bundle_meta(
+    bundle_index: dict[str, dict[str, Any]],
+    stem: str,
+    mid: str,
+    mn: str,
+    *,
+    strict_bundles: bool,
+) -> dict[str, Any]:
+    if stem not in bundle_index:
+        if strict_bundles:
+            raise KeyError(f"Stage 2 bundle index has no stem {stem!r}")
+        return {}
+    stem_idx = bundle_index.get(stem) or {}
+    mid_s = str(mid or "")
+    if mid_s:
+        meta = (stem_idx.get("by_mid") or {}).get(mid_s) or {}
+    else:
+        meta = (stem_idx.get("by_mn") or {}).get(mn) or {}
+    if strict_bundles and not meta:
+        raise KeyError(f"Stage 2 bundle index cannot resolve {stem!r} measure {mid_s or mn!r}")
+    if strict_bundles and not (isinstance(meta.get("facs_measure_png"), str) and meta.get("facs_measure_png")):
+        raise ValueError(f"Stage 2 bundle for {stem!r} measure {mid_s or mn!r} is missing facs_measure_png")
+    return meta
+
+
 def build_adjudication_batches(
     audit_slices: list[dict[str, Any]],
     bundle_index: dict[str, dict[str, Any]],
     *,
     batch_size: int = 8,
     include_minor: bool = True,
+    seed: str = "stage3b-default",
+    mode: str | None = None,
+    strict_bundles: bool = True,
 ) -> tuple[list[dict[str, Any]], int]:
     """Group Stage 3a findings by (stem, measure_id), enrich with crops/DSL, and chunk into batches.
 
     Returns ``(batches, total_input_findings)``.
     """
+    blind = _findings_are_blind(audit_slices, mode)
     grouped: dict[str, dict[str, dict[str, Any]]] = {}
     stem_order: list[str] = []
     total_findings = 0
@@ -263,50 +504,84 @@ def build_adjudication_batches(
             mid = str(f.get("measure_id") or "")
             mn = str(f.get("measure_n") or "")
             gkey = mid or f"n:{mn}"
+            meta = _resolve_bundle_meta(bundle_index, stem, mid, mn, strict_bundles=strict_bundles)
             if gkey not in grouped[stem]:
-                stem_idx = bundle_index.get(stem) or {}
-                meta = (stem_idx.get("by_mid") or {}).get(mid) or (stem_idx.get("by_mn") or {}).get(mn) or {}
-                grouped[stem][gkey] = {
+                incoming = meta.get("incoming_state") or {}
+                item = {
                     "stem": stem,
                     "printed_page": printed_page,
                     "system": int(f.get("system") or meta.get("system") or 0),
                     "measure_id": mid or meta.get("measure_id", ""),
                     "measure_n": mn or meta.get("measure_n", ""),
                     "facs_system_png": meta.get("facs_system_png"),
-                    "verovio_system_png": meta.get("verovio_system_png"),
+                    "verovio_system_png": None if blind else meta.get("verovio_system_png"),
                     "facs_measure_png": meta.get("facs_measure_png"),
-                    "verovio_measure_png": meta.get("verovio_measure_png"),
-                    "dsl_with_ids": meta.get("dsl_with_ids") or {},
-                    "incoming_state": meta.get("incoming_state") or {},
-                    "meter": meta.get("meter") or {},
-                    "clefs_entering": meta.get("clefs_entering") or {},
+                    "verovio_measure_png": None if blind else meta.get("verovio_measure_png"),
+                    "dsl_with_ids": {} if blind else (meta.get("dsl_with_ids") or {}),
+                    "incoming_state": (
+                        {k: incoming[k] for k in ("clefs", "key_sig", "meter") if k in incoming}
+                        if blind else incoming
+                    ),
+                    "meter": meta.get("meter") or incoming.get("meter") or {},
+                    "clefs_entering": meta.get("clefs_entering") or incoming.get("clefs") or {},
+                    "key_sig": incoming.get("key_sig"),
                     "right_barline": meta.get("right_barline"),
                     "kritische_bemerkungen": meta.get("kritische_bemerkungen") or [],
                     "neighbor_crops": [],
                     "findings": [],
+                    "stage2_reading": f.get("stage2_reading"),
+                    "stage3a_reading": f.get("stage3a_reading"),
+                    "stage2_executable_reading": f.get("stage2_executable_reading"),
+                    "stage3a_executable_reading": f.get("stage3a_executable_reading"),
+                    "dispute_categories": list(f.get("dispute_categories") or []),
+                    "stage2_has_non_dsl_controls": bool(
+                        f.get("stage2_has_non_dsl_controls") or meta.get("stage2_has_non_dsl_controls")
+                    ),
+                    "stage2_non_dsl_controls": list(
+                        f.get("stage2_non_dsl_controls") or meta.get("stage2_non_dsl_controls") or []
+                    ),
+                    "mode": "blind_comparison" if blind else "anchored",
                 }
+                if blind:
+                    item["blind_key"] = _blind_ab_key(seed, stem, item["measure_id"])
+                    key = item["blind_key"]
+                    item["reading_A"] = f.get("stage2_reading") if key["A"] == "stage2" else f.get("stage3a_reading")
+                    item["reading_B"] = f.get("stage2_reading") if key["B"] == "stage2" else f.get("stage3a_reading")
+                grouped[stem][gkey] = item
             grouped[stem][gkey]["findings"].append(f)
+            if f.get("dispute_categories"):
+                grouped[stem][gkey]["dispute_categories"] = sorted(set(
+                    list(grouped[stem][gkey].get("dispute_categories") or []) + list(f.get("dispute_categories") or [])
+                ))
+            if f.get("stage2_has_non_dsl_controls") or meta.get("stage2_has_non_dsl_controls"):
+                grouped[stem][gkey]["stage2_has_non_dsl_controls"] = True
+                grouped[stem][gkey]["stage2_non_dsl_controls"] = list(
+                    f.get("stage2_non_dsl_controls") or meta.get("stage2_non_dsl_controls") or []
+                )
 
-    # Attach prev/next zoomed crops for measures that have tie findings so cross-bar ties verify cleanly.
     for stem in stem_order:
         stem_idx = bundle_index.get(stem) or {}
         ordered = stem_idx.get("ordered") or []
         pos_by_mid = {rec["measure_id"]: idx for idx, rec in enumerate(ordered)}
         for item in grouped[stem].values():
-            if any(f.get("category") == "tie" for f in item["findings"]):
+            cats = {f.get("category") for f in item["findings"]}
+            cats.update(item.get("dispute_categories") or [])
+            if "tie" in cats:
                 pos = pos_by_mid.get(item["measure_id"])
                 if pos is not None:
                     neighbors = []
                     for rel_label, npos in (("prev", pos - 1), ("next", pos + 1)):
                         if 0 <= npos < len(ordered):
                             nb = ordered[npos]
-                            neighbors.append({
+                            rec = {
                                 "relation": rel_label,
                                 "measure_n": nb["measure_n"],
                                 "measure_id": nb["measure_id"],
                                 "facs_measure_png": nb.get("facs_measure_png"),
-                                "verovio_measure_png": nb.get("verovio_measure_png"),
-                            })
+                            }
+                            if not blind:
+                                rec["verovio_measure_png"] = nb.get("verovio_measure_png")
+                            neighbors.append(rec)
                     item["neighbor_crops"] = neighbors
 
     batches: list[dict[str, Any]] = []
@@ -321,6 +596,7 @@ def build_adjudication_batches(
                 "batch_id": f"{stem}{suffix}",
                 "stem": stem,
                 "printed_page": chunk[0].get("printed_page"),
+                "mode": "blind_comparison" if blind else "anchored",
                 "measures": chunk,
             })
 
@@ -329,6 +605,47 @@ def build_adjudication_batches(
 
 def build_adjudication_prompt(batch: dict[str, Any], work_context: str) -> str:
     """Format one isolated adjudication batch prompt with all zoomed crop paths and DSL digests."""
+    blind = batch.get("mode") == "blind_comparison" or any(
+        m.get("mode") == "blind_comparison" or m.get("reading_A") is not None for m in batch.get("measures") or []
+    )
+    if blind:
+        lines = [
+            f"WORK CONTEXT: {work_context}",
+            f"Adjudicate batch `{batch['batch_id']}` ({batch['stem']}, printed p. {batch.get('printed_page')}, "
+            f"{len(batch['measures'])} measure(s)).",
+            "",
+            "Inspect EVERY zoomed BSB facsimile PNG listed below via read_file. "
+            "Compare unlabelled Reading A vs Reading B against the 1892 BSB print, "
+            "and return strict JSON via finish.",
+            "",
+        ]
+        for item in batch["measures"]:
+            cats = item.get("dispute_categories") or sorted({
+                str(f.get("category") or "") for f in item.get("findings") or [] if f.get("category")
+            })
+            lines.append(
+                f"## m.{item['measure_n']} (`{item['measure_id']}`, System {item['system']}, "
+                f"dispute: {', '.join(cats) or 'unspecified'})"
+            )
+            lines.append(f"- Zoomed BSB PNG: `{item.get('facs_measure_png')}`")
+            lines.append(f"- BSB System PNG: `{item.get('facs_system_png')}`")
+            if item.get("neighbor_crops"):
+                lines.append(f"- Neighbor facsimile crops: `{json.dumps(item['neighbor_crops'], ensure_ascii=False)}`")
+            lines.append(
+                f"- Meter: `{json.dumps(item.get('meter', {}), ensure_ascii=False)}` | "
+                f"Clefs entering: `{json.dumps(item.get('clefs_entering', {}), ensure_ascii=False)}` | "
+                f"Key signature: `{item.get('key_sig')}`"
+            )
+            if item.get("kritische_bemerkungen"):
+                lines.append(f"- Kritische Bemerkungen: `{json.dumps(item['kritische_bemerkungen'], ensure_ascii=False)}`")
+            lines.append(f"- Reading A: `{json.dumps(item.get('reading_A'), ensure_ascii=False)}`")
+            lines.append(f"- Reading B: `{json.dumps(item.get('reading_B'), ensure_ascii=False)}`")
+            lines.append("")
+        prompt = "\n".join(lines)
+        if "blind_key" in prompt or "stage2_reading" in prompt or "stage3a_reading" in prompt:
+            raise RuntimeError("Blind adjudication prompt leaked source labels")
+        return prompt
+
     lines = [
         f"WORK CONTEXT: {work_context}",
         f"Adjudicate batch `{batch['batch_id']}` ({batch['stem']}, printed p. {batch.get('printed_page')}, "
@@ -363,6 +680,168 @@ def build_adjudication_prompt(batch: dict[str, Any], work_context: str) -> str:
     return "\n".join(lines)
 
 
+def _pitch_dispute(meta: dict[str, Any], dec: dict[str, Any]) -> bool:
+    cats = set(meta.get("dispute_categories") or [])
+    for finding in meta.get("findings") or []:
+        if finding.get("category"):
+            cats.add(finding["category"])
+        cats.update(finding.get("dispute_categories") or [])
+    return bool(cats & {"pitch", "octave", "accidental"})
+
+
+def _validate_staff_dsl_replacement(
+    staff_dsl: Any,
+    *,
+    measure_id: str,
+    measure_n: str,
+    meter: dict[str, Any] | None,
+    right: Any = None,
+    left: Any = None,
+    metcon: Any = None,
+) -> bool:
+    if not isinstance(staff_dsl, dict) or not staff_dsl:
+        return False
+    if right not in VALID_BARLINES or left not in VALID_BARLINES:
+        return False
+    if metcon not in VALID_METCON:
+        return False
+    for layers in staff_dsl.values():
+        if isinstance(layers, list) and not layers:
+            return False
+        if isinstance(layers, list) and any(not isinstance(item, str) or not item.strip() for item in layers):
+            return False
+        if not isinstance(layers, (str, list)):
+            return False
+    try:
+        compiled = compile_measure_dsl(
+            staff_dsl,
+            measure_id=measure_id or "m_custom",
+            measure_n=str(measure_n or "0"),
+            right=right if right else None,
+            left=left if left else None,
+            meter_quarters=_meter_quarters(meter),
+        )
+    except (DSLSyntaxError, ValueError, TypeError, KeyError):
+        return False
+    if str(metcon or "").lower() != "false":
+        meter_q = _meter_quarters(meter)
+        if meter_q is not None:
+            for dur in compiled.layer_durations.values():
+                if dur is not None and dur != meter_q:
+                    return False
+    return True
+
+
+def _compile_staff_dsl(staff_dsl: Any, *, measure_id: str, measure_n: str, meter: dict[str, Any] | None,
+                       right: str | None = None, left: str | None = None, metcon: str | None = None) -> bool:
+    return _validate_staff_dsl_replacement(
+        staff_dsl, measure_id=measure_id, measure_n=measure_n, meter=meter,
+        right=right, left=left, metcon=metcon,
+    )
+
+
+def _validate_anchored_ops(
+    ops: list[dict[str, Any]],
+    *,
+    measure_id: str,
+    measure_n: str,
+    meter: dict[str, Any] | None,
+) -> str | None:
+    for op in ops:
+        name = op.get("op")
+        if name not in KNOWN_PATCH_OPS:
+            return "unknown_or_invalid_op"
+        if "measure_id" in op and op.get("measure_id") not in (None, "") and str(op.get("measure_id")) != str(measure_id):
+            return "op_measure_id_mismatch"
+        if name == "replace_measure_dsl":
+            if not _validate_staff_dsl_replacement(
+                op.get("staff_dsl"),
+                measure_id=measure_id,
+                measure_n=measure_n,
+                meter=meter,
+                right=op.get("right"),
+                left=op.get("left"),
+                metcon=op.get("metcon"),
+            ):
+                return "invalid_replace_measure_dsl"
+        elif name == "replace_layer_dsl":
+            dsl_text = op.get("dsl")
+            if not isinstance(dsl_text, str) or not dsl_text.strip():
+                return "invalid_replace_layer_dsl"
+            try:
+                _layer, _ctrls, _out, _in, dur_q = compile_layer_dsl(
+                    dsl_text,
+                    measure_id=measure_id or "m_custom",
+                    staff_n=str(op.get("staff_n") or "1"),
+                    layer_n=str(op.get("layer_n") or "1"),
+                    meter_quarters=_meter_quarters(meter),
+                )
+            except (DSLSyntaxError, ValueError, TypeError, KeyError):
+                return "invalid_replace_layer_dsl"
+            meter_q = _meter_quarters(meter)
+            if meter_q is not None and dur_q is not None and dur_q != meter_q:
+                return "invalid_replace_layer_dsl"
+        elif name == "set_barline":
+            if op.get("right") not in VALID_BARLINES or op.get("left", None) not in VALID_BARLINES:
+                if "right" in op and op.get("right") not in VALID_BARLINES:
+                    return "invalid_barline"
+                if "left" in op and op.get("left") not in VALID_BARLINES:
+                    return "invalid_barline"
+    return None
+
+
+def _reading_staff_dsl(reading: Any) -> dict[str, Any] | None:
+    if isinstance(reading, dict) and isinstance(reading.get("staff_dsl"), dict):
+        return reading["staff_dsl"]
+    if isinstance(reading, dict) and reading and all(isinstance(k, str) for k in reading):
+        # already a staff_dsl map
+        if any(k.isdigit() for k in reading):
+            return reading
+    return None
+
+
+def _stage2_attr(meta: dict[str, Any], key: str, fallback_key: str | None = None) -> Any:
+    reading = meta.get("stage2_reading") if isinstance(meta.get("stage2_reading"), dict) else {}
+    if key in reading:
+        return reading.get(key)
+    if fallback_key and fallback_key in meta:
+        return meta.get(fallback_key)
+    return meta.get(key)
+
+
+def _emit_attr(op: dict[str, Any], key: str, selected: Any, current: Any) -> None:
+    if selected != current:
+        op[key] = selected
+    elif selected not in (None, ""):
+        op[key] = selected
+
+
+def _replace_op(
+    measure_id: str,
+    staff_dsl: dict[str, Any],
+    reading: dict[str, Any] | None,
+    dec: dict[str, Any],
+    *,
+    chosen: str | None = None,
+    meta: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    op: dict[str, Any] = {"op": "replace_measure_dsl", "measure_id": measure_id, "staff_dsl": staff_dsl}
+    src = reading or {}
+    meta = meta or {}
+    if chosen == "custom" or (chosen is None and any(k in dec for k in ("custom_right_barline", "custom_left_barline", "custom_metcon", "custom_staff_dsl"))):
+        right = dec["custom_right_barline"] if "custom_right_barline" in dec else src.get("right")
+        left = dec["custom_left_barline"] if "custom_left_barline" in dec else src.get("left")
+        metcon = dec["custom_metcon"] if "custom_metcon" in dec else src.get("metcon")
+    else:
+        right = src.get("right")
+        left = src.get("left")
+        metcon = src.get("metcon")
+    _emit_attr(op, "right", right, _stage2_attr(meta, "right", "right_barline"))
+    _emit_attr(op, "left", left, _stage2_attr(meta, "left", "left_barline"))
+    _emit_attr(op, "metcon", metcon, _stage2_attr(meta, "metcon"))
+    return op
+
+
 def aggregate_adjudications(
     batch_results: list[dict[str, Any]],
     *,
@@ -374,14 +853,41 @@ def aggregate_adjudications(
     findings_paths: list[Path] | None = None,
     model: str | None = None,
     prompt_sha256: str | None = None,
+    audited_stems: list[str] | set[str] | None = None,
 ) -> dict[str, Any]:
     """Persist full adjudications + ready-to-apply patch plan and return a compact coordinator summary."""
     receipt_path = stage3_dir / "stage3b_adjudication_receipt.json"
     receipt_path.unlink(missing_ok=True)
     meta_lookup: dict[tuple[str, str], dict[str, Any]] = {}
+    requested: list[tuple[str, str]] = []
+    scoped_stems: set[str] = set()
+    blind_mode = False
     for b in batches:
+        scoped_stems.add(str(b["stem"]))
+        if b.get("mode") == "blind_comparison":
+            blind_mode = True
         for m in b["measures"]:
-            meta_lookup[(b["stem"], m["measure_id"])] = m
+            key = (str(b["stem"]), str(m["measure_id"]))
+            meta_lookup[key] = m
+            requested.append(key)
+            if m.get("mode") == "blind_comparison" or m.get("blind_key"):
+                blind_mode = True
+
+    seen: dict[tuple[str, str], int] = {}
+    for res in batch_results:
+        stem = str(res["stem"])
+        for dec in res.get("decisions", []):
+            key = (stem, str(dec.get("measure_id") or ""))
+            seen[key] = seen.get(key, 0) + 1
+    requested_set = set(requested)
+    missing = [k for k in requested if seen.get(k, 0) == 0]
+    duplicate = [k for k, n in seen.items() if n != 1]
+    unexpected = [k for k in seen if k not in requested_set]
+    if missing or duplicate or unexpected:
+        raise ValueError(
+            "Stage 3b adjudications failed 1-to-1 reconciliation: "
+            f"missing={missing} duplicate={duplicate} unexpected={unexpected}"
+        )
 
     counts_by_verdict = {
         "confirmed": 0,
@@ -389,58 +895,221 @@ def aggregate_adjudications(
         "editorial_note": 0,
         "needs_coordinator_review": 0,
     }
+    counts_by_tier = {"accepted": 0, "proposed": 0, "rejected": 0}
     ops_by_unit: dict[str, list[dict[str, Any]]] = {}
+    proposed_ops_by_unit: dict[str, list[dict[str, Any]]] = {}
+    rejected_decisions: list[dict[str, Any]] = []
     compact_decisions: list[dict[str, Any]] = []
     escalations: list[dict[str, Any]] = []
+    persisted_batches: list[dict[str, Any]] = []
 
     for res in batch_results:
         stem = str(res["stem"])
+        persisted_decisions: list[dict[str, Any]] = []
         for dec in res.get("decisions", []):
-            verdict = dec["verdict"]
-            counts_by_verdict[verdict] = counts_by_verdict.get(verdict, 0) + 1
+            meta = meta_lookup.get((stem, str(dec.get("measure_id") or "")), {})
+            confidence = dec.get("confidence") or "low"
+            evidence = dec.get("evidence") or ""
             ops = [op for op in dec.get("ops", []) if isinstance(op, dict) and op.get("op")]
-            if verdict == "confirmed" and ops:
+            verdict = dec.get("verdict")
+            policy_violation = None
+            escalation_reason = None
+            chosen = dec.get("chosen_reading")
+            resolved_source = None
+
+            if chosen:
+                blind_key = meta.get("blind_key") or {}
+                if chosen in ("A", "B"):
+                    mapped = blind_key.get(chosen)
+                    resolved_source = mapped
+                    if mapped == "stage2":
+                        verdict = "false_positive"
+                        ops = []
+                    elif mapped == "stage3a":
+                        reading = meta.get("stage3a_executable_reading") or meta.get("stage3a_reading")
+                        staff_dsl = _reading_staff_dsl(reading)
+                        if staff_dsl and _compile_staff_dsl(
+                            staff_dsl, measure_id=str(dec.get("measure_id")),
+                            measure_n=str(dec.get("measure_n")), meter=meta.get("meter"),
+                            right=(reading or {}).get("right") if isinstance(reading, dict) else None,
+                            left=(reading or {}).get("left") if isinstance(reading, dict) else None,
+                            metcon=(reading or {}).get("metcon") if isinstance(reading, dict) else None,
+                        ):
+                            verdict = "confirmed"
+                            ops = [_replace_op(
+                                str(dec.get("measure_id")), staff_dsl,
+                                reading if isinstance(reading, dict) else None, dec,
+                                chosen=chosen, meta=meta,
+                            )]
+                        else:
+                            verdict = "needs_coordinator_review"
+                            ops = []
+                            escalation_reason = "stage3a_reading_uncompilable"
+                    else:
+                        verdict = "needs_coordinator_review"
+                        ops = []
+                        escalation_reason = "blind_key_unmapped"
+                elif chosen == "custom":
+                    resolved_source = "custom"
+                    staff_dsl = dec.get("custom_staff_dsl")
+                    if _compile_staff_dsl(
+                        staff_dsl, measure_id=str(dec.get("measure_id")),
+                        measure_n=str(dec.get("measure_n")), meter=meta.get("meter"),
+                        right=dec.get("custom_right_barline"), left=dec.get("custom_left_barline"),
+                        metcon=dec.get("custom_metcon"),
+                    ):
+                        verdict = "confirmed"
+                        ops = [_replace_op(
+                            str(dec.get("measure_id")), staff_dsl, None, dec,
+                            chosen="custom", meta=meta,
+                        )]
+                    else:
+                        verdict = "needs_coordinator_review"
+                        ops = []
+                        escalation_reason = "custom_staff_dsl_invalid"
+                elif chosen == "editorial_note":
+                    resolved_source = "editorial_note"
+                    verdict = "editorial_note"
+                    ops = []
+                elif chosen == "needs_coordinator_review":
+                    resolved_source = "needs_coordinator_review"
+                    verdict = "needs_coordinator_review"
+                    ops = []
+                else:
+                    verdict = "needs_coordinator_review"
+                    ops = []
+
+            if not chosen and verdict in ("confirmed", "editorial_note"):
+                invalid = _validate_anchored_ops(
+                    ops,
+                    measure_id=str(dec.get("measure_id") or ""),
+                    measure_n=str(dec.get("measure_n") or ""),
+                    meter=meta.get("meter"),
+                )
+                if invalid:
+                    verdict = "needs_coordinator_review"
+                    ops = []
+                    escalation_reason = invalid
+
+            if verdict not in counts_by_verdict:
+                verdict = "needs_coordinator_review"
+                ops = []
+
+            if verdict == "editorial_note" and _pitch_dispute(meta, dec):
+                verdict = "needs_coordinator_review"
+                policy_violation = "editorial_note_forbidden_for_pitch_dispute"
+                ops = []
+
+            if verdict == "confirmed" and any(op.get("op") == "replace_measure_dsl" for op in ops):
+                if meta.get("stage2_has_non_dsl_controls"):
+                    escalation_reason = "replace_measure_dsl_would_drop_non_dsl_controls"
+
+            counts_by_verdict[verdict] = counts_by_verdict.get(verdict, 0) + 1
+
+            if verdict == "confirmed" and ops and confidence in ("high", "medium") and not escalation_reason:
+                tier = "accepted"
                 ops_by_unit.setdefault(stem, []).extend(ops)
-            compact_decisions.append({
+            elif verdict == "confirmed" and (confidence == "low" or escalation_reason):
+                tier = "proposed"
+                if ops:
+                    proposed_ops_by_unit.setdefault(stem, []).extend(ops)
+            elif verdict == "editorial_note":
+                tier = "proposed"
+                if ops:
+                    proposed_ops_by_unit.setdefault(stem, []).extend(ops)
+            elif verdict in ("false_positive", "needs_coordinator_review"):
+                tier = "rejected"
+                ops = []
+            else:
+                tier = "rejected"
+                ops = []
+
+            counts_by_tier[tier] = counts_by_tier.get(tier, 0) + 1
+            compact = {
                 "stem": stem,
-                "system": dec["system"],
-                "measure_n": dec["measure_n"],
-                "measure_id": dec["measure_id"],
+                "system": dec.get("system"),
+                "measure_n": dec.get("measure_n"),
+                "measure_id": dec.get("measure_id"),
                 "verdict": verdict,
-                "confidence": dec["confidence"],
-                "op_count": len(ops) if verdict == "confirmed" else 0,
-                "evidence": dec["evidence"],
+                "confidence": confidence,
+                "decision_tier": tier,
+                "op_count": len(ops) if tier == "accepted" else 0,
+                "evidence": evidence,
+            }
+            if policy_violation:
+                compact["policy_violation"] = policy_violation
+            if escalation_reason:
+                compact["escalation_reason"] = escalation_reason
+            if resolved_source:
+                compact["resolved_source"] = resolved_source
+            compact_decisions.append(compact)
+            persisted_decisions.append({
+                **compact,
+                "accepted_ops": list(ops) if tier == "accepted" else [],
+                "proposed_ops": list(ops) if tier == "proposed" else [],
+                "raw_decision": dict(dec),
             })
-            if verdict == "needs_coordinator_review" or (verdict == "confirmed" and dec["confidence"] == "low"):
-                m_meta = meta_lookup.get((stem, dec["measure_id"]), {})
+
+            if tier == "rejected":
+                rejected_decisions.append(compact)
+            escalate = (
+                verdict == "needs_coordinator_review"
+                or (verdict == "confirmed" and confidence == "low")
+                or verdict == "editorial_note"
+                or bool(escalation_reason)
+                or bool(policy_violation)
+            )
+            if escalate:
                 escalations.append({
                     "stem": stem,
-                    "system": dec["system"],
-                    "measure_n": dec["measure_n"],
-                    "measure_id": dec["measure_id"],
+                    "system": dec.get("system"),
+                    "measure_n": dec.get("measure_n"),
+                    "measure_id": dec.get("measure_id"),
                     "verdict": verdict,
-                    "confidence": dec["confidence"],
-                    "evidence": dec["evidence"],
-                    "facs_measure_png": m_meta.get("facs_measure_png"),
-                    "verovio_measure_png": m_meta.get("verovio_measure_png"),
+                    "confidence": confidence,
+                    "decision_tier": tier,
+                    "evidence": evidence,
+                    "facs_measure_png": meta.get("facs_measure_png"),
+                    "verovio_measure_png": None if blind_mode else meta.get("verovio_measure_png"),
+                    **({"policy_violation": policy_violation} if policy_violation else {}),
+                    **({"escalation_reason": escalation_reason} if escalation_reason else {}),
                 })
+        persisted_batches.append({
+            "batch_id": res.get("batch_id"),
+            "stem": stem,
+            "batch_notes": res.get("batch_notes"),
+            "raw_batch_notes": res.get("batch_notes"),
+            "decisions": persisted_decisions,
+        })
 
     stage3_dir.mkdir(parents=True, exist_ok=True)
     adjudications_path = stage3_dir / out_filename
-    atomic_write_json(adjudications_path, batch_results)
+    atomic_write_json(adjudications_path, persisted_batches)
 
     per_unit_ops_files: dict[str, str] = {}
     for stem, ops in sorted(ops_by_unit.items()):
         unit_ops_path = stage3_dir / f"stage3_ops_{stem}.json"
         atomic_write_json(unit_ops_path, {"stem": stem, "ops": ops})
         per_unit_ops_files[stem] = str(unit_ops_path)
+    cleanup_stems = set(scoped_stems)
+    for stem in audited_stems or []:
+        if str(stem):
+            cleanup_stems.add(str(stem))
+    for stem in sorted(cleanup_stems):
+        if stem not in ops_by_unit:
+            stale = stage3_dir / f"stage3_ops_{stem}.json"
+            stale.unlink(missing_ok=True)
 
+    schema = BLIND_ADJUDICATION_SCHEMA if blind_mode else ADJUDICATION_SCHEMA
     patch_plan = {
         "adjudications_json": str(adjudications_path),
         "total_input_findings": total_input_findings,
         "measure_groups_adjudicated": len(compact_decisions),
         "counts_by_verdict": counts_by_verdict,
+        "counts_by_tier": counts_by_tier,
         "ops_by_unit": ops_by_unit,
+        "proposed_ops_by_unit": proposed_ops_by_unit,
+        "rejected_decisions": rejected_decisions,
         "per_unit_ops_files": per_unit_ops_files,
         "escalations": escalations,
     }
@@ -454,7 +1123,7 @@ def aggregate_adjudications(
             **{f"findings_{i}": path for i, path in enumerate(findings_paths or [], start=1)},
         },
         context={"model": model, "prompt_sha256": prompt_sha256,
-                 "schema_sha256": sha256_json(ADJUDICATION_SCHEMA),
+                 "schema_sha256": sha256_json(schema),
                  "ops_sha256": sha256_json(ops_by_unit)},
     )
     write_receipt(receipt_path, receipt)
@@ -465,7 +1134,11 @@ def aggregate_adjudications(
         "total_input_findings": total_input_findings,
         "measure_groups_adjudicated": len(compact_decisions),
         "counts_by_verdict": counts_by_verdict,
+        "counts_by_tier": counts_by_tier,
         "confirmed_ops_by_unit": {k: len(v) for k, v in sorted(ops_by_unit.items())},
+        "ops_by_unit": ops_by_unit,
+        "proposed_ops_by_unit": proposed_ops_by_unit,
+        "rejected_decisions": rejected_decisions,
         "per_unit_ops_files": per_unit_ops_files,
         "escalations": escalations,
         "decisions": compact_decisions,

@@ -103,6 +103,24 @@ def _review(work: dict, root: Path) -> dict | None:
     return record
 
 
+def resolve_recorded_stage3_findings_path(
+    stage3: Path,
+    root: Path,
+    verified_stage3a: dict | None,
+) -> Path:
+    """Return the findings file Stage 3b is required to consume for this Stage 3a receipt."""
+    findings_path = stage3 / "stage3_audit_findings.json"
+    comparison_path = stage3 / "stage3_comparison_findings.json"
+    if verified_stage3a is not None:
+        artifacts = verified_stage3a.get("artifacts") or {}
+        findings_art = artifacts.get("findings") if isinstance(artifacts.get("findings"), dict) else None
+        if findings_art and findings_art.get("path"):
+            return root / str(findings_art["path"])
+        if verified_stage3a.get("mode") == "blind" and comparison_path.is_file():
+            return comparison_path
+    return findings_path
+
+
 def export_work_provenance(
     work: dict,
     *,
@@ -131,12 +149,12 @@ def export_work_provenance(
     plan_path = stage3 / "stage3_patch_plan.json"
     adjudications_path = stage3 / "stage3_adjudications.json"
     findings_path = stage3 / "stage3_audit_findings.json"
+    comparison_path = stage3 / "stage3_comparison_findings.json"
+    blind_readings_path = stage3 / "stage3_blind_readings.json"
     plan = _optional_json(plan_path, {})
     adjudications = _optional_json(adjudications_path, [])
-    findings = _optional_json(findings_path, [])
-    if isinstance(findings, dict):
-        findings = findings.get("slices", [])
     stage_receipts_verified = True
+    verified_stage3a = None
     for stage, filename, verifier in (
         ("stage3a", "stage3a_audit_receipt.json", verify_stage3a_receipt),
         ("stage3b", "stage3b_adjudication_receipt.json", verify_stage3b_receipt),
@@ -147,15 +165,25 @@ def export_work_provenance(
             stage_receipts_verified = False
         else:
             try:
-                verifier(receipt, root=root)
+                verified = verifier(receipt, root=root)
+                if stage == "stage3a":
+                    verified_stage3a = verified
                 if not shared:
                     _record_file(work_refs, f"{stage}_receipt", receipt, root)
             except ReceiptVerificationError:
                 gaps.append({"kind": f"invalid_{stage}_receipt"})
                 stage_receipts_verified = False
+    findings_path = resolve_recorded_stage3_findings_path(stage3, root, verified_stage3a)
+    findings = _optional_json(findings_path, [])
+    if verified_stage3a is None and not findings and comparison_path.is_file():
+        findings = _optional_json(comparison_path, [])
+    if isinstance(findings, dict):
+        findings = findings.get("slices", [])
     if not shared:
         for role, path in (("stage3_patch_plan", plan_path), ("stage3_adjudications", adjudications_path),
-                           ("stage3_findings", findings_path)):
+                           ("stage3_findings", findings_path),
+                           ("stage3_blind_readings", blind_readings_path),
+                           ("stage3_comparison_findings", comparison_path)):
             _record_file(work_refs, role, path, root)
 
     ledger_candidates = [path for path in (stage3 / LEDGER_FILENAME, run / LEDGER_FILENAME) if path.is_file()]

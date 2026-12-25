@@ -1315,6 +1315,7 @@ class NoteScore:
     matched_head_type: str | None
     flagged: bool
     is_breve_like: bool = False
+    estimated_x: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -1336,6 +1337,7 @@ class NoteScore:
             "matched_head_type": self.matched_head_type,
             "flagged": self.flagged,
             "is_breve_like": self.is_breve_like,
+            "estimated_x": round(self.estimated_x, 1) if self.estimated_x is not None else None,
         }
 
 
@@ -1420,6 +1422,8 @@ def _probe_raw_score(
     dx_px: int = 8,
     dy_px: int = PROBE_VERT_PX,
     excluded_xy: list[tuple[float, float]] | None = None,
+    x_min: float | None = None,
+    x_max: float | None = None,
 ) -> tuple[float, float, str]:
     """Probe raw ZNCC maps at ``(x_center ± dx, y(encoded_pos) ± dy)`` with ledger-line outward offsets.
 
@@ -1430,6 +1434,10 @@ def _probe_raw_score(
     H, W = sys_geom.bw.shape
     x0 = max(0, int(round(x_center)) - dx_px)
     x1 = min(W, int(round(x_center)) + dx_px + 1)
+    if x_min is not None:
+        x0 = max(x0, int(math.floor(float(x_min))))
+    if x_max is not None:
+        x1 = min(x1, int(math.ceil(float(x_max))) + 1)
     if x1 <= x0:
         return 0.0, x_center, head_type
 
@@ -1898,6 +1906,7 @@ def _score_breve_note(
         matched_head_type="breve" if best_match_sc > 0 else None,
         flagged=best_match_sc < breve_threshold,
         is_breve_like=True,
+        estimated_x=0.5 * (float(x0) + float(x1)),
     )
 
 
@@ -1911,6 +1920,89 @@ def _load_mei_root(mei: Path | str | ET.Element) -> ET.Element:
             return ET.fromstring(mei.encode("utf-8"))
         return ET.parse(mei).getroot()
     raise TypeError(f"Unsupported mei argument type: {type(mei).__name__}")
+
+
+def _clamp_x(x: float, x_min: float, x_max: float) -> float:
+    return min(max(float(x), float(x_min)), float(x_max))
+
+
+def _staff_line_x0(sys_geom: SystemGeometry) -> float:
+    """Leftmost x where fitted staff lines have thin-run coverage across staves."""
+    H, W = sys_geom.bw.shape
+    thin = (sys_geom.vrl > 0) & (sys_geom.vrl <= STAFF_TRACK_MAX_RUN_PX)
+    if not sys_geom.staves or W <= 0:
+        return 0.0
+    min_hits = max(1, len(sys_geom.staves))
+    for x in range(W):
+        hits = 0
+        for st in sys_geom.staves:
+            covered = 0
+            for k in range(5):
+                yi = int(round(st.line_y(k, x)))
+                y0 = max(0, yi - 1)
+                y1 = min(H, yi + 2)
+                if y1 > y0 and bool(thin[y0:y1, x].any()):
+                    covered += 1
+            if covered >= 3:
+                hits += 1
+        if hits >= min_hits:
+            return float(x)
+    return 0.0
+
+
+def system_initial_music_x0(sys_geom: SystemGeometry, zone: dict[str, Any]) -> float:
+    """Ink-aware left music bound for the first bar of a system.
+
+    Returns the zone ``x0`` unchanged unless this zone is system-initial AND
+    brace/clef header ink is actually present. Never clips real notes at
+    ``>= 5.4 * d`` from ``staff_x0``.
+    """
+    x0, x1 = sys_geom.bar_x_span(zone)
+    if not sys_geom.zones:
+        return x0
+    first = sys_geom.zones[0]
+    same_zone = zone is first or (
+        str(zone.get("measure_id") or "") == str(first.get("measure_id") or "")
+        and str(zone.get("zone_id") or "") == str(first.get("zone_id") or "")
+    )
+    if not same_zone:
+        return x0
+    if not sys_geom.staves:
+        return x0
+
+    staff_x0 = _staff_line_x0(sys_geom)
+    d = float(np.median([st.median_spacing() for st in sys_geom.staves]))
+    d = max(8.0, d)
+    H, W = sys_geom.erased_bw.shape
+    y_top = min(float(st.y_top[int(np.clip(round(staff_x0), 0, max(0, W - 1)))]) for st in sys_geom.staves)
+    y_bot = max(
+        float(st.y_top[int(np.clip(round(staff_x0), 0, max(0, W - 1)))] + 4.0 * st.spacing[int(np.clip(round(staff_x0), 0, max(0, W - 1)))])
+        for st in sys_geom.staves
+    )
+    band_y0 = max(0, int(math.floor(y_top - d)))
+    band_y1 = min(H, int(math.ceil(y_bot + d)))
+    win_x0 = max(0, int(math.floor(staff_x0 - 2.0 * d)))
+    win_x1 = min(W, int(math.ceil(staff_x0 + 3.0 * d)))
+    if band_y1 <= band_y0 or win_x1 <= win_x0:
+        return x0
+    header = sys_geom.erased_bw[band_y0:band_y1, win_x0:win_x1]
+    if header.size == 0 or not bool(header.any()):
+        return x0
+
+    cluster_right = float(win_x0)
+    col_sums = header.sum(axis=0)
+    ink_cols = np.flatnonzero(col_sums > 0)
+    if ink_cols.size:
+        cluster_right = float(win_x0 + int(ink_cols[-1]) + 1)
+
+    lo = staff_x0 + 2.2 * d
+    hi = min(staff_x0 + 3.8 * d, x0 + 0.42 * (x1 - x0), x1 - 2.0 * d)
+    if hi < lo:
+        return x0
+    music_x0 = min(max(cluster_right, lo), hi)
+    # Never move the left bound left of the zone start in a way that expands into the previous bar,
+    # but DO advance it past the header when the zone starts at the brace/clef.
+    return max(x0, music_x0) if music_x0 > x0 else x0
 
 
 def score_notes(
@@ -1938,7 +2030,11 @@ def score_notes(
             continue
 
         x0, x1 = sys_geom.bar_x_span(zone)
-        bar_hits = [h for h in sys_geom.hits if (x0 - 12.0) <= h.x <= (x1 + 12.0)]
+        music_x0 = system_initial_music_x0(sys_geom, zone)
+        if music_x0 > x0:
+            bar_hits = [h for h in sys_geom.hits if music_x0 <= h.x <= (x1 + 12.0)]
+        else:
+            bar_hits = [h for h in sys_geom.hits if (x0 - 12.0) <= h.x <= (x1 + 12.0)]
 
         ordinary = [n for n in notes if n.head_type not in ("breve", "long")]
         breve_like = [n for n in notes if n.head_type in ("breve", "long")]
@@ -1952,7 +2048,7 @@ def score_notes(
                 onset_map.setdefault(round(n.onset_q, 6), []).append(n)
             ordered_onsets = sorted(onset_map.items(), key=lambda kv: kv[0])
             columns = _cluster_bar_columns(bar_hits)
-            aligned = _align_onsets_dp(ordered_onsets, columns, bar_hits, x0, x1)
+            aligned = _align_onsets_dp(ordered_onsets, columns, bar_hits, music_x0, x1)
 
             # Enforce global 1-to-1 physical hit conservation across the entire bar via
             # distance-weighted greedy assignment so a note whose preferred hit belongs to
@@ -2018,11 +2114,14 @@ def score_notes(
             est_xs: list[float] = []
             for idx_o, (cx, _) in enumerate(aligned):
                 if cx is not None:
-                    est_xs.append(cx)
+                    est_xs.append(_clamp_x(cx, music_x0, x1))
                 elif anchor_idx:
-                    est_xs.append(float(np.interp(idx_o, anchor_idx, anchor_x)))
+                    est_xs.append(_clamp_x(float(np.interp(idx_o, anchor_idx, anchor_x)), music_x0, x1))
                 else:
-                    est_xs.append(x0 + (x1 - x0) * (idx_o + 0.5) / max(1.0, float(n_on)))
+                    est_xs.append(_clamp_x(
+                        music_x0 + (x1 - music_x0) * (idx_o + 0.5) / max(1.0, float(n_on)),
+                        music_x0, x1,
+                    ))
 
             for idx_o, ((_, notes_i), (cx, _), cell_m) in enumerate(zip(ordered_onsets, aligned, cleaned_cells)):
                 est_x = est_xs[idx_o]
@@ -2061,6 +2160,8 @@ def score_notes(
                             dx_px=probe_dx,
                             dy_px=PROBE_VERT_PX,
                             excluded_xy=excluded or None,
+                            x_min=music_x0,
+                            x_max=x1,
                         )
                         if p_sc > final_sc:
                             final_sc = p_sc
@@ -2091,6 +2192,7 @@ def score_notes(
                             matched_head_type=matched_ht,
                             flagged=final_sc < threshold,
                             is_breve_like=False,
+                            estimated_x=_clamp_x(est_x, music_x0, x1),
                         )
                     )
 
@@ -2102,13 +2204,13 @@ def score_notes(
                 if st is None:
                     continue
                 if note.staff_n not in breve_cache_by_staff:
-                    breve_cache_by_staff[note.staff_n] = _detect_breves_in_bar(sys_geom, st, x0, x1)
+                    breve_cache_by_staff[note.staff_n] = _detect_breves_in_bar(sys_geom, st, music_x0, x1)
                 note_scores.append(
                     _score_breve_note(
                         note,
                         sys_geom,
                         st,
-                        x0,
+                        music_x0,
                         x1,
                         breve_cache_by_staff[note.staff_n],
                         breve_threshold=breve_threshold,
@@ -2580,7 +2682,12 @@ def render_staff_ruler_overlay(
             for ns in measure_score.notes:
                 if ns.staff_n != st.staff_n or not ns.flagged:
                     continue
-                x_rel = ns.matched_x if ns.matched_x is not None else xm_rel
+                if ns.matched_x is not None:
+                    x_rel = ns.matched_x
+                elif ns.estimated_x is not None:
+                    x_rel = ns.estimated_x
+                else:
+                    x_rel = xm_rel
                 x_px = (sys_geom.crop_ulx + x_rel - ulx) * scale
                 y_enc = (sys_geom.crop_uly + st.pos_to_y(ns.encoded_pos, x_rel) - uly) * scale
                 r = max(5, int(round(7 * scale)))
@@ -2829,7 +2936,12 @@ def build_workbench_position_data(
                 st = sg.staff_by_n(ns.staff_n)
                 if st is not None:
                     x0, x1 = sg.bar_x_span(z)
-                    xr = ns.matched_x if ns.matched_x is not None else 0.5 * (x0 + x1)
+                    if ns.matched_x is not None:
+                        xr = ns.matched_x
+                    elif ns.estimated_x is not None:
+                        xr = ns.estimated_x
+                    else:
+                        xr = 0.5 * (x0 + x1)
                     item["abs_x"] = round(float(sg.crop_ulx + xr), 1)
                     item["abs_y_enc"] = round(float(sg.crop_uly + st.pos_to_y(ns.encoded_pos, xr)), 1)
                     if ns.best_pos is not None:

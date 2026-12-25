@@ -49,7 +49,8 @@ STAGE0_DIR = ROOT / args.get("stage0_dir", "validation/runs/pilot_a/stage0")
 OUT_DIR = ROOT / args.get("out_dir", "validation/runs/pilot_a/stage2")
 MAX_ROUNDS = int(args.get("max_rounds", 3))
 MODEL = str(args.get("model", "inherit"))
-SOFT_LINT_CAP = int(args.get("soft_lint_max_verify_rounds", 1))
+SOFT_LINT_CAP = int(args.get("soft_lint_max_verify_rounds", 0))
+RETRY_LOW_CONFIDENCE = bool(args.get("retry_low_confidence", True)) and not bool(args.get("no_retry_low_confidence", False))
 
 manifest_path = STAGE0_DIR / "stage0_manifest.json"
 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -72,6 +73,7 @@ BUNDLES_PATH = Path(page_rec["bundles_json"])
 context = stage2_context_fingerprints(
     CURRENT_MEI, MODEL, root=ROOT, manifest_path=manifest_path, bundles_path=BUNDLES_PATH,
     soft_lint_max_verify_rounds=SOFT_LINT_CAP,
+    retry_low_confidence=RETRY_LOW_CONFIDENCE,
 )
 existing = None
 if args.get("resume", True):
@@ -133,6 +135,7 @@ else:
             round_label=round_label,
             prior_summary_path=prior_summary_path,
             soft_lint_max_verify_rounds=SOFT_LINT_CAP,
+            retry_low_confidence=RETRY_LOW_CONFIDENCE,
         )
         prior_summary = last_summary
         history.append(summary)

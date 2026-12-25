@@ -530,55 +530,87 @@ def test_stage3_adjudication_real_data_grouping_neighbors_and_aggregation(tmp_pa
     rel_ns = {nb["relation"]: nb["measure_n"] for nb in m26["neighbor_crops"]}
     assert rel_ns == {"prev": "25", "next": "27"}
 
-    # Fallback packet parser works even with stage2_dir=None.
-    pkt_idx = s3c.load_stage2_bundle_index(None, s3_dir)
+    # Fallback packet parser works even with stage2_dir=None when explicitly enabled.
+    pkt_idx = s3c.load_stage2_bundle_index(None, s3_dir, allow_packet_fallback=True)
     assert "bsb00023110_00095" in pkt_idx
     assert "26" in pkt_idx["bsb00023110_00095"]["by_mn"]
+    assert s3c.load_stage2_bundle_index(None, s3_dir) == {}
 
     # Verify batch chunking and aggregation safety (false_positive ops dropped; escalations preserved).
     small_batches, _ = s3c.build_adjudication_batches(slices, bundle_idx, batch_size=1)
     assert len(small_batches) >= 2
 
-    mock_results = [
-        {
-            "batch_id": batches[0]["batch_id"],
-            "stem": "bsb00023110_00095",
-            "batch_notes": "Checked all zoomed crops.",
-            "decisions": [
-                {
-                    "measure_id": m26["measure_id"],
-                    "measure_n": "26",
-                    "system": 3,
-                    "verdict": "confirmed",
-                    "confidence": "high",
-                    "evidence": "Zoomed BSB m.26 clearly shows c5:4 tied across system break.",
-                    "layer_duration_check": "S1 L1 = 4.0q, L2 = mRest",
-                    "ops": [{"op": "set_pitch", "note_id": "n1", "pname": "c", "oct": 5}],
-                },
-                {
-                    "measure_id": "kpq00lr",
-                    "measure_n": "27",
-                    "system": 4,
-                    "verdict": "false_positive",
-                    "confidence": "high",
-                    "evidence": "Printed score already matches.",
-                    "layer_duration_check": "unchanged",
-                    # Planted stray op on false_positive MUST be ignored by aggregator!
-                    "ops": [{"op": "set_pitch", "note_id": "should_ignore", "pname": "d", "oct": 5}],
-                },
-                {
-                    "measure_id": "ambig_m",
-                    "measure_n": "99",
-                    "system": 5,
+    special = {
+        m26["measure_id"]: {
+            "measure_id": m26["measure_id"],
+            "measure_n": "26",
+            "system": 3,
+            "verdict": "confirmed",
+            "confidence": "high",
+            "evidence": "Zoomed BSB m.26 clearly shows c5:4 tied across system break.",
+            "layer_duration_check": "S1 L1 = 4.0q, L2 = mRest",
+            "ops": [{"op": "set_pitch", "note_id": "n1", "pname": "c", "oct": 5}],
+        },
+        "kpq00lr": {
+            "measure_id": "kpq00lr",
+            "measure_n": "27",
+            "system": 4,
+            "verdict": "false_positive",
+            "confidence": "high",
+            "evidence": "Printed score already matches.",
+            "layer_duration_check": "unchanged",
+            # Planted stray op on false_positive MUST be ignored by aggregator!
+            "ops": [{"op": "set_pitch", "note_id": "should_ignore", "pname": "d", "oct": 5}],
+        },
+    }
+    mock_results = []
+    remaining_special = dict(special)
+    review_measure_n = None
+    for batch in batches:
+        decisions = []
+        for item in batch["measures"]:
+            mid = item["measure_id"]
+            if mid in remaining_special:
+                decisions.append(remaining_special.pop(mid))
+            elif review_measure_n is None:
+                review_measure_n = item["measure_n"]
+                decisions.append({
+                    "measure_id": mid,
+                    "measure_n": item["measure_n"],
+                    "system": item["system"],
                     "verdict": "needs_coordinator_review",
                     "confidence": "low",
                     "evidence": "Ink smudge over accidental on beat 3.",
                     "layer_duration_check": "unchanged",
                     "ops": [],
-                },
-            ],
-        }
-    ]
+                })
+            else:
+                decisions.append({
+                    "measure_id": mid,
+                    "measure_n": item["measure_n"],
+                    "system": item["system"],
+                    "verdict": "false_positive",
+                    "confidence": "high",
+                    "evidence": "No change.",
+                    "layer_duration_check": "unchanged",
+                    "ops": [],
+                })
+        mock_results.append({
+            "batch_id": batch["batch_id"],
+            "stem": batch["stem"],
+            "batch_notes": "Checked all zoomed crops.",
+            "decisions": decisions,
+        })
+    assert not remaining_special
+    if review_measure_n is None:
+        # Real fixture grouped only the two special bars; escalate the false-positive control instead.
+        for res in mock_results:
+            for dec in res["decisions"]:
+                if dec["measure_id"] == "kpq00lr":
+                    dec["verdict"] = "needs_coordinator_review"
+                    dec["confidence"] = "low"
+                    dec["ops"] = []
+                    review_measure_n = dec["measure_n"]
     out_s3 = tmp_path / "stage3_out"
     rollup = s3c.aggregate_adjudications(
         mock_results,
@@ -588,12 +620,13 @@ def test_stage3_adjudication_real_data_grouping_neighbors_and_aggregation(tmp_pa
     )
     receipt = verify_stage3b_receipt(out_s3 / "stage3b_adjudication_receipt.json")
     assert receipt["artifacts"]["patch_plan"]["sha256"] == sha256_file(Path(rollup["patch_plan_json"]))
+    n_measures = sum(len(b["measures"]) for b in batches)
     assert rollup["counts_by_verdict"]["confirmed"] == 1
-    assert rollup["counts_by_verdict"]["false_positive"] == 1
     assert rollup["counts_by_verdict"]["needs_coordinator_review"] == 1
+    assert rollup["counts_by_verdict"]["false_positive"] == n_measures - 2
     assert rollup["confirmed_ops_by_unit"] == {"bsb00023110_00095": 1}
     assert len(rollup["escalations"]) == 1
-    assert rollup["escalations"][0]["measure_n"] == "99"
+    assert rollup["escalations"][0]["measure_n"] == review_measure_n
 
     ops_file = Path(rollup["per_unit_ops_files"]["bsb00023110_00095"])
     ops_payload = json.loads(ops_file.read_text(encoding="utf-8"))

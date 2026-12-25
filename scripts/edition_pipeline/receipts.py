@@ -248,7 +248,10 @@ def build_stage3a_receipt(*, artifacts: dict, context: dict, root: Path = REPO_R
 
 def verify_stage3a_receipt(path: Path, *, root: Path = REPO_ROOT) -> dict:
     receipt, files = _verify(path, "stage3a", root)
-    _require("findings" in files, "Missing Stage 3a findings")
+    if receipt.get("mode") == "blind":
+        _require("readings" in files, "Missing Stage 3a blind readings")
+    else:
+        _require("findings" in files, "Missing Stage 3a findings")
     return receipt
 
 

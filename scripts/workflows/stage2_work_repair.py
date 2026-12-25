@@ -49,7 +49,8 @@ PAGES = [int(p) for p in args.get("pages", [])] if args.get("pages") else None
 UNITS = [str(u) for u in args.get("units", [])] if args.get("units") else None
 MAX_ROUNDS = int(args.get("max_rounds", 3))
 MODEL = str(args.get("model", "inherit"))
-SOFT_LINT_CAP = int(args.get("soft_lint_max_verify_rounds", 1))
+SOFT_LINT_CAP = int(args.get("soft_lint_max_verify_rounds", 0))
+RETRY_LOW_CONFIDENCE = bool(args.get("retry_low_confidence", True)) and not bool(args.get("no_retry_low_confidence", False))
 MAX_PARALLEL_PAGES = int(args.get("max_parallel_pages", 3))
 RESUME = bool(args.get("resume", True))
 STAGE3_DIR = (ROOT / args["stage3_dir"]) if args.get("stage3_dir") else None
@@ -76,6 +77,7 @@ async def repair_single_unit(page_rec: dict) -> dict:
     context = stage2_context_fingerprints(
         stage0_mei, MODEL, root=ROOT, manifest_path=manifest_path, bundles_path=bundles_path,
         soft_lint_max_verify_rounds=SOFT_LINT_CAP,
+        retry_low_confidence=RETRY_LOW_CONFIDENCE,
     )
     if RESUME:
         existing = is_unit_already_converged(
@@ -136,6 +138,7 @@ async def repair_single_unit(page_rec: dict) -> dict:
                 round_label=round_label,
                 prior_summary_path=prior_summary_path,
                 soft_lint_max_verify_rounds=SOFT_LINT_CAP,
+                retry_low_confidence=RETRY_LOW_CONFIDENCE,
             )
             prior_summary = last_summary
             history.append(summary)

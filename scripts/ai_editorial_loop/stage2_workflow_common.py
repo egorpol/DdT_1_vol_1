@@ -35,12 +35,13 @@ SYSTEM_REPAIR_SCHEMA: dict[str, Any] = {
                     "edit_mode": {"type": "string", "enum": ["none", "ops", "dsl"]},
                     "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
                     "issues_found": {"type": "array", "items": {"type": "string"}},
+                    "doubts": {"type": "array", "items": {"type": "string"}},
                     "ops": {
                         "type": "array",
                         "items": {"type": "object"},
                     },
                 },
-                "required": ["measure_id", "measure_n", "edit_mode", "confidence", "issues_found", "ops"],
+                "required": ["measure_id", "measure_n", "edit_mode", "confidence", "issues_found", "doubts", "ops"],
             },
         },
         "system_notes": {"type": "string"},
@@ -89,13 +90,13 @@ METER & VOICE-LEADING CONVENTIONS (DdT 1892 faithful edition):
 - In common time `C` (`4/4`), EVERY active layer MUST sum to EXACTLY 4.0 quarter-notes (watch 16th/32nd-note subdivisions carefully: four 16ths = 1 quarter, eight 32nds = 1 quarter, `8.` + `16` = 1 quarter, `4.` + `8` = 2 quarters).
 - In triple proportion `¢3` (`6/4`, e.g., *Passamezzo* 12. Variatio), EVERY active layer MUST sum to EXACTLY 6.0 quarter-notes (`1.`=6, `1`=4, `2.`=3, `2`=2, `4.`=1.5, `4`=1, `8`=0.5; typically two compound dotted-half beats of 3 quarters each).
 - In triple proportion `¢3` (`6/1`, e.g., *Fuga Contraria* p. 92), EVERY active layer in a full bar MUST sum to EXACTLY 24.0 quarter-notes = 6 whole notes = 3 breves (`breve.`=12, `breve`=8, `1.`=6, `1`=4, `2.`=3, `2`=2). When a printed bar splits mid-bar at a meter change (`4/2` -> `6/1` or `6/1` -> `4/2`), BOTH split halves MUST carry `"metcon": "false"` and the left half MUST carry `"right": "invis"` (no visible barline at the mid-bar meter change).
-- In triple proportion `C3` (`3/4`, e.g., *Couranten* SSWV 109–110), EVERY active layer in a full bar MUST sum to EXACTLY 3.0 quarter-notes (`2.`=3, `2`=2, `4.`=1.5, `4`=1, `8`=0.5, `16`=0.25). Incomplete anacrusis or cadence bars at section/repeat boundaries (e.g., 1.0 quarter pickup after `||:` or 2.0 quarter closing bar before `:||` / `||`) MUST preserve their exact printed duration (do NOT pad them to 3.0 quarters), carry `"metcon": "false"`, and preserve their printed barlines (`"left": "rptstart"`, `"right": "rptend"` / `"end"`).
+- In triple proportion `C3` (`3/4`, e.g., *Couranten* SSWV 109–110), EVERY active layer in a full bar MUST sum to EXACTLY 3.0 quarter-notes (`2.`=3, `2`=2, `4.`=1.5, `4`=1, `8`=0.5, `16`=0.25). Incomplete anacrusis or cadence bars at section/repeat boundaries (e.g., 1.0 quarter pickup after `||:` or 2.0 quarter closing bar before `:||` / `||`) MUST preserve their exact printed duration (do NOT pad them to 3.0 quarters), carry `"metcon": "false"`, and preserve their printed barlines (`"left": "rptstart"`, `"right": "rptend"` / `"dbl"`).
 - Split-across-system-break bars MUST carry `"metcon": "false"` on BOTH halves (plus `"right": "invis"` on the first half); final `dur="long"` bars exceeding the meter MUST also carry `"metcon": "false"`.
 - Full-measure silence: ALWAYS encode `"mRest"` (NOT `"r:breve"`, NOT `"mSpace"`, and NEVER `"r:1"` for a full `4/2` bar!) — both for whole-staff silence AND for a single silent polyphonic voice whose sibling voice plays on the same staff. If the facsimile prints TWO stacked whole-bar rests on one silent staff (e.g., Tenor and Bass both explicitly resting), encode `["mRest", "mRest"]`!
 - Half-bar whole rests in `4/2` (covering beats 1–4 or beats 5–8): encode semantically as `"r:1"` (4 quarters).
 - Voice count matches the facsimile in each passage/Versus (NEVER invent phantom silent voices that are not printed!): e.g., 4-voice fugues/Versus have Staff 1 L1=Soprano stems UP, L2=Alto stems DOWN; Staff 2 L1=Tenor stems UP, L2=Bass stems DOWN; 2-voice bicinia use 1 layer per staff; 3-voice passages use 1+2 or 2+1 layers matching the print. Do NOT use `<space>` or `<mSpace>` elements anywhere! If an active voice enters mid-bar, pad its opening with explicit printed rests (`r:2`, `r:4`, etc.) matching the facsimile.
 - Open-score 3- and 4-staff canons (e.g., *Canones aliquot*): include ALL active staves (`"1"`, `"2"`, `"3"` or `"1"`, `"2"`, `"3"`, `"4"`) in `replace_measure_dsl`'s `staff_dsl` dict, typically 1 monophonic layer per staff! Notice raw OMR misread `C1` clefs as `G2`, so EVERY note on a `C1` staff is likely shifted in raw OMR — read every single pitch directly from the zoomed BSB measure crop against the `C1` landmarks above! Ignore printed lyrics, segno marks (`𝄋`), and parenthesized editorial `(♭)` above the staff during Stage 2 (they are attached deterministically in a dedicated post-Stage-2 pass); focus 100% on exact pitches, written accidentals, rhythms, dots, rests, beams, ties, fermatas, and barlines (`rptend`, `dbl`, `end`).
-- Barlines: check the right barline at every section/Versus/work ending (e.g. `"right": "dbl"` or `"right": "end"` or `"right": "rptend"`) and include `"right"` in `replace_measure_dsl` whenever Stage 0 missed or misread a double/repeat/final barline!
+- Barlines: check the right barline at every section/Versus/variation/work ending and include `"right"` in `replace_measure_dsl` whenever Stage 0 missed or misread a double/repeat/final barline! Internal section, Versus, or variation endings MUST use `"right": "dbl"` (or `"rptend"` / `"rptboth"` for printed repeats). `"right": "end"` is ONLY for the final measure of a work, or a movement that closes with a fermata, a meter or key change, or an opening tempo on the next measure. Never place `"right": "end"` on an internal section bar.
 - Cross-staff engraving (diplomatic fidelity): When a low Alto passage (Staff 1 Layer 2) is printed on the lower/bass staff, keep it in Staff 1 Layer 2 for 4-voice continuity and tag those notes with `@s2:up` (and any cross-staff rest with `@s2`), e.g. `[g3:8@s2:up f3:8@s2:up] g3:4@s2:up` — and if Tenor simultaneously shares that beat on Staff 2 Layer 1, tag those Tenor notes `:down` to prevent stem collisions! Similarly, if high Tenor (Staff 2 Layer 1) is printed on the upper/treble staff, tag it `@s1:down`.
 - Mid-measure clef changes (e.g., Staff 2 switching `F4` ↔ `C3` or `F4` ↔ `G2`): preserve and verify every printed mid-measure clef using `clef(C3)` / `clef(F4)` / `clef(G2)` / `clef(C4)` inside Layer 1 of that staff at the exact beat where the clef appears (do NOT duplicate it into Layer 2), and read all subsequent pitches on BOTH layers of that staff in the NEW clef! Check `incoming_state.clefs` carefully at the start of every system.
 - Kritische Bemerkungen: ALWAYS encode Max Seiffert's printed 1892 DdT score faithfully; NEVER silently alter pitches/rhythms to the 1624 variant mentioned in a *Kritische Bemerkung*!
@@ -112,7 +113,8 @@ METER & VOICE-LEADING CONVENTIONS (DdT 1892 faithful edition):
 ALLOWED PATCH OPERATIONS (exact JSON schemas):
 1. PREFERRED for any bar with >2 errors, swapped voices, missing voice layers, phantom `<space>`/`<mSpace>`, or stray `<artic>`:
    `{"op": "replace_measure_dsl", "measure_id": "<mid>", "staff_dsl": {"1": ["<L1 DSL>", "<L2 DSL>"], "2": ["<L1 DSL>", "<L2 DSL>"]}}`
-   (Use a 1-element list like `["mRest"]` when a staff has only 1 layer. Optional `"right": "dbl"|"end"|"rptend"|"rptboth"|"single"|"invis"` and/or `"left": "rptstart"|"single"` only if changing barlines; optional `"metcon": "false"` on intentional incomplete anacrusis/closing bars, split-across-system-break bars, or final `dur="long"` bars.)
+   (Use a 1-element list like `["mRest"]` when a staff has only 1 layer. Optional `"right": "dbl"|"end"|"rptend"|"rptboth"|"single"|"invis"` and/or `"left": "rptstart"|"single"` only if changing barlines — `"end"` only on the final measure of a work or a movement-closing bar as defined above; optional `"metcon": "false"` on intentional incomplete anacrusis/closing bars, split-across-system-break bars, or final `dur="long"` bars.)
+   Every measure entry MUST include `"doubts": [...]` listing remaining uncertainties that are SEPARATE from `issues_found`: uncertain pitches, clefs, ink smudges, ambiguous accidentals or ties. Use `doubts: []` when the bar is clear. Do not hide unresolved questions only inside `issues_found`.
 2. Single-layer rewrite:
    `{"op": "replace_layer_dsl", "measure_id": "<mid>", "staff_n": "1", "layer_n": "2", "dsl": "<DSL>"}`
 3. Surgical typed ops (use ONLY when the bar already has clean layers, zero `<space>`, zero stray `<artic>`, and needs <=2 pinpoint fixes):
@@ -380,7 +382,8 @@ def compute_next_round_systems(
 def stage2_context_fingerprints(
     stage0_mei: Path, model: str, *, root: Path = REPO_ROOT,
     manifest_path: Path | None = None, bundles_path: Path | None = None,
-    soft_lint_max_verify_rounds: int = 1,
+    soft_lint_max_verify_rounds: int = 0,
+    retry_low_confidence: bool = True,
 ) -> dict[str, str]:
     return {
         "input_sha256": sha256_file(root / stage0_mei),
@@ -396,6 +399,7 @@ def stage2_context_fingerprints(
             "manifest_sha256": sha256_file(root / manifest_path) if manifest_path else None,
             "bundles_sha256": sha256_file(root / bundles_path) if bundles_path else None,
             "soft_lint_max_verify_rounds": soft_lint_max_verify_rounds,
+            "retry_low_confidence": retry_low_confidence,
         }),
     }
 
@@ -450,7 +454,8 @@ def run_apply_and_gate(
     edits_by_sys: dict[str, Any],
     round_label: str,
     prior_summary_path: Path | None = None,
-    soft_lint_max_verify_rounds: int = 1,
+    soft_lint_max_verify_rounds: int = 0,
+    retry_low_confidence: bool = True,
 ) -> tuple[dict[str, Any], Path]:
     """Run scripts/stage2_apply_and_gate.py for one round and return (summary_dict, summary_path)."""
     edits_path = out_dir / f"{unit_stem}_{round_label}_edits.json"
@@ -470,6 +475,8 @@ def run_apply_and_gate(
         "--round-label", round_label,
         "--soft-lint-max-verify-rounds", str(soft_lint_max_verify_rounds),
     ]
+    if not retry_low_confidence:
+        cmd.append("--no-retry-low-confidence")
     if unit_arg:
         cmd.extend(["--unit", str(unit_arg)])
     if prior_summary_path is not None and prior_summary_path.is_file():
@@ -609,6 +616,27 @@ def finalize_page_stage2(
         data = current_mei.read_bytes()
     atomic_write_bytes(final_mei, data)
 
+    review_queue_path = out_dir / f"{unit_stem}_review_queue.json"
+    review_queue_items: list[Any] = []
+    src_queue = None
+    if last_summary and last_summary.get("review_queue_json"):
+        src_queue = Path(last_summary["review_queue_json"])
+    elif history:
+        label = f"iter{len(history)}"
+        candidate = out_dir / f"{unit_stem}_{label}_review_queue.json"
+        if candidate.is_file():
+            src_queue = candidate
+    if src_queue is not None and src_queue.is_file():
+        try:
+            loaded = json.loads(src_queue.read_text(encoding="utf-8"))
+            if isinstance(loaded, list):
+                review_queue_items = loaded
+            elif isinstance(loaded, dict) and isinstance(loaded.get("items"), list):
+                review_queue_items = loaded["items"]
+        except (OSError, ValueError):
+            review_queue_items = []
+    atomic_write_json(review_queue_path, review_queue_items)
+
     final_report = {
         "bsb_stem": bsb_stem,
         "unit_id": unit_stem,
@@ -621,6 +649,8 @@ def finalize_page_stage2(
         "final_mei": str(final_mei),
         "final_summary": last_summary,
         "history": history,
+        "review_queue_json": str(review_queue_path),
+        "review_queue_count": len(review_queue_items),
     }
     if position_check is not None:
         final_report["position_check"] = position_check
@@ -629,7 +659,7 @@ def finalize_page_stage2(
     context = expected_context if expected_context is not None else stage2_context_fingerprints(stage0_mei, model, root=root)
     if context["input_sha256"] != sha256_file(root / stage0_mei) or context["model"] != model:
         raise ReceiptVerificationError(f"Stage 2 input or model changed during repair: {unit_stem}")
-    artifacts = {"input": root / stage0_mei, "output": final_mei, "report": report_path}
+    artifacts = {"input": root / stage0_mei, "output": final_mei, "report": report_path, "review_queue": review_queue_path}
     if last_summary is not None:
         artifacts["gate"] = Path(last_summary["gate_json"])
     if position_check and position_check.get("flags_json"):
@@ -679,6 +709,8 @@ def compact_page_outcome(report: dict[str, Any], *, skipped: bool = False) -> di
         "lint_warnings": last_summary.get("musical_lint_warning_count"),
         "suppressed_retry_warnings": last_summary.get("suppressed_retry_warnings"),
         "remaining_retry_systems": last_summary.get("systems_needing_retry"),
+        "review_queue_json": report.get("review_queue_json"),
+        "review_queue_count": report.get("review_queue_count", last_summary.get("review_queue_count", 0)),
     }
     if pos_chk:
         out["position_flagged_count"] = pos_chk.get("flagged_measure_count", 0)

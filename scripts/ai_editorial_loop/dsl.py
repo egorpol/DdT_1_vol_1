@@ -140,6 +140,19 @@ class DSLSyntaxError(ValueError):
     """Raised when a compact notation DSL string cannot be parsed."""
 
 
+_STAFF_KEY_RE = re.compile(r"^[1-9][0-9]*$")
+
+
+def validate_staff_key(key: Any) -> str:
+    """Require a canonical positive ASCII integer staff key such as ``\"1\"`` or ``\"2\"``."""
+    if not isinstance(key, str) or not _STAFF_KEY_RE.fullmatch(key):
+        raise DSLSyntaxError(
+            f"Invalid staff key {key!r}; expected a canonical positive ASCII integer string "
+            f"(e.g. '1', '2', '3', '4')"
+        )
+    return key
+
+
 @dataclass
 class NoteSpec:
     pname: str
@@ -395,7 +408,11 @@ def _parse_sequence(tokens: list[str], pos: int, *, stop_bracket: bool) -> tuple
             sub, pos = _parse_sequence(tokens, pos + 2, stop_bracket=True)
             if not sub:
                 raise DSLSyntaxError(f"Empty tuplet group in {tok}")
-            items.append(TupletSpec(num=int(tm.group(1)), numbase=int(tm.group(2)), items=sub))
+            num = int(tm.group(1))
+            numbase = int(tm.group(2))
+            if num <= 0 or numbase <= 0:
+                raise DSLSyntaxError(f"Tuplet ratio must use positive integers, got {tok!r}")
+            items.append(TupletSpec(num=num, numbase=numbase, items=sub))
             continue
         items.append(_parse_single_token(tok))
         pos += 1
@@ -623,9 +640,21 @@ def _emit_items(
 
 def _normalize_layers_spec(spec: str | list[str]) -> list[str]:
     if isinstance(spec, str):
+        if not spec.strip():
+            raise DSLSyntaxError("Layer DSL string must be non-empty")
         parts = [p.strip() for p in spec.split("//")]
-        return [p for p in parts if p] or ["mRest"]
-    return [p.strip() for p in spec if p.strip()]
+        layers = [p for p in parts if p]
+        if not layers:
+            raise DSLSyntaxError("Layer DSL string must contain at least one non-empty layer")
+        return layers
+    if not isinstance(spec, list) or not spec:
+        raise DSLSyntaxError(f"Layer DSL must be a non-empty string or list of strings, got {spec!r}")
+    layers: list[str] = []
+    for item in spec:
+        if not isinstance(item, str) or not item.strip():
+            raise DSLSyntaxError(f"Each layer DSL entry must be a non-empty string, got {item!r}")
+        layers.append(item.strip())
+    return layers
 
 
 def compile_layer_dsl(
@@ -638,6 +667,9 @@ def compile_layer_dsl(
     meter_quarters: Fraction | None = None,
 ) -> tuple[ET.Element, list[ET.Element], list[dict[str, Any]], list[dict[str, Any]], Fraction | None]:
     """Compile a single layer DSL string into a ``<layer>`` element + control elements."""
+    validate_staff_key(staff_n)
+    if not isinstance(dsl_text, str) or not dsl_text.strip():
+        raise DSLSyntaxError(f"Layer DSL must be a non-empty string, got {dsl_text!r}")
     items = parse_layer_dsl(dsl_text)
     if not items:
         raise DSLSyntaxError(f"Empty DSL for measure {measure_id} staff {staff_n} layer {layer_n}")
@@ -773,6 +805,15 @@ def compile_measure_dsl(
     meter_quarters: Fraction | None = None,
 ) -> CompileResult:
     """Compile a complete measure from per-staff DSL into a valid MEI 5.1 ``<measure>``."""
+    if not isinstance(staff_dsl, dict):
+        raise DSLSyntaxError("staff_dsl must be a dict of staff keys to layer DSL")
+    seen_keys: set[str] = set()
+    for raw_key in staff_dsl:
+        key = validate_staff_key(raw_key)
+        if key in seen_keys:
+            raise DSLSyntaxError(f"Duplicate staff key {key!r}")
+        seen_keys.add(key)
+
     used = set(existing_ids or ())
     used.add(measure_id)
     m_attrs: dict[str, str] = {XML_ID: measure_id, "n": str(measure_n)}

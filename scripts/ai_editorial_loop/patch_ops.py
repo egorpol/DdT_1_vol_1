@@ -20,10 +20,12 @@ from .dsl import (
     MEI_NS,
     VALID_DURS,
     XML_ID,
+    DSLSyntaxError,
     _IdAllocator,
     compile_layer_dsl,
     compile_measure_dsl,
     sync_staff_midbar_clefs,
+    validate_staff_key,
 )
 
 VALID_CLEF_SHAPES = {"G", "F", "C"}
@@ -37,6 +39,18 @@ MOVABLE_LAYER_EVENTS = {"note", "chord", "rest", "space", "beam", "tuplet", "cle
 
 class PatchError(ValueError):
     """Raised when a typed patch operation is invalid or references a missing target."""
+
+
+def _require_staff_n(value: Any, *, op: str, allow_missing: bool = False) -> str | None:
+    """Validate a patch-op ``staff_n`` as a canonical positive ASCII integer string."""
+    if value is None or value == "":
+        if allow_missing:
+            return None
+        raise PatchError(f"{op}: staff_n is required")
+    try:
+        return validate_staff_key(value)
+    except DSLSyntaxError as exc:
+        raise PatchError(f"{op}: invalid staff_n {value!r}") from exc
 
 
 def _local(tag: str) -> str:
@@ -340,8 +354,8 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
             raise PatchError(f"add_slur: enclosing measure not found for {sid!r}")
         slur_id = alloc.next_id("slur")
         attrs = {XML_ID: slur_id, "startid": f"#{sid}", "endid": f"#{eid}"}
-        if op_spec.get("staff_n"):
-            attrs["staff"] = str(op_spec["staff_n"])
+        if op_spec.get("staff_n") is not None:
+            attrs["staff"] = _require_staff_n(op_spec.get("staff_n"), op="add_slur")
         curvedir = op_spec.get("curvedir")
         if curvedir is not None:
             if curvedir not in ("above", "below"):
@@ -371,7 +385,7 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
         did = alloc.next_id("dir")
         attrs = {
             XML_ID: did,
-            "staff": str(op_spec.get("staff_n", "1")),
+            "staff": _require_staff_n(op_spec.get("staff_n", "1"), op="add_dir"),
             "place": str(op_spec.get("place", "above")),
             "tstamp": str(op_spec.get("tstamp", "1")),
         }
@@ -444,9 +458,7 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
         measure = by_id.get(mid)
         if measure is None or _local(measure.tag) != "measure":
             raise PatchError(f"replace_with_mrest: measure_id {mid!r} not found")
-        staff_n = str(op_spec.get("staff_n", ""))
-        if not staff_n:
-            raise PatchError("replace_with_mrest requires staff_n")
+        staff_n = _require_staff_n(op_spec.get("staff_n"), op="replace_with_mrest")
         staff = _ensure_staff(measure, staff_n, alloc)
         removed_ids = _collect_subtree_ids(staff) - ({staff.get(XML_ID)} if staff.get(XML_ID) else set())
         for ch in list(staff):
@@ -627,7 +639,7 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
         sid = str(op_spec.get("startid", "")).removeprefix("#")
         if sid not in by_id:
             raise PatchError(f"add_fermata: startid {sid!r} not found")
-        staff_n = str(op_spec.get("staff_n", "1"))
+        staff_n = _require_staff_n(op_spec.get("staff_n", "1"), op="add_fermata")
         fid = alloc.next_id("fm")
         ET.SubElement(measure, f"{MEI}fermata", {XML_ID: fid, "staff": staff_n, "startid": f"#{sid}"})
         return {"op": op, "fermata_id": fid, "startid": sid}
@@ -724,9 +736,10 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
             raw_ids = [single] if single else []
         if not isinstance(raw_ids, list) or not raw_ids:
             raise PatchError("set_cross_staff requires event_id or non-empty event_ids")
-        staff_n = op_spec.get("staff_n")
-        if staff_n is not None and not re.fullmatch(r"[1-9]\d*", str(staff_n)):
-            raise PatchError(f"set_cross_staff: invalid staff_n {staff_n!r}")
+        if "staff_n" not in op_spec or op_spec.get("staff_n") is None:
+            staff_n = None
+        else:
+            staff_n = _require_staff_n(op_spec.get("staff_n"), op="set_cross_staff")
         stem_dir = op_spec.get("stem_dir")
         if stem_dir is not None and stem_dir not in ("up", "down", ""):
             raise PatchError(f"set_cross_staff: invalid stem_dir {stem_dir!r}")
@@ -762,7 +775,7 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
         measure = by_id.get(mid)
         if measure is None or _local(measure.tag) != "measure":
             raise PatchError(f"replace_layer_dsl: measure_id {mid!r} not found")
-        staff_n = str(op_spec.get("staff_n", "1"))
+        staff_n = _require_staff_n(op_spec.get("staff_n", "1"), op="replace_layer_dsl")
         layer_n = str(op_spec.get("layer_n", "1"))
         dsl_text = str(op_spec.get("dsl", ""))
         staff = _ensure_staff(measure, staff_n, alloc)
@@ -860,6 +873,45 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
     raise PatchError(f"Unknown patch operation: {op!r}")
 
 
+_TIME_CONSUMING_TAGS = frozenset({"note", "chord", "rest", "mRest", "space", "mSpace"})
+_TIME_CONTAINER_TAGS = frozenset({"beam", "tuplet", "bTrem", "fTrem", "ligature"})
+_NON_TIME_TAGS = frozenset({"clef", "custos", "sb", "pb", "barLine"})
+
+
+def _flatten_layer_events(layer: ET.Element) -> list[ET.Element]:
+    """Flatten time-consuming events, recursing into beams/tuplets/tremolos/ligatures."""
+    events: list[ET.Element] = []
+
+    def _walk(container: ET.Element) -> None:
+        for child in container:
+            tag = _local(child.tag)
+            if tag in _NON_TIME_TAGS:
+                continue
+            if tag in _TIME_CONTAINER_TAGS:
+                _walk(child)
+                continue
+            if tag in _TIME_CONSUMING_TAGS:
+                events.append(child)
+
+    _walk(layer)
+    return events
+
+
+def _edge_element_matches(el: ET.Element, *, pname: str, oct_val: int) -> str | None:
+    """Return a matching note id if ``el`` is a note or chord containing ``(pname, oct)``."""
+    tag = _local(el.tag)
+    if tag == "note":
+        if (el.get("pname") or "").lower() == pname and el.get("oct") == str(oct_val) and el.get(XML_ID):
+            return el.get(XML_ID)
+        return None
+    if tag == "chord":
+        for note in el.findall(f"{MEI}note"):
+            if (note.get("pname") or "").lower() == pname and note.get("oct") == str(oct_val) and note.get(XML_ID):
+                return note.get(XML_ID)
+        return None
+    return None
+
+
 def _find_edge_matching_note(
     measure: ET.Element,
     *,
@@ -869,7 +921,11 @@ def _find_edge_matching_note(
     oct_val: int,
     edge: str,  # "first" | "last"
 ) -> str | None:
-    """Locate the first or last note of matching pitch on staff (preferring layer_n)."""
+    """Locate a matching pitch only at the true temporal edge of a layer.
+
+    Prefers ``layer_n``, then sibling layers on ``staff_n``. Never scans past
+    intervening rests, spaces, or different-pitch notes/chords.
+    """
     staff = next((st for st in measure.findall(f"{MEI}staff") if st.get("n") == str(staff_n)), None)
     if staff is None:
         return None
@@ -878,13 +934,36 @@ def _find_edge_matching_note(
         ly for ly in layers if ly.get("n") != str(layer_n)
     ]
     for ly in ordered_layers:
-        notes = [n for n in ly.iter(f"{MEI}note") if n.get(XML_ID)]
-        if edge == "last":
-            notes = list(reversed(notes))
-        for n in notes:
-            if (n.get("pname") or "").lower() == pname and n.get("oct") == str(oct_val):
-                return n.get(XML_ID)
+        events = _flatten_layer_events(ly)
+        if not events:
+            continue
+        edge_el = events[0] if edge == "first" else events[-1]
+        matched = _edge_element_matches(edge_el, pname=pname, oct_val=oct_val)
+        if matched:
+            return matched
     return None
+
+
+def _element_contains_id(el: ET.Element, note_id: str) -> bool:
+    if el.get(XML_ID) == note_id:
+        return True
+    return any(child.get(XML_ID) == note_id for child in el.iter())
+
+
+def _note_on_own_layer_edge(measure: ET.Element, note_id: str, edge: str) -> bool:
+    """True when ``note_id`` belongs to the temporal first/last event of its own layer."""
+    if not note_id:
+        return False
+    for staff in measure.findall(f"{MEI}staff"):
+        for layer in staff.findall(f"{MEI}layer"):
+            events = _flatten_layer_events(layer)
+            if not events:
+                continue
+            if not any(_element_contains_id(ev, note_id) for ev in events):
+                continue
+            edge_el = events[0] if edge == "first" else events[-1]
+            return _element_contains_id(edge_el, note_id)
+    return False
 
 
 def _reconcile_cross_bar_ties(
@@ -933,6 +1012,8 @@ def _reconcile_cross_bar_ties(
                 sid = item.get("note_id", "")
                 if sid not in by_id:
                     continue
+                if not _note_on_own_layer_edge(cur_m, sid, "last"):
+                    continue
                 target_id = _find_edge_matching_note(
                     next_m,
                     staff_n=str(item["staff"]),
@@ -950,6 +1031,8 @@ def _reconcile_cross_bar_ties(
             for item in entry.get("open_ties_in", []):
                 eid = item.get("note_id", "")
                 if eid not in by_id:
+                    continue
+                if not _note_on_own_layer_edge(cur_m, eid, "first"):
                     continue
                 source_id = _find_edge_matching_note(
                     prev_m,

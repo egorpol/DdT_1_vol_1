@@ -363,6 +363,8 @@ def _draw_ruler(raw, box, system, item):
             if flag["staff_n"] != track.staff_n:
                 continue
             x = flag.get("matched_x")
+            if x is None:
+                x = flag.get("estimated_x")
             x = system.crop_ulx + x if x is not None else (left + right) / 2
             px = (x - left) * CROP_SCALE
             for field, color, radius in (("encoded_pos", (205, 38, 40, 240), 14),
