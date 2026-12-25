@@ -1,0 +1,954 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part3_16_o_lux_beata_trinitas_corr.mei",
+      "sha256": "82105d3f79e47484f21215b86d7b45e48d45950000d79502f17aec6d364cb34e",
+      "storage": "tracked"
+    },
+    "stage0_manifest": {
+      "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage0/stage0_manifest.json",
+      "sha256": "0336164f5fcbbf88c6a9a2f3bc0ecdd8285d3e3d4820e2c67f4121c5e13e93b2",
+      "storage": "local_only"
+    },
+    "stage3_adjudications": {
+      "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage3/stage3_adjudications.json",
+      "sha256": "e11b6713f97b8adb83491778bed9c7860d94b9c3f1f86fccaf352b71f8fb8c74",
+      "storage": "local_only"
+    },
+    "stage3_findings": {
+      "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage3/stage3_audit_findings.json",
+      "sha256": "d3fd6e576a1ff857682906bb20d6db063700bd21808d73e09b3af2e7036150cf",
+      "storage": "local_only"
+    },
+    "stage3_patch_plan": {
+      "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage3/stage3_patch_plan.json",
+      "sha256": "f5f2cb94a92c21f1ec3ab74f362ea250e61c61df7b8fb85058176259998eefaa",
+      "storage": "local_only"
+    }
+  },
+  "band1_a2": {
+    "decisions": {
+      "part3_16_o_lux_beata_trinitas__w2a7674": {
+        "accidentals_verified": true,
+        "decided_utc": "2026-12-24T23:15:37.027Z",
+        "optical_override": false,
+        "status": "apply_fix"
+      },
+      "part3_16_o_lux_beata_trinitas__x1d4empr": {
+        "accidentals_verified": true,
+        "decided_utc": "2026-12-24T23:16:02.978Z",
+        "optical_override": false,
+        "status": "apply_fix"
+      }
+    },
+    "op_count": 2,
+    "ops": [
+      {
+        "note_id": "w2a7674_s2_l1_n1",
+        "oct": 3,
+        "op": "set_pitch",
+        "pname": "d"
+      },
+      {
+        "note_id": "x1d4empr_s2_l1_n1",
+        "oct": 3,
+        "op": "set_pitch",
+        "pname": "e"
+      }
+    ],
+    "source": {
+      "path": "validation/remediation/band1_a2_ops.json",
+      "sha256": "6157fe5bd1f63e19341c27cfe1e18a4a197e5d555b7f17bfd32c1218a1efd87f",
+      "storage": "tracked"
+    },
+    "target_scope": "work"
+  },
+  "catalogue": "SSWV 154",
+  "editorial_status": "ai-audited-pending-human-review",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": null,
+  "schema_version": 1,
+  "unit_count": 5,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00230_measure_annotations.xml",
+          "sha256": "482388da6584b3c44507e40a9b28be015365b9fc9d912f30210f3a301b309c45",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage0/bundles/bsb00023110_00230_bundles.json",
+          "sha256": "dbbc0483202a53338f6b6018c375e340d6785e89ecd5314d12319ec972e98c88",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage0/mei/bsb00023110_00230_stage0.mei",
+          "sha256": "e4a05565aa3470cc2e8996736c4ddf53601d29d85a0850910a21cab9f4ff3ea8",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00230_facs_zones.mei",
+          "sha256": "ebce2297bcc7e67d82d438ccf8cbe7f407a6823f43c9baef2c6a40fd896a7296",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00230_stage2.mei",
+          "sha256": "bf863ad36a7792a077f29c18c14cf1fb0c4822a47ea804f7bf6aba1c581730c8",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00230_stage2_report.json",
+          "sha256": "27b646770ca6922c9748e37a52aeaea96d50c67aebbf189e84ea1160cf77987d",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage3/bsb00023110_00230_stage3.mei",
+          "sha256": "1d1c5f241e6b2591c1376cfd0e5a30ecc539275d21c34ada807d10772dc70f2b",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 230,
+      "bsb_stem": "bsb00023110_00230",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00230_iter1_edits.json",
+              "sha256": "4651f7489d8e6bbe79d9cb2e7cf5cb8afc287ac03edc8fffe994daa7f87a5d1b",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00230_iter1_gate.json",
+              "sha256": "6d64321b91594c419fe02ad9f3dff2f536cdfb3b53878d60ea4749e3c4932469",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00230_iter1.mei",
+              "sha256": "bf863ad36a7792a077f29c18c14cf1fb0c4822a47ea804f7bf6aba1c581730c8",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00230_iter1_summary.json",
+              "sha256": "c15165b55ab7eb9e4397cb404f15618bb60739f82b91f2f7ae491680e1d2c34d",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 34,
+          "proposed_ops_count": 34
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00230"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00231_measure_annotations.xml",
+          "sha256": "203182b2718cf4e587ba50cb550e03ca3566ae1b41336b0c919b0a11f1d81737",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage0/bundles/bsb00023110_00231_bundles.json",
+          "sha256": "24bb36fb5e392084aded38d4eb3ba0f5edafad51691b3972d75c85e16ce8de98",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage0/mei/bsb00023110_00231_stage0.mei",
+          "sha256": "c9fd77cc970b1026d6355f06ef814cbb7b572e5e2eb7196456102f1641e9b715",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00231_facs_zones.mei",
+          "sha256": "ba837580333c892efc1efc0774b457665cd89d9dc3425f0593b0d4576f961e6b",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00231_stage2.mei",
+          "sha256": "d2f72e9b653687901e938077a89dea03fff4453a04e2d225d9878e7154063902",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00231_stage2_report.json",
+          "sha256": "dcfa64c31f853fed243387ec9d050a4a3fdf6f40b032057fb75e21dce03d0e16",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage3/bsb00023110_00231_stage3.mei",
+          "sha256": "3ee8201d9d47e7a1bd4b7d0eb1267af081ea8b34d3a37bcdaaa8d3d11f54a6ca",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 231,
+      "bsb_stem": "bsb00023110_00231",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00231_iter1_edits.json",
+              "sha256": "3dd0bb7131a14926c685ffc961d8fa6b5140203c5488203b5a46e5752b201e43",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00231_iter1_gate.json",
+              "sha256": "49bff669b506a4886f5ea5fe7c9a7ad0a760c921e9554fb0e4b2d4118a3f07bf",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00231_iter1.mei",
+              "sha256": "d2f72e9b653687901e938077a89dea03fff4453a04e2d225d9878e7154063902",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00231_iter1_summary.json",
+              "sha256": "3f90da52b9fb026eb35f1f0517e85fa66b74265deba96f226c7ab71df3544fbf",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 37,
+          "proposed_ops_count": 37
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00231"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00232_measure_annotations.xml",
+          "sha256": "602eb0c0cf0bbdf606edf6ecf28d86c8426ae46badfc618a0a3895c35cd7a9b7",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage0/bundles/bsb00023110_00232_bundles.json",
+          "sha256": "94e887c29775f8bceaf61f02e1e4ea1ecedfab14442f5e86490bd332ab30e9a2",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage0/mei/bsb00023110_00232_stage0.mei",
+          "sha256": "990e87f1dfada5592e5d428e5d6194a0cd513fe89f2acf387ddacb97b8a34c71",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00232_facs_zones.mei",
+          "sha256": "41fbba296ac1583bb6ecbfbbd77f874cc7046ed08c6e8968cb590b97b0d3fc58",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00232_stage2.mei",
+          "sha256": "9bb77712e847e55455d797b6edfe75ab3c4da7e4c9c2f975d0d142b8b297ef24",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00232_stage2_report.json",
+          "sha256": "d860d326cacef48da9e519cca5d8aaa0bb594de70e91d7bac3ce2aad42e3b04d",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage3/bsb00023110_00232_stage3.mei",
+          "sha256": "0c026f6fcf238b5f7f5e25b7baab6bf21ff026576c81ca1a82634d482b253c2d",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 232,
+      "bsb_stem": "bsb00023110_00232",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00232_iter1_edits.json",
+              "sha256": "001cb1aad4c979d1a0b413d66573378e4a72843c85dad32af3ce159f5194253b",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00232_iter1_gate.json",
+              "sha256": "06b15b84c4711c8355e6fc1b0f7faf27fd68bf997a558c194eb30667c5aa5a70",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00232_iter1.mei",
+              "sha256": "9bb77712e847e55455d797b6edfe75ab3c4da7e4c9c2f975d0d142b8b297ef24",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00232_iter1_summary.json",
+              "sha256": "805aa6f01c78b83ee345a2145ebdd4df9fb62da38784e0dc41022591b9df8a47",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 39,
+          "proposed_ops_count": 39
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00232"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00233_measure_annotations.xml",
+          "sha256": "253ea63b59510840dedb247f167e092245e2ba051e1dfbacd95e558e100940c4",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage0/bundles/bsb00023110_00233_bundles.json",
+          "sha256": "65c9f5ba90a28c24103f27228b9392c143871bf79246d9c1dae8644d22536022",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage0/mei/bsb00023110_00233_stage0.mei",
+          "sha256": "59b0ef6bd79de029580c96810e18ef642432a633ef0aed922ffdf7ae6fbd30e6",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00233_facs_zones.mei",
+          "sha256": "8d3925010cece346e0bfdf48fcba5ee8032074d4eee2f0cda8516ccafcf587cc",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00233_stage2.mei",
+          "sha256": "2ac986838004206951ae300d0f856b601a7a8f12ac1ea17f20a1abd5f583b760",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00233_stage2_report.json",
+          "sha256": "a75009cf94188882758c1ba79aef0fd456d0f80445dc10c2a6881e4f4d63b6d0",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage3/bsb00023110_00233_stage3.mei",
+          "sha256": "89695bba2034ff2741933fefbf23081174f6fab20c6e751d54cb3cfda1cc9943",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 233,
+      "bsb_stem": "bsb00023110_00233",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "annot": 1,
+            "other": 1
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00233_iter1_edits.json",
+              "sha256": "caeffd3f4df53c8459bb7ca772e67fbbf7a26eb31d03cacf9166875fb142de2b",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00233_iter1_gate.json",
+              "sha256": "2c4016a7b02646cff28fdbf7b81106bb5b9605b6cc4b6915a8bb90355b9de96d",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00233_iter1.mei",
+              "sha256": "2ac986838004206951ae300d0f856b601a7a8f12ac1ea17f20a1abd5f583b760",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00233_iter1_summary.json",
+              "sha256": "0b7397e79c2a14860215c4bec6f68ba58934272dcb6f656ee0122c318dcc5f0a",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 28,
+          "proposed_ops_count": 28
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "y9ypceu",
+                  "path": "annot_kb_46",
+                  "xml_id": "annot_kb_46"
+                }
+              ],
+              "other": [
+                {
+                  "kind": "xml-model"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "y9ypceu",
+              "path": "annot_kb_46",
+              "xml_id": "annot_kb_46"
+            }
+          ],
+          "other": [
+            {
+              "kind": "xml-model"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00233"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00234_measure_annotations.xml",
+          "sha256": "6286c25e7966a7ee24b4bcb275fc543b324eed5856305ec0a4e5c0d061210e76",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage0/bundles/bsb00023110_00234_bundles.json",
+          "sha256": "87e3f4e917eb29837a91287d60136d06b508822a9232b109ebcb5323877d017d",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage0/mei/bsb00023110_00234_stage0.mei",
+          "sha256": "ba4e04ad04ac9ce7190e0d0885b9c9a384ffc325fc7156b7db372af2e0c4ee0a",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00234_facs_zones.mei",
+          "sha256": "891dc71eac855ce933f074a354faf6bf6a8b03ea65e2f8218523679aafcd5e4c",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00234_stage2.mei",
+          "sha256": "26f0746e4f56ee86a52e22e8aaec7cbfcd296e6afa384a264ca3ebbd83a76f32",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00234_stage2_report.json",
+          "sha256": "e88ef669114d04bd035eaea2b9fcec22f1b5263f8d5b3a1dc5e29aee64a1dc80",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage3/bsb00023110_00234_stage3.mei",
+          "sha256": "4b3f4545c762294f24c1fea59ac581e8b9d3a11dd11b93c2b9505c45ee6fb7e3",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 234,
+      "bsb_stem": "bsb00023110_00234",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "annot": 1,
+            "clef": 2,
+            "other": 1,
+            "rest": 15
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00234_iter1_edits.json",
+              "sha256": "e63e7d6da652602cd4e3b1bc0c4e108db0902f305beafc7df60fb97c7299460b",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00234_iter1_gate.json",
+              "sha256": "d41c644619984573c51c42877669ce182d581461c92c5750221235b9286cd615",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00234_iter1.mei",
+              "sha256": "26f0746e4f56ee86a52e22e8aaec7cbfcd296e6afa384a264ca3ebbd83a76f32",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_16_o_lux_beata_trinitas/stage2/bsb00023110_00234_iter1_summary.json",
+              "sha256": "d8f7096a46e9ba979c8152fcff1ed132b49c26db54dbd7943b158f3d4aba7f8d",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 34,
+          "proposed_ops_count": 34
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "g1egg5ks",
+          "measure_n": "18",
+          "system": 4,
+          "verdict": "needs_coordinator_review"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "h1en66nx",
+          "measure_n": "19",
+          "system": 5,
+          "verdict": "needs_coordinator_review"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "critical": 2
+      },
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "h1q6eain",
+                  "path": "annot_p234_m21_split",
+                  "xml_id": "annot_p234_m21_split"
+                }
+              ],
+              "clef": [
+                {
+                  "kind": "added",
+                  "measure_id": "g131bebb",
+                  "path": "g131bebb_s1_l1_cl2_sameas_l2",
+                  "xml_id": "g131bebb_s1_l1_cl2_sameas_l2"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "g1egg5ks",
+                  "path": "g1egg5ks_s1_l1_cl4_sameas_l2",
+                  "xml_id": "g1egg5ks_s1_l1_cl4_sameas_l2"
+                }
+              ],
+              "other": [
+                {
+                  "kind": "xml-model"
+                }
+              ],
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "dspobn4",
+                  "path": "dspobn4_s1_l1_r1",
+                  "xml_id": "dspobn4_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "dspobn4",
+                  "path": "dspobn4_s1_l2_r1",
+                  "xml_id": "dspobn4_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "e13ywobk",
+                  "path": "e13ywobk_s1_l2_r1",
+                  "xml_id": "e13ywobk_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "h10n8feo",
+                  "path": "h10n8feo_s1_l1_r1",
+                  "xml_id": "h10n8feo_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "h1en66nx",
+                  "path": "h1en66nx_s1_l1_r1",
+                  "xml_id": "h1en66nx_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "h1q6eain",
+                  "path": "h1q6eain_s1_l1_r1",
+                  "xml_id": "h1q6eain_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "h1q6eain",
+                  "path": "h1q6eain_s1_l2_r1",
+                  "xml_id": "h1q6eain_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "mmfpyxg",
+                  "path": "mmfpyxg_s1_l1_r1",
+                  "xml_id": "mmfpyxg_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "mmfpyxg",
+                  "path": "mmfpyxg_s1_l1_r2",
+                  "xml_id": "mmfpyxg_s1_l1_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p29lddc",
+                  "path": "p29lddc_s1_l1_r1",
+                  "xml_id": "p29lddc_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "q1yk2eoc",
+                  "path": "q1yk2eoc_s1_l2_r1",
+                  "xml_id": "q1yk2eoc_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "w2a7674",
+                  "path": "w2a7674_s1_l1_r1",
+                  "xml_id": "w2a7674_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "w2a7674",
+                  "path": "w2a7674_s1_l2_r1",
+                  "xml_id": "w2a7674_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "x1d4empr",
+                  "path": "x1d4empr_s1_l1_r1",
+                  "xml_id": "x1d4empr_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "x1d4empr",
+                  "path": "x1d4empr_s1_l2_r1",
+                  "xml_id": "x1d4empr_s1_l2_r1"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "h1q6eain",
+              "path": "annot_p234_m21_split",
+              "xml_id": "annot_p234_m21_split"
+            }
+          ],
+          "clef": [
+            {
+              "kind": "added",
+              "measure_id": "g131bebb",
+              "path": "g131bebb_s1_l1_cl2_sameas_l2",
+              "xml_id": "g131bebb_s1_l1_cl2_sameas_l2"
+            },
+            {
+              "kind": "added",
+              "measure_id": "g1egg5ks",
+              "path": "g1egg5ks_s1_l1_cl4_sameas_l2",
+              "xml_id": "g1egg5ks_s1_l1_cl4_sameas_l2"
+            }
+          ],
+          "other": [
+            {
+              "kind": "xml-model"
+            }
+          ],
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "dspobn4",
+              "path": "dspobn4_s1_l1_r1",
+              "xml_id": "dspobn4_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "dspobn4",
+              "path": "dspobn4_s1_l2_r1",
+              "xml_id": "dspobn4_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "e13ywobk",
+              "path": "e13ywobk_s1_l2_r1",
+              "xml_id": "e13ywobk_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "h10n8feo",
+              "path": "h10n8feo_s1_l1_r1",
+              "xml_id": "h10n8feo_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "h1en66nx",
+              "path": "h1en66nx_s1_l1_r1",
+              "xml_id": "h1en66nx_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "h1q6eain",
+              "path": "h1q6eain_s1_l1_r1",
+              "xml_id": "h1q6eain_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "h1q6eain",
+              "path": "h1q6eain_s1_l2_r1",
+              "xml_id": "h1q6eain_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "mmfpyxg",
+              "path": "mmfpyxg_s1_l1_r1",
+              "xml_id": "mmfpyxg_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "mmfpyxg",
+              "path": "mmfpyxg_s1_l1_r2",
+              "xml_id": "mmfpyxg_s1_l1_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p29lddc",
+              "path": "p29lddc_s1_l1_r1",
+              "xml_id": "p29lddc_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "q1yk2eoc",
+              "path": "q1yk2eoc_s1_l2_r1",
+              "xml_id": "q1yk2eoc_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "w2a7674",
+              "path": "w2a7674_s1_l1_r1",
+              "xml_id": "w2a7674_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "w2a7674",
+              "path": "w2a7674_s1_l2_r1",
+              "xml_id": "w2a7674_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "x1d4empr",
+              "path": "x1d4empr_s1_l1_r1",
+              "xml_id": "x1d4empr_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "x1d4empr",
+              "path": "x1d4empr_s1_l2_r1",
+              "xml_id": "x1d4empr_s1_l2_r1"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00234"
+    }
+  ],
+  "work_key": "part3_16_o_lux_beata_trinitas"
+}

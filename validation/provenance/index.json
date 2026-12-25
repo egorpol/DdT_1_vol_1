@@ -1,0 +1,605 @@
+{
+  "artifacts": {
+    "band1_a2": {
+      "path": "validation/remediation/band1_a2_ops.json",
+      "sha256": "6157fe5bd1f63e19341c27cfe1e18a4a197e5d555b7f17bfd32c1218a1efd87f",
+      "storage": "tracked"
+    },
+    "works_manifest": {
+      "path": "validation/works.json",
+      "sha256": "cc0342f66eb6fe6d3c2d3079de90968ec0ce7f2bcf8cc965e8459f7f9a1a160b",
+      "storage": "tracked"
+    }
+  },
+  "band1_a2_ops_count": 183,
+  "band1_a2_work_count": 29,
+  "corrected_work_count": 10,
+  "legacy_gap_counts": {
+    "missing_editorial_ledger": 57,
+    "missing_stage0_receipt": 215,
+    "missing_stage2_receipt": 215,
+    "missing_stage3_patch_plan": 85,
+    "missing_stage3a_receipt": 57,
+    "missing_stage3b_receipt": 57,
+    "stage2_final_summary_history_mismatch": 1,
+    "stage2_post_round_unrecorded_diff": 17,
+    "stage2_summary_history_mismatch": 2,
+    "stage3_ops_file_diverges_from_plan": 4,
+    "stage3_unrecorded_diff": 139
+  },
+  "schema_version": 1,
+  "unit_count": 215,
+  "work_count": 57,
+  "works": [
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part1_01_wir_glaeuben_all.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "3790a68de63d3215b1ee008574871de328ca157a983e5e72934714fcb8f9ce58",
+      "storage": "tracked",
+      "unit_count": 6,
+      "work_key": "part1_01_wir_glaeuben_all"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part1_02_io_son_ferito.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "2d70a3f1175e95a1f7d7f8072ab233309aa2e05603702d8c533d8bb833f9780c",
+      "storage": "tracked",
+      "unit_count": 5,
+      "work_key": "part1_02_io_son_ferito"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part1_03_vater_unser.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "adc597c6fb6b4bb4433dc432470c8c8721d014b1a4e5a95bb5f2df74f1de97ff",
+      "storage": "tracked",
+      "unit_count": 9,
+      "work_key": "part1_03_vater_unser"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part1_04_ut_re_mi_fa_sol_la.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "9a713ec67d6d28b60ef7ec2ce91db5e563b38da0b76cb5cffb19f1d622c00b9f",
+      "storage": "tracked",
+      "unit_count": 8,
+      "work_key": "part1_04_ut_re_mi_fa_sol_la"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part1_05_warum_betruebst_du_dich.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "d45c22b7215de1aa4ba52c5918063f34dc8a763e0ff394d84840ae669c394ae8",
+      "storage": "tracked",
+      "unit_count": 7,
+      "work_key": "part1_05_warum_betruebst_du_dich"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part1_06_passamezzo.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "5037f02a70732dad6823703da3617810afb914640f8cbc7c922f33af5ecb825d",
+      "storage": "tracked",
+      "unit_count": 11,
+      "work_key": "part1_06_passamezzo"
+    },
+    {
+      "editorial_status": "corrected",
+      "file": "part1_07_wehe_windgen_wehe.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "a161756f15a22b81b75f83ceda992c60926b70b3b74de5cf3fe8f2e8ed0b929f",
+      "storage": "tracked",
+      "unit_count": 5,
+      "work_key": "part1_07_wehe_windgen_wehe"
+    },
+    {
+      "editorial_status": "corrected",
+      "file": "part1_08_courante.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "c719388821d1c44017d0e84fa42bf804bec392b441343e1bb576a1919fcb11a1",
+      "storage": "tracked",
+      "unit_count": 1,
+      "work_key": "part1_08_courante"
+    },
+    {
+      "editorial_status": "corrected",
+      "file": "part1_09_courante.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "90d873da81ac0194af4ca1ba1b6104fdcd2d3807c67fce7f8ffc3bc4b9acc562",
+      "storage": "tracked",
+      "unit_count": 2,
+      "work_key": "part1_09_courante"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part1_10_ach_du_feiner_reiter.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "ab368067daa81e6785f70bcfdd0accbe0ccdd8f991399e0caae63f81e4dfe8c7",
+      "storage": "tracked",
+      "unit_count": 6,
+      "work_key": "part1_10_ach_du_feiner_reiter"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part1_11_est_ce_mars.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "73674d35278b4c9f183769726a0472a22b5f0bd831b692fbc07ba10db44f98c6",
+      "storage": "tracked",
+      "unit_count": 6,
+      "work_key": "part1_11_est_ce_mars"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part1_12_da_jesus_an_dem_kreuze.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "4ec08db624a61452d51a7d3a33dce407a14da0e35ac6947a0acb9e08b2a5a95a",
+      "storage": "tracked",
+      "unit_count": 3,
+      "work_key": "part1_12_da_jesus_an_dem_kreuze"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part1_13_ich_ruf_zu_dir.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "9c69c4de9af0710978138cd3d33833705c07c34a819830001f16f94287bc721d",
+      "storage": "tracked",
+      "unit_count": 4,
+      "work_key": "part1_13_ich_ruf_zu_dir"
+    },
+    {
+      "editorial_status": "corrected",
+      "file": "part1_14_canon_01.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "74a9ebf75cb1b65b1e8ddbff750f94726885e13ec08400947e87a7887dd9c030",
+      "storage": "tracked",
+      "unit_count": 1,
+      "work_key": "part1_14_canon_01"
+    },
+    {
+      "editorial_status": "corrected",
+      "file": "part1_14_canon_02.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "434be27e1926d2ec4cfda587bbbce051da123ca03cca4da30ebc0be4953fe9c7",
+      "storage": "tracked",
+      "unit_count": 1,
+      "work_key": "part1_14_canon_02"
+    },
+    {
+      "editorial_status": "corrected",
+      "file": "part1_14_canon_03.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "113b646216c8f46faebb27d4aaa9cf2481ede9cd51529efbbbcd763db0795bd3",
+      "storage": "tracked",
+      "unit_count": 1,
+      "work_key": "part1_14_canon_03"
+    },
+    {
+      "editorial_status": "corrected",
+      "file": "part1_14_canon_04.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "dd8811a9a9370a68610018a0f644a7c564e78daa5aadbcbdc8039785656994e3",
+      "storage": "tracked",
+      "unit_count": 1,
+      "work_key": "part1_14_canon_04"
+    },
+    {
+      "editorial_status": "corrected",
+      "file": "part1_14_canon_05.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "a80a8cf37f95b5053595b4348f615ca70ae02030cd95cc7e9abe2cafd2c5d5e6",
+      "storage": "tracked",
+      "unit_count": 1,
+      "work_key": "part1_14_canon_05"
+    },
+    {
+      "editorial_status": "corrected",
+      "file": "part1_14_canon_06.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "2f8279f2d889f43eb24679e436e808305af04b569e24a6c3e469a8a2f8df8b2f",
+      "storage": "tracked",
+      "unit_count": 1,
+      "work_key": "part1_14_canon_06"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part1_14_canon_07.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "370bed5b78d3a30fe6528adc0a4e062b831b87d2f0a788b5fd48472b4cb1f3aa",
+      "storage": "tracked",
+      "unit_count": 1,
+      "work_key": "part1_14_canon_07"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part1_14_canon_08.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "7a8bd1ea058f883e1a6f8ca80a0fe93075f5304e89ff41a9ae67e841f37708a8",
+      "storage": "tracked",
+      "unit_count": 1,
+      "work_key": "part1_14_canon_08"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part1_14_canon_09.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "ddbcda6baeeb6289c3ceecbf8f8655bd86ab5c6fa871acf2d8fe5c8a1ffc4a1f",
+      "storage": "tracked",
+      "unit_count": 1,
+      "work_key": "part1_14_canon_09"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part1_14_canon_10.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "a37c190bcfb7e58c59e1219b5bca0029c340e64520501b855974617a6bb1d618",
+      "storage": "tracked",
+      "unit_count": 1,
+      "work_key": "part1_14_canon_10"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part1_14_canon_11.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "f825b408d133cfefe97fe91e1f9b894a73dc339b20dfd529d4fa0270bef6fa3e",
+      "storage": "tracked",
+      "unit_count": 1,
+      "work_key": "part1_14_canon_11"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part1_14_canon_12.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "c94e1567d108f3194789df7c88713b026256c3bded8528ae7b6e866ca6fbb6d1",
+      "storage": "tracked",
+      "unit_count": 1,
+      "work_key": "part1_14_canon_12"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part2_01_fuga_contraria.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "73ab1c5c79e1520a975151218170ec43a7170beaa772948f3d318f72f9476803",
+      "storage": "tracked",
+      "unit_count": 6,
+      "work_key": "part2_01_fuga_contraria"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part2_02_echo_ad_manuale_duplex.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "7ee839a91a4c040a96ad538e3aaaaf840e90083d5cc8b34ce71b07d368e3d741",
+      "storage": "tracked",
+      "unit_count": 4,
+      "work_key": "part2_02_echo_ad_manuale_duplex"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part2_03_fuga.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "30a3b979708e3cd5842c8e610da48a96ef15b9d9fd9096e654cd6d87eb5df8dc",
+      "storage": "tracked",
+      "unit_count": 5,
+      "work_key": "part2_03_fuga"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part2_04_herzlich_lieb.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "ae895057ac786ad841eaf63fe4fc6970d8317ae1f2a0f955524a4b733fdf1fec",
+      "storage": "tracked",
+      "unit_count": 4,
+      "work_key": "part2_04_herzlich_lieb"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part2_05_christ_lag_in_todesbanden.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "4b1108eeca5f7e73be286f33e9fde106c653e7a89b7398bef3800096e66be6f9",
+      "storage": "tracked",
+      "unit_count": 7,
+      "work_key": "part2_05_christ_lag_in_todesbanden"
+    },
+    {
+      "editorial_status": "corrected",
+      "file": "part2_06_fantasia.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "4beb8efaf4025afb2de68e2d0309360c5adc3cb13a239e301a6b6a5e0159a30f",
+      "storage": "tracked",
+      "unit_count": 5,
+      "work_key": "part2_06_fantasia"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part2_07_christe_qui_lux_es_et_dies.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "afb1e977d4b973a7e3ff8842dcfb3e830f1ad512cb5571c9dcffc9a62019f72e",
+      "storage": "tracked",
+      "unit_count": 6,
+      "work_key": "part2_07_christe_qui_lux_es_et_dies"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part2_08_cantilena_anglica_fortunae.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "92f37a739eed1156c32c8e7a708294fc74bec6d8ce84d0b80865b385b294ea7a",
+      "storage": "tracked",
+      "unit_count": 3,
+      "work_key": "part2_08_cantilena_anglica_fortunae"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part2_09_gelobet_seist_du_jesu_christ.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "58a0a7fe4a6f40fcedcf306ee74e64bb90f95ffc7831ee8427b0108adb1f393b",
+      "storage": "tracked",
+      "unit_count": 6,
+      "work_key": "part2_09_gelobet_seist_du_jesu_christ"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part2_10_allemande_soll_es_sein.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "51d9329fa6215fd2c4b1766b229a1d1940252adff8b1f5f19687410a52040bbe",
+      "storage": "tracked",
+      "unit_count": 7,
+      "work_key": "part2_10_allemande_soll_es_sein"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part2_11_allemande_also_gehts.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "fe9778e8cbba3c974f044fa1a591346c51a8d969fcf281aa7c540ea35ab80ac3",
+      "storage": "tracked",
+      "unit_count": 5,
+      "work_key": "part2_11_allemande_also_gehts"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part2_12_toccata_in_te_domine_speravi.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "dab4d013968b8dd1775921ddbcc6d93fb653e5b689dbce3d30c76bf1c36c57c5",
+      "storage": "tracked",
+      "unit_count": 5,
+      "work_key": "part2_12_toccata_in_te_domine_speravi"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_01_kyrie_dominicale.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "86b113d0691defd6912d27f900150d1592ed575734af8151eef489f44e223272",
+      "storage": "tracked",
+      "unit_count": 5,
+      "work_key": "part3_01_kyrie_dominicale"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_02_magnificat_1_toni.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "e5b7031fc380b8753314906cb54f936afef27aa083c77bb83d0c30f9ad8287b9",
+      "storage": "tracked",
+      "unit_count": 3,
+      "work_key": "part3_02_magnificat_1_toni"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_03_magnificat_2_toni.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "64a9816ed2d1e6bc53e2cb5e8d3c858045b063c51d00bca6d45d4efe9fc10201",
+      "storage": "tracked",
+      "unit_count": 3,
+      "work_key": "part3_03_magnificat_2_toni"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_04_magnificat_3_toni.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "e29e5844133e8b3a90753f0c6de8ba546cd5ed4b90f19f8f4c36d8b4d04a802a",
+      "storage": "tracked",
+      "unit_count": 4,
+      "work_key": "part3_04_magnificat_3_toni"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_05_magnificat_4_toni.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "d0f08f9a5d341a7e4513cecc5535b7055e616c5fce9fbf600fafc75d21a3d7ea",
+      "storage": "tracked",
+      "unit_count": 3,
+      "work_key": "part3_05_magnificat_4_toni"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_06_magnificat_5_toni.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "d5200ba4152294b43c79eec5cc791d4ec247d84a225eeba48a91c95b5d80c907",
+      "storage": "tracked",
+      "unit_count": 3,
+      "work_key": "part3_06_magnificat_5_toni"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_07_magnificat_6_toni.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "a0a47e327fd3cc53b8b7a569fbd8296c18fe3d3eb6b44cf17e0f9ba8418cd32e",
+      "storage": "tracked",
+      "unit_count": 3,
+      "work_key": "part3_07_magnificat_6_toni"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_08_magnificat_7_toni.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "21362f20fd6e5a44c6886576878db1076a6dc7ed5d16ef835b9f58d520cce8ce",
+      "storage": "tracked",
+      "unit_count": 3,
+      "work_key": "part3_08_magnificat_7_toni"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_09_magnificat_8_toni.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "fa944520b7da8ecfebb1cc771c176f4a2d4ce6a83f999b258dd75fec822eeb1d",
+      "storage": "tracked",
+      "unit_count": 4,
+      "work_key": "part3_09_magnificat_8_toni"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_10_magnificat_9_toni.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "67ba5cca5b9c3b10efede03400b295952a1e31052cfeca783bf62afc64f37a63",
+      "storage": "tracked",
+      "unit_count": 3,
+      "work_key": "part3_10_magnificat_9_toni"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_11_veni_redemptor_gentium.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "48b4d0ca88ddbbc6e611bf3721d578a23726d81cec5b123475f4e87bc4ec6a01",
+      "storage": "tracked",
+      "unit_count": 3,
+      "work_key": "part3_11_veni_redemptor_gentium"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_12_a_solis_ortus_cardine.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "aceccef1e49da9ac4c71e3812d61a7ff43195349db71ff42864bb8a52cde4fa3",
+      "storage": "tracked",
+      "unit_count": 4,
+      "work_key": "part3_12_a_solis_ortus_cardine"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_13_christe_qui_lux_es_et_dies.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "93609b0b73b09b8773acf277d880533061bece659662d21761299b7a9004e738",
+      "storage": "tracked",
+      "unit_count": 4,
+      "work_key": "part3_13_christe_qui_lux_es_et_dies"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_14_vita_sanctorum_decus_angelorum.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "ed5d0e43f4eb08b4b17dd457b6aaf336efc0a56ac6a7e2fe1a8fafd40830a923",
+      "storage": "tracked",
+      "unit_count": 5,
+      "work_key": "part3_14_vita_sanctorum_decus_angelorum"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_15_veni_creator_spiritus.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "bb3e6f96bb9c222af155f776b9e432a7934e3b71460f9b081e7a8b07c5f73c2f",
+      "storage": "tracked",
+      "unit_count": 3,
+      "work_key": "part3_15_veni_creator_spiritus"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_16_o_lux_beata_trinitas.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "db565212d3c91327a7ed4eb9d5fd2fd9a9300fbf12faa5c8dc5ed7a5a432da80",
+      "storage": "tracked",
+      "unit_count": 5,
+      "work_key": "part3_16_o_lux_beata_trinitas"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_17_credo_in_unum_deum.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "29cb3ba106775af4cabebf24c196def369519eebbfeba70a80e2d5b4831a8c6a",
+      "storage": "tracked",
+      "unit_count": 2,
+      "work_key": "part3_17_credo_in_unum_deum"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_18_jesus_christus_unser_heiland.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "847dc10fea538d419927a2e9306a95673dcb0a4b5d0a1247cedf4fb8b2891c4f",
+      "storage": "tracked",
+      "unit_count": 5,
+      "work_key": "part3_18_jesus_christus_unser_heiland"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_19_modus_ludendi_pleno_organo_pedaliter.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "3a51634e5fe9e426cad98d51b2ff43d550c8b475d422fb18a969cb420b5e0ba1",
+      "storage": "tracked",
+      "unit_count": 1,
+      "work_key": "part3_19_modus_ludendi_pleno_organo_pedaliter"
+    },
+    {
+      "editorial_status": "ai-audited-pending-human-review",
+      "file": "part3_20_modus_pleno_organo_pedaliter_benedicamus.json",
+      "ledger_head_sha256": null,
+      "provenance_tier": "legacy_with_recorded_gaps",
+      "sha256": "eed8ef72deaea22e5c0d6ff50b33614a861768d33d70b7e0c80a12208e27ed69",
+      "storage": "tracked",
+      "unit_count": 1,
+      "work_key": "part3_20_modus_pleno_organo_pedaliter_benedicamus"
+    }
+  ]
+}

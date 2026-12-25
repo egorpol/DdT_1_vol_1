@@ -459,18 +459,16 @@ def test_patch_ops_position_gate_partial_hold_writes_position_holds_json(tmp_pat
 
 
 def test_post_stage2_position_flags_are_advisory_never_retry(tmp_path):
-    mei = tmp_path / "p01_iter1.mei"
-    mei.write_text("<mei/>", encoding="utf-8")
-    last_summary = {
-        "gate_passed": True,
-        "blocking_error_count": 0,
-        "camat_warning_count": 0,
-        "musical_lint_warning_count": 0,
-        "systems_needing_retry": [],
-        "suppressed_retry_warnings": {},
-    }
+    from test_pipeline_optimizations import write_stage2_round
+
+    unit = "bsb00023110_00025"
+    stage0 = tmp_path / "input.mei"
+    stage0.write_bytes(b"<mei/>")
+    mei, last_summary = write_stage2_round(tmp_path, tmp_path, unit, stage0, stage0.read_bytes())
+    flags = tmp_path / "p01_position_flags.json"
+    flags.write_text("{}", encoding="utf-8")
     pos_chk = {
-        "flags_json": str(tmp_path / "p01_position_flags.json"),
+        "flags_json": str(flags),
         "threshold": 0.70,
         "breve_threshold": 0.50,
         "total_measures": 20,
@@ -479,8 +477,11 @@ def test_post_stage2_position_flags_are_advisory_never_retry(tmp_path):
     }
     rep = s2c.finalize_page_stage2(
         tmp_path,
-        bsb_stem="bsb00023110_00025",
-        unit_stem="bsb00023110_00025",
+        bsb_stem=unit,
+        unit_stem=unit,
+        stage0_mei=stage0,
+        model="test",
+        root=tmp_path,
         page_num=25,
         current_mei=mei,
         history=[last_summary],

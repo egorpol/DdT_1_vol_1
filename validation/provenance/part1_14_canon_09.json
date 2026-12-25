@@ -1,0 +1,205 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part1_14_canon_09_corr.mei",
+      "sha256": "2448b7fdee84ea5dde9679f6de4326e55d75b509e7bc0e4a8ce95d1d5bffdcb2",
+      "storage": "tracked"
+    }
+  },
+  "band1_a2": {
+    "decisions": {
+      "part1_14_canon_09__c139fb98": {
+        "accidentals_verified": true,
+        "decided_utc": "2026-12-24T15:58:05.448Z",
+        "optical_override": false,
+        "status": "apply_fix"
+      }
+    },
+    "op_count": 1,
+    "ops": [
+      {
+        "annot_id": "ann_part1_14_canon_09_2",
+        "op": "update_editorial_annot",
+        "resp": "#resp.editor",
+        "text": "Final measure holds a diplomatic longa (dur='long', 16 quarters) in 4/2 cut time (metcon='false')."
+      }
+    ],
+    "source": {
+      "path": "validation/remediation/band1_a2_ops.json",
+      "sha256": "6157fe5bd1f63e19341c27cfe1e18a4a197e5d555b7f17bfd32c1218a1efd87f",
+      "storage": "tracked"
+    },
+    "target_scope": "work"
+  },
+  "catalogue": "SSWV 123",
+  "editorial_status": "ai-audited-pending-human-review",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": null,
+  "schema_version": 1,
+  "unit_count": 1,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_bundles_json": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage0/part1_14_canon_09/part1_14_canon_09_stage0_bundles.json",
+          "sha256": "29939f8add2dd3a3d8b393f7494abfc54112d9ce1a17264242b6868a330a125a",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage0/part1_14_canon_09/part1_14_canon_09_stage0.mei",
+          "sha256": "b7190b7f934b4a81b77dad6c9e17b54e541552ccf53c9d775257cd699ae1c908",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00101.mei",
+          "sha256": "4cbb9a63c9d7a8177575fe80fa1d892080470e29ef02f54702903864faa5d6ee",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_09_stage2.mei",
+          "sha256": "a27010e0510e36a157e1b61fcea55c4608741c4ff6fbc592726fa1a036cf8cf4",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_09_stage2_report.json",
+          "sha256": "d12583dd6da2ee7b990c3727e369a4e3faedee9f63ca1d32bb727e2add38dadf",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage3/part1_14_canon_09_stage3.mei",
+          "sha256": "29f1bb311fe0fadd31e118b574157cf223cd63f9aa238f4bacc4f62312a74368",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 101,
+      "bsb_stem": "bsb00023110_00101",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "stage2_post_round_unrecorded_diff",
+          "round": "iter3"
+        },
+        {
+          "kind": "missing_stage3_patch_plan"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_09_iter1_edits.json",
+              "sha256": "8f2978bf9d7c9473d2988c7e4ef4cd0bdee8325d49c276482a09cd244a983f78",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_09_iter1_gate.json",
+              "sha256": "3a0bab8ed476c3fe8a8812e96c6403fce1a82a2c685a3d480dea09bfef7c1b91",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_09_iter1.mei",
+              "sha256": "d9c328918d3bb03b66c061daf49e33c79042e64c48920757a2c84df52bc7369a",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_09_iter1_summary.json",
+              "sha256": "7135fa4d5acef9b62569075a1222e380b042f8d6b573d8bcfb71989d9634cfb4",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 15,
+          "proposed_ops_count": 15
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_09_iter2_edits.json",
+              "sha256": "06765636865b21bccfc044b3dc0fe3400a60fd9ee55e0eabb611dcd3ee8ec54e",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_09_iter2_gate.json",
+              "sha256": "77b0d855b630ee6e9c217ac4005ff744d25d4c070b9a62aa81ad01d0f9801327",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_09_iter2.mei",
+              "sha256": "70816b3813d89552295c8893f04f62282027e007649b805a0067f50d92ba2555",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_09_iter2_summary.json",
+              "sha256": "47cf68af2784b2cf17675e118ab69f61f1028563b918b2d9fcf4b507d26965b3",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 1,
+          "proposed_ops_count": 1
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_09_iter3_edits.json",
+              "sha256": "3aed263d470d67b1a990935348b474e97c101499d7af19e8daaf1fd84537c068",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_09_iter3_gate.json",
+              "sha256": "0cab3619dfc4ca4051004d60fe844fc4e2e3076933c687451b71e71ac335c422",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_09_iter3.mei",
+              "sha256": "70816b3813d89552295c8893f04f62282027e007649b805a0067f50d92ba2555",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_09_iter3_summary.json",
+              "sha256": "055a5c31faed8e0697259a0202d09f869f40baed16bfd06b2c43fb5b93bcc714",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter3",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {},
+      "stage3_replay": {
+        "attempts": {
+          "stage2_baseline": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "part1_14_canon_09"
+    }
+  ],
+  "work_key": "part1_14_canon_09"
+}

@@ -1,0 +1,181 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part1_14_canon_07_corr.mei",
+      "sha256": "6534197433d0c70e65692e34435780d419dfb0f3d6d27786ccb127be8cab7f54",
+      "storage": "tracked"
+    }
+  },
+  "band1_a2": null,
+  "catalogue": "SSWV 121",
+  "editorial_status": "ai-audited-pending-human-review",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": null,
+  "schema_version": 1,
+  "unit_count": 1,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_bundles_json": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage0/part1_14_canon_07/part1_14_canon_07_stage0_bundles.json",
+          "sha256": "bfda2eb3c49dc982c4c8c8a2731df9796c6ddc8d06cd4e013cf84b6ebb8ad609",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage0/part1_14_canon_07/part1_14_canon_07_stage0.mei",
+          "sha256": "169052ae5861a13fe4fdec7a4d1982b83656f0ad232a9bda72c9821658d08e1e",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00100.mei",
+          "sha256": "605a5253245cff768fa19f72dfa304f40f07447fda208f5596d4f9c3a299d017",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_07_stage2.mei",
+          "sha256": "4640e0f443b716defa187ef498752bf3d22e5d6526bf8614033d2017f04d9d71",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_07_stage2_report.json",
+          "sha256": "4efd48d9c982963e4c50c45098d579b841db70f7ffafcd64695cb09829735cfe",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage3/part1_14_canon_07_stage3.mei",
+          "sha256": "3363085bd13032537bbd79233ad8921268261a25e49089fd3c2a2f6f034b4602",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 100,
+      "bsb_stem": "bsb00023110_00100",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "stage2_post_round_unrecorded_diff",
+          "round": "iter3"
+        },
+        {
+          "kind": "missing_stage3_patch_plan"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_07_iter1_edits.json",
+              "sha256": "03cc20a196e7061de17952fa060318af60524f0e838a3c73006a87b758dca07b",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_07_iter1_gate.json",
+              "sha256": "d0c06b45d6f99195e1249919395ea6bd166d3552c95dae0a88a38c466dc6fef9",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_07_iter1.mei",
+              "sha256": "313a6e04201148dd3636c8905865d08cd5a557535a73320e948a911db0b914cd",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_07_iter1_summary.json",
+              "sha256": "c46881b09e55a6bbc773e3d9b18341eb4ab566ba829a5335e27ca2a1001306ea",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 14,
+          "proposed_ops_count": 14
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_07_iter2_edits.json",
+              "sha256": "6d8f75d1b8062e42c6630fc6073369961123bd25b0dfa018acce5a52707e0729",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_07_iter2_gate.json",
+              "sha256": "894cb2a746bd62a9516fabde9e717b83f4c6975a7ee359837c20c0d32b8541e4",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_07_iter2.mei",
+              "sha256": "313a6e04201148dd3636c8905865d08cd5a557535a73320e948a911db0b914cd",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_07_iter2_summary.json",
+              "sha256": "847b29a13a2bf2f9f8ae5761af6363ebd730bf807a2f831fc7d825a6175189a9",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_07_iter3_edits.json",
+              "sha256": "3bec1504463a86ef1c5928e5bd8e1ce7bfcbc81dc0a2264b752f63897d87f0ba",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_07_iter3_gate.json",
+              "sha256": "eee4d163bbb051e5f6cd374d66a08ea569b87489a62f03ff4910c38f1f199a52",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_07_iter3.mei",
+              "sha256": "313a6e04201148dd3636c8905865d08cd5a557535a73320e948a911db0b914cd",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_07_iter3_summary.json",
+              "sha256": "431ae470d903998bbd2d7caa69364903e8f7a4a70603f5e07324e213d629bdbb",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter3",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {},
+      "stage3_replay": {
+        "attempts": {
+          "stage2_baseline": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "part1_14_canon_07"
+    }
+  ],
+  "work_key": "part1_14_canon_07"
+}

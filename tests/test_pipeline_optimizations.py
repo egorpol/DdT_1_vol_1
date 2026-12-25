@@ -28,6 +28,39 @@ import stage2_apply_and_gate as s2g
 from ai_editorial_loop import stage2_workflow_common as s2c
 from ai_editorial_loop import stage3_adjudication_common as s3c
 
+from edition_pipeline.exceptions import ReceiptVerificationError, ReplayMismatchError
+from edition_pipeline.fingerprints import sha256_file, sha256_json
+from edition_pipeline.receipts import build_stage2_round_receipt, verify_stage2_receipt, verify_stage3b_receipt, write_receipt
+
+
+def write_stage2_round(root, out_dir, unit, stage0, data, *, label="iter1", passed=True, retries=None):
+    """Write a small but fully bound Stage 2 round for workflow and publication tests."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    prefix = f"{unit}_{label}"
+    files = {"input": stage0, "output": out_dir / f"{prefix}.mei"}
+    for role in ("edits", "accepted_ops", "gate", "summary", "bundles"):
+        files[role] = out_dir / f"{prefix}_{role}.json"
+    for role, value in (("edits", {}), ("accepted_ops", []), ("gate", {"passed": passed}), ("bundles", [])):
+        files[role].write_text(json.dumps(value), encoding="utf-8")
+    files["output"].write_bytes(data)
+    fingerprints = {
+        "input_sha256": sha256_file(stage0), "edits_sha256": sha256_file(files["edits"]),
+        "accepted_ops_count": 0, "accepted_ops_sha256": sha256_json([]),
+        "output_sha256": sha256_file(files["output"]), "gate_report_sha256": sha256_file(files["gate"]),
+    }
+    summary = {
+        **fingerprints, "unit_id": unit, "round_label": label, "out_mei": str(files["output"]),
+        "gate_json": str(files["gate"]), "ops_applied": 0, "gate_passed": passed,
+        "blocking_error_count": int(not passed), "systems_needing_retry": retries or [],
+    }
+    files["summary"].write_text(json.dumps(summary), encoding="utf-8")
+    receipt = build_stage2_round_receipt(
+        root=root, unit_id=unit, round_label=label, artifacts=files,
+        status="verified" if passed else "failed", **fingerprints,
+    )
+    write_receipt(out_dir / f"{prefix}_receipt.json", receipt)
+    return files["output"], summary
+
 
 # ---------------------------------------------------------------------------
 # Optimization 1 & 2: @metcon="false" filter & soft-lint 1-verify-round cap
@@ -370,65 +403,68 @@ def test_stage2_manifest_selection_resume_and_finalize(tmp_path: Path) -> None:
         s2c.select_manifest_units(manifest, pages=[111])
 
     out_dir = tmp_path / "stage2"
-    cur_mei = tmp_path / "iter2.mei"
-    cur_mei.write_text("<mei/>", encoding="utf-8")
+    unit = "bsb00023110_00109"
+    stage0 = tmp_path / "stage0.mei"
+    data = b"<mei/>\r\n"
+    stage0.write_bytes(data)
+    iter1, summary1 = write_stage2_round(tmp_path, out_dir, unit, stage0, data, retries=[2])
+    iter2, summary2 = write_stage2_round(tmp_path, out_dir, unit, iter1, data, label="iter2", retries=[2])
+    kwargs = {"bsb_stem": unit, "unit_stem": unit, "page_num": 109,
+              "stage0_mei": stage0, "model": "recorded", "root": tmp_path}
+    resume = {"root": tmp_path, "stage0_mei": stage0, "model": "recorded"}
+    receipt_path = out_dir / f"{unit}_stage2_receipt.json"
+    canonical = out_dir / f"{unit}_stage2.mei"
+    incomplete = out_dir / f"{unit}_stage2_incomplete.mei"
 
-    # 1. No-op stop with remaining verified warning keeps converged=False, sets completed=True & stopped_reason="noop_stop",
-    #    and allows resume to skip the completed gate-passed unit.
     rep = s2c.finalize_page_stage2(
-        out_dir,
-        bsb_stem="bsb00023110_00109",
-        unit_stem="bsb00023110_00109",
-        page_num=109,
-        current_mei=cur_mei,
-        history=[{"round_label": "iter1"}, {"round_label": "iter2", "gate_passed": True}],
-        last_summary={"gate_passed": True, "blocking_error_count": 0, "systems_needing_retry": [2]},
-        active_systems=[],
-        noop_stopped_systems={2},
+        out_dir, **kwargs, current_mei=iter2, history=[summary1, summary2],
+        last_summary=summary2, active_systems=[], noop_stopped_systems={2},
     )
     assert rep["converged"] is False
     assert rep["completed"] is True
     assert rep["stopped_reason"] == "noop_stop"
     assert rep["noop_stopped_systems"] == [2]
-    assert s2c.is_unit_already_converged(out_dir, "bsb00023110_00109") is not None
+    assert verify_stage2_receipt(receipt_path, root=tmp_path)["status"] == "completed_with_review"
+    assert canonical.read_bytes() == data
+    assert s2c.is_unit_already_converged(out_dir, unit, **resume) is not None
 
-    # 2. Clean convergence sets converged=True, completed=True, stopped_reason="clean".
+    rep_incomplete = s2c.finalize_page_stage2(
+        out_dir, **kwargs, current_mei=iter2, history=[summary1, summary2],
+        last_summary=summary2, active_systems=[2], noop_stopped_systems=set(),
+    )
+    assert rep_incomplete["completed"] is False
+    assert rep_incomplete["stopped_reason"] == "max_rounds"
+    assert Path(rep_incomplete["final_mei"]) == incomplete
+    assert incomplete.read_bytes() == data
+    assert not canonical.exists()
+    assert verify_stage2_receipt(receipt_path, root=tmp_path, require_completed=False)["status"] == "incomplete"
+    assert s2c.is_unit_already_converged(out_dir, unit, **resume) is None
+
+    iter1, summary1 = write_stage2_round(tmp_path, out_dir, unit, stage0, data)
     rep_clean = s2c.finalize_page_stage2(
-        out_dir,
-        bsb_stem="bsb00023110_00110",
-        unit_stem="bsb00023110_00110",
-        page_num=110,
-        current_mei=cur_mei,
-        history=[{"round_label": "iter1", "gate_passed": True}],
-        last_summary={"gate_passed": True, "blocking_error_count": 0, "systems_needing_retry": []},
-        active_systems=[],
-        noop_stopped_systems=set(),
+        out_dir, **kwargs, current_mei=iter1, history=[summary1],
+        last_summary=summary1, active_systems=[], noop_stopped_systems=set(),
     )
-    assert rep_clean["converged"] is True
-    assert rep_clean["completed"] is True
+    assert rep_clean["converged"] and rep_clean["completed"]
     assert rep_clean["stopped_reason"] == "clean"
+    assert not incomplete.exists()
 
-    # 3. Page-level blocking error reports stopped_reason="page_blocking_error" (not "max_rounds").
+    iter1, summary1 = write_stage2_round(tmp_path, out_dir, unit, stage0, data, passed=False)
     rep_block = s2c.finalize_page_stage2(
-        out_dir,
-        bsb_stem="bsb00023110_00112",
-        unit_stem="bsb00023110_00112",
-        page_num=112,
-        current_mei=cur_mei,
-        history=[{"round_label": "iter1", "gate_passed": False}],
-        last_summary={"gate_passed": False, "blocking_error_count": 1, "systems_needing_retry": []},
-        active_systems=[],
-        noop_stopped_systems=set(),
+        out_dir, **kwargs, current_mei=iter1, history=[summary1],
+        last_summary=summary1, active_systems=[], noop_stopped_systems=set(),
     )
-    assert rep_block["converged"] is False
     assert rep_block["completed"] is False
     assert rep_block["stopped_reason"] == "page_blocking_error"
+    assert not canonical.exists()
+    assert verify_stage2_receipt(receipt_path, root=tmp_path, require_completed=False)["status"] == "failed"
+    with pytest.raises(ReceiptVerificationError, match="failed"):
+        verify_stage2_receipt(receipt_path, root=tmp_path)
 
-    # Legacy pre-canon stage2 reports without top-level unit_id must still resume cleanly.
     legacy = dict(rep_clean)
-    legacy.pop("unit_id", None)
+    legacy.pop("unit_id")
     compact = s2c.compact_page_outcome(legacy, skipped=True)
-    assert compact["unit_id"] == "bsb00023110_00110"
+    assert compact["unit_id"] == unit
     assert compact["skipped"] is True
 
 
@@ -448,8 +484,11 @@ def test_workflow_scripts_parse_and_common_modules_are_pure_stdlib() -> None:
         proc = subprocess.run(
             [
                 sys_py,
-                "-c",
+                "-S", "-c",
                 "import sys; sys.path.insert(0, 'scripts'); "
+                "import edition_pipeline, edition_pipeline.exceptions, edition_pipeline.fingerprints; "
+                "import edition_pipeline.receipts, edition_pipeline.ledger, edition_pipeline.audit_trail; "
+                "assert 'edition_pipeline.replay' not in sys.modules; "
                 "import ai_editorial_loop.stage2_workflow_common as a; "
                 "import ai_editorial_loop.stage3_adjudication_common as b; "
                 "print('STDLIB_OK', bool(a.SYSTEM_REPAIR_SCHEMA), bool(b.ADJUDICATION_SCHEMA))",
@@ -547,6 +586,8 @@ def test_stage3_adjudication_real_data_grouping_neighbors_and_aggregation(tmp_pa
         total_input_findings=total_findings,
         stage3_dir=out_s3,
     )
+    receipt = verify_stage3b_receipt(out_s3 / "stage3b_adjudication_receipt.json")
+    assert receipt["artifacts"]["patch_plan"]["sha256"] == sha256_file(Path(rollup["patch_plan_json"]))
     assert rollup["counts_by_verdict"]["confirmed"] == 1
     assert rollup["counts_by_verdict"]["false_positive"] == 1
     assert rollup["counts_by_verdict"]["needs_coordinator_review"] == 1
@@ -728,7 +769,9 @@ def test_publish_work_end_to_end_real_stage3_page_in_tmp_root(tmp_path: Path) ->
     s3_dir = fake_root / "stage3"
     s3_dir.mkdir(parents=True)
 
-    shutil.copyfile(real_s3_mei, s3_dir / "bsb00023110_00076_stage3.mei")
+    s3_mei = s3_dir / "bsb00023110_00076_stage3.mei"
+    raw_stage3 = real_s3_mei.read_bytes()
+    s3_mei.write_bytes(raw_stage3)
     shutil.copyfile(ROOT / "scripts/build_site.py", fake_root / "scripts/build_site.py")
     for site_file in ("index.html", "viewer.css", "viewer.js", "player.js", "sound-choice.js", "tempo-map.js"):
         shutil.copyfile(ROOT / "site" / site_file, fake_root / "site" / site_file)
@@ -748,9 +791,38 @@ def test_publish_work_end_to_end_real_stage3_page_in_tmp_root(tmp_path: Path) ->
         "staff_roles": {"1": "organ_upper", "2": "organ_lower"},
     }
 
+    missing = pw.publish_work(spec, root=fake_root, dry_run=True)
+    assert missing["steps"]["replay_gate"]["passed"] is False
+    assert "stage2_dir" in missing["steps"]["replay_gate"]["error"]
+
+    stage0 = fake_root / "stage0.mei"
+    stage0.write_bytes(raw_stage3)
+    s2_dir = fake_root / "stage2"
+    unit = "bsb00023110_00076"
+    round_output, summary = write_stage2_round(fake_root, s2_dir, unit, stage0, raw_stage3)
+    s2c.finalize_page_stage2(
+        s2_dir, bsb_stem=unit, unit_stem=unit, page_num=76, stage0_mei=stage0, model="test",
+        root=fake_root, current_mei=round_output, history=[summary], last_summary=summary,
+        active_systems=[], noop_stopped_systems=set(),
+    )
+    s3_mei.write_bytes(raw_stage3.replace(b"<mei ", b'<mei extra="unrecorded" ', 1))
+    with pytest.raises(ReplayMismatchError, match="unrecorded"):
+        pw.publish_work(spec, root=fake_root, skip_reports=True, skip_site=True)
+    assert b'extra="unrecorded"' in s3_mei.read_bytes()
+    s3_mei.write_bytes(raw_stage3)
+
     # 1. Dry-run writes nothing.
     dry = pw.publish_work(spec, root=fake_root, dry_run=True)
     assert dry["dry_run"] is True
+    assert dry["steps"]["replay_gate"]["passed"] is True
+    receipt = s2_dir / f"{unit}_stage2_receipt.json"
+    receipt_data = receipt.read_bytes()
+    receipt.unlink()
+    assert not pw.publish_work(spec, root=fake_root, dry_run=True)["steps"]["replay_gate"]["passed"]
+    assert pw.publish_work(
+        spec, root=fake_root, dry_run=True, require_stage2_receipts=False,
+    )["steps"]["replay_gate"]["passed"]
+    receipt.write_bytes(receipt_data)
     assert dry["steps"]["manifests"]["build_site"] == "insert"
     assert not (fake_root / "01_scheidt_tabulatura_nova_final/part2_99_courante_smoke_corr.mei").exists()
 
@@ -775,6 +847,9 @@ def test_publish_work_end_to_end_real_stage3_page_in_tmp_root(tmp_path: Path) ->
     assert out["steps"]["build_site"]["works_with_mei"] == 1
     assert (tmp_path / "_site_out/mei/part2_99_courante_smoke_corr.mei").is_file()
 
+    first_work = Path(out["output_mei"]).read_bytes()
+    assert s3_mei.read_bytes() == raw_stage3
+
     # 3. Second run is strictly idempotent ("update" across all 3 manifests).
     out2 = pw.publish_work(
         spec,
@@ -782,7 +857,32 @@ def test_publish_work_end_to_end_real_stage3_page_in_tmp_root(tmp_path: Path) ->
         skip_reports=True,
         skip_site=True,
     )
+    assert out2["steps"]["replay_gate"]["passed"] is True
+    assert s3_mei.read_bytes() == raw_stage3
+    assert Path(out2["output_mei"]).read_bytes() == first_work
     assert out2["steps"]["manifests"] == {
+        "editorial_works": "update",
+        "works": "update",
+        "build_site": "update",
+    }
+
+    # 4. --skip-assemble republishes an existing assembled MEI cleanly without stage2_dir/stage3_dir.
+    repub_spec = {k: v for k, v in spec.items() if k != "stage3_dir"}
+    repub_dry = pw.publish_work(repub_spec, root=fake_root, dry_run=True, skip_assemble=True)
+    assert repub_dry["steps"]["replay_gate"]["passed"] is True
+    assert repub_dry["steps"]["replay_gate"]["skipped"] is True
+    repub = pw.publish_work(
+        repub_spec,
+        root=fake_root,
+        skip_assemble=True,
+        skip_work_rest_fix=True,
+        skip_gate=True,
+        skip_reports=True,
+        skip_site=True,
+    )
+    assert repub["steps"]["replay_gate"]["passed"] is True
+    assert repub["steps"]["replay_gate"]["skipped"] is True
+    assert repub["steps"]["manifests"] == {
         "editorial_works": "update",
         "works": "update",
         "build_site": "update",

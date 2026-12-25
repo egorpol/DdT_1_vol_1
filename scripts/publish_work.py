@@ -2,7 +2,8 @@
 """Bundle post-Stage-3 work finalization into one deterministic, idempotent command.
 
 Executes the full publication pipeline under LC_NUMERIC=C:
-  1. Polish rest placements on Stage 3 page MEIs (fix_rest_placements) + verify 0 exact SVG collisions
+  0. Verify Stage 3 against Stage 2 receipts and the editorial ledger
+  1. Polish rest placements on staged copies of Stage 3 page MEIs (fix_rest_placements) + verify 0 exact SVG collisions
   2. Assemble publication-profile work MEI (assemble_work_mei) + regenerate whole-work @accid.ges
   3. Polish rest placements on assembled work MEI + verify 0 exact SVG rest collisions
   4. Run full work-mode deterministic gate (XML, RELAX NG, Schematron, CAMAT, @accid.ges, musical_lint, Verovio)
@@ -21,8 +22,10 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +34,9 @@ if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
 
 from ai_editorial_loop.locale_guard import ensure_c_locale
+from edition_pipeline.exceptions import LedgerError, ReplayMismatchError
+from edition_pipeline.fingerprints import sha256_bytes
+from edition_pipeline.ledger import LEDGER_FILENAME
 
 WORK_ID_RE = re.compile(r"^[a-z0-9_]+$")
 DEFAULT_CANVAS_PREFIX = "https://api.digitale-sammlungen.de/iiif/presentation/v2/bsb00023110/canvas/"
@@ -391,6 +397,10 @@ def publish_work(
     position_decisions: Path | None = None,
     allow_unresolved_position_flags: bool = False,
     skip_position_gate: bool = False,
+    ledger_path: Path | None = None,
+    expected_ledger_head: str | None = None,
+    skip_replay_gate: bool = False,
+    require_stage2_receipts: bool = True,
     site_out: Path | None = None,
     gate_json_out: Path | None = None,
 ) -> dict[str, Any]:
@@ -451,6 +461,12 @@ def publish_work(
     else:
         input_meis = []
 
+    output_paths = [out_mei]
+    if gate_json_out is not None and not skip_gate:
+        output_paths.append(gate_json_out.resolve())
+    if any(output == source or (output.is_file() and source.is_file() and output.samefile(source))
+           for output in output_paths for source in input_meis):
+        raise ValueError("Publication outputs must be separate from the Stage 3 inputs")
     if not skip_assemble:
         if len(input_meis) != len(pages):
             raise ValueError(f"input_meis count ({len(input_meis)}) must match pages count ({len(pages)})")
@@ -491,6 +507,54 @@ def publish_work(
             unit_stems=unit_stems or None,
         )
     )
+
+    result["steps"]["position_gate"] = position_gate_report
+    if not dry_run and not position_gate_report.get("passed", True) and not allow_unresolved_position_flags:
+        flag_n = position_gate_report.get("unresolved_flag_count", 0)
+        hold_n = position_gate_report.get("unresolved_hold_count", 0)
+        sample_ids = [
+            f"{r.get('unit_id')}:{r.get('measure_id')}(m.{r.get('measure_n')})"
+            for r in (position_gate_report.get("unresolved_flags", []) + position_gate_report.get("unresolved_holds", []))[:5]
+        ]
+        raise RuntimeError(
+            f"Position gate FAILED for {work_key}: {flag_n} unresolved Stage-2 flag(s) and "
+            f"{hold_n} unresolved pitch-edit hold(s) lack recorded decisions in position_decisions.json "
+            f"(examples: {', '.join(sample_ids)}). Record decisions or pass --allow-unresolved-position-flags."
+        )
+
+    replay_gate = {
+        "passed": True,
+        "skipped": True,
+        "reason": "skip_assemble" if skip_assemble else "skip_replay_gate",
+    }
+    if not skip_replay_gate and not skip_assemble:
+        from edition_pipeline.replay import verify_work_stage3_replay
+
+        try:
+            if ledger_path is None and spec.get("ledger_path"):
+                ledger_path = Path(spec["ledger_path"])
+            if ledger_path is None:
+                ledger_dir = stage3_dir or (input_meis[0].parent if input_meis else None)
+                if ledger_dir is not None:
+                    candidates = [ledger_dir / LEDGER_FILENAME, ledger_dir.parent / LEDGER_FILENAME]
+                    existing = [path for path in candidates if path.exists() or path.is_symlink()]
+                    if len(existing) > 1:
+                        raise LedgerError("Multiple default ledgers found. Supply --ledger.")
+                    ledger_path = next(iter(existing), None)
+            replay_gate = verify_work_stage3_replay(
+                input_meis, work_key=work_key, stage2_dir=stage2_dir,
+                ledger_path=(root / ledger_path) if ledger_path is not None else None,
+                expected_ledger_head=(expected_ledger_head if expected_ledger_head is not None
+                                      else spec.get("expected_ledger_head")),
+                require_stage2_receipts=require_stage2_receipts, root=root,
+            )
+        except (ReplayMismatchError, LedgerError) as exc:
+            if not dry_run:
+                raise
+            replay_gate = {"passed": False, "error": str(exc), **getattr(exc, "report", {})}
+            if isinstance(exc, ReplayMismatchError) and exc.diffs:
+                replay_gate["diffs"] = exc.diffs
+    result["steps"]["replay_gate"] = replay_gate
 
     if dry_run:
         manifest_plan = {}
@@ -536,6 +600,7 @@ def publish_work(
             )
         result["steps"] = {
             "position_gate": position_gate_report,
+            "replay_gate": replay_gate,
             "page_rest_fix": "skip" if (skip_page_rest_fix or skip_assemble) else f"would polish {len(input_meis)} page MEI(s)",
             "assemble": "skip" if skip_assemble else f"would assemble {len(input_meis)} page(s) -> {out_rel_portable}",
             "work_rest_fix": "skip" if skip_work_rest_fix else f"would polish {out_rel_portable} and verify 0 SVG collisions",
@@ -548,64 +613,66 @@ def publish_work(
         result["elapsed_s"] = round(time.monotonic() - t0, 2)
         return result
 
-    result["steps"]["position_gate"] = position_gate_report
-    if not position_gate_report.get("passed", True) and not allow_unresolved_position_flags:
-        flag_n = position_gate_report.get("unresolved_flag_count", 0)
-        hold_n = position_gate_report.get("unresolved_hold_count", 0)
-        sample_ids = [
-            f"{r.get('unit_id')}:{r.get('measure_id')}(m.{r.get('measure_n')})"
-            for r in (position_gate_report.get("unresolved_flags", []) + position_gate_report.get("unresolved_holds", []))[:5]
-        ]
-        raise RuntimeError(
-            f"Position gate FAILED for {work_key}: {flag_n} unresolved Stage-2 flag(s) and "
-            f"{hold_n} unresolved pitch-edit hold(s) lack recorded decisions in position_decisions.json "
-            f"(examples: {', '.join(sample_ids)}). Record decisions or pass --allow-unresolved-position-flags."
-        )
-
     import assemble_work_mei
     import fix_rest_placements
     from ai_editorial_loop.gate import run_deterministic_gate
 
-    # 1. Stage 3 page-level rest placement polish + exact SVG collision verification.
-    if not skip_page_rest_fix and not skip_assemble:
-        page_reports = []
-        for p_mei in input_meis:
-            out_bytes, rep = fix_rest_placements.optimize_rest_placements(p_mei)
-            _atomic_write_bytes(p_mei, out_bytes)
-            colls = count_exact_svg_rest_collisions(out_bytes)
-            page_reports.append({
-                "file": p_mei.name,
-                "rests": rep["total_rendered_rests"],
-                "ho_edits": rep["ho_edits"],
-                "loc_edits": rep["loc_edits"],
-                "exact_svg_collisions": len(colls),
-            })
-            if colls and not allow_rest_collisions:
-                raise RuntimeError(
-                    f"Page MEI {p_mei.name} has {len(colls)} exact SVG rest collision(s) after fix_rest_placements: {colls[:3]}"
-                )
-        result["steps"]["page_rest_fix"] = page_reports
+    with ExitStack() as stack:
+        assembly_inputs = input_meis
+        if not skip_assemble and not (skip_page_rest_fix and skip_replay_gate):
+            staging_dir = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="publish-pages-")))
+            assembly_inputs = []
+            verified_hashes = {
+                unit["unit_id"]: unit["stage3_sha256"] for unit in replay_gate.get("units", [])
+            }
+            for page_mei in input_meis:
+                data = page_mei.read_bytes()
+                if not skip_replay_gate and sha256_bytes(data) != verified_hashes[page_mei.stem.removesuffix("_stage3")]:
+                    raise ReplayMismatchError(f"Stage 3 input changed after the replay gate: {page_mei.name}")
+                staged_mei = staging_dir / page_mei.name
+                staged_mei.write_bytes(data)
+                assembly_inputs.append(staged_mei)
 
-    # 2. Assemble publication-profile work MEI.
-    if not skip_assemble:
-        asm = assemble_work_mei.assemble_work(
-            work_key=work_key,
-            title=title,
-            catalogue=catalogue,
-            pages=pages,
-            stage3_dir=stage3_dir or input_meis[0].parent,
-            out_path=out_mei,
-            input_meis=input_meis,
-            staffgrp_symbol=staffgrp_symbol,
-            versus_headings=_parse_versus_headings(spec.get("versus_headings")),
-            versus_meter_breaks=_parse_versus_meters(spec.get("versus_meter_breaks")),
-            revision_note=revision_note,
-        )
-        result["steps"]["assemble"] = {
-            "total_measures": asm["total_measures"],
-            "editorial_annots": asm["editorial_annots"],
-            "accid_ges": asm["accid_ges"],
-        }
+        # 1. Stage 3 page-level rest placement polish + exact SVG collision verification.
+        if not skip_page_rest_fix and not skip_assemble:
+            page_reports = []
+            for staged_mei in assembly_inputs:
+                out_bytes, rep = fix_rest_placements.optimize_rest_placements(staged_mei)
+                staged_mei.write_bytes(out_bytes)
+                colls = count_exact_svg_rest_collisions(staged_mei)
+                page_reports.append({
+                    "file": staged_mei.name,
+                    "rests": rep["total_rendered_rests"],
+                    "ho_edits": rep["ho_edits"],
+                    "loc_edits": rep["loc_edits"],
+                    "exact_svg_collisions": len(colls),
+                })
+                if colls and not allow_rest_collisions:
+                    raise RuntimeError(
+                        f"Page MEI {staged_mei.name} has {len(colls)} exact SVG rest collision(s) after fix_rest_placements: {colls[:3]}"
+                    )
+            result["steps"]["page_rest_fix"] = page_reports
+
+        # 2. Assemble publication-profile work MEI.
+        if not skip_assemble:
+            asm = assemble_work_mei.assemble_work(
+                work_key=work_key,
+                title=title,
+                catalogue=catalogue,
+                pages=pages,
+                stage3_dir=stage3_dir or input_meis[0].parent,
+                out_path=out_mei,
+                input_meis=assembly_inputs,
+                staffgrp_symbol=staffgrp_symbol,
+                versus_headings=_parse_versus_headings(spec.get("versus_headings")),
+                versus_meter_breaks=_parse_versus_meters(spec.get("versus_meter_breaks")),
+                revision_note=revision_note,
+            )
+            result["steps"]["assemble"] = {
+                "total_measures": asm["total_measures"],
+                "editorial_annots": asm["editorial_annots"],
+                "accid_ges": asm["accid_ges"],
+            }
 
     # 3. Assembled work rest placement polish + exact SVG collision verification.
     if not skip_work_rest_fix:
@@ -629,10 +696,13 @@ def publish_work(
         gate_rep = run_deterministic_gate(
             out_mei,
             staff_roles=staff_roles,
+            schematron_cache_dir=None,
             page_mode=False,
             fix_accid_ges=False,
         )
-        g_out = gate_json_out or (stage3_dir / f"{work_key}_work_gate.json" if stage3_dir is not None else None)
+        g_out = gate_json_out
+        if g_out is None and stage3_dir is not None:
+            g_out = stage3_dir / f"{work_key}_work_gate.json"
         if g_out is not None:
             _atomic_write_text(g_out, json.dumps(gate_rep, indent=2, ensure_ascii=False) + "\n")
         result["steps"]["work_gate"] = {
@@ -695,7 +765,7 @@ def publish_work(
     env["LC_NUMERIC"] = "C"
     env.setdefault("MPLCONFIGDIR", str(root / ".venv" / ".mplconfig"))
 
-    # 6. Refresh tracked editorial consistency CSVs + provenance.
+    # 6. Refresh tracked editorial consistency CSVs and their report manifest.
     if not skip_reports:
         t_rep = time.monotonic()
         cmd = [sys.executable, str(root / "scripts" / "refresh_editorial_reports.py")]
@@ -726,7 +796,7 @@ def publish_work(
 
     # 8. Optional Review Workbench v3 HTML rendering for every page of the assembled work.
     if render_review:
-        review_dir = stage3_dir or (out_mei.parent / "review_html")
+        review_dir = stage3_artifact_dir or (out_mei.parent / "review_html")
         review_dir.mkdir(parents=True, exist_ok=True)
         rendered_htmls = []
         for idx, page_no in enumerate(pages, start=1):
@@ -784,6 +854,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--allow-rest-collisions", action="store_true", help="Do not fail if exact SVG rest collisions remain")
     ap.add_argument("--position-decisions", type=Path, default=None, help="JSON recording human decisions for flagged/held bars")
     ap.add_argument("--allow-unresolved-position-flags", action="store_true", help="Do not block publication on unresolved position flags/holds")
+    ap.add_argument("--stage2-dir", type=Path, help="Directory holding Stage 2 MEIs and receipts")
+    ap.add_argument("--ledger", type=Path, help="Editorial ledger used to replay Stage 3 page edits")
+    ap.add_argument("--expected-ledger-head", help="Require this SHA-256 head for the editorial ledger")
+    ap.add_argument("--skip-replay-gate", action="store_true", help="Bypass Stage 3 replay verification")
+    ap.add_argument("--allow-legacy-stage2-no-receipt", action="store_true", help="Replay even if a Stage 2 receipt is absent")
     ap.add_argument("--skip-position-gate", action="store_true", help="Skip checking Stage 2/3 position flags and holds")
     return ap
 
@@ -805,6 +880,7 @@ def main(argv: list[str] | None = None) -> int:
         "catalogue": args.catalogue,
         "pages": args.pages,
         "stage3_dir": str(args.stage3_dir) if args.stage3_dir is not None else None,
+        "stage2_dir": str(args.stage2_dir) if args.stage2_dir is not None else None,
         "input_meis": [str(p) for p in args.input_mei] if args.input_mei else None,
         "file": str(args.out) if args.out is not None else None,
         "staff_roles": json.loads(args.staff_roles) if args.staff_roles else None,
@@ -834,11 +910,15 @@ def main(argv: list[str] | None = None) -> int:
         position_decisions=args.position_decisions,
         allow_unresolved_position_flags=args.allow_unresolved_position_flags,
         skip_position_gate=args.skip_position_gate,
+        ledger_path=args.ledger,
+        expected_ledger_head=args.expected_ledger_head,
+        skip_replay_gate=args.skip_replay_gate,
+        require_stage2_receipts=not args.allow_legacy_stage2_no_receipt,
         site_out=args.site_out,
         gate_json_out=args.gate_json_out,
     )
     print(json.dumps(res, indent=2, ensure_ascii=False))
-    return 0
+    return 0 if res["steps"]["replay_gate"]["passed"] else 1
 
 
 if __name__ == "__main__":

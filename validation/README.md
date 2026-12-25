@@ -17,3 +17,9 @@ Validation combines:
 
 - **Locale safety:** On systems where `LC_NUMERIC` is a comma-decimal locale (such as `de_DE.UTF-8`), initializing `saxonche.PySaxonProcessor()` mutates process-global C `LC_NUMERIC`, breaking subsequent Verovio SVG coordinates. All validators and renderers in this repository enforce `LC_NUMERIC=C`.
 - **Kritische Bemerkungen:** All 46 critical remarks from Max Seiffert's 1892 edition (`bsb00023110_00016`–`00017`) live in `validation/kritische_bemerkungen.json` (`23 + 10 + 13 = 46`).
+
+### Stage receipts and editorial provenance
+
+Stage receipts commit the raw hashes of their payloads. Stage 2 resumes only from a completed, verified receipt by default. Record Stage 3 edits with `scripts/apply_system_edits.py --ledger … --work-key … --unit-id … --author …`. Publication checks the Stage 2 receipts and replays page-scoped ledger entries before assembly. Pass `--expected-ledger-head` to pin the ledger to a known head. Rest polishing runs on temporary page copies, so the recorded Stage 3 inputs remain reusable.
+
+The tracked `validation/provenance/` index and per-work files record Band 1's available evidence and its legacy gaps. `scripts/export_provenance.py --verify-replay` reads local runs and checks the available Stage 3 history. `scripts/export_provenance.py --verify-offline` checks the tracked index, work records, and available tracked-file hashes. Run artifacts are marked `local_only`.

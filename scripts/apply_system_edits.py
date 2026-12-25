@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
 
-from ai_editorial_loop.patch_ops import PatchError, apply_patch_file
+from ai_editorial_loop.locale_guard import ensure_c_locale
+from edition_pipeline.exceptions import EditionPipelineError
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -27,7 +28,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--unit", default=None, help="Optional unit_id in stage0_manifest.json (for split-page canons)")
     parser.add_argument("--holds-out", type=Path, default=None, help="Path to position_holds.json (default: next to output MEI)")
     parser.add_argument("--position-source", default="stage3", help="Source label for held pitch edits (default: stage3)")
+    parser.add_argument("--ledger", type=Path, help="Append successful edits to this editorial ledger")
+    parser.add_argument("--work-key")
+    parser.add_argument("--unit-id")
+    parser.add_argument("--target-scope", choices=("page", "work"), default="page")
+    parser.add_argument("--stage", default="stage3")
+    parser.add_argument("--classification", default="editorial")
+    parser.add_argument("--author")
+    parser.add_argument("--model-revision")
+    parser.add_argument("--evidence-json", type=Path, help="JSON file describing the evidence for the edit")
     args = parser.parse_args(argv)
+    if args.ledger is not None and not (args.work_key and args.author):
+        parser.error("--ledger requires --work-key and --author")
+    ensure_c_locale()
+    from ai_editorial_loop.patch_ops import PatchError, apply_patch_file
 
     raw = json.loads(args.ops_json.read_text(encoding="utf-8"))
     ops = raw["ops"] if isinstance(raw, dict) and "ops" in raw else raw
@@ -56,8 +70,26 @@ def main(argv: list[str] | None = None) -> int:
         else:
             zones_input = zraw
 
+    patch = apply_patch_file
+    ledger_options = {}
+    if args.ledger is not None:
+        from edition_pipeline.replay import apply_and_record_ledger_ops
+
+        patch = apply_and_record_ledger_ops
+        unit_id = args.unit_id or args.unit or (
+            args.work_key if args.target_scope == "work"
+            else args.mei.stem.removesuffix("_stage3").removesuffix("_stage2")
+        )
+        ledger_options = {
+            "ledger_path": args.ledger, "work_key": args.work_key, "unit_id": unit_id,
+            "target_scope": args.target_scope, "stage": args.stage, "classification": args.classification,
+            "author": args.author, "model_revision": args.model_revision,
+        }
+
     try:
-        report = apply_patch_file(
+        if args.ledger is not None and args.evidence_json is not None:
+            ledger_options["evidence"] = json.loads(args.evidence_json.read_bytes())
+        report = patch(
             args.mei,
             ops,
             mei_out=args.out,
@@ -68,8 +100,9 @@ def main(argv: list[str] | None = None) -> int:
             position_zones=zones_input,
             position_holds_path=args.holds_out,
             position_source=args.position_source,
+            **ledger_options,
         )
-    except (PatchError, ValueError) as exc:
+    except (PatchError, ValueError, OSError, EditionPipelineError) as exc:
         print(f"PATCH ERROR: {exc}", file=sys.stderr)
         return 1
 

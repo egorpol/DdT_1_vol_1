@@ -1,0 +1,1689 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part2_09_gelobet_seist_du_jesu_christ_corr.mei",
+      "sha256": "4dee1d726a658117592967ed765c9411e47ab24a2f9ef09877d67f1818050998",
+      "storage": "tracked"
+    },
+    "stage0_manifest": {
+      "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage0/stage0_manifest.json",
+      "sha256": "615aa985affe61f6779837a65ebc9e257b1970dbf43c6b0cef89bedadad9927d",
+      "storage": "local_only"
+    },
+    "stage3_adjudications": {
+      "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage3/stage3_adjudications.json",
+      "sha256": "9caff808aec4ea32f5bfb7ccaaf10de50ba6d3115e9eebf84d7bcf67b09e554e",
+      "storage": "local_only"
+    },
+    "stage3_findings": {
+      "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage3/stage3_audit_findings.json",
+      "sha256": "c0b1e60b9e9cac70cd9d9cbef578df705649cd775da5a34c85cdcadf83e5bc75",
+      "storage": "local_only"
+    },
+    "stage3_patch_plan": {
+      "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage3/stage3_patch_plan.json",
+      "sha256": "77113c26fd24091623f898acc2c522f2ff0c4b372d30b998087888f99f5e83dc",
+      "storage": "local_only"
+    }
+  },
+  "band1_a2": null,
+  "catalogue": "SSWV 135",
+  "editorial_status": "ai-audited-pending-human-review",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": null,
+  "schema_version": 1,
+  "unit_count": 6,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00149_measure_annotations.xml",
+          "sha256": "da6fe495f74deba23657782e0d93784c9a9938498be9ecdd94d7f4441f4f3572",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage0/bundles/bsb00023110_00149_bundles.json",
+          "sha256": "0c810c60b967feb84fae57a2fe61dc6f592c6bc063e06cc0d0f8effbfeeb0a4d",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage0/mei/bsb00023110_00149_stage0.mei",
+          "sha256": "f5a29062767af2bc94c2b08982b72f30d90717f7b1d673fc400529f564a81804",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00149_facs_zones.mei",
+          "sha256": "61c0401b841eca04f658e8a7121c9a0c32d0c2a23622ac2f420c5c806a3c0df0",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00149_stage2.mei",
+          "sha256": "9ed50077b3ad7a3529ecb24180045c689eaed9151607f5d4ea72d631f4cce36a",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00149_stage2_report.json",
+          "sha256": "1c4e73a1813f8ffc3cd5f99b516bef3c23879794aa39accbcd58e9b72a5cc128",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage3/bsb00023110_00149_stage3.mei",
+          "sha256": "e13908561a823a882afaf79da0ab246a917334e49251ee98e3ee0906cc13d017",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage3/stage3_ops_bsb00023110_00149.json",
+          "sha256": "c73ee50d31a673097f0e06b65288b35609e2197e2b91c4824c2a174bdc1ecf74",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 149,
+      "bsb_stem": "bsb00023110_00149",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00149_iter1_edits.json",
+              "sha256": "9ddb15ebb09379e96b9b870a7fc2e6fa39ac71e87181066b463bbdbec8464389",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00149_iter1_gate.json",
+              "sha256": "57373af7f837f729768110e6b5cd9e82cbc6992e9300804379d0ebd873e8634d",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00149_iter1.mei",
+              "sha256": "9ed50077b3ad7a3529ecb24180045c689eaed9151607f5d4ea72d631f4cce36a",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00149_iter1_summary.json",
+              "sha256": "4e317d8546f9292577654eebfbbc11b702968830996a5662fae02b978c66f84c",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 48,
+          "proposed_ops_count": 48
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "wz2kpx0",
+          "measure_n": "55",
+          "system": 7,
+          "verdict": "confirmed"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "major": 1
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "measure_id": "wz2kpx0",
+            "op": "set_barline",
+            "right": "dbl"
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 1
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00149"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00150_measure_annotations.xml",
+          "sha256": "6d0d9cb659f86ff61e4c958c316ffdde941e8881da8c781a037b47605632e48a",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage0/bundles/bsb00023110_00150_bundles.json",
+          "sha256": "17d0f2f3c113d691918133712bda26528d462e6f6458f21e0c1d32876358d470",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage0/mei/bsb00023110_00150_stage0.mei",
+          "sha256": "de959695fac10d3d4191a9194f60491ac5e0f336e9821c237559914950c8ec6c",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00150_facs_zones.mei",
+          "sha256": "1dc76601b130f1d738d0e4ab5e85874e211cd21143ebd57f8b620c5d27c1b9c1",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00150_stage2.mei",
+          "sha256": "e4ef91eb6cffaff5da101d0815c2c90b1cd141fce9e8aee1bb0a6b2ca93257b1",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00150_stage2_report.json",
+          "sha256": "48b9ea9edcb5cba1a1022c99211c9a2d85927510ca92e538105eef64a06b7c94",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage3/bsb00023110_00150_stage3.mei",
+          "sha256": "49a30e6a544450adce9b7cb55051f28faac97fbe6d1ef223bf6d3fa139e0c392",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage3/stage3_ops_bsb00023110_00150.json",
+          "sha256": "ae0e5799a2a6a3c4823bada09a1b26cd91ee1b34181ac5c979e76503691e7984",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 150,
+      "bsb_stem": "bsb00023110_00150",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00150_iter1_edits.json",
+              "sha256": "2dba6e4d60d327121a51dca96134b58ba137e32201c8820398fba26e130b7cf4",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00150_iter1_gate.json",
+              "sha256": "e7bb1ed6f88bc31cae24faf51d190fa68d8b2b09a269d5414c7a3968fd662157",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00150_iter1.mei",
+              "sha256": "e4ef91eb6cffaff5da101d0815c2c90b1cd141fce9e8aee1bb0a6b2ca93257b1",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00150_iter1_summary.json",
+              "sha256": "6c500888a1374b9493cc5ff4f00b1a936d9d18ea8cd1bd3f3149b269a614b479",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 32,
+          "proposed_ops_count": 32
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00150_iter2_edits.json",
+              "sha256": "f08e0bfffc074221a5428b72a8caa687a1596042b01ef21666fe23a4147489e5",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00150_iter2_gate.json",
+              "sha256": "a31a4ff6e979b0afc071705f085cc15e309f2cf5551de4d30523dfaa712fe5ef",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00150_iter2.mei",
+              "sha256": "e4ef91eb6cffaff5da101d0815c2c90b1cd141fce9e8aee1bb0a6b2ca93257b1",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00150_iter2_summary.json",
+              "sha256": "135b5ebc11d6e351e5986aa272a6ecfe95966db5105dff2811ffaa9da74bb124",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "oqqzwg",
+          "measure_n": "4",
+          "system": 1,
+          "verdict": "confirmed"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "major": 1
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "endid": "txgm081_s2_l1_n1",
+            "op": "remove_tie",
+            "startid": "oqqzwg_s2_l1_n4"
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 1
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00150"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00151_measure_annotations.xml",
+          "sha256": "d2ade984188337da13add9072fd0843b847289e04a3e687b1bd0cde0822297f2",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage0/bundles/bsb00023110_00151_bundles.json",
+          "sha256": "a49365c678696f7f6a751747b643aa5da4fc90edd1e3e358eb1c834d4d981370",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage0/mei/bsb00023110_00151_stage0.mei",
+          "sha256": "6f487302ad14be83d0148f184077549194b0f0e8b0b04b7f45e69f8eccbcbb2c",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00151_facs_zones.mei",
+          "sha256": "1b9a84da5cff0bbf0710021b0632e5f9171a243ecdd228417751dd5230a2b168",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00151_stage2.mei",
+          "sha256": "2e366d19f8ec3e2029e7ffbc9513e4a7159a79a8c77f097d418ed0448aa6f264",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00151_stage2_report.json",
+          "sha256": "810bba57910f8da27fd12dc3dbea6304782a4d7524de92c005d497297a27ac47",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage3/bsb00023110_00151_stage3.mei",
+          "sha256": "939f9e4d4929ff389b85731c2c69c33085755ccfda6d3d7e145531e2a4428b58",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage3/stage3_ops_bsb00023110_00151.json",
+          "sha256": "513a200f82f6656d6b503ca7e9d1be4eccadd153ce68d7e39a7ead6289d62d47",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 151,
+      "bsb_stem": "bsb00023110_00151",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00151_iter1_edits.json",
+              "sha256": "79e196cc137125547e7663d5891286e8e60df6bfa41a1e3b517af7fcc81b6b7f",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00151_iter1_gate.json",
+              "sha256": "df6fba826f4af096e32c71d5413cbb213b9e1c2cc6e01f6dc9abcfe83af9212c",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00151_iter1.mei",
+              "sha256": "2e366d19f8ec3e2029e7ffbc9513e4a7159a79a8c77f097d418ed0448aa6f264",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00151_iter1_summary.json",
+              "sha256": "a9b6db1e8216e02d62ea1390833da1d8a94d0df7489a8683b890915a72b2bdd9",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 38,
+          "proposed_ops_count": 38
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00151_iter2_edits.json",
+              "sha256": "e4b0e0d5b541c711e0b2dc090a18c4580b804b78b0648af2eb4359d6654cef38",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00151_iter2_gate.json",
+              "sha256": "907f48a041bcc14774410fe395b107fe078c9364b83abd6253aadc70afe117f6",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00151_iter2.mei",
+              "sha256": "2e366d19f8ec3e2029e7ffbc9513e4a7159a79a8c77f097d418ed0448aa6f264",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00151_iter2_summary.json",
+              "sha256": "7329491bd79ac867f91eb89f36da9a38976cfcdab694b4f71eda70292e37b947",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "a11eud3l",
+          "measure_n": "23",
+          "system": 5,
+          "verdict": "confirmed"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "major": 1
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "measure_id": "a11eud3l",
+            "op": "set_barline",
+            "right": "dbl"
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 1
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00151"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00152_measure_annotations.xml",
+          "sha256": "85a7d026fe9f8e12ee92522ec99ba617f30aa9dff8a61b56a9f083433ac1e16e",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage0/bundles/bsb00023110_00152_bundles.json",
+          "sha256": "52ec866f79d845a569e11a7e549e974efee3e28c40b652fe90fbd46b636e6b02",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage0/mei/bsb00023110_00152_stage0.mei",
+          "sha256": "e4e8fa0a877afbd729735ef9d1134d0e24005b7c7a3e81098783fae281af00e6",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00152_facs_zones.mei",
+          "sha256": "43b241e0c29b7014e9bf8ba86213eec3bf51c8fafc3015340013526e968ea1a4",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00152_stage2.mei",
+          "sha256": "31309207c079d0b80e871e69eb2c12ed18c7b4a4e6505371f6ddfbf50c48f7c0",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00152_stage2_report.json",
+          "sha256": "03f683a2d7bebdf0a6e5ff7f942bf60ba7dc766fe2e4f2d23f72fb5af877b8d5",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage3/bsb00023110_00152_stage3.mei",
+          "sha256": "d2162bcf7d80fcea89968aa5a2d50e00c5408e6b46a786a9d816866a5182a56a",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage3/stage3_ops_bsb00023110_00152.json",
+          "sha256": "da2d1c1f9fef45c79a69f5719811368fe23acedc3d15e629bed3d516d788588b",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 152,
+      "bsb_stem": "bsb00023110_00152",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00152_iter1_edits.json",
+              "sha256": "f928edc233ccc72e615e2a72f11d34e19063248888e4c98b10ccd204d5e2e9b8",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00152_iter1_gate.json",
+              "sha256": "36c69a510de1e7aa352b46b7a1adf8db6df8a625c99da515de4fc757020044ad",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00152_iter1.mei",
+              "sha256": "31309207c079d0b80e871e69eb2c12ed18c7b4a4e6505371f6ddfbf50c48f7c0",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00152_iter1_summary.json",
+              "sha256": "fa0fdb81045671dd5613c095c248c8007329d8588c486946098c36f0d68dd61e",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 39,
+          "proposed_ops_count": 39
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "ntuxly5",
+          "measure_n": "3",
+          "system": 1,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2",
+          "measure_n": "4",
+          "system": 1,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "k17w84if",
+          "measure_n": "13",
+          "system": 3,
+          "verdict": "confirmed"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "critical": 1,
+        "minor": 5
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "curvedir": "below",
+            "endid": "ntuxly5_s1_l1_n3",
+            "measure_id": "ntuxly5",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "ntuxly5_s1_l1_n2"
+          },
+          {
+            "curvedir": "below",
+            "endid": "ntuxly5_s1_l1_n5",
+            "measure_id": "ntuxly5",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "ntuxly5_s1_l1_n4"
+          },
+          {
+            "curvedir": "below",
+            "endid": "ntuxly5_s1_l1_n7",
+            "measure_id": "ntuxly5",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "ntuxly5_s1_l1_n6"
+          },
+          {
+            "curvedir": "below",
+            "endid": "ntuxly5_s2_l2_n2",
+            "measure_id": "ntuxly5",
+            "op": "add_slur",
+            "staff_n": "2",
+            "startid": "ntuxly5_s2_l2_n1"
+          },
+          {
+            "curvedir": "below",
+            "endid": "ntuxly5_s2_l2_n4",
+            "measure_id": "ntuxly5",
+            "op": "add_slur",
+            "staff_n": "2",
+            "startid": "ntuxly5_s2_l2_n3"
+          },
+          {
+            "curvedir": "below",
+            "endid": "ntuxly5_s2_l2_n6",
+            "measure_id": "ntuxly5",
+            "op": "add_slur",
+            "staff_n": "2",
+            "startid": "ntuxly5_s2_l2_n5"
+          },
+          {
+            "curvedir": "below",
+            "endid": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2_s1_l1_n3",
+            "measure_id": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2_s1_l1_n2"
+          },
+          {
+            "curvedir": "below",
+            "endid": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2_s1_l1_n5",
+            "measure_id": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2_s1_l1_n4"
+          },
+          {
+            "curvedir": "below",
+            "endid": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2_s1_l1_n7",
+            "measure_id": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2_s1_l1_n6"
+          },
+          {
+            "curvedir": "below",
+            "endid": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2_s1_l1_n9",
+            "measure_id": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2_s1_l1_n8"
+          },
+          {
+            "curvedir": "below",
+            "endid": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2_s2_l2_n2",
+            "measure_id": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2",
+            "op": "add_slur",
+            "staff_n": "2",
+            "startid": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2_s2_l2_n1"
+          },
+          {
+            "curvedir": "below",
+            "endid": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2_s2_l2_n4",
+            "measure_id": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2",
+            "op": "add_slur",
+            "staff_n": "2",
+            "startid": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2_s2_l2_n3"
+          },
+          {
+            "curvedir": "below",
+            "endid": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2_s2_l2_n6",
+            "measure_id": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2",
+            "op": "add_slur",
+            "staff_n": "2",
+            "startid": "m_placeholder_bsb00023110_00152_zone_f49fead60c914b67a2_s2_l2_n5"
+          },
+          {
+            "curvedir": "below",
+            "endid": "k17w84if_s1_l1_n10",
+            "measure_id": "k17w84if",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "k17w84if_s1_l1_n9"
+          },
+          {
+            "curvedir": "below",
+            "endid": "k17w84if_s1_l1_n12",
+            "measure_id": "k17w84if",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "k17w84if_s1_l1_n11"
+          },
+          {
+            "curvedir": "below",
+            "endid": "k17w84if_s1_l1_n14",
+            "measure_id": "k17w84if",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "k17w84if_s1_l1_n13"
+          },
+          {
+            "curvedir": "below",
+            "endid": "k17w84if_s1_l1_n16",
+            "measure_id": "k17w84if",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "k17w84if_s1_l1_n15"
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 17
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00152"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00153_measure_annotations.xml",
+          "sha256": "93fbc7f02332c1f237e057bf0a0dbce2323f9a7f798ea44daee8e4bc12d6f685",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage0/bundles/bsb00023110_00153_bundles.json",
+          "sha256": "6482838ca978a8debeca31c16ad1ec10d2f9e6e5d91f40d26a61d46968661269",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage0/mei/bsb00023110_00153_stage0.mei",
+          "sha256": "58e5ce8b468b6fe3156c1d0c797876a4391a43bccde28ec6dcc204cab8b69c03",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00153_facs_zones.mei",
+          "sha256": "beb94684e44c308bcce4dd98b08c7a133f96fdf6726c3e6d97d2b58132dd99d2",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00153_stage2.mei",
+          "sha256": "7f3e117ae1e1e05052d2fc073f4066b59c1eb12adf17a19836eaeb9243489f3f",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00153_stage2_report.json",
+          "sha256": "979570af664f517f990f26b1c5c8241d86737a6bfe720005110d2080ba5f6260",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage3/bsb00023110_00153_stage3.mei",
+          "sha256": "fd04b7f3e58d42d0aca8ed6cad7632d306880c3d719d1d7c6915cafc323a5c63",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage3/stage3_ops_bsb00023110_00153.json",
+          "sha256": "ed6ae008a3d16bac723e9c00185c02220a5966c83ef732bcc600ef85df98468a",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 153,
+      "bsb_stem": "bsb00023110_00153",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "annot": 1,
+            "other": 3,
+            "rest": 3,
+            "slur": 2
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00153_iter1_edits.json",
+              "sha256": "ea79767c9d641aa7100cb7c26bfe5fb8535a376c81eeec15aad7eb5c85c075c7",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00153_iter1_gate.json",
+              "sha256": "44290deb97fc32bae4257b336ecbf6683a80ab082e82827ecb91cc05ce5c9c16",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00153_iter1.mei",
+              "sha256": "7f3e117ae1e1e05052d2fc073f4066b59c1eb12adf17a19836eaeb9243489f3f",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00153_iter1_summary.json",
+              "sha256": "6b58880ef0ae54a15bb2f58524c5ff9ea9ec4b85844e4ba43b336f2e933a889d",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 29,
+          "proposed_ops_count": 29
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "drgpfwo",
+          "measure_n": "18",
+          "system": 3,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "medium",
+          "measure_id": "f1utlfbv",
+          "measure_n": "32",
+          "system": 6,
+          "verdict": "needs_coordinator_review"
+        },
+        {
+          "confidence": "medium",
+          "measure_id": "n1pz0j6r",
+          "measure_n": "33",
+          "system": 6,
+          "verdict": "needs_coordinator_review"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "vn9jtsb",
+          "measure_n": "34",
+          "system": 7,
+          "verdict": "editorial_note"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "minor": 5
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "event_ids": [
+              "drgpfwo_s1_l1_n1",
+              "drgpfwo_s1_l1_n2",
+              "drgpfwo_s1_l1_n3"
+            ],
+            "op": "set_cross_staff",
+            "stem_dir": "up"
+          },
+          {
+            "event_ids": [
+              "drgpfwo_s2_l1_n5",
+              "drgpfwo_s2_l1_n6"
+            ],
+            "op": "set_cross_staff",
+            "stem_dir": "up"
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "vn9jtsb",
+                  "path": "annot_vn9jtsb_s2_l1_sp1",
+                  "xml_id": "annot_vn9jtsb_s2_l1_sp1"
+                }
+              ],
+              "other": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "vn9jtsb",
+                  "path": "ogmxw67",
+                  "xml_id": "ogmxw67"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "vn9jtsb",
+                  "path": "vn9jtsb_s2_l1_ly1",
+                  "xml_id": "vn9jtsb_s2_l1_ly1"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "vn9jtsb",
+                  "path": "vn9jtsb_s2_l1_sp1",
+                  "xml_id": "vn9jtsb_s2_l1_sp1"
+                }
+              ],
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "jram3uz",
+                  "path": "jram3uz_s2_l1_r1",
+                  "xml_id": "jram3uz_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "vn9jtsb",
+                  "path": "p1tri5cz",
+                  "xml_id": "p1tri5cz"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "vn9jtsb",
+                  "path": "w4dpkc9",
+                  "xml_id": "w4dpkc9"
+                }
+              ],
+              "slur": [
+                {
+                  "kind": "added",
+                  "measure_id": "f1utlfbv",
+                  "path": "ed3_slur1",
+                  "xml_id": "ed3_slur1"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "n1pz0j6r",
+                  "path": "ed4_slur1",
+                  "xml_id": "ed4_slur1"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 2
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "vn9jtsb",
+              "path": "annot_vn9jtsb_s2_l1_sp1",
+              "xml_id": "annot_vn9jtsb_s2_l1_sp1"
+            }
+          ],
+          "other": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "vn9jtsb",
+              "path": "ogmxw67",
+              "xml_id": "ogmxw67"
+            },
+            {
+              "kind": "added",
+              "measure_id": "vn9jtsb",
+              "path": "vn9jtsb_s2_l1_ly1",
+              "xml_id": "vn9jtsb_s2_l1_ly1"
+            },
+            {
+              "kind": "added",
+              "measure_id": "vn9jtsb",
+              "path": "vn9jtsb_s2_l1_sp1",
+              "xml_id": "vn9jtsb_s2_l1_sp1"
+            }
+          ],
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "jram3uz",
+              "path": "jram3uz_s2_l1_r1",
+              "xml_id": "jram3uz_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "vn9jtsb",
+              "path": "p1tri5cz",
+              "xml_id": "p1tri5cz"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "vn9jtsb",
+              "path": "w4dpkc9",
+              "xml_id": "w4dpkc9"
+            }
+          ],
+          "slur": [
+            {
+              "kind": "added",
+              "measure_id": "f1utlfbv",
+              "path": "ed3_slur1",
+              "xml_id": "ed3_slur1"
+            },
+            {
+              "kind": "added",
+              "measure_id": "n1pz0j6r",
+              "path": "ed4_slur1",
+              "xml_id": "ed4_slur1"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00153"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00154_measure_annotations.xml",
+          "sha256": "6a30ca8df6df4df284ec8dc8886ceef440f94167cfc14ce5eab00f1724f2b18a",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage0/bundles/bsb00023110_00154_bundles.json",
+          "sha256": "4163279dc661e237c4b387d424ad1d486455b4e84a7250467c4fe7d69fbb5784",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage0/mei/bsb00023110_00154_stage0.mei",
+          "sha256": "fd731ba0c8be721792efe0c2737fbf762c29f076a9eb9fe5c9ca954bdc72a612",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00154_facs_zones.mei",
+          "sha256": "574e68f32b7c1c1f5d0767bb553090d30fd49acccf48cc88afdc563cecf4ea95",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00154_stage2.mei",
+          "sha256": "420f6b0395685938686c13208bac45be05d6fb305503b4ba7462d56facac1679",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00154_stage2_report.json",
+          "sha256": "b240d07f511a3e0768076bdb448b7abddc642706640198a9fbcf463af1e4e07a",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage3/bsb00023110_00154_stage3.mei",
+          "sha256": "7d546aec64e4039b37374eddb5ccc97ca54455115ae83c64c533be84bdf69770",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage3/stage3_ops_bsb00023110_00154.json",
+          "sha256": "0beaf2441383a3e626b38fbaa06fadc3eea9dd25975dd64a22c59e63375120cf",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 154,
+      "bsb_stem": "bsb00023110_00154",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "note": 5,
+            "tuplet": 22
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00154_iter1_edits.json",
+              "sha256": "99222eefc124dfc2aed927516a84513195584f154b46d0ee34e7bbaa6eb151d9",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00154_iter1_gate.json",
+              "sha256": "ae7cbf7d204ed4c0546ffb1e07ad8df133428ea5fcaed4e039254f4874084338",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00154_iter1.mei",
+              "sha256": "5d9b866113095dd8d9e4ceafaee8868259cdaa3d57c2905c08a080a86a19855c",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00154_iter1_summary.json",
+              "sha256": "708f53c10cb557384991401a2855f8470e73a65dc42b9cce5ecc63074c7e9ef9",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 31,
+          "proposed_ops_count": 31
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00154_iter2_edits.json",
+              "sha256": "ca9e81ba2d9522c32f202094f6fb9908e43c944d9e935568f41918818d7e8d6e",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00154_iter2_gate.json",
+              "sha256": "89512233c8ff9d8093804c87b54e72986dada5ba96df09e4f90dda9cb5b02414",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00154_iter2.mei",
+              "sha256": "420f6b0395685938686c13208bac45be05d6fb305503b4ba7462d56facac1679",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_09_gelobet_seist_du_jesu_christ/stage2/bsb00023110_00154_iter2_summary.json",
+              "sha256": "4416de92caf2895fea3220f1591e7ad9f8046fbba71b681a808178819ac14c5c",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 1,
+          "proposed_ops_count": 1
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "d1olex7c",
+          "measure_n": "8",
+          "system": 2,
+          "verdict": "needs_coordinator_review"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "c1e85kvd",
+          "measure_n": "17",
+          "system": 4,
+          "verdict": "confirmed"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "major": 1,
+        "minor": 2
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "dsl": "s:2 a3:2:up",
+            "layer_n": "1",
+            "measure_id": "c1e85kvd",
+            "op": "replace_layer_dsl",
+            "staff_n": "2"
+          },
+          {
+            "label": "encoding-note",
+            "measure_id": "c1e85kvd",
+            "op": "add_editorial_annot",
+            "plist": [
+              "#c1e85kvd_s2_l1_sp1"
+            ],
+            "text": "Unprinted Tenor half rest on Staff 2 Layer 1 beats 1-2 encoded diplomatically as space (dur=\"2\") matching DdT 1892 (p. 134, System 4, bar 2)."
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "note": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "c1e85kvd",
+                  "path": "c1e85kvd_s1_l1_n14",
+                  "xml_id": "c1e85kvd_s1_l1_n14"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d1olex7c",
+                  "path": "d1olex7c_s2_l1_n12",
+                  "xml_id": "d1olex7c_s2_l1_n12"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d1olex7c",
+                  "path": "d1olex7c_s2_l1_n20",
+                  "xml_id": "d1olex7c_s2_l1_n20"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d1olex7c",
+                  "path": "d1olex7c_s2_l1_n28",
+                  "xml_id": "d1olex7c_s2_l1_n28"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d1olex7c",
+                  "path": "d1olex7c_s2_l1_n4",
+                  "xml_id": "d1olex7c_s2_l1_n4"
+                }
+              ],
+              "tuplet": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "av5inuy",
+                  "path": "av5inuy_s2_l1_tup1",
+                  "xml_id": "av5inuy_s2_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "av5inuy",
+                  "path": "av5inuy_s2_l1_tup2",
+                  "xml_id": "av5inuy_s2_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "av5inuy",
+                  "path": "av5inuy_s2_l1_tup3",
+                  "xml_id": "av5inuy_s2_l1_tup3"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "av5inuy",
+                  "path": "av5inuy_s2_l1_tup4",
+                  "xml_id": "av5inuy_s2_l1_tup4"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "g1pf45fb",
+                  "path": "g1pf45fb_s2_l2_tup1",
+                  "xml_id": "g1pf45fb_s2_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "g1pf45fb",
+                  "path": "g1pf45fb_s2_l2_tup2",
+                  "xml_id": "g1pf45fb_s2_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "g1pf45fb",
+                  "path": "g1pf45fb_s2_l2_tup3",
+                  "xml_id": "g1pf45fb_s2_l2_tup3"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "g1pf45fb",
+                  "path": "g1pf45fb_s2_l2_tup4",
+                  "xml_id": "g1pf45fb_s2_l2_tup4"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "n14osyyu",
+                  "path": "n14osyyu_s2_l2_tup1",
+                  "xml_id": "n14osyyu_s2_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "n14osyyu",
+                  "path": "n14osyyu_s2_l2_tup2",
+                  "xml_id": "n14osyyu_s2_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "n14osyyu",
+                  "path": "n14osyyu_s2_l2_tup3",
+                  "xml_id": "n14osyyu_s2_l2_tup3"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "n14osyyu",
+                  "path": "n14osyyu_s2_l2_tup4",
+                  "xml_id": "n14osyyu_s2_l2_tup4"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "q14mj1jy",
+                  "path": "q14mj1jy_s2_l2_tup1",
+                  "xml_id": "q14mj1jy_s2_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "q14mj1jy",
+                  "path": "q14mj1jy_s2_l2_tup2",
+                  "xml_id": "q14mj1jy_s2_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "q14mj1jy",
+                  "path": "q14mj1jy_s2_l2_tup3",
+                  "xml_id": "q14mj1jy_s2_l2_tup3"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "q14mj1jy",
+                  "path": "q14mj1jy_s2_l2_tup4",
+                  "xml_id": "q14mj1jy_s2_l2_tup4"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "wqym43b",
+                  "path": "wqym43b_s1_l1_tup1",
+                  "xml_id": "wqym43b_s1_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "wqym43b",
+                  "path": "wqym43b_s1_l1_tup2",
+                  "xml_id": "wqym43b_s1_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "wqym43b",
+                  "path": "wqym43b_s1_l1_tup3",
+                  "xml_id": "wqym43b_s1_l1_tup3"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "wqym43b",
+                  "path": "wqym43b_s1_l1_tup4",
+                  "xml_id": "wqym43b_s1_l1_tup4"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "x1rn84rj",
+                  "path": "x1rn84rj_s2_l2_tup1",
+                  "xml_id": "x1rn84rj_s2_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "x1rn84rj",
+                  "path": "x1rn84rj_s2_l2_tup2",
+                  "xml_id": "x1rn84rj_s2_l2_tup2"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 2
+          }
+        },
+        "diffs": {
+          "note": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "c1e85kvd",
+              "path": "c1e85kvd_s1_l1_n14",
+              "xml_id": "c1e85kvd_s1_l1_n14"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d1olex7c",
+              "path": "d1olex7c_s2_l1_n12",
+              "xml_id": "d1olex7c_s2_l1_n12"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d1olex7c",
+              "path": "d1olex7c_s2_l1_n20",
+              "xml_id": "d1olex7c_s2_l1_n20"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d1olex7c",
+              "path": "d1olex7c_s2_l1_n28",
+              "xml_id": "d1olex7c_s2_l1_n28"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d1olex7c",
+              "path": "d1olex7c_s2_l1_n4",
+              "xml_id": "d1olex7c_s2_l1_n4"
+            }
+          ],
+          "tuplet": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "av5inuy",
+              "path": "av5inuy_s2_l1_tup1",
+              "xml_id": "av5inuy_s2_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "av5inuy",
+              "path": "av5inuy_s2_l1_tup2",
+              "xml_id": "av5inuy_s2_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "av5inuy",
+              "path": "av5inuy_s2_l1_tup3",
+              "xml_id": "av5inuy_s2_l1_tup3"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "av5inuy",
+              "path": "av5inuy_s2_l1_tup4",
+              "xml_id": "av5inuy_s2_l1_tup4"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "g1pf45fb",
+              "path": "g1pf45fb_s2_l2_tup1",
+              "xml_id": "g1pf45fb_s2_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "g1pf45fb",
+              "path": "g1pf45fb_s2_l2_tup2",
+              "xml_id": "g1pf45fb_s2_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "g1pf45fb",
+              "path": "g1pf45fb_s2_l2_tup3",
+              "xml_id": "g1pf45fb_s2_l2_tup3"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "g1pf45fb",
+              "path": "g1pf45fb_s2_l2_tup4",
+              "xml_id": "g1pf45fb_s2_l2_tup4"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "n14osyyu",
+              "path": "n14osyyu_s2_l2_tup1",
+              "xml_id": "n14osyyu_s2_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "n14osyyu",
+              "path": "n14osyyu_s2_l2_tup2",
+              "xml_id": "n14osyyu_s2_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "n14osyyu",
+              "path": "n14osyyu_s2_l2_tup3",
+              "xml_id": "n14osyyu_s2_l2_tup3"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "n14osyyu",
+              "path": "n14osyyu_s2_l2_tup4",
+              "xml_id": "n14osyyu_s2_l2_tup4"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "q14mj1jy",
+              "path": "q14mj1jy_s2_l2_tup1",
+              "xml_id": "q14mj1jy_s2_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "q14mj1jy",
+              "path": "q14mj1jy_s2_l2_tup2",
+              "xml_id": "q14mj1jy_s2_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "q14mj1jy",
+              "path": "q14mj1jy_s2_l2_tup3",
+              "xml_id": "q14mj1jy_s2_l2_tup3"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "q14mj1jy",
+              "path": "q14mj1jy_s2_l2_tup4",
+              "xml_id": "q14mj1jy_s2_l2_tup4"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "wqym43b",
+              "path": "wqym43b_s1_l1_tup1",
+              "xml_id": "wqym43b_s1_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "wqym43b",
+              "path": "wqym43b_s1_l1_tup2",
+              "xml_id": "wqym43b_s1_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "wqym43b",
+              "path": "wqym43b_s1_l1_tup3",
+              "xml_id": "wqym43b_s1_l1_tup3"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "wqym43b",
+              "path": "wqym43b_s1_l1_tup4",
+              "xml_id": "wqym43b_s1_l1_tup4"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "x1rn84rj",
+              "path": "x1rn84rj_s2_l2_tup1",
+              "xml_id": "x1rn84rj_s2_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "x1rn84rj",
+              "path": "x1rn84rj_s2_l2_tup2",
+              "xml_id": "x1rn84rj_s2_l2_tup2"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00154"
+    }
+  ],
+  "work_key": "part2_09_gelobet_seist_du_jesu_christ"
+}

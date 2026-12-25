@@ -1,0 +1,556 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part3_13_christe_qui_lux_es_et_dies_corr.mei",
+      "sha256": "3eaebf6b7384bcd36e4a24a310d601df0d90e4a6ebee4e7b251ab3c3a20f3b76",
+      "storage": "tracked"
+    },
+    "stage0_manifest": {
+      "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage0/stage0_manifest.json",
+      "sha256": "34120ed2209a2e8386112f5c03103ed29b491518c1ac3f8904cd6b70923430af",
+      "storage": "local_only"
+    },
+    "stage3_adjudications": {
+      "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage3/stage3_adjudications.json",
+      "sha256": "67d558d6a4037c00027168379062821dc5b5338653b35d78433b97ba77ccfddf",
+      "storage": "local_only"
+    },
+    "stage3_findings": {
+      "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage3/stage3_audit_findings.json",
+      "sha256": "d56a47931b29e5ac94a0f7c99aeb79bae6f9caccbfa59e61dafe574a9c99f420",
+      "storage": "local_only"
+    },
+    "stage3_patch_plan": {
+      "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage3/stage3_patch_plan.json",
+      "sha256": "49673c5251f4b26501cbc30f8cb7dfd3515449d4decbe4e6ed807fdf01cd9ee7",
+      "storage": "local_only"
+    }
+  },
+  "band1_a2": null,
+  "catalogue": "SSWV 151",
+  "editorial_status": "ai-audited-pending-human-review",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": null,
+  "schema_version": 1,
+  "unit_count": 4,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00218_measure_annotations.xml",
+          "sha256": "f86c2acdae385078790c7ae291a8f2b87d442e6a763f5e5f46113fc154a12b1d",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage0/bundles/bsb00023110_00218_bundles.json",
+          "sha256": "27f88eab83801175c148a0d86624465cdcef23ee6eac4efbf6dba0bfc66c45fb",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage0/mei/bsb00023110_00218_stage0.mei",
+          "sha256": "d337751ab3f703efc3d35ad3832bf34067b8f1ba3e9b82e7905a481702a0cbf4",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00218_facs_zones.mei",
+          "sha256": "00c00605e79fbfb39933562128651d7212499f2b200db1ae773881bc29dd68f4",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00218_stage2.mei",
+          "sha256": "9870652dd8b17453327b4589f442cb794c582afa5f6a4c5991040ceb9fa52135",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00218_stage2_report.json",
+          "sha256": "9d819e5003ad72b0ceef24974a5fa318ace816954493558c115a5b6ad5c2292a",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage3/bsb00023110_00218_stage3.mei",
+          "sha256": "bc2888b621b05f74638e80a5004a219ccd2daacf6c87c0f4760b3913e7de953c",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 218,
+      "bsb_stem": "bsb00023110_00218",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "annot": 1
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00218_iter1_edits.json",
+              "sha256": "0f25d2e93933893b42a7c8f129e4741926c6d749278d0eb0ec7d13131646939b",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00218_iter1_gate.json",
+              "sha256": "6b57302fadbc370e4badfba798b10b03ac586e205e06fecccdfd9030feea70d2",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00218_iter1.mei",
+              "sha256": "9870652dd8b17453327b4589f442cb794c582afa5f6a4c5991040ceb9fa52135",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00218_iter1_summary.json",
+              "sha256": "247f1d600ba59ac9066fa84720a2bc4a1d24b85e4ba156fa7296bf34eac51c26",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 27,
+          "proposed_ops_count": 27
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "dmso9vf",
+                  "path": "annot_p198_m12_notehead_punch",
+                  "xml_id": "annot_p198_m12_notehead_punch"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "dmso9vf",
+              "path": "annot_p198_m12_notehead_punch",
+              "xml_id": "annot_p198_m12_notehead_punch"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00218"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00219_measure_annotations.xml",
+          "sha256": "cf7a911c5decccac64c17ce7beb1f9ebd7e994bd5de41bd67a1209b3b60c2820",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage0/bundles/bsb00023110_00219_bundles.json",
+          "sha256": "a30215ea695ad9e5ae53d705e7814a6caaa7be78d135ce8f3dbcf3d37403874e",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage0/mei/bsb00023110_00219_stage0.mei",
+          "sha256": "5ecb232753a04103b5af8429b00254ee2cb41826bfc34f0063de794e5458e653",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00219_facs_zones.mei",
+          "sha256": "438c1ff74235d8dbabf081025715ddeb07bde6343c11919b45f8ecc8aa79874d",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00219_stage2.mei",
+          "sha256": "c72338ea72163ef5a216e749fe0b38fe63c0b57bd85ed56357a5aec57e45985e",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00219_stage2_report.json",
+          "sha256": "8451286fbebdf5258d5d7e70eb198fda56a2ed02261cbad07b7c20f37deadb32",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage3/bsb00023110_00219_stage3.mei",
+          "sha256": "ac1e6cee7029241d7b6fb3a74a70987f282d3ef7a770c26c0a54d02a0aacc59b",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 219,
+      "bsb_stem": "bsb00023110_00219",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "other": 1
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00219_iter1_edits.json",
+              "sha256": "f3c2decf0982a5632ee607a7959c57dd78f4ee14b31197430acfe9873aa3e1de",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00219_iter1_gate.json",
+              "sha256": "eef1a9e55c9030f83c98b52905023fc465d48b91ea3dd88188a1189649eb752e",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00219_iter1.mei",
+              "sha256": "38945edd63b0d957c9fcac874f2bafa01d97ee61294ada7a197e723608bc29e0",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00219_iter1_summary.json",
+              "sha256": "8e705ed89870fcc76c1e9db24e9ff2cf4e4901d60717535e00c3c57af19b4459",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 31,
+          "proposed_ops_count": 31
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00219_iter2_edits.json",
+              "sha256": "6bef9a8eb8b2b6c0d43663a15aa73d7329385c9373f60bb6eea5cf4bc4060548",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00219_iter2_gate.json",
+              "sha256": "c67991db50096718d1663585b1a1c3679bb83af290067c64db3659c6b781eb9e",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00219_iter2.mei",
+              "sha256": "c72338ea72163ef5a216e749fe0b38fe63c0b57bd85ed56357a5aec57e45985e",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00219_iter2_summary.json",
+              "sha256": "6202f904c5a8f956ed7ee35bb5bee9193d84cb2288dadce82513032ed1b42f81",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 1,
+          "proposed_ops_count": 1
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "other": [
+                {
+                  "kind": "removed",
+                  "measure_id": "usni5qy",
+                  "path": "ed13_dir1",
+                  "xml_id": "ed13_dir1"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "other": [
+            {
+              "kind": "removed",
+              "measure_id": "usni5qy",
+              "path": "ed13_dir1",
+              "xml_id": "ed13_dir1"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00219"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00220_measure_annotations.xml",
+          "sha256": "7da60548d7c79d68b3cdc41a3d579c81720891b8187aa59063a492446355e521",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage0/bundles/bsb00023110_00220_bundles.json",
+          "sha256": "29dffc80dc13b84d4db6e9855807274584c201a753fb2f213cae29c8659d2cd6",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage0/mei/bsb00023110_00220_stage0.mei",
+          "sha256": "804a016664728157232910b575cab37f6f5c2df2269fca63330415a3c0e6feb7",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00220_facs_zones.mei",
+          "sha256": "a8c1fe069a54abfb5f57047f0dd73565b65fca0429f0512aaae5f9218734b87d",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00220_stage2.mei",
+          "sha256": "ba4f20537abaff6e6d76263ab42bbad39898f48336477e642cba90835d4671dc",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00220_stage2_report.json",
+          "sha256": "5a2ba316efabd2e0de25865f833cf844b905abcb209a3e25e78ce2018e76312f",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage3/bsb00023110_00220_stage3.mei",
+          "sha256": "03a21cedbc508dd0cf50aa7c735232994c027d109499187a52d435eba10e71f9",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 220,
+      "bsb_stem": "bsb00023110_00220",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00220_iter1_edits.json",
+              "sha256": "366c8d02d29cad30c0d1955fabf4cd277a50d3bae6252fc8f76547008108d18c",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00220_iter1_gate.json",
+              "sha256": "74d54c4089da966e3977d5b39407a95d593a27a2de9dfb9b9b30072379bb7517",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00220_iter1.mei",
+              "sha256": "ba4f20537abaff6e6d76263ab42bbad39898f48336477e642cba90835d4671dc",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00220_iter1_summary.json",
+              "sha256": "e103f5be7f3e7c9c54885395971f328846a16ba67ea52f721d2bdfb4a14a5d45",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 37,
+          "proposed_ops_count": 37
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00220"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00221_measure_annotations.xml",
+          "sha256": "2fe9816918bea16c8a4423b4ef13163c108c96b5875838f42c421704293a2d39",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage0/bundles/bsb00023110_00221_bundles.json",
+          "sha256": "3c90e71f735b8abd84486025edcfd531cf7d6be066e0b5a4f9752d40bfb53888",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage0/mei/bsb00023110_00221_stage0.mei",
+          "sha256": "4ed4090bdffd05ecdb22ecc07577548a6eab54d529da40176b8f50b8ab03e164",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00221_facs_zones.mei",
+          "sha256": "207e43322bab14b340398f9efa78b0cea298cabb0534f5098731f3f9ed3f6429",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00221_stage2.mei",
+          "sha256": "f00f8b054b2491f3b3a75a5334e72ee6dd7481dea5cb7eb94263dde6f2116172",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00221_stage2_report.json",
+          "sha256": "7bfbc73bdac3fd49eb6a7908966bb181e992555a6db24fdfca08a0c58722f1ab",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage3/bsb00023110_00221_stage3.mei",
+          "sha256": "df0feca34725975b995eb3d7863c3f2c24500e4952ce609f1c637fb2d529e92d",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage3/stage3_ops_bsb00023110_00221.json",
+          "sha256": "c012212172942719e3ba97b86052792fbde19cbd5281629aa07dee5eac243d9e",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 221,
+      "bsb_stem": "bsb00023110_00221",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "annot": 1
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00221_iter1_edits.json",
+              "sha256": "f9f92ff4ed7fe6ae4fda12af7109bef95314e83cd8c118d26b29e981c27d14f6",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00221_iter1_gate.json",
+              "sha256": "7bad57a00b8bcea1df0d888173c897981001081d24ff53bd93ab6cf9c81f193a",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00221_iter1.mei",
+              "sha256": "f00f8b054b2491f3b3a75a5334e72ee6dd7481dea5cb7eb94263dde6f2116172",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_13_christe_qui_lux_es_et_dies/stage2/bsb00023110_00221_iter1_summary.json",
+              "sha256": "459125acdc72e1bff84834b7e548227c7b8c1a2576f9b290b6f4201cde3e1814",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 34,
+          "proposed_ops_count": 34
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "j1y2ri5j",
+          "measure_n": "5",
+          "system": 2,
+          "verdict": "confirmed"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "minor": 1
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "event_ids": [
+              "j1y2ri5j_s1_l1_n10",
+              "j1y2ri5j_s1_l1_n11",
+              "j1y2ri5j_s1_l1_n12"
+            ],
+            "op": "set_cross_staff",
+            "stem_dir": "up"
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "cb31w73",
+                  "path": "annot_p201_m26_rest_punch",
+                  "xml_id": "annot_p201_m26_rest_punch"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 1
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "cb31w73",
+              "path": "annot_p201_m26_rest_punch",
+              "xml_id": "annot_p201_m26_rest_punch"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00221"
+    }
+  ],
+  "work_key": "part3_13_christe_qui_lux_es_et_dies"
+}

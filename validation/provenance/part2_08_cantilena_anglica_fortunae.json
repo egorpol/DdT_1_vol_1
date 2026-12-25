@@ -1,0 +1,822 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part2_08_cantilena_anglica_fortunae_corr.mei",
+      "sha256": "a83d842e923be95717e0e1001a220c0f5eb3e484de560fdcfb7c64f2be4baa96",
+      "storage": "tracked"
+    },
+    "stage0_manifest": {
+      "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage0/stage0_manifest.json",
+      "sha256": "efcb4861cf50a1e79eb5b3318b06dd518368df38857a2bbff3d4009d009fb49d",
+      "storage": "local_only"
+    },
+    "stage3_adjudications": {
+      "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage3/stage3_adjudications.json",
+      "sha256": "d3ae032a4fdfe2cbfa0b555066cc3f5478445968af016ee2d00f763f1a8767f9",
+      "storage": "local_only"
+    },
+    "stage3_findings": {
+      "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage3/stage3_audit_findings.json",
+      "sha256": "ed368f0ef610073ed5a06526d34b8bb5c21f154a95bc16d072f2528837a35f24",
+      "storage": "local_only"
+    },
+    "stage3_patch_plan": {
+      "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage3/stage3_patch_plan.json",
+      "sha256": "18310aa8a85bb33f4c83d931e5367504d1249ba8bcb66eac2c8a539a56e0c277",
+      "storage": "local_only"
+    }
+  },
+  "band1_a2": null,
+  "catalogue": "SSWV 134",
+  "editorial_status": "ai-audited-pending-human-review",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": null,
+  "schema_version": 1,
+  "unit_count": 3,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00146_measure_annotations.xml",
+          "sha256": "5ac560512a8628b468a234e48ac7d598f1a7f0a7283d6b351be3e5d87d16aac1",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage0/bundles/bsb00023110_00146_bundles.json",
+          "sha256": "aadab7aaba72bb25840eb93abdb3d5571c13da4f575a9fb336209149c3b410ca",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage0/mei/bsb00023110_00146_stage0.mei",
+          "sha256": "1eefba8a807775d7b22db2d80847913414d21cd61ea28280d0fefda79d8fe98b",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00146_facs_zones.mei",
+          "sha256": "e54078977b2fc14804dfdc448adc1b922871048cf86faeee872a145f6094c1d4",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00146_stage2.mei",
+          "sha256": "aa208871142c1732a45a46d46267f5861c5433e8f2853daaec051849d3879bd0",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00146_stage2_report.json",
+          "sha256": "e96273a5a930c0429b4ed257ed0d280dc5eaf07dd08ce57e748171f08a7187f0",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage3/bsb00023110_00146_stage3.mei",
+          "sha256": "985a3d450e55a312cd06070db1816a6c43e0bcd7c66a32d1e875977009f895f8",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 146,
+      "bsb_stem": "bsb00023110_00146",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "annot": 1,
+            "other": 1
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00146_iter1_edits.json",
+              "sha256": "b06e14fcd77e21c219e0c2a53721ccc9f58a1b0f0e572079242dd84b99b95feb",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00146_iter1_gate.json",
+              "sha256": "65f19877695387fcd6c94b60119456458faeeec2ebab7773ef29b096a6c46f85",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00146_iter1.mei",
+              "sha256": "aa208871142c1732a45a46d46267f5861c5433e8f2853daaec051849d3879bd0",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00146_iter1_summary.json",
+              "sha256": "5354648c9227c2e7b3818ce01792dfc5d5b04c47ef4ba3de6ce9b402908b4924",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 46,
+          "proposed_ops_count": 46
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "b16vi0t9",
+                  "path": "annot_p146_m25_elision",
+                  "xml_id": "annot_p146_m25_elision"
+                }
+              ],
+              "other": [
+                {
+                  "kind": "xml-model"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "b16vi0t9",
+              "path": "annot_p146_m25_elision",
+              "xml_id": "annot_p146_m25_elision"
+            }
+          ],
+          "other": [
+            {
+              "kind": "xml-model"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00146"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00147_measure_annotations.xml",
+          "sha256": "519908544aca12b2d462f56c53b0da6a5eb25dbad66bae489670349c56900800",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage0/bundles/bsb00023110_00147_bundles.json",
+          "sha256": "e055a53588776847aa5e4e3e76fd1116e294ca9c630f69737847094e10cf9421",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage0/mei/bsb00023110_00147_stage0.mei",
+          "sha256": "b36087b863043efe895d0593cc493b08132947c6d63f40d346928a310ee99dc7",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00147_facs_zones.mei",
+          "sha256": "9248196b58a6354b00005bddea3a4a10d43b42f2556c8971e8830b7e51821cfa",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00147_stage2.mei",
+          "sha256": "380fddfa7364772d973f8b1bf693bcdabf269d8fe989567a8188ffe95ba73c29",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00147_stage2_report.json",
+          "sha256": "aafd7348e3ee660aa47b6d3f9e5c4d8bf1104a8d28130d8b59977778ddb54c52",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage3/bsb00023110_00147_stage3.mei",
+          "sha256": "0d2838729565d167cf6aed7bd0e56f9aa1941a4a1744de20a298af3f4b36598f",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 147,
+      "bsb_stem": "bsb00023110_00147",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "annot": 3,
+            "note": 2,
+            "other": 1
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00147_iter1_edits.json",
+              "sha256": "0d329a3614264affbfb3c96925e31a431a5db6eaf117f90445822854ed4a4160",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00147_iter1_gate.json",
+              "sha256": "cdefb2e5545d0892c4759c68551c198ab6e6ae9660c2caffcf28d2816f9141e7",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00147_iter1.mei",
+              "sha256": "380fddfa7364772d973f8b1bf693bcdabf269d8fe989567a8188ffe95ba73c29",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00147_iter1_summary.json",
+              "sha256": "7a9c368a638469c0a097797ae5048e2944aa782751e39c6711d72a5fb82e60b7",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 34,
+          "proposed_ops_count": 34
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00147_iter2_edits.json",
+              "sha256": "45a6a784543f078c1f3e1404c2ec0f71afd28d51c45cfdb89cfe0bd22b623753",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00147_iter2_gate.json",
+              "sha256": "20c8307e054d2fd23ff7896ccfe27a54bcc237988296d0b69689703d82f0b5ba",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00147_iter2.mei",
+              "sha256": "380fddfa7364772d973f8b1bf693bcdabf269d8fe989567a8188ffe95ba73c29",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00147_iter2_summary.json",
+              "sha256": "8b07e506293969470500d4dd32b3331f248a82b465774ae0339917bf4ba2df0c",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "a1ldj71r",
+          "measure_n": "6",
+          "system": 2,
+          "verdict": "needs_coordinator_review"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "minor": 1
+      },
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "glld7ae",
+                  "path": "annot_kb_29",
+                  "xml_id": "annot_kb_29"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "n1imt4w5",
+                  "path": "annot_kb_30",
+                  "xml_id": "annot_kb_30"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "a1y9pws8",
+                  "path": "annot_kb_31",
+                  "xml_id": "annot_kb_31"
+                }
+              ],
+              "note": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a1ldj71r",
+                  "path": "a1ldj71r_s2_l1_n13",
+                  "xml_id": "a1ldj71r_s2_l1_n13"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a1ldj71r",
+                  "path": "a1ldj71r_s2_l1_n3",
+                  "xml_id": "a1ldj71r_s2_l1_n3"
+                }
+              ],
+              "other": [
+                {
+                  "kind": "xml-model"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "glld7ae",
+              "path": "annot_kb_29",
+              "xml_id": "annot_kb_29"
+            },
+            {
+              "kind": "added",
+              "measure_id": "n1imt4w5",
+              "path": "annot_kb_30",
+              "xml_id": "annot_kb_30"
+            },
+            {
+              "kind": "added",
+              "measure_id": "a1y9pws8",
+              "path": "annot_kb_31",
+              "xml_id": "annot_kb_31"
+            }
+          ],
+          "note": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a1ldj71r",
+              "path": "a1ldj71r_s2_l1_n13",
+              "xml_id": "a1ldj71r_s2_l1_n13"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a1ldj71r",
+              "path": "a1ldj71r_s2_l1_n3",
+              "xml_id": "a1ldj71r_s2_l1_n3"
+            }
+          ],
+          "other": [
+            {
+              "kind": "xml-model"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00147"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00148_measure_annotations.xml",
+          "sha256": "a461ba783bd08eac982b8841e10545bdc30cf97a2e2413e204ca3c0bf466021c",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage0/bundles/bsb00023110_00148_bundles.json",
+          "sha256": "a490d691a21e86b52801acadf004955ec5b390e705da78b2dc427a9cd6abfa0b",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage0/mei/bsb00023110_00148_stage0.mei",
+          "sha256": "563e8c57402dd481eebc3e90a8686ffc5b76c38232f2ca3ff846b07276a82817",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00148_facs_zones.mei",
+          "sha256": "66276a149e1349fcf98941d5390606776c4cad924d5decabb8aa13c02e0556c6",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00148_stage2.mei",
+          "sha256": "0868a49748df2892fcca62b04098fbff0a53fa39a310fe26def58777f00994d8",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00148_stage2_report.json",
+          "sha256": "9c6c2f5c37222e313a8e9fc9d8decdee6871f84b98988894ea52ce5cb5212175",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage3/bsb00023110_00148_stage3.mei",
+          "sha256": "610e1e14b2b84943553d9eaa128f06d30757143d81121e65d7fa536766903d15",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 148,
+      "bsb_stem": "bsb00023110_00148",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "annot": 1,
+            "mRest": 1,
+            "note": 2,
+            "other": 1,
+            "rest": 2,
+            "tuplet": 8
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00148_iter1_edits.json",
+              "sha256": "f56729f51aeb0e3a17c8d332d1e24a198e84ef9da88bb5fac10659f2a4d276b9",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00148_iter1_gate.json",
+              "sha256": "2cf5f9d083631f18c8641c70b815a3d8805cb97efcb1b5ee7f33ae1ad032dcec",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00148_iter1.mei",
+              "sha256": "0868a49748df2892fcca62b04098fbff0a53fa39a310fe26def58777f00994d8",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_08_cantilena_anglica_fortunae/stage2/bsb00023110_00148_iter1_summary.json",
+              "sha256": "bae10da752a198f0549036c60662ce4e103271c9d023c623b68217c4321f139f",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 33,
+          "proposed_ops_count": 33
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "h1txi7px",
+          "measure_n": "7",
+          "system": 2,
+          "verdict": "editorial_note"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "y1n4dyw9",
+          "measure_n": "9",
+          "system": 3,
+          "verdict": "editorial_note"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "pf6as0p",
+          "measure_n": "10",
+          "system": 3,
+          "verdict": "editorial_note"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "minor": 3
+      },
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "a5n4t0o",
+                  "path": "annot_p148_m17_meter",
+                  "xml_id": "annot_p148_m17_meter"
+                }
+              ],
+              "mRest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a1f13fb8",
+                  "path": "a1f13fb8_s1_l2_r1",
+                  "xml_id": "a1f13fb8_s1_l2_r1"
+                }
+              ],
+              "note": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "h1txi7px",
+                  "path": "h1txi7px_s1_l1_n12",
+                  "xml_id": "h1txi7px_s1_l1_n12"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "h1txi7px",
+                  "path": "h1txi7px_s1_l1_n20",
+                  "xml_id": "h1txi7px_s1_l1_n20"
+                }
+              ],
+              "other": [
+                {
+                  "kind": "xml-model"
+                }
+              ],
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a1f13fb8",
+                  "path": "a1f13fb8_s2_l1_r1",
+                  "xml_id": "a1f13fb8_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a1f13fb8",
+                  "path": "a1f13fb8_s2_l1_r2",
+                  "xml_id": "a1f13fb8_s2_l1_r2"
+                }
+              ],
+              "tuplet": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "pf6as0p",
+                  "path": "pf6as0p_s1_l1_tup1",
+                  "xml_id": "pf6as0p_s1_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "pf6as0p",
+                  "path": "pf6as0p_s1_l1_tup2",
+                  "xml_id": "pf6as0p_s1_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "pf6as0p",
+                  "path": "pf6as0p_s1_l1_tup3",
+                  "xml_id": "pf6as0p_s1_l1_tup3"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "pf6as0p",
+                  "path": "pf6as0p_s1_l1_tup4",
+                  "xml_id": "pf6as0p_s1_l1_tup4"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "y1n4dyw9",
+                  "path": "y1n4dyw9_s1_l1_tup1",
+                  "xml_id": "y1n4dyw9_s1_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "y1n4dyw9",
+                  "path": "y1n4dyw9_s1_l1_tup2",
+                  "xml_id": "y1n4dyw9_s1_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "y1n4dyw9",
+                  "path": "y1n4dyw9_s1_l1_tup3",
+                  "xml_id": "y1n4dyw9_s1_l1_tup3"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "y1n4dyw9",
+                  "path": "y1n4dyw9_s1_l1_tup4",
+                  "xml_id": "y1n4dyw9_s1_l1_tup4"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "a5n4t0o",
+              "path": "annot_p148_m17_meter",
+              "xml_id": "annot_p148_m17_meter"
+            }
+          ],
+          "mRest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a1f13fb8",
+              "path": "a1f13fb8_s1_l2_r1",
+              "xml_id": "a1f13fb8_s1_l2_r1"
+            }
+          ],
+          "note": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "h1txi7px",
+              "path": "h1txi7px_s1_l1_n12",
+              "xml_id": "h1txi7px_s1_l1_n12"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "h1txi7px",
+              "path": "h1txi7px_s1_l1_n20",
+              "xml_id": "h1txi7px_s1_l1_n20"
+            }
+          ],
+          "other": [
+            {
+              "kind": "xml-model"
+            }
+          ],
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a1f13fb8",
+              "path": "a1f13fb8_s2_l1_r1",
+              "xml_id": "a1f13fb8_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a1f13fb8",
+              "path": "a1f13fb8_s2_l1_r2",
+              "xml_id": "a1f13fb8_s2_l1_r2"
+            }
+          ],
+          "tuplet": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "pf6as0p",
+              "path": "pf6as0p_s1_l1_tup1",
+              "xml_id": "pf6as0p_s1_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "pf6as0p",
+              "path": "pf6as0p_s1_l1_tup2",
+              "xml_id": "pf6as0p_s1_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "pf6as0p",
+              "path": "pf6as0p_s1_l1_tup3",
+              "xml_id": "pf6as0p_s1_l1_tup3"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "pf6as0p",
+              "path": "pf6as0p_s1_l1_tup4",
+              "xml_id": "pf6as0p_s1_l1_tup4"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "y1n4dyw9",
+              "path": "y1n4dyw9_s1_l1_tup1",
+              "xml_id": "y1n4dyw9_s1_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "y1n4dyw9",
+              "path": "y1n4dyw9_s1_l1_tup2",
+              "xml_id": "y1n4dyw9_s1_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "y1n4dyw9",
+              "path": "y1n4dyw9_s1_l1_tup3",
+              "xml_id": "y1n4dyw9_s1_l1_tup3"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "y1n4dyw9",
+              "path": "y1n4dyw9_s1_l1_tup4",
+              "xml_id": "y1n4dyw9_s1_l1_tup4"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00148"
+    }
+  ],
+  "work_key": "part2_08_cantilena_anglica_fortunae"
+}

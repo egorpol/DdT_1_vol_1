@@ -1,0 +1,332 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part3_17_credo_in_unum_deum_corr.mei",
+      "sha256": "c223c47f49ba0bdeb6473234e900faac1faea440a733d6219e18f3946f4c051b",
+      "storage": "tracked"
+    },
+    "stage0_manifest": {
+      "path": "validation/runs/part3_17_credo_in_unum_deum/stage0/stage0_manifest.json",
+      "sha256": "8a77fa3fd83b6036fdfbb6ccfb7d4f96a922b8510dda95d8d19fa06b579b408e",
+      "storage": "local_only"
+    },
+    "stage3_adjudications": {
+      "path": "validation/runs/part3_17_credo_in_unum_deum/stage3/stage3_adjudications.json",
+      "sha256": "a3acc71418ddf8c439f044269568fb3a5dc11b031b82c0db5c8daddf9468c081",
+      "storage": "local_only"
+    },
+    "stage3_findings": {
+      "path": "validation/runs/part3_17_credo_in_unum_deum/stage3/stage3_audit_findings.json",
+      "sha256": "c4825286cf59a11b5e5936c00bbbff039a10007b65cc8b3265e62a44da014eb4",
+      "storage": "local_only"
+    },
+    "stage3_patch_plan": {
+      "path": "validation/runs/part3_17_credo_in_unum_deum/stage3/stage3_patch_plan.json",
+      "sha256": "df793cb347532b9dde8809abd70b965d4fc5c8b7c2d87acbd48e8e4981354e13",
+      "storage": "local_only"
+    }
+  },
+  "band1_a2": null,
+  "catalogue": "SSWV 155",
+  "editorial_status": "ai-audited-pending-human-review",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": null,
+  "schema_version": 1,
+  "unit_count": 2,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00235_measure_annotations.xml",
+          "sha256": "6bc95fa456b1d3094058c38aab0c5ecdd7be7fba10506c4758295b4247fedf1b",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_17_credo_in_unum_deum/stage0/bundles/bsb00023110_00235_bundles.json",
+          "sha256": "4766703e3e60f5447ee2b7f5288ee77572d7bae8531a1df9c0ca71c7d289b8ba",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_17_credo_in_unum_deum/stage0/mei/bsb00023110_00235_stage0.mei",
+          "sha256": "bd9273c631092d9579f368017348343ea8ca6beb5c238a4aab4c1fe7e2481f4e",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00235_facs_zones.mei",
+          "sha256": "466f1367cb045ea7fba3ac36811994c802e99bda72e7693b98256ebe26ab7b60",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_17_credo_in_unum_deum/stage2/bsb00023110_00235_stage2.mei",
+          "sha256": "b738e9af7393b548da92599df0fe76f346ad3b4f4fc5e798e05de78fe7702920",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_17_credo_in_unum_deum/stage2/bsb00023110_00235_stage2_report.json",
+          "sha256": "5df60d93029c76fae3f423fe866c4b1d60439b6b90c1552debf671343d32196b",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_17_credo_in_unum_deum/stage3/bsb00023110_00235_stage3.mei",
+          "sha256": "4e5153532752d4e57a5901a44b60892811c92296e568eb77d5f4a23dc452d354",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 235,
+      "bsb_stem": "bsb00023110_00235",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_17_credo_in_unum_deum/stage2/bsb00023110_00235_iter1_edits.json",
+              "sha256": "b7c0ce0b0603325a79aac8c170cf5391f985e3a4f4d7ae83d7f5ff69ffaffc2e",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_17_credo_in_unum_deum/stage2/bsb00023110_00235_iter1_gate.json",
+              "sha256": "85d6f45acc562fa6f88e4759f309bd24d7348ea9b1aaaf0d5e6daa05cbd9a484",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_17_credo_in_unum_deum/stage2/bsb00023110_00235_iter1.mei",
+              "sha256": "b738e9af7393b548da92599df0fe76f346ad3b4f4fc5e798e05de78fe7702920",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_17_credo_in_unum_deum/stage2/bsb00023110_00235_iter1_summary.json",
+              "sha256": "4b2ab3a28fa4b4844270445500a22c0ba1b5bbfd62176a3601bacb3dfc5f3435",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 25,
+          "proposed_ops_count": 25
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "h1nqn7qf",
+          "measure_n": "26",
+          "system": 7,
+          "verdict": "editorial_note"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "major": 1
+      },
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00235"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00236_measure_annotations.xml",
+          "sha256": "e37338ccf6bd6e0359043461735f64f4a8a777a1aaef13e1cdc406b52017cd09",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_17_credo_in_unum_deum/stage0/bundles/bsb00023110_00236_bundles.json",
+          "sha256": "67d6735fbb232994232ea94897988c8ee29383ee5cd9a83a2f1934acce347c39",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_17_credo_in_unum_deum/stage0/mei/bsb00023110_00236_stage0.mei",
+          "sha256": "0afc3e41fd94e000fdd6fb6118418312c76c68a5cca607aa0875964c5e67b4b7",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00236_facs_zones.mei",
+          "sha256": "a7583d87fef55318296c758da495d8c1b479617d19e58fe22423338d92c1d763",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_17_credo_in_unum_deum/stage2/bsb00023110_00236_stage2.mei",
+          "sha256": "adc90a03a09a0c42de658bc004aca8e4e0ee10558fa7d35a4a358b9baf1cb884",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_17_credo_in_unum_deum/stage2/bsb00023110_00236_stage2_report.json",
+          "sha256": "64854eea2a30b965f29b9d6d9981ca0e1c640d8e0ee5107c2fb7f511ca16ded2",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_17_credo_in_unum_deum/stage3/bsb00023110_00236_stage3.mei",
+          "sha256": "61c648030d82d178a4c828a959e61c9a26efa42e1bcd66fec3f1b81a0899be23",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part3_17_credo_in_unum_deum/stage3/stage3_ops_bsb00023110_00236.json",
+          "sha256": "e828e18676235199ae6fc52d08e4038d3c641564acaa5e5c957534aeb18d1609",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 236,
+      "bsb_stem": "bsb00023110_00236",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_17_credo_in_unum_deum/stage2/bsb00023110_00236_iter1_edits.json",
+              "sha256": "990147d23468f59b5d42e58406303e37e8f3f4264e68953781ea61363ff41143",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_17_credo_in_unum_deum/stage2/bsb00023110_00236_iter1_gate.json",
+              "sha256": "d21dd6a622a2a9a09f3ebf375f62ded8b8a7273bf3e8a5a4d34e321f2a56d67e",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_17_credo_in_unum_deum/stage2/bsb00023110_00236_iter1.mei",
+              "sha256": "adc90a03a09a0c42de658bc004aca8e4e0ee10558fa7d35a4a358b9baf1cb884",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_17_credo_in_unum_deum/stage2/bsb00023110_00236_iter1_summary.json",
+              "sha256": "2b46b0a41b63ed30f714118697fc1aa920d7574583529864067232de5eab1863",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 22,
+          "proposed_ops_count": 22
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "d116ufsz",
+          "measure_n": "1",
+          "system": 1,
+          "verdict": "editorial_note"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "f15as5he",
+          "measure_n": "10",
+          "system": 3,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "d1cua1w6",
+          "measure_n": "13",
+          "system": 4,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "d1j4ekgm",
+          "measure_n": "14",
+          "system": 5,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "w15fj10q",
+          "measure_n": "22",
+          "system": 7,
+          "verdict": "confirmed"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "minor": 5
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "dsl": "f3:2:up e3:2:up d3:2:up c#3:2:up",
+            "layer_n": "1",
+            "measure_id": "f15as5he",
+            "op": "replace_layer_dsl",
+            "staff_n": "2"
+          },
+          {
+            "dsl": "e3:4:up [e4:8:up d4:8:up] [c4:8:up b3:8:up a3:8:up g3:8:up] f3:4:up c3:4:up d3:2:up",
+            "layer_n": "1",
+            "measure_id": "d1cua1w6",
+            "op": "replace_layer_dsl",
+            "staff_n": "2"
+          },
+          {
+            "dsl": "r:4 d3:4:up e3:2:up r:4 e3:4:up f#3:2:up",
+            "layer_n": "1",
+            "measure_id": "d1j4ekgm",
+            "op": "replace_layer_dsl",
+            "staff_n": "2"
+          },
+          {
+            "measure_id": "w15fj10q",
+            "op": "add_dir",
+            "place": "below",
+            "staff_n": "2",
+            "text": "*)",
+            "tstamp": "1"
+          },
+          {
+            "label": "source-reading",
+            "measure_id": "w15fj10q",
+            "op": "add_editorial_annot",
+            "plist": "#w15fj10q_s2_l2_n1",
+            "text": "DdT 1892 (Seiffert) p. 216 footnote *) on Pedal c#3: \"Die Orgel der Moritzkirche in Halle hatte kein Cis im Pedal.\""
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 5
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00236"
+    }
+  ],
+  "work_key": "part3_17_credo_in_unum_deum"
+}

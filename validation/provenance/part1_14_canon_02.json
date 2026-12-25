@@ -1,0 +1,189 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part1_14_canon_02_corr.mei",
+      "sha256": "5d3289a2aa09cf04de38ddde9cf3dfedaa991ba5357c8431ca78928b60baa857",
+      "storage": "tracked"
+    }
+  },
+  "band1_a2": null,
+  "catalogue": "SSWV 116",
+  "editorial_status": "corrected",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": {
+    "checks": {
+      "annotations": true,
+      "musical_comparison": true,
+      "source_metadata": true,
+      "staff_roles": true
+    },
+    "date": "2026-12-18",
+    "input": {
+      "path": "01_scheidt_tabulatura_nova_final/part1_14_canon_02_corr.mei",
+      "sha256": "5d3289a2aa09cf04de38ddde9cf3dfedaa991ba5357c8431ca78928b60baa857",
+      "storage": "tracked"
+    },
+    "reviewer": "Egor Polyakov"
+  },
+  "schema_version": 1,
+  "unit_count": 1,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_bundles_json": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage0/part1_14_canon_02/part1_14_canon_02_stage0_bundles.json",
+          "sha256": "7732b955c9cbd090059affaba5f0bfceb05233ac54ee6aa523159a4cd7d8340a",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage0/part1_14_canon_02/part1_14_canon_02_stage0.mei",
+          "sha256": "55af6822a9ab39c311b403808df975d2381da704fd1c7ce35bae4482465fd1a1",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00098.mei",
+          "sha256": "7b112a412572acb856b7e2a54cba40c89fbf61dd8e9ee6261fda7251d432e3ed",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_02_stage2.mei",
+          "sha256": "989df13d6fc1c94343de5021c8b8084b84c349ed57559eb177b5d8a770b1fc3d",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_02_stage2_report.json",
+          "sha256": "415d3a7566bf63cef5b290a30fffb2464c3e2103e584f3cff661e7d5a0278ed3",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage3/part1_14_canon_02_stage3.mei",
+          "sha256": "a6a70ccd285ef02302537dd28bcd2f2a5bc2204ea4f7250521e55e6e727184da",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 98,
+      "bsb_stem": "bsb00023110_00098",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "stage2_post_round_unrecorded_diff",
+          "round": "iter1"
+        },
+        {
+          "kind": "missing_stage3_patch_plan"
+        },
+        {
+          "diff_counts": {
+            "rest": 2
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_02_iter1_edits.json",
+              "sha256": "9a87c5520abb45e72ce2a909b49dab929e1b48013ef72a5c7508c60fb1e4981d",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_02_iter1_gate.json",
+              "sha256": "ba5d4426641d284c9f90bbcc32709701b0c4603d5f7163e8a2d4104449deb493",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_02_iter1.mei",
+              "sha256": "b22c35c157d12f032a2bb8ead252b4dd4c110bdeeb8a32bb2cbbdbf0c45ffdd1",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_02_iter1_summary.json",
+              "sha256": "5e67d8a491833e1cc43590fa0592f1fb905abab8930d5edbb188a7846101a5fb",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 6,
+          "proposed_ops_count": 6
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {},
+      "stage3_replay": {
+        "attempts": {
+          "stage2_baseline": {
+            "diffs": {
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a5s8wgp",
+                  "path": "a5s8wgp_s2_l1_r1",
+                  "xml_id": "a5s8wgp_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "i1f0axwi",
+                  "path": "i1f0axwi_s4_l1_r1",
+                  "xml_id": "i1f0axwi_s4_l1_r1"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a5s8wgp",
+              "path": "a5s8wgp_s2_l1_r1",
+              "xml_id": "a5s8wgp_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "i1f0axwi",
+              "path": "i1f0axwi_s4_l1_r1",
+              "xml_id": "i1f0axwi_s4_l1_r1"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "part1_14_canon_02"
+    }
+  ],
+  "work_key": "part1_14_canon_02"
+}

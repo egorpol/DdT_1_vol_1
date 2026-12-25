@@ -1,0 +1,183 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part3_20_modus_pleno_organo_pedaliter_benedicamus_corr.mei",
+      "sha256": "cff56b25a7ee06a78bce8c72a25994363ba9043168480f631d116387a3f5a23b",
+      "storage": "tracked"
+    },
+    "stage0_manifest": {
+      "path": "validation/runs/part3_20_modus_pleno_organo_pedaliter_benedicamus/stage0/stage0_manifest.json",
+      "sha256": "7a3a9ac4d6162747b7785057f8fb9f060f59aee13ba5184c118d3f3d8175b188",
+      "storage": "local_only"
+    },
+    "stage3_adjudications": {
+      "path": "validation/runs/part3_20_modus_pleno_organo_pedaliter_benedicamus/stage3/stage3_adjudications.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "storage": "local_only"
+    },
+    "stage3_findings": {
+      "path": "validation/runs/part3_20_modus_pleno_organo_pedaliter_benedicamus/stage3/stage3_audit_findings.json",
+      "sha256": "88d61227084c0478758077a18ad4df0bd79c4f7f1a7e98e3670bbca332032c7a",
+      "storage": "local_only"
+    },
+    "stage3_patch_plan": {
+      "path": "validation/runs/part3_20_modus_pleno_organo_pedaliter_benedicamus/stage3/stage3_patch_plan.json",
+      "sha256": "e12cde18bd4b111087f301a5648f01c3d3ce658ac252f5eb1237b2f0c1f159e2",
+      "storage": "local_only"
+    }
+  },
+  "band1_a2": null,
+  "catalogue": "SSWV 158",
+  "editorial_status": "ai-audited-pending-human-review",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": null,
+  "schema_version": 1,
+  "unit_count": 1,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00243_measure_annotations.xml",
+          "sha256": "9b105ac7ed33d7715b0ed9f7632c750165c706f6cbc64e8abb2f1ca6df2d4bfe",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_20_modus_pleno_organo_pedaliter_benedicamus/stage0/bundles/bsb00023110_00243_bundles.json",
+          "sha256": "b9d059e7aae19b08087dd583bf0224736d62a072bf8894ea9f23d00ed49a2497",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_20_modus_pleno_organo_pedaliter_benedicamus/stage0/mei/bsb00023110_00243_stage0.mei",
+          "sha256": "f7582807953118af43569f448a75afa3ea22ecc2631fe18455c182bf036bba74",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00243_facs_zones.mei",
+          "sha256": "19b82b675c98a198446a79a8fc67daec28465f96d69b5908dad83f0060d49e14",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_20_modus_pleno_organo_pedaliter_benedicamus/stage2/bsb00023110_00243_stage2.mei",
+          "sha256": "6bb4c00f774f1fa7ab35692e30b4f08fa56f3f005dd18574a7f8b77323c68a64",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_20_modus_pleno_organo_pedaliter_benedicamus/stage2/bsb00023110_00243_stage2_report.json",
+          "sha256": "9dede65cb3d9e1a1f35c6bd3632b0a933d799428eff574a4f9558bd4e9d70c42",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_20_modus_pleno_organo_pedaliter_benedicamus/stage3/bsb00023110_00243_stage3.mei",
+          "sha256": "ad68789684020dec06b9869268cf4e37a0a78470408152045ac5e1062feb1195",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 243,
+      "bsb_stem": "bsb00023110_00243",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "annot": 2
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_20_modus_pleno_organo_pedaliter_benedicamus/stage2/bsb00023110_00243_iter1_edits.json",
+              "sha256": "0da0d73433dfffdeffd3a87b2ce7129befcff9ef67aa9eb3e94911b0f7c12f0b",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_20_modus_pleno_organo_pedaliter_benedicamus/stage2/bsb00023110_00243_iter1_gate.json",
+              "sha256": "e124ae2dab329f37984e3921900f71583d0ed3cc0e8dbb9f2f74b7545f87d711",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_20_modus_pleno_organo_pedaliter_benedicamus/stage2/bsb00023110_00243_iter1.mei",
+              "sha256": "6bb4c00f774f1fa7ab35692e30b4f08fa56f3f005dd18574a7f8b77323c68a64",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_20_modus_pleno_organo_pedaliter_benedicamus/stage2/bsb00023110_00243_iter1_summary.json",
+              "sha256": "e4805dd18aee7cb51fee7f5a75caf4c692b62e2e430088192427fea76adb4f3d",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 23,
+          "proposed_ops_count": 23
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "q1mcrrqj",
+                  "path": "annot_p243_m1_voice_labels",
+                  "xml_id": "annot_p243_m1_voice_labels"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "ohtpt5z",
+                  "path": "annot_p243_m23_postscript",
+                  "xml_id": "annot_p243_m23_postscript"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "q1mcrrqj",
+              "path": "annot_p243_m1_voice_labels",
+              "xml_id": "annot_p243_m1_voice_labels"
+            },
+            {
+              "kind": "added",
+              "measure_id": "ohtpt5z",
+              "path": "annot_p243_m23_postscript",
+              "xml_id": "annot_p243_m23_postscript"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00243"
+    }
+  ],
+  "work_key": "part3_20_modus_pleno_organo_pedaliter_benedicamus"
+}

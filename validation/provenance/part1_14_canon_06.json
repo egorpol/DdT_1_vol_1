@@ -1,0 +1,141 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part1_14_canon_06_corr.mei",
+      "sha256": "e74850e09f37b8ba704cc0232da3493f5037977c161f9c585976147fb018acd9",
+      "storage": "tracked"
+    }
+  },
+  "band1_a2": null,
+  "catalogue": "SSWV 120",
+  "editorial_status": "corrected",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": {
+    "checks": {
+      "annotations": true,
+      "musical_comparison": true,
+      "source_metadata": true,
+      "staff_roles": true
+    },
+    "date": "2026-12-17",
+    "input": {
+      "path": "01_scheidt_tabulatura_nova_final/part1_14_canon_06_corr.mei",
+      "sha256": "e74850e09f37b8ba704cc0232da3493f5037977c161f9c585976147fb018acd9",
+      "storage": "tracked"
+    },
+    "reviewer": "Egor Polyakov"
+  },
+  "schema_version": 1,
+  "unit_count": 1,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_bundles_json": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage0/part1_14_canon_06/part1_14_canon_06_stage0_bundles.json",
+          "sha256": "f9409a3f7698d8e167a0e5853dca6783edcf69667d808b82f8d2885ededc1455",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage0/part1_14_canon_06/part1_14_canon_06_stage0.mei",
+          "sha256": "c31424b51a315869dd767078d8ebd0158abe0fa6504f6be034261d86cec7b901",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00100.mei",
+          "sha256": "605a5253245cff768fa19f72dfa304f40f07447fda208f5596d4f9c3a299d017",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_06_stage2.mei",
+          "sha256": "41bde54ab2c51c3d2be903a5fbcb1182e5469f49c82ffbadd8082e8fceb6ad86",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_06_stage2_report.json",
+          "sha256": "d52248538b727f7305f03d07076f27ebb90fe915231c22cf09d3f94c10c59bd9",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part1_14_canones_aliquot/stage3/part1_14_canon_06_stage3.mei",
+          "sha256": "e7b5de2ebcb415be78480b91a4ed72c93ffdb019777baff0c315cb27f60c4ee5",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 100,
+      "bsb_stem": "bsb00023110_00100",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "stage2_post_round_unrecorded_diff",
+          "round": "iter1"
+        },
+        {
+          "kind": "missing_stage3_patch_plan"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_06_iter1_edits.json",
+              "sha256": "a7994d7e328b523f9e68517190afaed33ff2ce797da1c94a7ba5bfb87ef7d710",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_06_iter1_gate.json",
+              "sha256": "becc6fada8453bb9af76808f16f7a03f04ee769e2a8ce88647063798749dacdc",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_06_iter1.mei",
+              "sha256": "4032daf06d8f58f3f83906a3102fd9610199a662f5bbbfc83b7a9c85b04eee17",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_14_canones_aliquot/stage2/part1_14_canon_06_iter1_summary.json",
+              "sha256": "107c42e7d52e3e622d7775e3c3a0c278f5e148a51826b8702fada5d7856cee45",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 14,
+          "proposed_ops_count": 14
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {},
+      "stage3_replay": {
+        "attempts": {
+          "stage2_baseline": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "part1_14_canon_06"
+    }
+  ],
+  "work_key": "part1_14_canon_06"
+}

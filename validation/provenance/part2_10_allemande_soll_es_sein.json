@@ -1,0 +1,1352 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part2_10_allemande_soll_es_sein_corr.mei",
+      "sha256": "14d3255966799c0243930b2629c81f05fa9302ce4ef4aa0604ed8c400cdb9f37",
+      "storage": "tracked"
+    },
+    "stage0_manifest": {
+      "path": "validation/runs/part2_10_allemande_soll_es_sein/stage0/stage0_manifest.json",
+      "sha256": "0faccc0a30c2ca781b3e64e7cb786190468aad0adc44c66be1aeff817e76356f",
+      "storage": "local_only"
+    },
+    "stage3_adjudications": {
+      "path": "validation/runs/part2_10_allemande_soll_es_sein/stage3/stage3_adjudications.json",
+      "sha256": "2bc84d64b6c483bbd0e909d9a9f7103d37ccdde2c6f15af9bbf201f0b26a71bc",
+      "storage": "local_only"
+    },
+    "stage3_findings": {
+      "path": "validation/runs/part2_10_allemande_soll_es_sein/stage3/stage3_audit_findings.json",
+      "sha256": "aeb4e2f1a84dbbc8fbc524d8259791ab96b55229d00dfe9d29290fba005c7697",
+      "storage": "local_only"
+    },
+    "stage3_patch_plan": {
+      "path": "validation/runs/part2_10_allemande_soll_es_sein/stage3/stage3_patch_plan.json",
+      "sha256": "a930c1fbd7425376ebe4aa24aa4fd001f261a8a1708d0d82b58209efb34b6f8c",
+      "storage": "local_only"
+    }
+  },
+  "band1_a2": {
+    "decisions": {
+      "part2_10_allemande_soll_es_sein__a1u0pe1s": {
+        "accidentals_verified": true,
+        "decided_utc": "2026-12-24T17:37:59.207Z",
+        "optical_override": false,
+        "status": "apply_fix"
+      },
+      "part2_10_allemande_soll_es_sein__k1gpvm45": {
+        "accidentals_verified": true,
+        "decided_utc": "2026-12-24T17:37:44.531Z",
+        "optical_override": false,
+        "status": "apply_fix"
+      },
+      "part2_10_allemande_soll_es_sein__njudhxo": {
+        "accidentals_verified": true,
+        "decided_utc": "2026-12-24T17:16:46.601Z",
+        "optical_override": false,
+        "status": "apply_fix"
+      },
+      "part2_10_allemande_soll_es_sein__pr65i5b": {
+        "accidentals_verified": true,
+        "decided_utc": "2026-12-24T17:38:23.321Z",
+        "optical_override": true,
+        "status": "apply_fix"
+      }
+    },
+    "op_count": 6,
+    "ops": [
+      {
+        "note_id": "njudhxo_s2_l1_n8",
+        "oct": 4,
+        "op": "set_pitch",
+        "pname": "a"
+      },
+      {
+        "note_id": "k1gpvm45_s2_l1_n2",
+        "oct": 2,
+        "op": "set_pitch",
+        "pname": "a"
+      },
+      {
+        "note_id": "a1u0pe1s_s2_l1_n15",
+        "oct": 2,
+        "op": "set_pitch",
+        "pname": "a"
+      },
+      {
+        "note_id": "pr65i5b_s2_l1_n15",
+        "oct": 2,
+        "op": "set_pitch",
+        "pname": "g"
+      },
+      {
+        "note_id": "pr65i5b_s2_l1_n16",
+        "oct": 2,
+        "op": "set_pitch",
+        "pname": "a"
+      },
+      {
+        "note_id": "pr65i5b_s2_l1_n17",
+        "oct": 2,
+        "op": "set_pitch",
+        "pname": "b"
+      }
+    ],
+    "source": {
+      "path": "validation/remediation/band1_a2_ops.json",
+      "sha256": "6157fe5bd1f63e19341c27cfe1e18a4a197e5d555b7f17bfd32c1218a1efd87f",
+      "storage": "tracked"
+    },
+    "target_scope": "work"
+  },
+  "catalogue": "SSWV 136",
+  "editorial_status": "ai-audited-pending-human-review",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": null,
+  "schema_version": 1,
+  "unit_count": 7,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00155_measure_annotations.xml",
+          "sha256": "a539445e25e8efb2f1f1ed621bfe3af4969e984da28deeb717e9712f071cbbb9",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage0/bundles/bsb00023110_00155_bundles.json",
+          "sha256": "4681d376a2fab07e9a23121c743eb3e4da405ccc604f748d0d5f691cb458e5dc",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage0/mei/bsb00023110_00155_stage0.mei",
+          "sha256": "94a962df0f8f6a21214c4dc547dfc861acbc9b7e9d3301d8b9b677ebedc2b926",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00155_facs_zones.mei",
+          "sha256": "621b52b00223b4cce0c0eb7df5d60a76030d3b5d85b957bc923ab74fa61f18e6",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00155_stage2.mei",
+          "sha256": "4f9cffab3d6d64e160718d2ec9224d95b4a649fd8e1ca0cc47f987855bcc7c86",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00155_stage2_report.json",
+          "sha256": "30867bd464c9ae40e7bb092ec16e2c77c8348fd6d200e70aac16dbd137f10744",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage3/bsb00023110_00155_stage3.mei",
+          "sha256": "dea498d2293fdcb2fa63e92d5cdcb8bb60db6a85f6fb6217c77df3328e7c8104",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 155,
+      "bsb_stem": "bsb00023110_00155",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00155_iter1_edits.json",
+              "sha256": "59f255d69807a6cd25e1978002d805eda54f22559f70cf5da404a69774795731",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00155_iter1_gate.json",
+              "sha256": "df4d1c5e21f91becf2e910a799fce7964634efa9d52a6c511d1eee846bf43045",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00155_iter1.mei",
+              "sha256": "c9dc97a3ac220111b8d193df3bb88aa1d01718d1ed1b32491cde24ddf688beda",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00155_iter1_summary.json",
+              "sha256": "1c8a19ebef0f67f3cc926a1e2bd472f40aa3352877068a24cbeeaf3da2074681",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 39,
+          "proposed_ops_count": 39
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00155_iter2_edits.json",
+              "sha256": "137418b4ee422d269e24f38543d900ce4c317d5e1c4cef04f099650e97d7d0e7",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00155_iter2_gate.json",
+              "sha256": "86cfc9a1d5a41cfdfa16337d4e337ba85aa8e7c90810dbedb8ad7942784deb66",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00155_iter2.mei",
+              "sha256": "4f9cffab3d6d64e160718d2ec9224d95b4a649fd8e1ca0cc47f987855bcc7c86",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00155_iter2_summary.json",
+              "sha256": "4f24cadee833713abfa54e4fc076337acf7bf7351df0ee038ae5b1d21343f9d2",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 1,
+          "proposed_ops_count": 1
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00155"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00156_measure_annotations.xml",
+          "sha256": "cc5efb2ea23e9627ab08c57c9d626bae8f200631ed7bfebe102973dda457a467",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage0/bundles/bsb00023110_00156_bundles.json",
+          "sha256": "c0341dd531fb72909cc77b503aa981855dc1704832edb69180bcc1658ab7aea6",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage0/mei/bsb00023110_00156_stage0.mei",
+          "sha256": "f1cc28a919e8e10d5ce1442b1aef723bb932cfee8a33787ad59076b5a6b614c2",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00156_facs_zones.mei",
+          "sha256": "185c27c38de48498ee08aa51fe012d7d7810ae33474b8a6d8e8e04bd37b75368",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00156_stage2.mei",
+          "sha256": "7d7e0ecb1cfc98a914188e03f8e3085ead2ea600f9c023ff65119a9964737668",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00156_stage2_report.json",
+          "sha256": "0a52e32f59823d00b93df3eeb7999c6c35b84a62b2af80ea42ca5d53781b1a3f",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage3/bsb00023110_00156_stage3.mei",
+          "sha256": "972b982f7c6b48adda27e99411b936d49ecada45752f09f7cd156b148b19e953",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 156,
+      "bsb_stem": "bsb00023110_00156",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "other": 1
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00156_iter1_edits.json",
+              "sha256": "9694dde0a79e447ba7000c65967f32e7a3e866a2b9fe518f5d713c9f966efa86",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00156_iter1_gate.json",
+              "sha256": "4a2b6f2dbd1e70f90a2dcc93cbd55d82e81616b04e0f7182811b4c6ed85dc121",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00156_iter1.mei",
+              "sha256": "7d7e0ecb1cfc98a914188e03f8e3085ead2ea600f9c023ff65119a9964737668",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00156_iter1_summary.json",
+              "sha256": "0bb0fbd539dea82fe8775c8a3b5127d366f09f450264508181f03d14fd44bab0",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 39,
+          "proposed_ops_count": 39
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "other": [
+                {
+                  "kind": "removed",
+                  "measure_id": "i2zowhr",
+                  "path": "ed25_dir1",
+                  "xml_id": "ed25_dir1"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "other": [
+            {
+              "kind": "removed",
+              "measure_id": "i2zowhr",
+              "path": "ed25_dir1",
+              "xml_id": "ed25_dir1"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00156"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00157_measure_annotations.xml",
+          "sha256": "f06cc2eadbf20be0b51a39777bad0c76a3230c3574557f619cf8419b37cbab9a",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage0/bundles/bsb00023110_00157_bundles.json",
+          "sha256": "c587f874ec3eaee586e5a937c5db2598f41f4c96b5715e4f4825951cbd156d13",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage0/mei/bsb00023110_00157_stage0.mei",
+          "sha256": "444311a84a0fc6e19e3bd6e6b25307f420793416470cef14912aabd7975727d1",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00157_facs_zones.mei",
+          "sha256": "dda93484767b884a5c97d7ef69e3ed42a655a7e26499f7ecbea64e09c9658994",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00157_stage2.mei",
+          "sha256": "f986a89624f4b0cde53e6e4dfdf3b7a2b190a4006fbd9fe202db9feed9141ffc",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00157_stage2_report.json",
+          "sha256": "01ecedf2bf44784b0dc1905d34b006ad5b68b6cbe2ee7f93c59a17494c37727c",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage3/bsb00023110_00157_stage3.mei",
+          "sha256": "c6a225f644cadc375855ab1f08fd3525d8f9e1e6fdca8ff7c552e18dd76400ab",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 157,
+      "bsb_stem": "bsb00023110_00157",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "note": 2
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00157_iter1_edits.json",
+              "sha256": "97a0372fc36db61a86714a69438404043650574feaf5f05ae7fd925f4a137087",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00157_iter1_gate.json",
+              "sha256": "0dcc1f327d1d158e528dfd62372933b5fe4b415aa8e154fcc813471322ff3070",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00157_iter1.mei",
+              "sha256": "460c34855f86a78271e84597d8e0edd2f41372db288e9496651196d994aeca2e",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00157_iter1_summary.json",
+              "sha256": "0e379f2d0aafbbe8f774a1706a365652dc6f535860a7f0e380d990f6576d7cf9",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 23,
+          "proposed_ops_count": 23
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00157_iter2_edits.json",
+              "sha256": "e75f2017bd18113713ddd37eef1e27d709599996018f5d1aa0af514e8a57c7a3",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00157_iter2_gate.json",
+              "sha256": "da4af978a7aff0ce1e70120f9289f6cd41ab942ba2b4c383452149b36d9bbefd",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00157_iter2.mei",
+              "sha256": "f986a89624f4b0cde53e6e4dfdf3b7a2b190a4006fbd9fe202db9feed9141ffc",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00157_iter2_summary.json",
+              "sha256": "cd43d4f9fc48be13a87b7c95bc42e7cb6fc7de10a680d13246c8fcf5cfbfd1be",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 1,
+          "proposed_ops_count": 1
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "ac0952d",
+          "measure_n": "8",
+          "system": 3,
+          "verdict": "confirmed"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "minor": 1
+      },
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "note": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "ac0952d",
+                  "path": "ac0952d_s1_l1_n13",
+                  "xml_id": "ac0952d_s1_l1_n13"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "ac0952d",
+                  "path": "ac0952d_s1_l1_n21",
+                  "xml_id": "ac0952d_s1_l1_n21"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "note": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "ac0952d",
+              "path": "ac0952d_s1_l1_n13",
+              "xml_id": "ac0952d_s1_l1_n13"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "ac0952d",
+              "path": "ac0952d_s1_l1_n21",
+              "xml_id": "ac0952d_s1_l1_n21"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00157"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00158_measure_annotations.xml",
+          "sha256": "1ef2bc6741c5163804357a6909b3e22d268a4f0dd6c7e1ba6d5196277529c6dc",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage0/bundles/bsb00023110_00158_bundles.json",
+          "sha256": "b5eff621f58ef4bd63200a128d2e83740fb27582df189afd994625c4b5451205",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage0/mei/bsb00023110_00158_stage0.mei",
+          "sha256": "da0022184edc77644e6d30834fcc7a34451227ca2ba81749458cf7270d205c7a",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00158_facs_zones.mei",
+          "sha256": "05c25e87db38bdb6f973b73bbcad825f7c76d0d3b41aee0834bfa58b343a7eb3",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00158_stage2.mei",
+          "sha256": "3ef6ac7f34855a3938eb5caaa5b6291dc4e0ef30e9d40e38ebcc80ae79d71338",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00158_stage2_report.json",
+          "sha256": "f22e684178d780f5ffbe62bcf62c7b98c3abf8d64462a7820fca9dd391217cec",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage3/bsb00023110_00158_stage3.mei",
+          "sha256": "e80a5135956493e08b729be5170fb716ffa6f8e6687f6203841d84cb53ce7cb8",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage3/stage3_ops_bsb00023110_00158.json",
+          "sha256": "797f9efc3bb1384022a6ca253f0c6345c5b978725d185a5170c7c7922dec7a20",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 158,
+      "bsb_stem": "bsb00023110_00158",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "note": 4,
+            "other": 1
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00158_iter1_edits.json",
+              "sha256": "8bd1b75b0dc8256f0b32ca250ce5bbadedddf7df64448aaf4c624c593f067e53",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00158_iter1_gate.json",
+              "sha256": "81c314d0301ad127b8a974270a814cb3998eb38b48681c4836b28875dfe294a8",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00158_iter1.mei",
+              "sha256": "3ef6ac7f34855a3938eb5caaa5b6291dc4e0ef30e9d40e38ebcc80ae79d71338",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00158_iter1_summary.json",
+              "sha256": "ad917e794702a09dd1383919731e12d1eed47d1a9c4f2a21ef31528aa595c663",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 29,
+          "proposed_ops_count": 29
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "d4vucky",
+          "measure_n": "2",
+          "system": 1,
+          "verdict": "needs_coordinator_review"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "z1ykpuel",
+          "measure_n": "3",
+          "system": 1,
+          "verdict": "needs_coordinator_review"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "k1gpvm45",
+          "measure_n": "23",
+          "system": 6,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "a1u0pe1s",
+          "measure_n": "26",
+          "system": 7,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "pr65i5b",
+          "measure_n": "27",
+          "system": 7,
+          "verdict": "needs_coordinator_review"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "critical": 2,
+        "minor": 3
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "note_id": "k1gpvm45_s2_l1_n2",
+            "oct": "2",
+            "op": "set_pitch",
+            "pname": "g"
+          },
+          {
+            "note_id": "a1u0pe1s_s2_l1_n15",
+            "oct": "2",
+            "op": "set_pitch",
+            "pname": "g"
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "note": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d4vucky",
+                  "path": "d4vucky_s2_l2_n4",
+                  "xml_id": "d4vucky_s2_l2_n4"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "pr65i5b",
+                  "path": "pr65i5b_s2_l1_n13",
+                  "xml_id": "pr65i5b_s2_l1_n13"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "pr65i5b",
+                  "path": "pr65i5b_s2_l1_n21",
+                  "xml_id": "pr65i5b_s2_l1_n21"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "z1ykpuel",
+                  "path": "z1ykpuel_s2_l2_n12",
+                  "xml_id": "z1ykpuel_s2_l2_n12"
+                }
+              ],
+              "other": [
+                {
+                  "kind": "removed",
+                  "measure_id": "eefx4hh",
+                  "path": "ed6_dir1",
+                  "xml_id": "ed6_dir1"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 2
+          }
+        },
+        "diffs": {
+          "note": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d4vucky",
+              "path": "d4vucky_s2_l2_n4",
+              "xml_id": "d4vucky_s2_l2_n4"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "pr65i5b",
+              "path": "pr65i5b_s2_l1_n13",
+              "xml_id": "pr65i5b_s2_l1_n13"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "pr65i5b",
+              "path": "pr65i5b_s2_l1_n21",
+              "xml_id": "pr65i5b_s2_l1_n21"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "z1ykpuel",
+              "path": "z1ykpuel_s2_l2_n12",
+              "xml_id": "z1ykpuel_s2_l2_n12"
+            }
+          ],
+          "other": [
+            {
+              "kind": "removed",
+              "measure_id": "eefx4hh",
+              "path": "ed6_dir1",
+              "xml_id": "ed6_dir1"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00158"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00159_measure_annotations.xml",
+          "sha256": "45d19894e846f0c6397ff2c2695b9b07dfa09b5862b7e0366869edaa3306980d",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage0/bundles/bsb00023110_00159_bundles.json",
+          "sha256": "67c89614ab98c41625013b8428eb98c180cac46070a88c207084956e9085ad61",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage0/mei/bsb00023110_00159_stage0.mei",
+          "sha256": "02f71d87d04aec13c8fb6e99548a0ea196958bd6804b9b9942e5266e1a6d6508",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00159_facs_zones.mei",
+          "sha256": "c79d25bff9ac892b4384072e3edaf188c27059cf0c85a5b0b5d81d9ad2f886de",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00159_stage2.mei",
+          "sha256": "db65a545d1be65cdbe94e87b8554b62fd109efc1f43d77ab30e3b060640155b0",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00159_stage2_report.json",
+          "sha256": "9ed36dad4a730f5314a2ca7a62bfb7510e433a97d9aab996c592092922ea1f96",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage3/bsb00023110_00159_stage3.mei",
+          "sha256": "ee97340bfacbcd341bd665bc21727141dc84a2b2c081a5ccec5a72af2558e9d8",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 159,
+      "bsb_stem": "bsb00023110_00159",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00159_iter1_edits.json",
+              "sha256": "1dfff77c6d6f524917711854209019dfa154b0f6af4f3ae8c7602759d2bca251",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00159_iter1_gate.json",
+              "sha256": "f1ed6a267b91510b95e57545c7357adc2a5ffd2d5253930a03db9c07ee474a0e",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00159_iter1.mei",
+              "sha256": "db65a545d1be65cdbe94e87b8554b62fd109efc1f43d77ab30e3b060640155b0",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00159_iter1_summary.json",
+              "sha256": "2a18a9af8cf0c705ce4423d7f05796117bb540f9a66bd4a8f88a956d2a881c8c",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 28,
+          "proposed_ops_count": 28
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00159"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00160_measure_annotations.xml",
+          "sha256": "e2ca94a58427ec5040bc3110ba4d08d2ecc2c7fd3d1523841cd2a35e9a7e2106",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage0/bundles/bsb00023110_00160_bundles.json",
+          "sha256": "418d88b5edb5a3eaf487d89e83e4cf546ec808e8bfbd13593b46d90c1afd1f4a",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage0/mei/bsb00023110_00160_stage0.mei",
+          "sha256": "ea2fe4f9337717d27d914519dead726fd8537e7f190210c5fff8b374e966447d",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00160_facs_zones.mei",
+          "sha256": "efaac4611d841ba5702a0b9f76c51a5637986ee6c71f1e9227e62e1ec9d9a55d",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00160_stage2.mei",
+          "sha256": "10b308c15ac13793f438f75b60cead5dfe7bdfcd32a737b40b702ccd8a60cb69",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00160_stage2_report.json",
+          "sha256": "1121ad06c2923addb878e2a79f7f805a975c44cd19adcbaed177d84cec9779c4",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage3/bsb00023110_00160_stage3.mei",
+          "sha256": "b82d66d3d71257a5466bfa874f0c8bce63f3473b99aff0708f459a2f58d52d63",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 160,
+      "bsb_stem": "bsb00023110_00160",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "tuplet": 12
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00160_iter1_edits.json",
+              "sha256": "bdd655a417a1055f03f8761dc138b0347f0063e987f1b50052eb4634c45951fa",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00160_iter1_gate.json",
+              "sha256": "445609482a8ff8a170f845c2f7ca653ccc6e1eb898e37164ce44b981bce959f3",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00160_iter1.mei",
+              "sha256": "10b308c15ac13793f438f75b60cead5dfe7bdfcd32a737b40b702ccd8a60cb69",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00160_iter1_summary.json",
+              "sha256": "a13e0823d811d63ba96310b8758f1c42a31bc4381bbb821a46945f4b87c6ed7d",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 28,
+          "proposed_ops_count": 28
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "d1hfdmyv",
+          "measure_n": "26",
+          "system": 7,
+          "verdict": "editorial_note"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "p1cv3zm5",
+          "measure_n": "27",
+          "system": 7,
+          "verdict": "editorial_note"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "minor": 2
+      },
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "tuplet": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d1hfdmyv",
+                  "path": "d1hfdmyv_s1_l1_tup2",
+                  "xml_id": "d1hfdmyv_s1_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d1hfdmyv",
+                  "path": "d1hfdmyv_s1_l1_tup3",
+                  "xml_id": "d1hfdmyv_s1_l1_tup3"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d1hfdmyv",
+                  "path": "d1hfdmyv_s1_l1_tup4",
+                  "xml_id": "d1hfdmyv_s1_l1_tup4"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d1hfdmyv",
+                  "path": "d1hfdmyv_s1_l2_tup2",
+                  "xml_id": "d1hfdmyv_s1_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d1hfdmyv",
+                  "path": "d1hfdmyv_s1_l2_tup3",
+                  "xml_id": "d1hfdmyv_s1_l2_tup3"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d1hfdmyv",
+                  "path": "d1hfdmyv_s1_l2_tup4",
+                  "xml_id": "d1hfdmyv_s1_l2_tup4"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p1cv3zm5",
+                  "path": "p1cv3zm5_s1_l1_tup2",
+                  "xml_id": "p1cv3zm5_s1_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p1cv3zm5",
+                  "path": "p1cv3zm5_s1_l1_tup3",
+                  "xml_id": "p1cv3zm5_s1_l1_tup3"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p1cv3zm5",
+                  "path": "p1cv3zm5_s1_l1_tup4",
+                  "xml_id": "p1cv3zm5_s1_l1_tup4"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p1cv3zm5",
+                  "path": "p1cv3zm5_s1_l2_tup2",
+                  "xml_id": "p1cv3zm5_s1_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p1cv3zm5",
+                  "path": "p1cv3zm5_s1_l2_tup3",
+                  "xml_id": "p1cv3zm5_s1_l2_tup3"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p1cv3zm5",
+                  "path": "p1cv3zm5_s1_l2_tup4",
+                  "xml_id": "p1cv3zm5_s1_l2_tup4"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "tuplet": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d1hfdmyv",
+              "path": "d1hfdmyv_s1_l1_tup2",
+              "xml_id": "d1hfdmyv_s1_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d1hfdmyv",
+              "path": "d1hfdmyv_s1_l1_tup3",
+              "xml_id": "d1hfdmyv_s1_l1_tup3"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d1hfdmyv",
+              "path": "d1hfdmyv_s1_l1_tup4",
+              "xml_id": "d1hfdmyv_s1_l1_tup4"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d1hfdmyv",
+              "path": "d1hfdmyv_s1_l2_tup2",
+              "xml_id": "d1hfdmyv_s1_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d1hfdmyv",
+              "path": "d1hfdmyv_s1_l2_tup3",
+              "xml_id": "d1hfdmyv_s1_l2_tup3"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d1hfdmyv",
+              "path": "d1hfdmyv_s1_l2_tup4",
+              "xml_id": "d1hfdmyv_s1_l2_tup4"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p1cv3zm5",
+              "path": "p1cv3zm5_s1_l1_tup2",
+              "xml_id": "p1cv3zm5_s1_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p1cv3zm5",
+              "path": "p1cv3zm5_s1_l1_tup3",
+              "xml_id": "p1cv3zm5_s1_l1_tup3"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p1cv3zm5",
+              "path": "p1cv3zm5_s1_l1_tup4",
+              "xml_id": "p1cv3zm5_s1_l1_tup4"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p1cv3zm5",
+              "path": "p1cv3zm5_s1_l2_tup2",
+              "xml_id": "p1cv3zm5_s1_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p1cv3zm5",
+              "path": "p1cv3zm5_s1_l2_tup3",
+              "xml_id": "p1cv3zm5_s1_l2_tup3"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p1cv3zm5",
+              "path": "p1cv3zm5_s1_l2_tup4",
+              "xml_id": "p1cv3zm5_s1_l2_tup4"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00160"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00161_measure_annotations.xml",
+          "sha256": "0be4934e6d72e84b6d992a9223f4700f27342c6d7554277e19e9ac4cdaf8b4fa",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage0/bundles/bsb00023110_00161_bundles.json",
+          "sha256": "725a5bbf2e75e90d4755ba77a05b35f9ee79014a21e2f37b16f98f6904c1fad2",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage0/mei/bsb00023110_00161_stage0.mei",
+          "sha256": "8b755a793bd96da2c2e4ac009d127b114c4efe231b4a7255d2f98283a7b3c3c8",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00161_facs_zones.mei",
+          "sha256": "cdf8c57ba7e861ee3d443a5f3c2c59449a22f342165e35b85f34e559c7a57ab0",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00161_stage2.mei",
+          "sha256": "fb55360d3697acd290efbd8fc95886c6975c0cba9c1824f413e5b98fb42ba5e4",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00161_stage2_report.json",
+          "sha256": "dd9df04cb97f74046b360e6b0f41ad05de2e62cba25bd9f6f442c63a00285b59",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_10_allemande_soll_es_sein/stage3/bsb00023110_00161_stage3.mei",
+          "sha256": "d2d72a217a064e7677cd7013a5ed4d9d0e97ef950dd7e42a19ac6f72733652eb",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 161,
+      "bsb_stem": "bsb00023110_00161",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "annot": 1
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00161_iter1_edits.json",
+              "sha256": "ec0b67762ecadc3ad617d50551f430f1f7b0ede39523c32cc7519efb4f5585cf",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00161_iter1_gate.json",
+              "sha256": "1b89650382f2ac4dcc31cfeb1e7fe49f2a58c954b0bd5d79b55da395d8bbe30e",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00161_iter1.mei",
+              "sha256": "fb55360d3697acd290efbd8fc95886c6975c0cba9c1824f413e5b98fb42ba5e4",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_10_allemande_soll_es_sein/stage2/bsb00023110_00161_iter1_summary.json",
+              "sha256": "2c8b702b5ee485b67c974695bf2cd4ed2397993949ada1edfc9271d80c7e8217",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 39,
+          "proposed_ops_count": 39
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "l1t07eew",
+                  "path": "annot_p161_m13_meter",
+                  "xml_id": "annot_p161_m13_meter"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "l1t07eew",
+              "path": "annot_p161_m13_meter",
+              "xml_id": "annot_p161_m13_meter"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00161"
+    }
+  ],
+  "work_key": "part2_10_allemande_soll_es_sein"
+}

@@ -38,6 +38,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
 
+from edition_pipeline.receipts import atomic_write_json, build_stage0_receipt, write_receipt
+
 from ai_editorial_loop.aligner import (
     DEFAULT_MARGIN_THRESHOLD,
     align_page,
@@ -602,7 +604,7 @@ def preprocess_page_mei(
         "printed_page": page_num - PAGE_OFFSET,
         "raw_mei": str(raw_mei_path.resolve()),
         "annotations_xml": str(ann_path.resolve()),
-        "stage0_mei": str(out_mei_path.resolve()),
+        "stage0_mei": str(out_mei_path.absolute()),
         "measure_count": len(measures),
         "zone_count": total_zones,
         "zone_mismatch": zone_mismatch,
@@ -669,17 +671,19 @@ def run_stage0_on_pages(
     """Run Stage 0 deterministic pre-pass across a sequence of BSB image numbers."""
     ensure_c_locale()
     corpus_dir = Path(corpus_dir).resolve()
-    out_dir = Path(out_dir).resolve()
+    out_dir = Path(out_dir).absolute()
     out_dir.mkdir(parents=True, exist_ok=True)
     kb_entries = load_kritische_bemerkungen()
     resolved_zone_overrides = zone_overrides if zone_overrides is not None else load_zone_overrides()
 
     page_results: list[dict[str, Any]] = []
+    receipt_artifacts = []
     carry_meter = dict(initial_meter) if initial_meter else None
     prev_page_num: int | None = None
 
     for page_num in pages:
         stem = f"bsb00023110_{page_num:05d}"
+        (out_dir / "receipts" / f"{stem}_stage0_receipt.json").unlink(missing_ok=True)
         facs_mei = corpus_dir / f"{stem}_facs_zones.mei"
         raw_mei = facs_mei if facs_mei.is_file() else (corpus_dir / f"{stem}.mei")
         ann_path = corpus_dir / f"{stem}_measure_annotations.xml"
@@ -748,6 +752,7 @@ def run_stage0_on_pages(
         if run_gate:
             gate_report = run_deterministic_gate(
                 out_mei,
+                schematron_cache_dir=out_dir / ".schematron_cache",
                 page_mode=True,
                 allow_placeholders=True,
                 expected_pages=1 if info["facs_systems_aligned"] else None,
@@ -783,6 +788,12 @@ def run_stage0_on_pages(
             "stages": gate_report["stages"],
         } if gate_report else None
         page_results.append(info)
+        artifacts = {"input": raw_mei, "annotations": ann_path, "output": out_mei, "bundles": bundle_path}
+        if gate_report is not None:
+            artifacts["gate"] = gate_path
+        if info.get("alignment_review_json"):
+            artifacts["alignment_review"] = Path(info["alignment_review_json"])
+        receipt_artifacts.append((info, artifacts))
 
     manifest = {
         "format_version": 1,
@@ -795,7 +806,19 @@ def run_stage0_on_pages(
         "pages": page_results,
     }
     manifest_path = out_dir / "stage0_manifest.json"
-    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    atomic_write_json(manifest_path, manifest)
+    for info, artifacts in receipt_artifacts:
+        artifacts["manifest"] = manifest_path
+        stem = info.get("unit_id") or info["bsb_stem"]
+        gate = info["gate_summary"]
+        if gate is not None and not gate["passed"]:
+            status = "failed"
+        elif not info["stage2_ready"] or gate is None:
+            status = "completed_with_review"
+        else:
+            status = "verified"
+        receipt = build_stage0_receipt(unit_id=stem, artifacts=artifacts, root=ROOT, status=status)
+        write_receipt(out_dir / "receipts" / f"{stem}_stage0_receipt.json", receipt)
     return manifest
 
 

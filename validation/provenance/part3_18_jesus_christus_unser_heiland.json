@@ -1,0 +1,825 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part3_18_jesus_christus_unser_heiland_corr.mei",
+      "sha256": "5ff79d373def1fb411e20a09d21c5c9c8fc7c0c666b4030bfcea5ea6a62197d5",
+      "storage": "tracked"
+    },
+    "stage0_manifest": {
+      "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage0/stage0_manifest.json",
+      "sha256": "f99d40f05add47ca6aa335a562930fa359838b5fd50fb104d1c4e188ae516e6d",
+      "storage": "local_only"
+    },
+    "stage3_adjudications": {
+      "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage3/stage3_adjudications.json",
+      "sha256": "bcb0d0cc12c37f081362999f400ac0e54e941632bbcc3985ff00fbba32066537",
+      "storage": "local_only"
+    },
+    "stage3_findings": {
+      "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage3/stage3_audit_findings.json",
+      "sha256": "0a1618ab0303ac6f94dc4cb9bdb6a82f0710d025f1ade7b931c1e02fcaed1543",
+      "storage": "local_only"
+    },
+    "stage3_patch_plan": {
+      "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage3/stage3_patch_plan.json",
+      "sha256": "0bd02e57f26bca2b9bb558bbe8216fb0f27d5bc0c2b7e2c8897e0f92fe824bc1",
+      "storage": "local_only"
+    }
+  },
+  "band1_a2": {
+    "decisions": {
+      "part3_18_jesus_christus_unser_heiland__m_placeholder_bsb00023110_00239_zone_a9b5dd2576a04a7e94": {
+        "accidentals_verified": true,
+        "decided_utc": "2026-12-24T23:18:02.541Z",
+        "optical_override": false,
+        "status": "apply_custom"
+      },
+      "part3_18_jesus_christus_unser_heiland__n140c836": {
+        "accidentals_verified": true,
+        "decided_utc": "2026-12-24T23:19:14.067Z",
+        "optical_override": false,
+        "status": "apply_custom"
+      },
+      "part3_18_jesus_christus_unser_heiland__p16o66v": {
+        "accidentals_verified": true,
+        "decided_utc": "2026-12-24T23:20:56.972Z",
+        "optical_override": false,
+        "status": "apply_custom"
+      }
+    },
+    "op_count": 4,
+    "ops": [
+      {
+        "measure_id": "m_placeholder_bsb00023110_00239_zone_a9b5dd2576a04a7e94",
+        "op": "replace_measure_dsl",
+        "staff_dsl": {
+          "1": [
+            "~d4:breve",
+            "a3:breve@s2"
+          ],
+          "2": [
+            "f#3:breve",
+            "~d3:breve"
+          ]
+        }
+      },
+      {
+        "note_id": "n140c836_s2_l1_n1",
+        "oct": 3,
+        "op": "set_pitch",
+        "pname": "f"
+      },
+      {
+        "note_id": "n140c836_s2_l2_n1",
+        "oct": 3,
+        "op": "set_pitch",
+        "pname": "d"
+      },
+      {
+        "dsl": "f#3:breve",
+        "layer_n": "1",
+        "measure_id": "p16o66v",
+        "op": "replace_layer_dsl",
+        "staff_n": "2"
+      }
+    ],
+    "source": {
+      "path": "validation/remediation/band1_a2_ops.json",
+      "sha256": "6157fe5bd1f63e19341c27cfe1e18a4a197e5d555b7f17bfd32c1218a1efd87f",
+      "storage": "tracked"
+    },
+    "target_scope": "work"
+  },
+  "catalogue": "SSWV 156",
+  "editorial_status": "ai-audited-pending-human-review",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": null,
+  "schema_version": 1,
+  "unit_count": 5,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00237_measure_annotations.xml",
+          "sha256": "8f4b25d98ddb18ccb6a26d286c00dc5704d6c90664fce3c5eff5f5fddd9135e6",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage0/bundles/bsb00023110_00237_bundles.json",
+          "sha256": "853c5fce399eeea6d905d421f9d6c8f49b5ba071654a3eda1eb69e0d47cb0c0f",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage0/mei/bsb00023110_00237_stage0.mei",
+          "sha256": "21c75a57eed614541a31b51bb47564437d6af9448ff6377266fd4dda0e9947ca",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00237_facs_zones.mei",
+          "sha256": "0ac5da02c6115fd1e8c55c7d0993a6794cbc42e6822319f221a845ea1fbc305b",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00237_stage2.mei",
+          "sha256": "043c28f708fc207be98705dcab3972a2ce9a3e87a3deb6747cff25affee1029d",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00237_stage2_report.json",
+          "sha256": "dd4262956da5eed848a4a559ab75796dec318ca4740e635fc5db952a419ad850",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage3/bsb00023110_00237_stage3.mei",
+          "sha256": "c5c46ce964824468d38f22b9dd41b33e0625f20bc6a8ea88ca5f19df8d4e2103",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 237,
+      "bsb_stem": "bsb00023110_00237",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00237_iter1_edits.json",
+              "sha256": "96b084ff8932477e0e055b4b9f1e2465ea0a257dbc917bfad5338c4bdc4a574a",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00237_iter1_gate.json",
+              "sha256": "209cbaf08b100203de1b07347bc8dd9f446726636225706aea4846be5d38b000",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00237_iter1.mei",
+              "sha256": "043c28f708fc207be98705dcab3972a2ce9a3e87a3deb6747cff25affee1029d",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00237_iter1_summary.json",
+              "sha256": "89d6f67ea0ab9c5217a2c093bb7c76c74a27450d542f3e2b3bd71e640053dbec",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 38,
+          "proposed_ops_count": 38
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "medium",
+          "measure_id": "ec3mako",
+          "measure_n": "34",
+          "system": 6,
+          "verdict": "needs_coordinator_review"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "x1abq8k5",
+          "measure_n": "40",
+          "system": 7,
+          "verdict": "editorial_note"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "critical": 1,
+        "major": 1
+      },
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00237"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00238_measure_annotations.xml",
+          "sha256": "28f4fdd8317183abb7c02c9da3dcc537654ee88a3d6c3be622c0c808d40490e8",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage0/bundles/bsb00023110_00238_bundles.json",
+          "sha256": "d7b3b46471e1e7b7bdcb701632bfbc575c6f38745b462a130a3275b704b39a0e",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage0/mei/bsb00023110_00238_stage0.mei",
+          "sha256": "7ca334a4fbe5e474f202e2816757fef6207efd3c495b3c99d9ad9a1394dda2dc",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00238_facs_zones.mei",
+          "sha256": "c5709758c3bca583200bd9a50aaf7f014623fcd4b78725b5d3c0969f5daba4cd",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00238_stage2.mei",
+          "sha256": "eda6c7c07f4851b8c924bffa8d1e68da443b6f7c0234e1f15fd4bc84fdd95a8d",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00238_stage2_report.json",
+          "sha256": "d4cd91787b855c9529f1e0094894e8c9e8716ad37b29b9532c948136b6e573b2",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage3/bsb00023110_00238_stage3.mei",
+          "sha256": "eaab6aa736334a14f4442220e5be45065076de4f7a946d26c7b8cec0fa97ad0e",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage3/stage3_ops_bsb00023110_00238.json",
+          "sha256": "1bcbe86c1d3838f704e98ca229a13d82113985d0269aa3be55b2474132505594",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 238,
+      "bsb_stem": "bsb00023110_00238",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00238_iter1_edits.json",
+              "sha256": "d7b98bc2d41bfe872ae1434196028e8b5df1fe884a4c7e0018695b3b11eaa835",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00238_iter1_gate.json",
+              "sha256": "c32099bddfb0b6c3ff3ef4e1007703cba7498f4954c336c128a72af728577ef8",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00238_iter1.mei",
+              "sha256": "5a7554ffe8afec70a8aa093de24d50091be595fe7a0408623dad0102591de7f0",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00238_iter1_summary.json",
+              "sha256": "42e9739a925dcbb567a7a80d5bb2b5acfce7d96cd653cab6336d6e8c13b121e0",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 37,
+          "proposed_ops_count": 37
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00238_iter2_edits.json",
+              "sha256": "40ec7758ba2a90db7a983a5f1266880cbaf597db6f1c5474e19a03cf88de3332",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00238_iter2_gate.json",
+              "sha256": "9ba92f00000810d424d99bf9cc47ebe28ca50454d010a272bc65cce01850288d",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00238_iter2.mei",
+              "sha256": "eda6c7c07f4851b8c924bffa8d1e68da443b6f7c0234e1f15fd4bc84fdd95a8d",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00238_iter2_summary.json",
+              "sha256": "f2269b3fb214d9629a15b93e5e1f85a7a627bbdcc3e93c2a68687ac85f3188d9",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 1,
+          "proposed_ops_count": 1
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "n15npm5s",
+          "measure_n": "27",
+          "system": 6,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "w161dqik",
+          "measure_n": "28",
+          "system": 6,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "adm0k2q",
+          "measure_n": "29",
+          "system": 6,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "e120389f",
+          "measure_n": "30",
+          "system": 6,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "m5739su",
+          "measure_n": "31",
+          "system": 6,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "r1exodrg",
+          "measure_n": "32",
+          "system": 6,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "ral5b4o",
+          "measure_n": "44",
+          "system": 8,
+          "verdict": "editorial_note"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "critical": 1,
+        "major": 7
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "measure_id": "n15npm5s",
+            "op": "replace_measure_dsl",
+            "staff_dsl": {
+              "1": "r:4@s2 [c4:8@s2:up c4:8@s2:up] c4:4@s2:up b3:4@s2:up a3:2@s2:up r:4@s2 [g3:8@s2:up g3:8@s2:up]",
+              "2": "f3:4:down e3:4:down d3:2:down r:4 [c3:8:down c3:8:down] c3:4:down b2:4:down"
+            }
+          },
+          {
+            "measure_id": "w161dqik",
+            "op": "replace_measure_dsl",
+            "staff_dsl": {
+              "1": "g3:4@s2:up f3:4@s2:up e3:2@s2:up f3:4@s2:up g3:4@s2:up a3:2~@s2:up",
+              "2": "a2:2:down r:4 a2:4:down d3:2:down d3:4:down c#3:4:down"
+            }
+          },
+          {
+            "measure_id": "adm0k2q",
+            "op": "replace_measure_dsl",
+            "staff_dsl": {
+              "1": "~a3:4@s2:up b3:4@s2:up c4:1@s2 g3:4@s2:up g3:4@s2:up",
+              "2": "d3:2:down a2:4:down b2:4:down c3:4:down c3:4:down c3:4:down b2:4:down"
+            }
+          },
+          {
+            "measure_id": "e120389f",
+            "op": "replace_measure_dsl",
+            "staff_dsl": {
+              "1": "g3:4@s2:up f3:4@s2:up e3:2@s2:up d3:4@s2:up [f3:8@s2:up f3:8@s2:up] f3:4@s2:up d3:4@s2:up",
+              "2": "a2:4:down d3:2:down c#3:4:down d3:1"
+            }
+          },
+          {
+            "measure_id": "m5739su",
+            "op": "replace_measure_dsl",
+            "staff_dsl": {
+              "1": "f3:4@s2:up g3:4@s2:up a3:1@s2 r:4@s2 g3:4@s2:up",
+              "2": "r:4 [c3:8:down c3:8:down] c3:4:down a2:4:down c3:4:down d3:4:down e3:2~:down"
+            }
+          },
+          {
+            "measure_id": "r1exodrg",
+            "op": "replace_measure_dsl",
+            "staff_dsl": {
+              "1": "f3:2@s2:up e3:2@s2:up d3:4@s2:up g3:2@s2:up f3:4@s2:up",
+              "2": "~e3:4:down d3:2:down c3:2:down b2:4:down a2:4:down d3:4~:down"
+            }
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 6
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00238"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00239_measure_annotations.xml",
+          "sha256": "afbcfb8e758b8f06fa346eb8a351a607490c89e31a1bd3e8e2ae0e1982468d6f",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage0/bundles/bsb00023110_00239_bundles.json",
+          "sha256": "2d449a668db4914adcc77941736b5c718ce40d335770c7107c0dadca61dc7171",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage0/mei/bsb00023110_00239_stage0.mei",
+          "sha256": "9ae0e9e7b68d81364db9c19375da5604e01b0da99aa59b4ecaef6646c6ff8be6",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00239_facs_zones.mei",
+          "sha256": "08232545b19a6ee1a8eaa9b1997ad9cc26001808b34b693a360351d079abf843",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00239_stage2.mei",
+          "sha256": "6e1bb2acd214b9c14daecca09ec4c278b179220e7c175f13f26460afef92701c",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00239_stage2_report.json",
+          "sha256": "35913efe8de778c33875afcdb379cba30919af872cb195ee102f0888b1625d7a",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage3/bsb00023110_00239_stage3.mei",
+          "sha256": "1cd619876fe752b2acb9f85f19437fc7496ff55628c34d8d8bab12dc57162b4b",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage3/stage3_ops_bsb00023110_00239.json",
+          "sha256": "0e64e3d5d1e1a019959b4b787d21b6bca608f31b0f414e85c880ddde45e5ecb0",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 239,
+      "bsb_stem": "bsb00023110_00239",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00239_iter1_edits.json",
+              "sha256": "1f0e45cb0ae9496c3aa9a86c7ecd5ab3985e8ee18402f05c2421f1be5906c17c",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00239_iter1_gate.json",
+              "sha256": "cf6b5583d58e6f03db684bac6ef5c25b3b489a2b2b4814a2c416fe2013c392ec",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00239_iter1.mei",
+              "sha256": "6e1bb2acd214b9c14daecca09ec4c278b179220e7c175f13f26460afef92701c",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00239_iter1_summary.json",
+              "sha256": "bde678df3f3c5f32ed698896e9d62b3d5db6178977f58d3c70be9a7cbb4f6baa",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 43,
+          "proposed_ops_count": 43
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "u1g3xsf",
+          "measure_n": "33",
+          "system": 6,
+          "verdict": "confirmed"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "minor": 1
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "dsl": "g3:4:up d3:4:up g3:1 f#3:4:up e3:4:up",
+            "layer_n": "1",
+            "measure_id": "u1g3xsf",
+            "op": "replace_layer_dsl",
+            "staff_n": "2"
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 1
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00239"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00240_measure_annotations.xml",
+          "sha256": "5242fac02c1eba8e5a60fbc1c73392a8e0518bf62c5b9c9cdb4c58092d3f562e",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage0/bundles/bsb00023110_00240_bundles.json",
+          "sha256": "f390cd5989e2da8b638a049cb09f4b0cf39c78c1b747c7cb7001b8e0a86736ed",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage0/mei/bsb00023110_00240_stage0.mei",
+          "sha256": "47010b438888710643b6376b1d36d075ba87371d0fcc075a8e09662e9e317eaa",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00240_facs_zones.mei",
+          "sha256": "30e1c99c9eef6179e3c707bcbe3fc99bdf897bc9e1f1d9bc3fb911ab15b1c089",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00240_stage2.mei",
+          "sha256": "1dec452b688cd9e270f9aef954ea7a4e79d9668df02123d67556857719d21138",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00240_stage2_report.json",
+          "sha256": "8e78bce903d8c33a2553967b8afdabbf635839b2b2c24ea1c65e636c4ede61a3",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage3/bsb00023110_00240_stage3.mei",
+          "sha256": "5f0abd9585574d48a84e5c6f4f0ff74dc869efb2e2c6d84875d6b0a21aa84722",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage3/stage3_ops_bsb00023110_00240.json",
+          "sha256": "57c273934b9253fca294cc10aafd3653fc82490881581c63f52dfe0ca5dc418b",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 240,
+      "bsb_stem": "bsb00023110_00240",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "rest": 1
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00240_iter1_edits.json",
+              "sha256": "d97cbc005dd3866a280391bac2d7d865d8706adae05e6797ea812f6496507e98",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00240_iter1_gate.json",
+              "sha256": "3816e2b12aa0ac7e93bfbd8e3f24da034a5f8a599cff77e3e50b73b21764b467",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00240_iter1.mei",
+              "sha256": "1dec452b688cd9e270f9aef954ea7a4e79d9668df02123d67556857719d21138",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00240_iter1_summary.json",
+              "sha256": "a03730756b7792c8af8e4a7c2e83421ed73716a25530f3987384f9f9035c4237",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 31,
+          "proposed_ops_count": 31
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "pq0dqy9",
+          "measure_n": "28",
+          "system": 7,
+          "verdict": "confirmed"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "major": 1
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "dsl": "e3:2 s:2 r:4 bb2:4 d3:4 b2:4",
+            "layer_n": "2",
+            "measure_id": "pq0dqy9",
+            "op": "replace_layer_dsl",
+            "staff_n": "2"
+          },
+          {
+            "label": "encoding-note",
+            "measure_id": "pq0dqy9",
+            "op": "add_editorial_annot",
+            "plist": "#pq0dqy9_s2_l2_n1 #pq0dqy9_s2_l2_sp1",
+            "text": "DdT Vol. 1 (1892, p. 220, Sys. 7, m. 1) engraves a stem-down half note e3 on beat 1 of Staff 2 Layer 2 followed by blank staff space on beat 2 (no printed half rest) before r:4 bb2:4 d3:4 b2:4 on beats 3–4 (apparent 1892 engraving omission, or half-note stem engraved on an intended whole note). Encoded diplomatically with an invisible <space dur=\"2\"/> on beat 2 to preserve 4/2 alignment without rendering an unprinted rest."
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "o52qr4f",
+                  "path": "o52qr4f_s1_l1_r1",
+                  "xml_id": "o52qr4f_s1_l1_r1"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 2
+          }
+        },
+        "diffs": {
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "o52qr4f",
+              "path": "o52qr4f_s1_l1_r1",
+              "xml_id": "o52qr4f_s1_l1_r1"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00240"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00241_measure_annotations.xml",
+          "sha256": "322642651cfcd0a9a2c1543c46919f3ad2ccc3f366550189c1f983d94e713490",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage0/bundles/bsb00023110_00241_bundles.json",
+          "sha256": "417374cd4fcb3acd9890e18ceeaad1774e97af6e3efc19c2cfa79cff33fa9e61",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage0/mei/bsb00023110_00241_stage0.mei",
+          "sha256": "4f69410e5706ea87737616421c39e1d3439184d75a9bc6f32c8369e1e7f17a7d",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00241_facs_zones.mei",
+          "sha256": "2ed4009a249788608a77c4f6a5150f1bef16573e7dbdafc15748fdbc4ed1d086",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00241_stage2.mei",
+          "sha256": "0601c0afa116140a65c5cbc0d7916f7435f63562ca30c00e4e7867447bebba61",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00241_stage2_report.json",
+          "sha256": "ae04baf53a22ec874404394b5d9377cb7dc0f5ee1d1015c9471ed08a04d0afdd",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage3/bsb00023110_00241_stage3.mei",
+          "sha256": "a0da2b39f58df0b8c22ac8f2ca23f5f219de21eb9f6b8c151f0c103e5f6658c5",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 241,
+      "bsb_stem": "bsb00023110_00241",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00241_iter1_edits.json",
+              "sha256": "6f7e03c20a6acf4ceed3e82e3cf3a2fe81fe9d4afd56ae9f0522e8f3ea898cc3",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00241_iter1_gate.json",
+              "sha256": "45f04acac56c3132a444b3600fe0e295b489ccd6d24f1a2d4297913586b14c60",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00241_iter1.mei",
+              "sha256": "0601c0afa116140a65c5cbc0d7916f7435f63562ca30c00e4e7867447bebba61",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_18_jesus_christus_unser_heiland/stage2/bsb00023110_00241_iter1_summary.json",
+              "sha256": "ef2b095d6a15adc2d5da4d3e2b4a1915d78d3f0ab64fff7c511faecc5bb746e3",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 35,
+          "proposed_ops_count": 35
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00241"
+    }
+  ],
+  "work_key": "part3_18_jesus_christus_unser_heiland"
+}

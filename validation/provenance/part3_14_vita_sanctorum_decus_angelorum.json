@@ -1,0 +1,749 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part3_14_vita_sanctorum_decus_angelorum_corr.mei",
+      "sha256": "332ec1a13ac29361199ba7b23529723425f0d8de84307dae184012e358bb491a",
+      "storage": "tracked"
+    },
+    "stage0_manifest": {
+      "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage0/stage0_manifest.json",
+      "sha256": "b6284031960e6bd3f9a94ebbf86c147522a47c0c67536f37de0f0fb6e071b891",
+      "storage": "local_only"
+    },
+    "stage3_adjudications": {
+      "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage3/stage3_adjudications.json",
+      "sha256": "e84ad0da227a465180d7a2ae2c05e25ea44186feccc23da4700bfbdad4bc9843",
+      "storage": "local_only"
+    },
+    "stage3_findings": {
+      "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage3/stage3_audit_findings.json",
+      "sha256": "0de6cc833fdf8f415f10ae93c1cc3c8856347ca853405b846ab6587617119ae2",
+      "storage": "local_only"
+    },
+    "stage3_patch_plan": {
+      "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage3/stage3_patch_plan.json",
+      "sha256": "ca2670af47b7058641d70e7d8ffe0f6552cd5484b461b8ca4bef2a7ce971ae75",
+      "storage": "local_only"
+    }
+  },
+  "band1_a2": null,
+  "catalogue": "SSWV 152",
+  "editorial_status": "ai-audited-pending-human-review",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": null,
+  "schema_version": 1,
+  "unit_count": 5,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00222_measure_annotations.xml",
+          "sha256": "f11cfb52d5616e95bad75ff4d7cda60d820ade208a3d3e908d3d8ab515af9b89",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage0/bundles/bsb00023110_00222_bundles.json",
+          "sha256": "a5689f7414f6927908c2d43657ea36470d48fa63bd36188d7eaa2c0a16d0011c",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage0/mei/bsb00023110_00222_stage0.mei",
+          "sha256": "ab085ff92feadb0beebf851426fc591cea89396368c08beb55fe3670be00cbfe",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00222_facs_zones.mei",
+          "sha256": "1e708e9408df296e73fe67a9774ec59fa9282738487d2c028061d91f37a83f55",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00222_stage2.mei",
+          "sha256": "f6d4b591a76cd1d057d647955078a78e6559dc94e983057ab98b2cdfa47ae996",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00222_stage2_report.json",
+          "sha256": "94f4ee73a2f8101617e3759a9b92ee79a992f18ace836ddd4d8f70d5f371a315",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage3/bsb00023110_00222_stage3.mei",
+          "sha256": "47420921a2f58dbafa6522239cc306669436544e81993c53df2f3d47cf95b398",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage3/stage3_ops_bsb00023110_00222.json",
+          "sha256": "8ec0279c06879057fcc150e32c684aaa131b921bf7908f022a0e98e4809c0400",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 222,
+      "bsb_stem": "bsb00023110_00222",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "stage3_ops_file_diverges_from_plan",
+          "plan_ops_count": 0,
+          "standalone_ops_count": 1
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00222_iter1_edits.json",
+              "sha256": "6940ae6f88f32f5965214cbea0d51aaa4faab12cd3c080a1e27b5742aa2013d6",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00222_iter1_gate.json",
+              "sha256": "973c719f9b83c44c652651b84ec06c519c23633815d9df5a74a9ad4274ed3f19",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00222_iter1.mei",
+              "sha256": "f6d4b591a76cd1d057d647955078a78e6559dc94e983057ab98b2cdfa47ae996",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00222_iter1_summary.json",
+              "sha256": "a395aa7f359c290d284e8c1133b110c04f357aa4ac98e82c01aa8779e1212fe0",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 36,
+          "proposed_ops_count": 36
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": [],
+        "standalone": [
+          {
+            "annot_id": "annot_kb_44",
+            "label": "source-reading",
+            "measure_id": "b14kzm1t",
+            "op": "add_editorial_annot",
+            "plist": "#b14kzm1t_s2_l1_n2",
+            "text": "Kritische Bemerkung (Max Seiffert, DdT 1892, p. XV, kb_44): S. 202, Z. 7, T. 5 ist die 2. Note im Tenor f. In DdT 1892 Seiffert prints the 2nd Tenor note (quarter 2) with an explicit sharp as f♯3, encoded faithfully."
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "b14kzm1t",
+                  "path": "annot_kb_44",
+                  "xml_id": "annot_kb_44"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          },
+          "standalone": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 1
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00222"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00223_measure_annotations.xml",
+          "sha256": "6f0f63768291642dc810e7501e81445d0634be5bce91a26dc3919086fd7d7e86",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage0/bundles/bsb00023110_00223_bundles.json",
+          "sha256": "f855797becaf236cf8b85deeb12fe50670ed23a3e7cb0bc75aea6472d32bcffb",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage0/mei/bsb00023110_00223_stage0.mei",
+          "sha256": "2b4ecabc57c20e5d5ccdbf8af590fd03ffaa126fb58400c31406f6dd21930d58",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00223_facs_zones.mei",
+          "sha256": "c0e22b46b6112204cb006824d253a99162a5c69472cb55ed36ae405a095bfeda",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00223_stage2.mei",
+          "sha256": "87b3c1f8acf6d8c5513f0ad1039d3b0bc51bba60ccb05b707c025bff0c6b9405",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00223_stage2_report.json",
+          "sha256": "b2b495d0c36c4bd63fe51d089ad8f523a52bddd3086cf0e610d8771e9a4b2d4f",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage3/bsb00023110_00223_stage3.mei",
+          "sha256": "53580b75c12dc9185d63a676f8d22fc8bb5b241072c5d38f3596dd2d78b3a570",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage3/stage3_ops_bsb00023110_00223.json",
+          "sha256": "7abe31661a9e5aa2255ccd7b9b2748477ca41d1b6b52b42d84f1903b55dffddc",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 223,
+      "bsb_stem": "bsb00023110_00223",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00223_iter1_edits.json",
+              "sha256": "1e18c505792ffd3d3b9eeff1613ed078b2d5d2de0d69de241c57b9a63c2a655f",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00223_iter1_gate.json",
+              "sha256": "849319350d148748b0b6e5954a7c86c80a33583832c5fad906ce7471c2fcd2b2",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00223_iter1.mei",
+              "sha256": "87b3c1f8acf6d8c5513f0ad1039d3b0bc51bba60ccb05b707c025bff0c6b9405",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00223_iter1_summary.json",
+              "sha256": "3603e9d4b5b6d99c484ece3afc0a5ab36e42c52d8b04d26431189d73f806a0ae",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 27,
+          "proposed_ops_count": 27
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00223_iter2_edits.json",
+              "sha256": "ae22fc4a77357b53d87d2e6e12bbf8b73f122fd18e74d6486a7b4c3871c5e195",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00223_iter2_gate.json",
+              "sha256": "7c68ab31f7ab09c0baa7c3f8c8e5d0cbdb077b8850b8262ab7e030b5f4472e8e",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00223_iter2.mei",
+              "sha256": "87b3c1f8acf6d8c5513f0ad1039d3b0bc51bba60ccb05b707c025bff0c6b9405",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00223_iter2_summary.json",
+              "sha256": "f9f79e36f464439524ae97c8f4c82e3a3c8bc270b975faadc6316dedb4351297",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "d18z4v5c",
+          "measure_n": "26",
+          "system": 5,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "q9p5pll",
+          "measure_n": "28",
+          "system": 6,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "v8olkyy",
+          "measure_n": "32",
+          "system": 7,
+          "verdict": "confirmed"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "major": 1,
+        "minor": 2
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "measure_id": "d18z4v5c",
+            "op": "set_barline",
+            "right": "dbl"
+          },
+          {
+            "dsl": "r:4 g2:4 b2:4 g2:4 s:2 r:4 g3:4",
+            "layer_n": "2",
+            "measure_id": "q9p5pll",
+            "op": "replace_layer_dsl",
+            "staff_n": "2"
+          },
+          {
+            "annot_id": "ann_p223_m28_space",
+            "label": "encoding-note",
+            "measure_id": "q9p5pll",
+            "op": "add_editorial_annot",
+            "plist": "#q9p5pll_s2_l2_sp1",
+            "text": "In DdT 1892 (p. 203, Sys. 6, m. 2), Staff 2 Layer 2 leaves beat 3 (quarters 5–6, under Tenor f3:4 d3:4) blank with no printed half rest between g2:4 on quarter 4 and the printed quarter rest on quarter 7; encoded diplomatically as <space dur=\"2\"/>."
+          },
+          {
+            "dsl": "d3:2 s:2 r:4 [a3:8 g3:8] fn3:4 [e3:8 d3:8]",
+            "layer_n": "2",
+            "measure_id": "v8olkyy",
+            "op": "replace_layer_dsl",
+            "staff_n": "2"
+          },
+          {
+            "annot_id": "ann_p223_m32_space",
+            "label": "encoding-note",
+            "measure_id": "v8olkyy",
+            "op": "add_editorial_annot",
+            "plist": "#v8olkyy_s2_l2_sp1",
+            "text": "In DdT 1892 (p. 203, Sys. 7, m. 2), Staff 2 Layer 2 leaves beat 2 (quarters 3–4, under Tenor b3:4 [a3:8 g3:8]) blank with no printed half rest between d3:2 on beat 1 and the printed quarter rest on quarter 5; encoded diplomatically as <space dur=\"2\"/>."
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 5
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00223"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00224_measure_annotations.xml",
+          "sha256": "40a83e88614a01a3f6251119093cb0e280ea0ad79b7646544af5d887b8882a28",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage0/bundles/bsb00023110_00224_bundles.json",
+          "sha256": "4f1c08e54cc401e922c758109602e33828dd856a9ee7edf2b6696e88e0c3ba48",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage0/mei/bsb00023110_00224_stage0.mei",
+          "sha256": "3cf61980812997a12dd7030a597ce5fe8a033dfbef82e40df1847498cad9588f",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00224_facs_zones.mei",
+          "sha256": "fd5048d3eca647828958829ea289e1828398e6e9ff191a9721d621d4d192938d",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00224_stage2.mei",
+          "sha256": "c35f6ee96ea25162d25190590ce0417c5456cd0c15b2a1616b1429caedf7d3be",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00224_stage2_report.json",
+          "sha256": "167e643c1218ee97aae08757b75aaf160762e1bfd7163643197d636f91527ad0",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage3/bsb00023110_00224_stage3.mei",
+          "sha256": "fee0531f67d721785d19ad7aba2f458867f43a68398a9a3295d772e1a443bf71",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage3/stage3_ops_bsb00023110_00224.json",
+          "sha256": "6b5a322f46250e7ee67f0f3481fbef24dea84865657fc34063c1964c8e36b0fa",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 224,
+      "bsb_stem": "bsb00023110_00224",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "stage3_ops_file_diverges_from_plan",
+          "plan_ops_count": 0,
+          "standalone_ops_count": 1
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00224_iter1_edits.json",
+              "sha256": "a3285e5e11baba84f6e76f1484c823a20f1f6e8430bf5effac2c09eea87df9f8",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00224_iter1_gate.json",
+              "sha256": "ab103041ba853450d7147a2d9f6ad688b9ca801243362a7f1b594b9c78d58320",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00224_iter1.mei",
+              "sha256": "c35f6ee96ea25162d25190590ce0417c5456cd0c15b2a1616b1429caedf7d3be",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00224_iter1_summary.json",
+              "sha256": "d07beac42b17f9a47667744a80714468327d1f36a46e3af0bd1841c4d32821c6",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 20,
+          "proposed_ops_count": 20
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00224_iter2_edits.json",
+              "sha256": "1dda89eab513c472c2f7841d69be4880be5d105bce809e86902d5550c38a2d83",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00224_iter2_gate.json",
+              "sha256": "e392a840f72641f98209ae57cc4386e01ffe8fae47d0c2abf32624f3bfed3bb7",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00224_iter2.mei",
+              "sha256": "c35f6ee96ea25162d25190590ce0417c5456cd0c15b2a1616b1429caedf7d3be",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00224_iter2_summary.json",
+              "sha256": "cc21e6aa38e143ba289a5cf5a1e808b6426b4657617cc86d12719146c75561a4",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": [],
+        "standalone": [
+          {
+            "annot_id": "annot_kb_45",
+            "label": "source-reading",
+            "measure_id": "oskpbp",
+            "op": "add_editorial_annot",
+            "plist": "#p4ysxl1",
+            "text": "Kritische Bemerkung (Max Seiffert, DdT 1892, p. XV, kb_45): S. 204, Z. 1, T. 1 heisst die 3. Note des Tenors g. In DdT 1892 Seiffert prints the 3rd Tenor note (quarter 4) as b♭3 above bass g3, encoded faithfully."
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "oskpbp",
+                  "path": "annot_kb_45",
+                  "xml_id": "annot_kb_45"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          },
+          "standalone": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 1
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00224"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00225_measure_annotations.xml",
+          "sha256": "429ddb7b9f80bf3b6b978c09df64215d1b293f2fb1e39ecca6a4f7d30e402603",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage0/bundles/bsb00023110_00225_bundles.json",
+          "sha256": "b2a7aaaaa71c25e259d149d7e59d0068270d684cd8b12c9758128833f25cf3a5",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage0/mei/bsb00023110_00225_stage0.mei",
+          "sha256": "768b8ebd1b6382254bf8e93215260f8ec9a10d5148b29f14b713bc80a815dddf",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00225_facs_zones.mei",
+          "sha256": "c013375d223074175fa7b84833e9bf9f7a6b124bafd4666c985d0fba89bf24ab",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00225_stage2.mei",
+          "sha256": "0d13d1599382350adc277f0860b2579586464290864f363db5abaffd805a562b",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00225_stage2_report.json",
+          "sha256": "ad152cfff99382ec04e347f324d5ad4473d0af5403892f1d2befd023f18e8526",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage3/bsb00023110_00225_stage3.mei",
+          "sha256": "d12a66e20f59b4eefb7455e25e50b4dca35be3c630d912ae2ff25a464e203f13",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage3/stage3_ops_bsb00023110_00225.json",
+          "sha256": "77fe976fb26f172e40dd93eafc978faf51d2041715a0c1812803d08e030072c7",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 225,
+      "bsb_stem": "bsb00023110_00225",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "stage3_ops_file_diverges_from_plan",
+          "plan_ops_count": 0,
+          "standalone_ops_count": 1
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00225_iter1_edits.json",
+              "sha256": "e3e988fe297f7e6a3b52cdcfb0a29bd4cc951adce8ab6eed12d7ccfd529f5302",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00225_iter1_gate.json",
+              "sha256": "265f7f374b15f3ae34f11f5390a412b1b76f52bb553c9459bf3ac29be59cdae0",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00225_iter1.mei",
+              "sha256": "0d13d1599382350adc277f0860b2579586464290864f363db5abaffd805a562b",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00225_iter1_summary.json",
+              "sha256": "6e4996ff736853396e80311bf263f08bf9a063f8db8c26ba774857415208fb2d",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 24,
+          "proposed_ops_count": 24
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": [],
+        "standalone": [
+          {
+            "annot_id": "ann_p225_m30_rest_punch",
+            "label": "encoding-note",
+            "measure_id": "z1bbax4q",
+            "op": "add_editorial_annot",
+            "plist": "#z1bbax4q_s2_l1_r1",
+            "text": "In DdT 1892 (p. 205, Sys. 7, m. 2), Staff 2 Layer 1 (Tenor cantus firmus) prints a sitting half-rest punch on the ledger line above the bass staff centered over beats 1–2 where a whole rest (4 quarters) is metrically required before the two half notes a3 and b3 (cf. the hanging whole-rest ledger-line punch in p. 205, Sys. 6, m. 3); encoded metrically as <rest dur=\"1\"/>."
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "z1bbax4q",
+                  "path": "ann_p225_m30_rest_punch",
+                  "xml_id": "ann_p225_m30_rest_punch"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          },
+          "standalone": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 1
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00225"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00226_measure_annotations.xml",
+          "sha256": "651033f8fbcd07386e6ee43e87d45c5dbf2591949b95d3f596a6385328041cf2",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage0/bundles/bsb00023110_00226_bundles.json",
+          "sha256": "35ab519f80e81d010a2f84f5675976350cfec94ce140b50be6405ffeb48bbd3b",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage0/mei/bsb00023110_00226_stage0.mei",
+          "sha256": "5b46f36877a0b3964d8e36db05a6dc25dce91376bbd17b9fbbbe26038b0e5bf1",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00226_facs_zones.mei",
+          "sha256": "af83d7c6305048c7706065f06bdb436e73afbda13c8e5f106232b8f7fdad14d6",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00226_stage2.mei",
+          "sha256": "15f32c7e5139745babd92c853bf2272730c9c51e780330ff4b52f7ca60e7c192",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00226_stage2_report.json",
+          "sha256": "d6c95eaf327f2c6729051d7860833950c9c235c43fc1d089c0c807768d314cd8",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage3/bsb00023110_00226_stage3.mei",
+          "sha256": "2f293a3369aa6deb2abebab36e65782100ffb518259327a89574b6bb2e8b914a",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 226,
+      "bsb_stem": "bsb00023110_00226",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00226_iter1_edits.json",
+              "sha256": "e16c929ed51bf0e9794e918bab58bd0d2f5a4af0d7fc672e10154e05e092f3cf",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00226_iter1_gate.json",
+              "sha256": "62e215fb67ad13ad7257caf36699544e9a26aa2feaf35cd1776ec46e4a57c80f",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00226_iter1.mei",
+              "sha256": "15f32c7e5139745babd92c853bf2272730c9c51e780330ff4b52f7ca60e7c192",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_14_vita_sanctorum_decus_angelorum/stage2/bsb00023110_00226_iter1_summary.json",
+              "sha256": "01c39c9fc5f85066e122f908465eb694714dbda35cd5e602488306712557b3b3",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 31,
+          "proposed_ops_count": 31
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00226"
+    }
+  ],
+  "work_key": "part3_14_vita_sanctorum_decus_angelorum"
+}

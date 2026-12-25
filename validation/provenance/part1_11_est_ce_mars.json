@@ -1,0 +1,2776 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part1_11_est_ce_mars_corr.mei",
+      "sha256": "c1cb81d989b5d855783f9de26555929dddc83459ef68d38a865f9f6701a50e12",
+      "storage": "tracked"
+    },
+    "stage0_manifest": {
+      "path": "validation/runs/part1_11_est_ce_mars/stage0/stage0_manifest.json",
+      "sha256": "b5b53ffd3e4d58f3c26e2ccb1c899be90541c1a15362a8dd34e73dfd2ca41ea3",
+      "storage": "local_only"
+    },
+    "stage3_findings": {
+      "path": "validation/runs/part1_11_est_ce_mars/stage3/stage3_audit_findings.json",
+      "sha256": "05dc5451fdee2e459b51cce5619b6379d444161487e19278f470fd9af39d1c22",
+      "storage": "local_only"
+    }
+  },
+  "band1_a2": {
+    "decisions": {
+      "part1_11_est_ce_mars__f1o1uvxv": {
+        "accidentals_verified": true,
+        "decided_utc": "2026-12-24T15:15:52.560Z",
+        "optical_override": false,
+        "status": "apply_fix"
+      },
+      "part1_11_est_ce_mars__lnax84l": {
+        "accidentals_verified": true,
+        "decided_utc": "2026-12-24T15:17:18.962Z",
+        "optical_override": false,
+        "status": "apply_fix"
+      },
+      "part1_11_est_ce_mars__ns0o8rv": {
+        "accidentals_verified": true,
+        "decided_utc": "2026-12-24T15:55:34.167Z",
+        "optical_override": false,
+        "status": "apply_fix"
+      }
+    },
+    "op_count": 6,
+    "ops": [
+      {
+        "note_id": "f1o1uvxv_s1_l1_n8",
+        "oct": 4,
+        "op": "set_pitch",
+        "pname": "g"
+      },
+      {
+        "note_id": "f1o1uvxv_s1_l1_n9",
+        "oct": 4,
+        "op": "set_pitch",
+        "pname": "b"
+      },
+      {
+        "note_id": "f1o1uvxv_s1_l1_n10",
+        "oct": 5,
+        "op": "set_pitch",
+        "pname": "c"
+      },
+      {
+        "note_id": "lnax84l_s2_l1_n15",
+        "oct": 2,
+        "op": "set_pitch",
+        "pname": "g"
+      },
+      {
+        "note_id": "ns0o8rv_s1_l1_n9",
+        "oct": 4,
+        "op": "set_pitch",
+        "pname": "a"
+      },
+      {
+        "note_id": "ns0o8rv_s1_l1_n10",
+        "oct": 4,
+        "op": "set_pitch",
+        "pname": "b"
+      }
+    ],
+    "source": {
+      "path": "validation/remediation/band1_a2_ops.json",
+      "sha256": "6157fe5bd1f63e19341c27cfe1e18a4a197e5d555b7f17bfd32c1218a1efd87f",
+      "storage": "tracked"
+    },
+    "target_scope": "work"
+  },
+  "catalogue": "SSWV 112",
+  "editorial_status": "ai-audited-pending-human-review",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": null,
+  "schema_version": 1,
+  "unit_count": 6,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00085_measure_annotations.xml",
+          "sha256": "7a59f8e4bbbbbcfc520926a3c9d1ac218a4601f95ee8125b167026b7e7c89016",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage0/bundles/bsb00023110_00085_bundles.json",
+          "sha256": "ea0ab82dafecb2f7b3b931e8d745d6460e585839d7e8048bd018914ccfb55b7b",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage0/mei/bsb00023110_00085_stage0.mei",
+          "sha256": "f516d37027d823df0dca5419f3489a7a4a718bac35d1f12de3bafd21048dc9fb",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00085_facs_zones.mei",
+          "sha256": "3e36e8fa9f5a207fe2f83808fb3ec6ea5af758a532326a08f8e5146aea291782",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00085_stage2.mei",
+          "sha256": "73f1e521841cf94f2d84baf7468f36b9c914b65d2cccbeca1ea411c9c4c4503b",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00085_stage2_report.json",
+          "sha256": "0a385bf854189c7b96030ab944b01b7f74b6b06ca637eb381a462d314241aa57",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage3/bsb00023110_00085_stage3.mei",
+          "sha256": "889741d6004dff91cce71dcbf3913a420ec42168cc9705e1854ee1d1f6ba45f2",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 85,
+      "bsb_stem": "bsb00023110_00085",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "missing_stage3_patch_plan"
+        },
+        {
+          "diff_counts": {
+            "annot": 1,
+            "mRest": 1,
+            "note": 4,
+            "rest": 15
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00085_iter1_edits.json",
+              "sha256": "e6df7f83bab44928f25ca3cf079f4c2e4b9837330d9b98ec31b1a31a9c872931",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00085_iter1_gate.json",
+              "sha256": "9b8e0e52316eeb673056842e298f189bc5e7a33b565df9613a38137826d9fe26",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00085_iter1.mei",
+              "sha256": "73f1e521841cf94f2d84baf7468f36b9c914b65d2cccbeca1ea411c9c4c4503b",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00085_iter1_summary.json",
+              "sha256": "c64ce169012b74d00ee9933d4d85876124748e5f0a0693d395b7cfda730def6c",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 39,
+          "proposed_ops_count": 39
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {
+        "critical": 2,
+        "minor": 2
+      },
+      "stage3_ops": {},
+      "stage3_replay": {
+        "attempts": {
+          "stage2_baseline": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "l1eaeb9g",
+                  "path": "annot_p85_m29_space",
+                  "xml_id": "annot_p85_m29_space"
+                }
+              ],
+              "mRest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "ly7kw3t",
+                  "path": "ly7kw3t_s2_l1_r1",
+                  "xml_id": "ly7kw3t_s2_l1_r1"
+                }
+              ],
+              "note": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "hjoqwc8",
+                  "path": "hjoqwc8_s2_l2_n14",
+                  "xml_id": "hjoqwc8_s2_l2_n14"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "hjoqwc8",
+                  "path": "hjoqwc8_s2_l2_n15",
+                  "xml_id": "hjoqwc8_s2_l2_n15"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "hjoqwc8",
+                  "path": "hjoqwc8_s2_l2_n16",
+                  "xml_id": "hjoqwc8_s2_l2_n16"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "l1omxkhh",
+                  "path": "l1omxkhh_s1_l1_n13",
+                  "xml_id": "l1omxkhh_s1_l1_n13"
+                }
+              ],
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a1xrc0bj",
+                  "path": "a1xrc0bj_s2_l1_r1",
+                  "xml_id": "a1xrc0bj_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "b1kuef7a",
+                  "path": "b1kuef7a_s1_l2_r1",
+                  "xml_id": "b1kuef7a_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "b8jvjro",
+                  "path": "b8jvjro_s2_l1_r1",
+                  "xml_id": "b8jvjro_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "g9mnqq4",
+                  "path": "g9mnqq4_s1_l2_r1",
+                  "xml_id": "g9mnqq4_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "g9mnqq4",
+                  "path": "g9mnqq4_s1_l2_r2",
+                  "xml_id": "g9mnqq4_s1_l2_r2"
+                },
+                {
+                  "fields": [
+                    "attributes",
+                    "name"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "l1eaeb9g",
+                  "path": "l1eaeb9g_s1_l2_r2",
+                  "xml_id": "l1eaeb9g_s1_l2_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "l1eaeb9g",
+                  "path": "l1eaeb9g_s2_l1_r1",
+                  "xml_id": "l1eaeb9g_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "l1omxkhh",
+                  "path": "l1omxkhh_s1_l2_r1",
+                  "xml_id": "l1omxkhh_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "m1lp33n2",
+                  "path": "m1lp33n2_s1_l2_r1",
+                  "xml_id": "m1lp33n2_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "m1lp33n2",
+                  "path": "m1lp33n2_s2_l1_r1",
+                  "xml_id": "m1lp33n2_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "ptnqbpx",
+                  "path": "ptnqbpx_s1_l2_r1",
+                  "xml_id": "ptnqbpx_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "r1134zeu",
+                  "path": "r1134zeu_s1_l2_r1",
+                  "xml_id": "r1134zeu_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "u7rw7bu",
+                  "path": "u7rw7bu_s1_l2_r1",
+                  "xml_id": "u7rw7bu_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "x1hexb2e",
+                  "path": "x1hexb2e_s2_l1_r2",
+                  "xml_id": "x1hexb2e_s2_l1_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "yzp7m1h",
+                  "path": "yzp7m1h_s1_l2_r1",
+                  "xml_id": "yzp7m1h_s1_l2_r1"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "l1eaeb9g",
+              "path": "annot_p85_m29_space",
+              "xml_id": "annot_p85_m29_space"
+            }
+          ],
+          "mRest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "ly7kw3t",
+              "path": "ly7kw3t_s2_l1_r1",
+              "xml_id": "ly7kw3t_s2_l1_r1"
+            }
+          ],
+          "note": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "hjoqwc8",
+              "path": "hjoqwc8_s2_l2_n14",
+              "xml_id": "hjoqwc8_s2_l2_n14"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "hjoqwc8",
+              "path": "hjoqwc8_s2_l2_n15",
+              "xml_id": "hjoqwc8_s2_l2_n15"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "hjoqwc8",
+              "path": "hjoqwc8_s2_l2_n16",
+              "xml_id": "hjoqwc8_s2_l2_n16"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "l1omxkhh",
+              "path": "l1omxkhh_s1_l1_n13",
+              "xml_id": "l1omxkhh_s1_l1_n13"
+            }
+          ],
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a1xrc0bj",
+              "path": "a1xrc0bj_s2_l1_r1",
+              "xml_id": "a1xrc0bj_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "b1kuef7a",
+              "path": "b1kuef7a_s1_l2_r1",
+              "xml_id": "b1kuef7a_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "b8jvjro",
+              "path": "b8jvjro_s2_l1_r1",
+              "xml_id": "b8jvjro_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "g9mnqq4",
+              "path": "g9mnqq4_s1_l2_r1",
+              "xml_id": "g9mnqq4_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "g9mnqq4",
+              "path": "g9mnqq4_s1_l2_r2",
+              "xml_id": "g9mnqq4_s1_l2_r2"
+            },
+            {
+              "fields": [
+                "attributes",
+                "name"
+              ],
+              "kind": "changed",
+              "measure_id": "l1eaeb9g",
+              "path": "l1eaeb9g_s1_l2_r2",
+              "xml_id": "l1eaeb9g_s1_l2_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "l1eaeb9g",
+              "path": "l1eaeb9g_s2_l1_r1",
+              "xml_id": "l1eaeb9g_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "l1omxkhh",
+              "path": "l1omxkhh_s1_l2_r1",
+              "xml_id": "l1omxkhh_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "m1lp33n2",
+              "path": "m1lp33n2_s1_l2_r1",
+              "xml_id": "m1lp33n2_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "m1lp33n2",
+              "path": "m1lp33n2_s2_l1_r1",
+              "xml_id": "m1lp33n2_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "ptnqbpx",
+              "path": "ptnqbpx_s1_l2_r1",
+              "xml_id": "ptnqbpx_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "r1134zeu",
+              "path": "r1134zeu_s1_l2_r1",
+              "xml_id": "r1134zeu_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "u7rw7bu",
+              "path": "u7rw7bu_s1_l2_r1",
+              "xml_id": "u7rw7bu_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "x1hexb2e",
+              "path": "x1hexb2e_s2_l1_r2",
+              "xml_id": "x1hexb2e_s2_l1_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "yzp7m1h",
+              "path": "yzp7m1h_s1_l2_r1",
+              "xml_id": "yzp7m1h_s1_l2_r1"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00085"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00086_measure_annotations.xml",
+          "sha256": "98b2a7b0bf1541a425ca9d2fddab4b74b03abacd7acc3ca62f893f58c8f65aef",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage0/bundles/bsb00023110_00086_bundles.json",
+          "sha256": "2d57ad5fbd16c85c05ba4b7f81d5b1dc50833b76ee3b5ad0e8ac5ad7934f9f11",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage0/mei/bsb00023110_00086_stage0.mei",
+          "sha256": "ad8e85fc828eb57fd608b87126c2ed4e04b4deae8e1be7bda60501e1a4ae9cc1",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00086_facs_zones.mei",
+          "sha256": "410a8104614e94ade809a0cae11cca3c551260fe0d6ae8136ad6eb44731a6459",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00086_stage2.mei",
+          "sha256": "3d3361049fd41dd1745f0068000bc077497f4c22c3665b51145c6868d5cd7188",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00086_stage2_report.json",
+          "sha256": "a4aeb3c875b77236db33d94fc6ed28f726995d0067af7845d2d432bbf10f509d",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage3/bsb00023110_00086_stage3.mei",
+          "sha256": "d664fb60ddf04348b7e31339b2a6eb5e963de9e09731a022ef0ce2a5595b693f",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 86,
+      "bsb_stem": "bsb00023110_00086",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "missing_stage3_patch_plan"
+        },
+        {
+          "diff_counts": {
+            "annot": 2,
+            "mRest": 1,
+            "note": 4,
+            "rest": 12
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00086_iter1_edits.json",
+              "sha256": "f1eede1d57a7ef28b69d9129f1aa495e1617e2c083abb4cb6bf0a00a3c697aa3",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00086_iter1_gate.json",
+              "sha256": "ad5d06cce5afc658e11ff17285da900360377cd9e06fcc6f180b8ac59373b8a0",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00086_iter1.mei",
+              "sha256": "3d3361049fd41dd1745f0068000bc077497f4c22c3665b51145c6868d5cd7188",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00086_iter1_summary.json",
+              "sha256": "d5c5918c51218068af4fdd1d8a827848cc22d0af04db9d87a426bddbe8bdc3b4",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 35,
+          "proposed_ops_count": 35
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00086_iter2_edits.json",
+              "sha256": "ae19cd988db7badf300cb0404cc8264421b3d2b3ded659aaac61f7c58390f075",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00086_iter2_gate.json",
+              "sha256": "0cd4afb929be31d02d18d2ac3afc22aa4a37a8a00c22fe120ae10ac41e46c2b0",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00086_iter2.mei",
+              "sha256": "3d3361049fd41dd1745f0068000bc077497f4c22c3665b51145c6868d5cd7188",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00086_iter2_summary.json",
+              "sha256": "01f0f42ed4a55da86e216d83c9936ccb58ffd624d3ece1d5e1b18d1ba191fc83",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00086_iter3_edits.json",
+              "sha256": "c220648e36a9da8b30f683485cf9fff3cc2842dba8f12faee8a88d9257307bff",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00086_iter3_gate.json",
+              "sha256": "d5bd71c520379e3b5857b7697d47440d5c77913d9820a29649c4fed7aae29caf",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00086_iter3.mei",
+              "sha256": "3d3361049fd41dd1745f0068000bc077497f4c22c3665b51145c6868d5cd7188",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00086_iter3_summary.json",
+              "sha256": "b27f458709053093c77cb5fb36fff47841adce60c752938c6826043c22cae815",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter3",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {
+        "critical": 1,
+        "minor": 2
+      },
+      "stage3_ops": {},
+      "stage3_replay": {
+        "attempts": {
+          "stage2_baseline": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "s19hbjdu",
+                  "path": "annot_kb_18",
+                  "xml_id": "annot_kb_18"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "s1fvzntl",
+                  "path": "annot_kb_19",
+                  "xml_id": "annot_kb_19"
+                }
+              ],
+              "mRest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "s1ab4ez0",
+                  "path": "s1ab4ez0_s2_l1_r1",
+                  "xml_id": "s1ab4ez0_s2_l1_r1"
+                }
+              ],
+              "note": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "lnax84l",
+                  "path": "lnax84l_s2_l1_n15",
+                  "xml_id": "lnax84l_s2_l1_n15"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "q1ix4cot",
+                  "path": "q1ix4cot_s2_l1_n2",
+                  "xml_id": "q1ix4cot_s2_l1_n2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "x623n5o",
+                  "path": "x623n5o_s2_l1_n12",
+                  "xml_id": "x623n5o_s2_l1_n12"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "x623n5o",
+                  "path": "x623n5o_s2_l1_n2",
+                  "xml_id": "x623n5o_s2_l1_n2"
+                }
+              ],
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "g1uqyhyo",
+                  "path": "g1uqyhyo_s1_l2_r1",
+                  "xml_id": "g1uqyhyo_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "g1uqyhyo",
+                  "path": "g1uqyhyo_s2_l1_r1",
+                  "xml_id": "g1uqyhyo_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "h4mmrhy",
+                  "path": "h4mmrhy_s1_l2_r2",
+                  "xml_id": "h4mmrhy_s1_l2_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "h4mmrhy",
+                  "path": "h4mmrhy_s1_l2_r3",
+                  "xml_id": "h4mmrhy_s1_l2_r3"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "h4mmrhy",
+                  "path": "h4mmrhy_s1_l2_r4",
+                  "xml_id": "h4mmrhy_s1_l2_r4"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "i5vri9o",
+                  "path": "i5vri9o_s1_l2_r2",
+                  "xml_id": "i5vri9o_s1_l2_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "i5vri9o",
+                  "path": "i5vri9o_s1_l2_r3",
+                  "xml_id": "i5vri9o_s1_l2_r3"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "i5vri9o",
+                  "path": "i5vri9o_s1_l2_r4",
+                  "xml_id": "i5vri9o_s1_l2_r4"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "i5vri9o",
+                  "path": "i5vri9o_s1_l2_r7",
+                  "xml_id": "i5vri9o_s1_l2_r7"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "k13wxl75",
+                  "path": "k13wxl75_s2_l1_r1",
+                  "xml_id": "k13wxl75_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "o1jmtx0z",
+                  "path": "o1jmtx0z_s1_l2_r1",
+                  "xml_id": "o1jmtx0z_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "w1ahb4ys",
+                  "path": "w1ahb4ys_s1_l2_r1",
+                  "xml_id": "w1ahb4ys_s1_l2_r1"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "s19hbjdu",
+              "path": "annot_kb_18",
+              "xml_id": "annot_kb_18"
+            },
+            {
+              "kind": "added",
+              "measure_id": "s1fvzntl",
+              "path": "annot_kb_19",
+              "xml_id": "annot_kb_19"
+            }
+          ],
+          "mRest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "s1ab4ez0",
+              "path": "s1ab4ez0_s2_l1_r1",
+              "xml_id": "s1ab4ez0_s2_l1_r1"
+            }
+          ],
+          "note": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "lnax84l",
+              "path": "lnax84l_s2_l1_n15",
+              "xml_id": "lnax84l_s2_l1_n15"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "q1ix4cot",
+              "path": "q1ix4cot_s2_l1_n2",
+              "xml_id": "q1ix4cot_s2_l1_n2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "x623n5o",
+              "path": "x623n5o_s2_l1_n12",
+              "xml_id": "x623n5o_s2_l1_n12"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "x623n5o",
+              "path": "x623n5o_s2_l1_n2",
+              "xml_id": "x623n5o_s2_l1_n2"
+            }
+          ],
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "g1uqyhyo",
+              "path": "g1uqyhyo_s1_l2_r1",
+              "xml_id": "g1uqyhyo_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "g1uqyhyo",
+              "path": "g1uqyhyo_s2_l1_r1",
+              "xml_id": "g1uqyhyo_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "h4mmrhy",
+              "path": "h4mmrhy_s1_l2_r2",
+              "xml_id": "h4mmrhy_s1_l2_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "h4mmrhy",
+              "path": "h4mmrhy_s1_l2_r3",
+              "xml_id": "h4mmrhy_s1_l2_r3"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "h4mmrhy",
+              "path": "h4mmrhy_s1_l2_r4",
+              "xml_id": "h4mmrhy_s1_l2_r4"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "i5vri9o",
+              "path": "i5vri9o_s1_l2_r2",
+              "xml_id": "i5vri9o_s1_l2_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "i5vri9o",
+              "path": "i5vri9o_s1_l2_r3",
+              "xml_id": "i5vri9o_s1_l2_r3"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "i5vri9o",
+              "path": "i5vri9o_s1_l2_r4",
+              "xml_id": "i5vri9o_s1_l2_r4"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "i5vri9o",
+              "path": "i5vri9o_s1_l2_r7",
+              "xml_id": "i5vri9o_s1_l2_r7"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "k13wxl75",
+              "path": "k13wxl75_s2_l1_r1",
+              "xml_id": "k13wxl75_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "o1jmtx0z",
+              "path": "o1jmtx0z_s1_l2_r1",
+              "xml_id": "o1jmtx0z_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "w1ahb4ys",
+              "path": "w1ahb4ys_s1_l2_r1",
+              "xml_id": "w1ahb4ys_s1_l2_r1"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00086"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00087_measure_annotations.xml",
+          "sha256": "98a644f6bd5d113ae3689a1cc81601737d352678cb41de78980aa8fcfa454cab",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage0/bundles/bsb00023110_00087_bundles.json",
+          "sha256": "407f57782ca3aa032fd101cd360436086d99d6d6fd8fb0b167e224a9dc7b9311",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage0/mei/bsb00023110_00087_stage0.mei",
+          "sha256": "d19094beea4131b12dfb1d997d82384bd5ec6e48355f8860a73032cd0cba636e",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00087_facs_zones.mei",
+          "sha256": "66f5ed05f5f96795afa4a331131ffec55872674f1d689de4b3bebcb63f725c2a",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00087_stage2.mei",
+          "sha256": "712a3b3722d83ed0806ce6b5db950d0fc699a7bc8aaed50e49d4ee38b776459e",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00087_stage2_report.json",
+          "sha256": "fca3e2dde014b83595ececcedd52931f671802c28bc5423035dd62e33b0c5719",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage3/bsb00023110_00087_stage3.mei",
+          "sha256": "215cd08c20b29b19c4c66a27bec08fc9c6cd34bdeb842bd3f475669492383ef0",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 87,
+      "bsb_stem": "bsb00023110_00087",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "missing_stage3_patch_plan"
+        },
+        {
+          "diff_counts": {
+            "mRest": 1,
+            "rest": 13
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00087_iter1_edits.json",
+              "sha256": "0f15d707d6effb58f6ecb2e2dfaf07241ab8beecf1b7faa29617791c302fcf34",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00087_iter1_gate.json",
+              "sha256": "74f2ca1651c7217c16642b9f72c5e631fd5b2fd9a9be93871cb4c4fbb6d2b253",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00087_iter1.mei",
+              "sha256": "68493a7f7f9a75b197124e3790f99ca9467e8b153a17dd0fea2d17a6ac446bd6",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00087_iter1_summary.json",
+              "sha256": "20c196cd9bf242ce8df737875cfa30a0770cd14790cbb32dc3345156effdfc5b",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 38,
+          "proposed_ops_count": 38
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00087_iter2_edits.json",
+              "sha256": "1715ed913ce6dee0bf254c3b49b31bd5a9cd5ba18e94664e8dc0236b519362b1",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00087_iter2_gate.json",
+              "sha256": "f04a5997b019485876e928c8f6b79885789afdbc6babd1b2fcaa84d74198c72c",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00087_iter2.mei",
+              "sha256": "712a3b3722d83ed0806ce6b5db950d0fc699a7bc8aaed50e49d4ee38b776459e",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00087_iter2_summary.json",
+              "sha256": "0b67acf1fc02b465950232d4fb24a9f8c93ef7738125b3cc2619c7256c7a919a",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 1,
+          "proposed_ops_count": 1
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {},
+      "stage3_replay": {
+        "attempts": {
+          "stage2_baseline": {
+            "diffs": {
+              "mRest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "f10lzw3m",
+                  "path": "f10lzw3m_s1_l1_r1",
+                  "xml_id": "f10lzw3m_s1_l1_r1"
+                }
+              ],
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "afvmu96",
+                  "path": "afvmu96_s1_l2_r1",
+                  "xml_id": "afvmu96_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "afvmu96",
+                  "path": "afvmu96_s2_l1_r1",
+                  "xml_id": "afvmu96_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "b2cgqqt",
+                  "path": "b2cgqqt_s1_l2_r2",
+                  "xml_id": "b2cgqqt_s1_l2_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "b2cgqqt",
+                  "path": "b2cgqqt_s2_l1_r1",
+                  "xml_id": "b2cgqqt_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "efmshyg",
+                  "path": "efmshyg_s1_l2_r1",
+                  "xml_id": "efmshyg_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "i1a7nt17",
+                  "path": "i1a7nt17_s1_l2_r1",
+                  "xml_id": "i1a7nt17_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "i1a7nt17",
+                  "path": "i1a7nt17_s2_l1_r1",
+                  "xml_id": "i1a7nt17_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "i1a7nt17",
+                  "path": "i1a7nt17_s2_l2_r1",
+                  "xml_id": "i1a7nt17_s2_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "kph6zrr",
+                  "path": "kph6zrr_s1_l2_r1",
+                  "xml_id": "kph6zrr_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "ns0o8rv",
+                  "path": "ns0o8rv_s1_l2_r1",
+                  "xml_id": "ns0o8rv_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "r1ld473p",
+                  "path": "r1ld473p_s1_l2_r1",
+                  "xml_id": "r1ld473p_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "w13vv6i1",
+                  "path": "w13vv6i1_s2_l1_r1",
+                  "xml_id": "w13vv6i1_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "zxea1fh",
+                  "path": "zxea1fh_s1_l2_r1",
+                  "xml_id": "zxea1fh_s1_l2_r1"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "mRest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "f10lzw3m",
+              "path": "f10lzw3m_s1_l1_r1",
+              "xml_id": "f10lzw3m_s1_l1_r1"
+            }
+          ],
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "afvmu96",
+              "path": "afvmu96_s1_l2_r1",
+              "xml_id": "afvmu96_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "afvmu96",
+              "path": "afvmu96_s2_l1_r1",
+              "xml_id": "afvmu96_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "b2cgqqt",
+              "path": "b2cgqqt_s1_l2_r2",
+              "xml_id": "b2cgqqt_s1_l2_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "b2cgqqt",
+              "path": "b2cgqqt_s2_l1_r1",
+              "xml_id": "b2cgqqt_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "efmshyg",
+              "path": "efmshyg_s1_l2_r1",
+              "xml_id": "efmshyg_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "i1a7nt17",
+              "path": "i1a7nt17_s1_l2_r1",
+              "xml_id": "i1a7nt17_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "i1a7nt17",
+              "path": "i1a7nt17_s2_l1_r1",
+              "xml_id": "i1a7nt17_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "i1a7nt17",
+              "path": "i1a7nt17_s2_l2_r1",
+              "xml_id": "i1a7nt17_s2_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "kph6zrr",
+              "path": "kph6zrr_s1_l2_r1",
+              "xml_id": "kph6zrr_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "ns0o8rv",
+              "path": "ns0o8rv_s1_l2_r1",
+              "xml_id": "ns0o8rv_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "r1ld473p",
+              "path": "r1ld473p_s1_l2_r1",
+              "xml_id": "r1ld473p_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "w13vv6i1",
+              "path": "w13vv6i1_s2_l1_r1",
+              "xml_id": "w13vv6i1_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "zxea1fh",
+              "path": "zxea1fh_s1_l2_r1",
+              "xml_id": "zxea1fh_s1_l2_r1"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00087"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00088_measure_annotations.xml",
+          "sha256": "f266d313b399357ee18f0e3c277c79299dfb631c16c4b4d3fb213cde6890e7d9",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage0/bundles/bsb00023110_00088_bundles.json",
+          "sha256": "d37d21663576c8e3e282cc3774b24ea06bd22fc546635ae1b3c48fd634510413",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage0/mei/bsb00023110_00088_stage0.mei",
+          "sha256": "b8b155ba9aacee126249d145dea5de8985ab3afd315ad2a3dd47f5c5654b31d9",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00088_facs_zones.mei",
+          "sha256": "8703d212717cf3b4842f5fc30eeabe68774b75126627b05658c1fe6afe9b412d",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00088_stage2.mei",
+          "sha256": "c77e76748b1d2eb43f6766943c8238f54debada70d79ff1882401785bb5a5621",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00088_stage2_report.json",
+          "sha256": "a1d3421e864967e7dd48ab70dff3ea493ae059a94d3d5fb2c5fc8085beedac16",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage3/bsb00023110_00088_stage3.mei",
+          "sha256": "15bbba95663246fd880cf28b43d96b5b35df670d8385c34c0df662ab3deff68a",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 88,
+      "bsb_stem": "bsb00023110_00088",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "missing_stage3_patch_plan"
+        },
+        {
+          "diff_counts": {
+            "annot": 1,
+            "mRest": 2,
+            "measure": 1,
+            "rest": 2
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00088_iter1_edits.json",
+              "sha256": "70b0925de672579f84138a4ad10e2528f23b8a49f53c17a710d749ba4ae04920",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00088_iter1_gate.json",
+              "sha256": "755b48429afb832122c18885fd0d2dce466ae9e5699aeb9dc6587522e16ddc81",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00088_iter1.mei",
+              "sha256": "2b0dd550140e9516f70fe47f83f818e0feb2674157fcc28887f6fbdb6dff354f",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00088_iter1_summary.json",
+              "sha256": "b74f632789ea0c97d21e14134a7be2801a20a5e793500b7a653ff8c32b64089a",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 28,
+          "proposed_ops_count": 28
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00088_iter2_edits.json",
+              "sha256": "fcfa7f3896f496d55b870a7148968b4e6bbfdb473f5c614ff27913feb6e87d70",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00088_iter2_gate.json",
+              "sha256": "785ce042baef3b200882bb0b39821ca6a7b5d2e1db50743a25dab9c720087b83",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00088_iter2.mei",
+              "sha256": "c77e76748b1d2eb43f6766943c8238f54debada70d79ff1882401785bb5a5621",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00088_iter2_summary.json",
+              "sha256": "4987ac0cdb606e3749b92bebeb454cbbbae80187c803a62f60fe8e3b5405c6c4",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 3,
+          "proposed_ops_count": 3
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00088_iter3_edits.json",
+              "sha256": "c4561286f467a7bbeae3ea21f9cfec23efa866062e41cf0cf9443a9b74e40da0",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00088_iter3_gate.json",
+              "sha256": "d1e4692a992271e099acaf9717536c029bb77469d0285d48e1a74f51f46b6c5d",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00088_iter3.mei",
+              "sha256": "c77e76748b1d2eb43f6766943c8238f54debada70d79ff1882401785bb5a5621",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00088_iter3_summary.json",
+              "sha256": "536d0f3d5a8bf3020fdc6a38751f7818f036a9d8c00245e8ccea123527a07ce2",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter3",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {
+        "major": 1
+      },
+      "stage3_ops": {},
+      "stage3_replay": {
+        "attempts": {
+          "stage2_baseline": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "m_placeholder_bsb00023110_00088_zone_c2734c273ade43229d",
+                  "path": "annot_p88_m23_split",
+                  "xml_id": "annot_p88_m23_split"
+                }
+              ],
+              "mRest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "u1gs7580",
+                  "path": "u1gs7580_s2_l1_r1",
+                  "xml_id": "u1gs7580_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "z9abq9p",
+                  "path": "z9abq9p_s1_l2_r1",
+                  "xml_id": "z9abq9p_s1_l2_r1"
+                }
+              ],
+              "measure": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "m_placeholder_bsb00023110_00088_zone_c2734c273ade43229d",
+                  "path": "m_placeholder_bsb00023110_00088_zone_c2734c273ade43229d",
+                  "xml_id": "m_placeholder_bsb00023110_00088_zone_c2734c273ade43229d"
+                }
+              ],
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "js2wn7i",
+                  "path": "js2wn7i_s2_l1_r3",
+                  "xml_id": "js2wn7i_s2_l1_r3"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "k6zymo9",
+                  "path": "k6zymo9_s2_l1_r1",
+                  "xml_id": "k6zymo9_s2_l1_r1"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "m_placeholder_bsb00023110_00088_zone_c2734c273ade43229d",
+              "path": "annot_p88_m23_split",
+              "xml_id": "annot_p88_m23_split"
+            }
+          ],
+          "mRest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "u1gs7580",
+              "path": "u1gs7580_s2_l1_r1",
+              "xml_id": "u1gs7580_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "z9abq9p",
+              "path": "z9abq9p_s1_l2_r1",
+              "xml_id": "z9abq9p_s1_l2_r1"
+            }
+          ],
+          "measure": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "m_placeholder_bsb00023110_00088_zone_c2734c273ade43229d",
+              "path": "m_placeholder_bsb00023110_00088_zone_c2734c273ade43229d",
+              "xml_id": "m_placeholder_bsb00023110_00088_zone_c2734c273ade43229d"
+            }
+          ],
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "js2wn7i",
+              "path": "js2wn7i_s2_l1_r3",
+              "xml_id": "js2wn7i_s2_l1_r3"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "k6zymo9",
+              "path": "k6zymo9_s2_l1_r1",
+              "xml_id": "k6zymo9_s2_l1_r1"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00088"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00089_measure_annotations.xml",
+          "sha256": "dc18db075afb0819ca2a4226c8c87aa4cc68b4e612d28f8b9bca95faf15783f8",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage0/bundles/bsb00023110_00089_bundles.json",
+          "sha256": "6d0b1d78b3c3875e835b7d0b3afb4114a51798f746bd5876e7c1082fa089dd9e",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage0/mei/bsb00023110_00089_stage0.mei",
+          "sha256": "d1c0f6f7b38d1dd8cf8aac74643c2eee36fb23844120856b47744ff72d5819f1",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00089_facs_zones.mei",
+          "sha256": "243783a0068d20ebef31463c96213b2982a76b71e66d55716c4d49a623b47684",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00089_stage2.mei",
+          "sha256": "aeb2de289b2a53693521b2217e1785c55d0456d5deb1962b70d815cc687ed95f",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00089_stage2_report.json",
+          "sha256": "c60d2f47fdcfd42632493a4c13412cafbf2c38a5d0874d0fb38b8244cc44220e",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage3/bsb00023110_00089_stage3.mei",
+          "sha256": "a76507b5d35a4947c8b73c1faef9d383f39a8a2ea99cb935edca3700d25bafaf",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 89,
+      "bsb_stem": "bsb00023110_00089",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "missing_stage3_patch_plan"
+        },
+        {
+          "diff_counts": {
+            "annot": 1,
+            "beam": 4,
+            "note": 22,
+            "other": 6,
+            "rest": 6
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00089_iter1_edits.json",
+              "sha256": "6c94cfbcac6d7073d2b666a50fc671d01388f327e5a7dc3edc25d4ecbf69cc20",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00089_iter1_gate.json",
+              "sha256": "b0d6348e8e792a4e495b6910d786fde4349a6f37d3f7e037a9ced782e0dcc2b8",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00089_iter1.mei",
+              "sha256": "aeb2de289b2a53693521b2217e1785c55d0456d5deb1962b70d815cc687ed95f",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00089_iter1_summary.json",
+              "sha256": "437137de7840293e72254be32140cd17c076ea4aff7f022d9f400985201a3e44",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 28,
+          "proposed_ops_count": 28
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {
+        "minor": 2
+      },
+      "stage3_ops": {},
+      "stage3_replay": {
+        "attempts": {
+          "stage2_baseline": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "gzs8fiy",
+                  "path": "annot_p89_m4_space",
+                  "xml_id": "annot_p89_m4_space"
+                }
+              ],
+              "beam": [
+                {
+                  "kind": "removed",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l1_b1",
+                  "xml_id": "gzs8fiy_s2_l1_b1"
+                },
+                {
+                  "kind": "removed",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l1_b2",
+                  "xml_id": "gzs8fiy_s2_l1_b2"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l2_b1",
+                  "xml_id": "gzs8fiy_s2_l2_b1"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l2_b2",
+                  "xml_id": "gzs8fiy_s2_l2_b2"
+                }
+              ],
+              "note": [
+                {
+                  "fields": [
+                    "attributes",
+                    "parent"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s1_l2_n5",
+                  "xml_id": "gzs8fiy_s1_l2_n5"
+                },
+                {
+                  "kind": "removed",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s1_l2_n6",
+                  "xml_id": "gzs8fiy_s1_l2_n6"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s1_l3_n1",
+                  "xml_id": "gzs8fiy_s1_l3_n1"
+                },
+                {
+                  "fields": [
+                    "attributes",
+                    "parent"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l1_n1",
+                  "xml_id": "gzs8fiy_s2_l1_n1"
+                },
+                {
+                  "kind": "removed",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l1_n10",
+                  "xml_id": "gzs8fiy_s2_l1_n10"
+                },
+                {
+                  "kind": "removed",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l1_n2",
+                  "xml_id": "gzs8fiy_s2_l1_n2"
+                },
+                {
+                  "kind": "removed",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l1_n3",
+                  "xml_id": "gzs8fiy_s2_l1_n3"
+                },
+                {
+                  "kind": "removed",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l1_n4",
+                  "xml_id": "gzs8fiy_s2_l1_n4"
+                },
+                {
+                  "kind": "removed",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l1_n5",
+                  "xml_id": "gzs8fiy_s2_l1_n5"
+                },
+                {
+                  "kind": "removed",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l1_n6",
+                  "xml_id": "gzs8fiy_s2_l1_n6"
+                },
+                {
+                  "kind": "removed",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l1_n7",
+                  "xml_id": "gzs8fiy_s2_l1_n7"
+                },
+                {
+                  "kind": "removed",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l1_n8",
+                  "xml_id": "gzs8fiy_s2_l1_n8"
+                },
+                {
+                  "kind": "removed",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l1_n9",
+                  "xml_id": "gzs8fiy_s2_l1_n9"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l2_n1",
+                  "xml_id": "gzs8fiy_s2_l2_n1"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l2_n2",
+                  "xml_id": "gzs8fiy_s2_l2_n2"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l2_n3",
+                  "xml_id": "gzs8fiy_s2_l2_n3"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l2_n4",
+                  "xml_id": "gzs8fiy_s2_l2_n4"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l2_n5",
+                  "xml_id": "gzs8fiy_s2_l2_n5"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l2_n6",
+                  "xml_id": "gzs8fiy_s2_l2_n6"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l2_n7",
+                  "xml_id": "gzs8fiy_s2_l2_n7"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l2_n8",
+                  "xml_id": "gzs8fiy_s2_l2_n8"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l2_n9",
+                  "xml_id": "gzs8fiy_s2_l2_n9"
+                }
+              ],
+              "other": [
+                {
+                  "kind": "removed",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s1_l2_ch1",
+                  "xml_id": "gzs8fiy_s1_l2_ch1"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s1_l3_ly1",
+                  "xml_id": "gzs8fiy_s1_l3_ly1"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s1_l3_r1",
+                  "xml_id": "gzs8fiy_s1_l3_r1"
+                },
+                {
+                  "kind": "removed",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l1_ch1",
+                  "xml_id": "gzs8fiy_s2_l1_ch1"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l1_r1",
+                  "xml_id": "gzs8fiy_s2_l1_r1"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "gzs8fiy",
+                  "path": "gzs8fiy_s2_l2_ly1",
+                  "xml_id": "gzs8fiy_s2_l2_ly1"
+                }
+              ],
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a6syl9v",
+                  "path": "a6syl9v_s1_l2_r1",
+                  "xml_id": "a6syl9v_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a6syl9v",
+                  "path": "a6syl9v_s1_l2_r2",
+                  "xml_id": "a6syl9v_s1_l2_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "c1hwj1ji",
+                  "path": "c1hwj1ji_s1_l2_r1",
+                  "xml_id": "c1hwj1ji_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "h38ybyp",
+                  "path": "h38ybyp_s1_l2_r1",
+                  "xml_id": "h38ybyp_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "h38ybyp",
+                  "path": "h38ybyp_s1_l2_r2",
+                  "xml_id": "h38ybyp_s1_l2_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "o1ez1agt",
+                  "path": "o1ez1agt_s1_l2_r1",
+                  "xml_id": "o1ez1agt_s1_l2_r1"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "gzs8fiy",
+              "path": "annot_p89_m4_space",
+              "xml_id": "annot_p89_m4_space"
+            }
+          ],
+          "beam": [
+            {
+              "kind": "removed",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l1_b1",
+              "xml_id": "gzs8fiy_s2_l1_b1"
+            },
+            {
+              "kind": "removed",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l1_b2",
+              "xml_id": "gzs8fiy_s2_l1_b2"
+            },
+            {
+              "kind": "added",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l2_b1",
+              "xml_id": "gzs8fiy_s2_l2_b1"
+            },
+            {
+              "kind": "added",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l2_b2",
+              "xml_id": "gzs8fiy_s2_l2_b2"
+            }
+          ],
+          "note": [
+            {
+              "fields": [
+                "attributes",
+                "parent"
+              ],
+              "kind": "changed",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s1_l2_n5",
+              "xml_id": "gzs8fiy_s1_l2_n5"
+            },
+            {
+              "kind": "removed",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s1_l2_n6",
+              "xml_id": "gzs8fiy_s1_l2_n6"
+            },
+            {
+              "kind": "added",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s1_l3_n1",
+              "xml_id": "gzs8fiy_s1_l3_n1"
+            },
+            {
+              "fields": [
+                "attributes",
+                "parent"
+              ],
+              "kind": "changed",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l1_n1",
+              "xml_id": "gzs8fiy_s2_l1_n1"
+            },
+            {
+              "kind": "removed",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l1_n10",
+              "xml_id": "gzs8fiy_s2_l1_n10"
+            },
+            {
+              "kind": "removed",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l1_n2",
+              "xml_id": "gzs8fiy_s2_l1_n2"
+            },
+            {
+              "kind": "removed",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l1_n3",
+              "xml_id": "gzs8fiy_s2_l1_n3"
+            },
+            {
+              "kind": "removed",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l1_n4",
+              "xml_id": "gzs8fiy_s2_l1_n4"
+            },
+            {
+              "kind": "removed",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l1_n5",
+              "xml_id": "gzs8fiy_s2_l1_n5"
+            },
+            {
+              "kind": "removed",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l1_n6",
+              "xml_id": "gzs8fiy_s2_l1_n6"
+            },
+            {
+              "kind": "removed",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l1_n7",
+              "xml_id": "gzs8fiy_s2_l1_n7"
+            },
+            {
+              "kind": "removed",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l1_n8",
+              "xml_id": "gzs8fiy_s2_l1_n8"
+            },
+            {
+              "kind": "removed",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l1_n9",
+              "xml_id": "gzs8fiy_s2_l1_n9"
+            },
+            {
+              "kind": "added",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l2_n1",
+              "xml_id": "gzs8fiy_s2_l2_n1"
+            },
+            {
+              "kind": "added",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l2_n2",
+              "xml_id": "gzs8fiy_s2_l2_n2"
+            },
+            {
+              "kind": "added",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l2_n3",
+              "xml_id": "gzs8fiy_s2_l2_n3"
+            },
+            {
+              "kind": "added",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l2_n4",
+              "xml_id": "gzs8fiy_s2_l2_n4"
+            },
+            {
+              "kind": "added",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l2_n5",
+              "xml_id": "gzs8fiy_s2_l2_n5"
+            },
+            {
+              "kind": "added",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l2_n6",
+              "xml_id": "gzs8fiy_s2_l2_n6"
+            },
+            {
+              "kind": "added",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l2_n7",
+              "xml_id": "gzs8fiy_s2_l2_n7"
+            },
+            {
+              "kind": "added",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l2_n8",
+              "xml_id": "gzs8fiy_s2_l2_n8"
+            },
+            {
+              "kind": "added",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l2_n9",
+              "xml_id": "gzs8fiy_s2_l2_n9"
+            }
+          ],
+          "other": [
+            {
+              "kind": "removed",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s1_l2_ch1",
+              "xml_id": "gzs8fiy_s1_l2_ch1"
+            },
+            {
+              "kind": "added",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s1_l3_ly1",
+              "xml_id": "gzs8fiy_s1_l3_ly1"
+            },
+            {
+              "kind": "added",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s1_l3_r1",
+              "xml_id": "gzs8fiy_s1_l3_r1"
+            },
+            {
+              "kind": "removed",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l1_ch1",
+              "xml_id": "gzs8fiy_s2_l1_ch1"
+            },
+            {
+              "kind": "added",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l1_r1",
+              "xml_id": "gzs8fiy_s2_l1_r1"
+            },
+            {
+              "kind": "added",
+              "measure_id": "gzs8fiy",
+              "path": "gzs8fiy_s2_l2_ly1",
+              "xml_id": "gzs8fiy_s2_l2_ly1"
+            }
+          ],
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a6syl9v",
+              "path": "a6syl9v_s1_l2_r1",
+              "xml_id": "a6syl9v_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a6syl9v",
+              "path": "a6syl9v_s1_l2_r2",
+              "xml_id": "a6syl9v_s1_l2_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "c1hwj1ji",
+              "path": "c1hwj1ji_s1_l2_r1",
+              "xml_id": "c1hwj1ji_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "h38ybyp",
+              "path": "h38ybyp_s1_l2_r1",
+              "xml_id": "h38ybyp_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "h38ybyp",
+              "path": "h38ybyp_s1_l2_r2",
+              "xml_id": "h38ybyp_s1_l2_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "o1ez1agt",
+              "path": "o1ez1agt_s1_l2_r1",
+              "xml_id": "o1ez1agt_s1_l2_r1"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00089"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00090_measure_annotations.xml",
+          "sha256": "e58a63fc71aedaba5bf157cc1ff71d68bbb0713d36abb960515c6295c6fc1e9b",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage0/bundles/bsb00023110_00090_bundles.json",
+          "sha256": "73173bb687dbb8b692f4ab9a199307ff851a85e6d5a1498e6d9ed30dc789a52d",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage0/mei/bsb00023110_00090_stage0.mei",
+          "sha256": "3c076d3251b836d18bbd0d6d7311d637198609555071f8ac7ee6a5e7e2a92d17",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00090_facs_zones.mei",
+          "sha256": "49a290dd0a4c4bf1a226b97ee8a3c57f5240667dc3558b1802d85cf272ea8c1f",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00090_stage2.mei",
+          "sha256": "a1aae7401b53e7547116aeba718486cd2c2e684aa424d0229b5e3e2121d8f6c0",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00090_stage2_report.json",
+          "sha256": "98162a538f5d33cebcea71ebe5cd1a272dc49305cec7efa4bc833dc98ce59d19",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part1_11_est_ce_mars/stage3/bsb00023110_00090_stage3.mei",
+          "sha256": "40bca845f09527bde2eed35058719abc093fea9a17cb4845d43f9f5143ec1a1d",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 90,
+      "bsb_stem": "bsb00023110_00090",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "missing_stage3_patch_plan"
+        },
+        {
+          "diff_counts": {
+            "annot": 1,
+            "mRest": 4,
+            "note": 2,
+            "rest": 2
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00090_iter1_edits.json",
+              "sha256": "f340449286ea986520640499150a2d522c8cc8776742762d8b1e28aa8125008e",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00090_iter1_gate.json",
+              "sha256": "0debd0370f2294df6297381fb01c7e72fcb9532eeede05ea9fbe76ee50e12400",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00090_iter1.mei",
+              "sha256": "a1aae7401b53e7547116aeba718486cd2c2e684aa424d0229b5e3e2121d8f6c0",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00090_iter1_summary.json",
+              "sha256": "5aa8acca95b58a7b7056050e05685e2c4d2edaa041d830d23db012dbfbfddb03",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 29,
+          "proposed_ops_count": 29
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00090_iter2_edits.json",
+              "sha256": "75c9248c854585563de4cd9b31a14cb4ca9ebca750b2bf49f20ae185e9ca0614",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00090_iter2_gate.json",
+              "sha256": "c487fd5be183f08f252de3b5cdb2eaa7666fdbeb595f5c8363a60c51bea57f7d",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00090_iter2.mei",
+              "sha256": "a1aae7401b53e7547116aeba718486cd2c2e684aa424d0229b5e3e2121d8f6c0",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00090_iter2_summary.json",
+              "sha256": "141893d1554fe85458d62d948a0de123f826f9fff5f38f7f0900a730970a5473",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00090_iter3_edits.json",
+              "sha256": "5e454ed9f60ae78914cbd3e9e6947033858c0bf35224a3895eb847323de21bfe",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00090_iter3_gate.json",
+              "sha256": "3749212fd48d17de9d9544ef42c0086f8704e76a12aedcd5690af395f923bc43",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00090_iter3.mei",
+              "sha256": "a1aae7401b53e7547116aeba718486cd2c2e684aa424d0229b5e3e2121d8f6c0",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_11_est_ce_mars/stage2/bsb00023110_00090_iter3_summary.json",
+              "sha256": "120b5a30f3286ff4bd9304e8192791a0200725e2808b33f725bad65adf628d31",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter3",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {
+        "minor": 1
+      },
+      "stage3_ops": {},
+      "stage3_replay": {
+        "attempts": {
+          "stage2_baseline": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "c1fu7enk",
+                  "path": "annot_kb_20",
+                  "xml_id": "annot_kb_20"
+                }
+              ],
+              "mRest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d1yhinhr",
+                  "path": "d1yhinhr_s1_l2_r1",
+                  "xml_id": "d1yhinhr_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "huqmnqf",
+                  "path": "huqmnqf_s1_l2_r1",
+                  "xml_id": "huqmnqf_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "q17auf0c",
+                  "path": "q17auf0c_s1_l2_r1",
+                  "xml_id": "q17auf0c_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "r1h20rlr",
+                  "path": "r1h20rlr_s1_l2_r1",
+                  "xml_id": "r1h20rlr_s1_l2_r1"
+                }
+              ],
+              "note": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "hnids7o",
+                  "path": "hnids7o_s2_l2_n16",
+                  "xml_id": "hnids7o_s2_l2_n16"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "hnids7o",
+                  "path": "hnids7o_s2_l2_n4",
+                  "xml_id": "hnids7o_s2_l2_n4"
+                }
+              ],
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "q17auf0c",
+                  "path": "q17auf0c_s2_l1_r2",
+                  "xml_id": "q17auf0c_s2_l1_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "q17auf0c",
+                  "path": "q17auf0c_s2_l1_r3",
+                  "xml_id": "q17auf0c_s2_l1_r3"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "c1fu7enk",
+              "path": "annot_kb_20",
+              "xml_id": "annot_kb_20"
+            }
+          ],
+          "mRest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d1yhinhr",
+              "path": "d1yhinhr_s1_l2_r1",
+              "xml_id": "d1yhinhr_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "huqmnqf",
+              "path": "huqmnqf_s1_l2_r1",
+              "xml_id": "huqmnqf_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "q17auf0c",
+              "path": "q17auf0c_s1_l2_r1",
+              "xml_id": "q17auf0c_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "r1h20rlr",
+              "path": "r1h20rlr_s1_l2_r1",
+              "xml_id": "r1h20rlr_s1_l2_r1"
+            }
+          ],
+          "note": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "hnids7o",
+              "path": "hnids7o_s2_l2_n16",
+              "xml_id": "hnids7o_s2_l2_n16"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "hnids7o",
+              "path": "hnids7o_s2_l2_n4",
+              "xml_id": "hnids7o_s2_l2_n4"
+            }
+          ],
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "q17auf0c",
+              "path": "q17auf0c_s2_l1_r2",
+              "xml_id": "q17auf0c_s2_l1_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "q17auf0c",
+              "path": "q17auf0c_s2_l1_r3",
+              "xml_id": "q17auf0c_s2_l1_r3"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00090"
+    }
+  ],
+  "work_key": "part1_11_est_ce_mars"
+}

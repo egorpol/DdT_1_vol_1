@@ -1,0 +1,1136 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part2_05_christ_lag_in_todesbanden_corr.mei",
+      "sha256": "10ff5ebae2c4c6ea36b6501f8d5b169481dfac5076ab3dee83229dc7a5391ad9",
+      "storage": "tracked"
+    },
+    "stage0_manifest": {
+      "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage0/stage0_manifest.json",
+      "sha256": "26592d860f1445e87fe17d8eaf81cc9ddb28be3a21992dfd6bb8f2e882add6fc",
+      "storage": "local_only"
+    },
+    "stage3_adjudications": {
+      "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage3/stage3_adjudications.json",
+      "sha256": "6158b8bdab1484ade418c07a1db0707396881ec681dbcdf65f4b2d5db546fc0a",
+      "storage": "local_only"
+    },
+    "stage3_findings": {
+      "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage3/stage3_audit_findings.json",
+      "sha256": "70d9c546ac63fcab59ac6cccbd9d24bc3b551c0bdd0d49cf37f17e376cd7d55f",
+      "storage": "local_only"
+    },
+    "stage3_patch_plan": {
+      "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage3/stage3_patch_plan.json",
+      "sha256": "c494feca7a83dab78def3a1e8468fb59272e4185a734f40df8d47210a271a6d4",
+      "storage": "local_only"
+    }
+  },
+  "band1_a2": {
+    "decisions": {
+      "part2_05_christ_lag_in_todesbanden__ijpb9za": {
+        "accidentals_verified": true,
+        "decided_utc": "2026-12-24T17:16:34.227Z",
+        "optical_override": false,
+        "status": "apply_fix"
+      }
+    },
+    "op_count": 1,
+    "ops": [
+      {
+        "note_id": "ijpb9za_s1_l1_n2",
+        "oct": 5,
+        "op": "set_pitch",
+        "pname": "e"
+      }
+    ],
+    "source": {
+      "path": "validation/remediation/band1_a2_ops.json",
+      "sha256": "6157fe5bd1f63e19341c27cfe1e18a4a197e5d555b7f17bfd32c1218a1efd87f",
+      "storage": "tracked"
+    },
+    "target_scope": "work"
+  },
+  "catalogue": "SSWV 131",
+  "editorial_status": "ai-audited-pending-human-review",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": null,
+  "schema_version": 1,
+  "unit_count": 7,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00128_measure_annotations.xml",
+          "sha256": "a24c6c423aa1f58fe5904876e6eea26eeffd1fd26c358b3f2cbc0e992c0fafd9",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage0/bundles/bsb00023110_00128_bundles.json",
+          "sha256": "6a89494b4dfef93bb922d23da7a1ec381b9038ceec0997ed4959bd96d410da37",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage0/mei/bsb00023110_00128_stage0.mei",
+          "sha256": "7170d265446f7991affbc0314d1c493349cdb6fd06bde7c2daf08b9edb5fa354",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00128_facs_zones.mei",
+          "sha256": "9668430ecfc0c11eef83e47275ecb30d4ed915b38cec59e419c4760b57ba84c0",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00128_stage2.mei",
+          "sha256": "5e48975ecda7215257502901e0c6874364715935521a954e211152ab1e43e667",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00128_stage2_report.json",
+          "sha256": "07c920784ead4759fba7aa6298ed8240204401886d5da718c4f83bd09982c7d3",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage3/bsb00023110_00128_stage3.mei",
+          "sha256": "7d3beda30f90f660df2172ba1fc595b6b1631ba4f890b8f61f8e4e4c263603fb",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage3/stage3_ops_bsb00023110_00128.json",
+          "sha256": "db6bbe83916922d5b42902afce0da39de3c8d85cbfbf90b5797b2446e06eebb6",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 128,
+      "bsb_stem": "bsb00023110_00128",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00128_iter1_edits.json",
+              "sha256": "76aae26546f7d33d37d15070ab4b67637ea7f1c4ad4a8181410d7e2fe017416e",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00128_iter1_gate.json",
+              "sha256": "e559b5a2fd6136e00ce4a95f1ebf7cfcf35835a8fc535a3e6406e16f3b2a7a3a",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00128_iter1.mei",
+              "sha256": "5e48975ecda7215257502901e0c6874364715935521a954e211152ab1e43e667",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00128_iter1_summary.json",
+              "sha256": "e11037315fa6da4dc7887d459574a44a93cde450e2df5b715db19d582eb6c7cb",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 32,
+          "proposed_ops_count": 32
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "s6gcki9",
+          "measure_n": "11",
+          "system": 2,
+          "verdict": "confirmed"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "minor": 1
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "dsl": "f3:2 e3:4:up d3:4:up f3:2 e3:4 d3:4",
+            "layer_n": "1",
+            "measure_id": "s6gcki9",
+            "op": "replace_layer_dsl",
+            "staff_n": "2"
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 1
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00128"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00129_measure_annotations.xml",
+          "sha256": "07b721a294064c7411a1eba4e28f7d4fdc172b9a9cbf70f0c45bd863fc77d7c3",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage0/bundles/bsb00023110_00129_bundles.json",
+          "sha256": "817efd32270b7dbd5e26a7de63fe6b12552dbc5745e650eff5ad57a47b688903",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage0/mei/bsb00023110_00129_stage0.mei",
+          "sha256": "3d8c563bfe10380b730aae37a2c25ec506944cc41066cbbfa1412892cdedf796",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00129_facs_zones.mei",
+          "sha256": "5f7e04556aa884a081b89e85654a9b5ce12e1cf6bf79b0ceb82aebf6d0f758aa",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00129_stage2.mei",
+          "sha256": "50091d817f33b7d226e00eabc78792dfc992af74b7b5576d3dc8541ac1735b0a",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00129_stage2_report.json",
+          "sha256": "0368207305aa7dbb6fab2256d6bbc2331fbbc70d030e5692a47910b830ed52c8",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage3/bsb00023110_00129_stage3.mei",
+          "sha256": "87a3a4ba3add759b1f7f5ba6ce99d80fec3a39ec773e308dccb9dc08994627f5",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 129,
+      "bsb_stem": "bsb00023110_00129",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00129_iter1_edits.json",
+              "sha256": "7ead4f8369b48bb875e3ac5e59dddab1a79566bc4f39dbf0c70f2de0ca26e38b",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00129_iter1_gate.json",
+              "sha256": "c34f41d5331eb72bc7600e45ce893bf6ba9b8d50258e1f035f4f41483a1e0210",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00129_iter1.mei",
+              "sha256": "50091d817f33b7d226e00eabc78792dfc992af74b7b5576d3dc8541ac1735b0a",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00129_iter1_summary.json",
+              "sha256": "dfc9cfc37107422b846a9796a597a6f8b959b905d8fa284605c788f72f474aea",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 34,
+          "proposed_ops_count": 34
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00129_iter2_edits.json",
+              "sha256": "c4df82cec80efb5347c0c401861658c58f0df82afc0a6365f518d7dc4e604dde",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00129_iter2_gate.json",
+              "sha256": "5ca687461718e0a2a0fea209bd10e2fb2ba7e8d93f5b26e6ea3046b7eba28bac",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00129_iter2.mei",
+              "sha256": "50091d817f33b7d226e00eabc78792dfc992af74b7b5576d3dc8541ac1735b0a",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00129_iter2_summary.json",
+              "sha256": "df70522f9b0a3fb97b65a5f924837a480b3ca4f52295a5ed846772dc4020abbd",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00129"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00130_measure_annotations.xml",
+          "sha256": "b6e03731d87c6dd128e23e07c22c0d9c284ed475dd3c719ae9256f1c516af62a",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage0/bundles/bsb00023110_00130_bundles.json",
+          "sha256": "aaf57472f5490a26c3ff0f08ba7b2505be51bde9c4bf9475e88e21d8bf910e5c",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage0/mei/bsb00023110_00130_stage0.mei",
+          "sha256": "14a36bdba8be88dad9ac895d8c8ba8988d52c8818828b9909ae066e55c076e1f",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00130_facs_zones.mei",
+          "sha256": "151035e5682b2a6df6877dfc250a648d4aa57ce1fe9c7c5f24c0b0ef6dc0c6c7",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00130_stage2.mei",
+          "sha256": "d968b4c1d62436e66dbad9623e53cb90c68ff0f05a686dc908f5f27bd54439ef",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00130_stage2_report.json",
+          "sha256": "41415c0963f3be73f4670ede694580f50be8c8da5e4b26b1b678a43f88c36fcd",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage3/bsb00023110_00130_stage3.mei",
+          "sha256": "dd2e6d5c4717f60a1bbd081f4aabf45eec8510f2a720f77e8e8fb2103ed83858",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 130,
+      "bsb_stem": "bsb00023110_00130",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00130_iter1_edits.json",
+              "sha256": "41418d241e993f31bb729f0622d6d21131eb6db2e874041df7d56fd59e683c9f",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00130_iter1_gate.json",
+              "sha256": "e589bfb3965f270aa3b0595bd303da2484c21a51c5c0f8409e1f2611f7ebbf63",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00130_iter1.mei",
+              "sha256": "d968b4c1d62436e66dbad9623e53cb90c68ff0f05a686dc908f5f27bd54439ef",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00130_iter1_summary.json",
+              "sha256": "012c92dceeb808849070afa16b67eec6eab9a5b37c1de5784c524bc566b8e64d",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 60,
+          "proposed_ops_count": 60
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00130_iter2_edits.json",
+              "sha256": "deacf3b2a78221b97f5195e014d814b3b7824f398027f5fab94633018a29d961",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00130_iter2_gate.json",
+              "sha256": "b3a2442d400e5a5309787f4f058f33722da63801ec4f1652adbb38e081e799f4",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00130_iter2.mei",
+              "sha256": "d968b4c1d62436e66dbad9623e53cb90c68ff0f05a686dc908f5f27bd54439ef",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00130_iter2_summary.json",
+              "sha256": "a4e6c9e67b591a039b7132dee38ef4c8e9eb7e000ed38676ec2e77f1ae14adb9",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "n167tvdc",
+          "measure_n": "60",
+          "system": 8,
+          "verdict": "editorial_note"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "major": 1
+      },
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00130"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00131_measure_annotations.xml",
+          "sha256": "9ca82932f842ff61011d7fe4424ad4a76bac252e104ee029001027557b1287b2",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage0/bundles/bsb00023110_00131_bundles.json",
+          "sha256": "9abb35298bb2e75ba8620167165a34c604d36f679c2945f192b3497ff4799fa2",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage0/mei/bsb00023110_00131_stage0.mei",
+          "sha256": "27c7e3e53aa37ed6a6feb42d5e3cc8a6ac06e2e9e40666ae09a65035e975d604",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00131_facs_zones.mei",
+          "sha256": "b56b9dca1becc2b5757bc71d085bce03073eb81cb2a800e4a6f54a7bfff5a449",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00131_stage2.mei",
+          "sha256": "a263093c85ab65d0302285f2fad10bc8623ce9350635771ccb905034fb2b3ce8",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00131_stage2_report.json",
+          "sha256": "0c3df702b794020097b09095cb29ebf1f5db105cf3a398f46370be45c92d38a5",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage3/bsb00023110_00131_stage3.mei",
+          "sha256": "135d4c4e6db80efc3a20bc07ee5cada96cb7b6ee2efc0d435bcda88f079405af",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage3/stage3_ops_bsb00023110_00131.json",
+          "sha256": "0df5b5004bd5aa130911236b2c4aed89fed8ed53ac63f584d29389ebc35b3df7",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 131,
+      "bsb_stem": "bsb00023110_00131",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00131_iter1_edits.json",
+              "sha256": "9c380799cfa075bb7508d23406c266e1d5aceb5e01f43483f1ecced683c784b4",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00131_iter1_gate.json",
+              "sha256": "27d1f8285ccab39dbbcccb724f2a7968558b34814b984f3b3e51755f408333a4",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00131_iter1.mei",
+              "sha256": "a263093c85ab65d0302285f2fad10bc8623ce9350635771ccb905034fb2b3ce8",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00131_iter1_summary.json",
+              "sha256": "bb45d72dd002ae8a7b4ae00874f9ccd59a62690b86cea78021282e0e6bc8b058",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 56,
+          "proposed_ops_count": 56
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "pxohc1u",
+          "measure_n": "1",
+          "system": 1,
+          "verdict": "needs_coordinator_review"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "a1bth17s",
+          "measure_n": "48",
+          "system": 7,
+          "verdict": "confirmed"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "major": 1,
+        "minor": 1
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "dsl": "[e5:8:up g4:16:up f4:16:up] [e4:8 e4:16 d4:16] [c4:8 a4:16 b4:16] [c5:8 c5:16 d5:16]",
+            "layer_n": "1",
+            "measure_id": "a1bth17s",
+            "op": "replace_layer_dsl",
+            "staff_n": "1"
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 1
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00131"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00132_measure_annotations.xml",
+          "sha256": "522a6e377ff77b012464d9d9d36ca89ae19f9f766e2ef5956c469514d2fdd85b",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage0/bundles/bsb00023110_00132_bundles.json",
+          "sha256": "5115eb753528827cd41f7b2d252c0e54bda6640eb4498e1064193d04f83fbd5e",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage0/mei/bsb00023110_00132_stage0.mei",
+          "sha256": "deba2124b0f5f2f855a56a244393422f9f4d4c7de2337c87b61b964832552608",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00132_facs_zones.mei",
+          "sha256": "e302f1ead6ef57e14eb35d9486b62228d2eac2bb0358694878b9d0a9ac76565b",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00132_stage2.mei",
+          "sha256": "66b8808337dca712621415e26d1daa894b3f33eb724f4ed7ca79ca8edc426722",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00132_stage2_report.json",
+          "sha256": "0bfc9ea60be1d7b494fac976b716b9af6c187c4f734e3818d17524374a9cfd1c",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage3/bsb00023110_00132_stage3.mei",
+          "sha256": "66d8630d498b26e248c46b692a5700abb2573e4db60978daa87f2eaf9397945a",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage3/stage3_ops_bsb00023110_00132.json",
+          "sha256": "4a0aa1b6e6df4f925f34209bf52f416f56d6957de2527bd39b2db451ea7412a1",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 132,
+      "bsb_stem": "bsb00023110_00132",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "note": 2
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00132_iter1_edits.json",
+              "sha256": "811b59e24d41f13f6737467d02b250c3bc06782bb961bd5b523c8a4bdd0db3bc",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00132_iter1_gate.json",
+              "sha256": "283f3f0dcf772c755cdd5cc4f0d5c0ebab43140276afb492c9f5a61f3ffe4252",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00132_iter1.mei",
+              "sha256": "66b8808337dca712621415e26d1daa894b3f33eb724f4ed7ca79ca8edc426722",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00132_iter1_summary.json",
+              "sha256": "88bfeb262d341adc9a86046865974a8bda3c722b564caa26e8564d5d7d803306",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 61,
+          "proposed_ops_count": 61
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00132_iter2_edits.json",
+              "sha256": "0563944c349a1e79d32f48c096ac947f868a00bb900c1882406ef832199066eb",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00132_iter2_gate.json",
+              "sha256": "22b0be9712a77dd5ad5a70325017416c91ee73f8b3c25595e13ba477e1230772",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00132_iter2.mei",
+              "sha256": "66b8808337dca712621415e26d1daa894b3f33eb724f4ed7ca79ca8edc426722",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00132_iter2_summary.json",
+              "sha256": "34b7024f2c2740a7e71cc50d62ab0b7cd65e4f710a0cb07227992d671bf968df",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "s1tsjti8",
+          "measure_n": "31",
+          "system": 4,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "j1k81hcu",
+          "measure_n": "57",
+          "system": 8,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "c2f976g",
+          "measure_n": "58",
+          "system": 8,
+          "verdict": "needs_coordinator_review"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "minor": 3
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "dsl": "[a4:16:up f4:16:up c4:16:up a4:16:up] [f4:16:up d4:16:up a3:16:up d4:16:up] [c#4:32:up d4:32:up e4:32:up d4:32:up e4:32:up d4:32:up b3:32:up c4:32:up] [d4:32:up c4:32:up d4:32:up c4:32:up] [d4:32:up c4:32:up b3:32:up c4:32:up]",
+            "layer_n": "1",
+            "measure_id": "s1tsjti8",
+            "op": "replace_layer_dsl",
+            "staff_n": "1"
+          },
+          {
+            "dsl": "[c5:8:down b4:16:down a4:16:down] [g4:16:down a4:16:down b4:16:down c5:16:down] [d5:8:down c5:16:down b4:16:down] [a4:16:down g4:16:down a4:16:down b4:16:down]",
+            "layer_n": "1",
+            "measure_id": "j1k81hcu",
+            "op": "replace_layer_dsl",
+            "staff_n": "1"
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "note": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "c2f976g",
+                  "path": "c2f976g_s1_l1_n16",
+                  "xml_id": "c2f976g_s1_l1_n16"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "s1tsjti8",
+                  "path": "s1tsjti8_s1_l1_n12",
+                  "xml_id": "s1tsjti8_s1_l1_n12"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 2
+          }
+        },
+        "diffs": {
+          "note": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "c2f976g",
+              "path": "c2f976g_s1_l1_n16",
+              "xml_id": "c2f976g_s1_l1_n16"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "s1tsjti8",
+              "path": "s1tsjti8_s1_l1_n12",
+              "xml_id": "s1tsjti8_s1_l1_n12"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00132"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00133_measure_annotations.xml",
+          "sha256": "13646416119a9ddc459d40dbd24128e31b6c3c6541183e9aca9dcc6bb91290ce",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage0/bundles/bsb00023110_00133_bundles.json",
+          "sha256": "904569af1fea0f18152f1af285f1310b25fdc59202d18789db82a36089b3e5a6",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage0/mei/bsb00023110_00133_stage0.mei",
+          "sha256": "02f1be91a4d3c91e2ea16880ae74ab7118710596293b44fe12586212d2364ee8",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00133_facs_zones.mei",
+          "sha256": "dd714f5bc8cf5dc3fcaa3f1e5e597ff656915af471879d0902bd3b794dd6e3fb",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00133_stage2.mei",
+          "sha256": "3e37a36b6217897c7ccf465c4d0377ac79c92147713bcfb08075530d89495403",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00133_stage2_report.json",
+          "sha256": "bbd407c920c5f79b8bef257485338d97921ea6ba020a3d7712d1833c01aafc1f",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage3/bsb00023110_00133_stage3.mei",
+          "sha256": "d9274201be7dd123c0f54c2cada8f2dc6dd40b63294159f3ab607f419c85245c",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage3/stage3_ops_bsb00023110_00133.json",
+          "sha256": "19e749bbe7fb1ceed712377d0a7f498428dda8f4f4362ba565d61ac8a0c51a80",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 133,
+      "bsb_stem": "bsb00023110_00133",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "annot": 1
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00133_iter1_edits.json",
+              "sha256": "651cc87152be4edcc4d44f870c595c3c85cf309dd3a814b891ebc6741833edb7",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00133_iter1_gate.json",
+              "sha256": "9054af63a1a1065dc9e72f072c281eda3091be9b708a9ca37cc886b450360ab7",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00133_iter1.mei",
+              "sha256": "3e37a36b6217897c7ccf465c4d0377ac79c92147713bcfb08075530d89495403",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00133_iter1_summary.json",
+              "sha256": "7535ffb8e47919a7e1696c56ac0dac6027dc1061d561bb25be601e95adf79935",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 62,
+          "proposed_ops_count": 62
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "c171lowu",
+          "measure_n": "13",
+          "system": 2,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "lg2j3of",
+          "measure_n": "15",
+          "system": 3,
+          "verdict": "confirmed"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "major": 1,
+        "minor": 1
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "curvedir": "below",
+            "endid": "c171lowu_s1_l1_n2",
+            "measure_id": "c171lowu",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "c171lowu_s1_l1_n1"
+          },
+          {
+            "curvedir": "below",
+            "endid": "c171lowu_s1_l1_n4",
+            "measure_id": "c171lowu",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "c171lowu_s1_l1_n3"
+          },
+          {
+            "curvedir": "below",
+            "endid": "c171lowu_s1_l1_n6",
+            "measure_id": "c171lowu",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "c171lowu_s1_l1_n5"
+          },
+          {
+            "curvedir": "below",
+            "endid": "c171lowu_s1_l1_n8",
+            "measure_id": "c171lowu",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "c171lowu_s1_l1_n7"
+          },
+          {
+            "curvedir": "below",
+            "endid": "c171lowu_s1_l1_n10",
+            "measure_id": "c171lowu",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "c171lowu_s1_l1_n9"
+          },
+          {
+            "curvedir": "below",
+            "endid": "c171lowu_s1_l1_n12",
+            "measure_id": "c171lowu",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "c171lowu_s1_l1_n11"
+          },
+          {
+            "curvedir": "below",
+            "endid": "c171lowu_s1_l1_n14",
+            "measure_id": "c171lowu",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "c171lowu_s1_l1_n13"
+          },
+          {
+            "curvedir": "below",
+            "endid": "c171lowu_s1_l1_n16",
+            "measure_id": "c171lowu",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "c171lowu_s1_l1_n15"
+          },
+          {
+            "curvedir": "below",
+            "endid": "j1l6c10t",
+            "measure_id": "lg2j3of",
+            "op": "add_slur",
+            "staff_n": "1",
+            "startid": "i396pvy"
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "e16ukuq",
+                  "path": "annot_kb_27",
+                  "xml_id": "annot_kb_27"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 9
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "e16ukuq",
+              "path": "annot_kb_27",
+              "xml_id": "annot_kb_27"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00133"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00134_measure_annotations.xml",
+          "sha256": "299709d825d34a9816799cca83f0a6c4154f9baa7b9681a11e6713fa1e58f769",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage0/bundles/bsb00023110_00134_bundles.json",
+          "sha256": "02ed6b3f4942e41052d171b58049463e9d2f482550c64f9e77f1033f084ebcc3",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage0/mei/bsb00023110_00134_stage0.mei",
+          "sha256": "70dfd1c51beeece23ae1b01bf72f49f83935673f11dd43572f5b72ea9f472ce7",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00134_facs_zones.mei",
+          "sha256": "5df23378a1afd6ea7cb364b2f3fd642e70304552defd9d22067731c9198c897c",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00134_stage2.mei",
+          "sha256": "945186049c3ab5460969f705c2f96918814014c68b3284204f96a8543de456d9",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00134_stage2_report.json",
+          "sha256": "2377bda7eaf8fdfd487183b3d162339187413cb4c8129b2d9699d7b0bf8e4382",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage3/bsb00023110_00134_stage3.mei",
+          "sha256": "32836bc96633bf7d84c335ce1583fa91aba3c7e4a02e0cfd63b215dcf2a84902",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage3/stage3_ops_bsb00023110_00134.json",
+          "sha256": "4459573e093665656e5bbdd9f682f7649a93fd824e7780117caa4392ead0a0ff",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 134,
+      "bsb_stem": "bsb00023110_00134",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00134_iter1_edits.json",
+              "sha256": "bac7af43cfddb92569581ae7616a9555e739e29111e8eda8c9174109e906b06c",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00134_iter1_gate.json",
+              "sha256": "9a438a5987d5cc2f64a9d10694a3a8e301550b982a7553cae993f58a441b570a",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00134_iter1.mei",
+              "sha256": "945186049c3ab5460969f705c2f96918814014c68b3284204f96a8543de456d9",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_05_christ_lag_in_todesbanden/stage2/bsb00023110_00134_iter1_summary.json",
+              "sha256": "bf0f6e42fccd9b71c59cfccea4b78a94d619f838a31172b8cf5280fa8bbd2780",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 39,
+          "proposed_ops_count": 39
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "w1oo04ca",
+          "measure_n": "42",
+          "system": 7,
+          "verdict": "confirmed"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "major": 1,
+        "minor": 1
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "measure_id": "w1oo04ca",
+            "op": "replace_measure_dsl",
+            "staff_dsl": {
+              "1": [
+                "r:16 [g4:16 f4:16 e4:16] [f4:8 d4:8] f4:2",
+                "bb3:4 a3:4 s:16 [bb3:16@s2:up a3:16@s2:up g3:16@s2:up] [a3:8@s2:up f3:8@s2:up]"
+              ],
+              "2": [
+                "d3:1",
+                "mRest"
+              ]
+            }
+          },
+          {
+            "label": "encoding-note",
+            "measure_id": "w1oo04ca",
+            "op": "add_editorial_annot",
+            "plist": "#w1oo04ca_s1_l2_sp1",
+            "text": "Unprinted 16th rest in Alto (Staff 1 Layer 2, beat 3.0) before the cross-staff 16th-note entry in the 1892 DdT print (p. 114, sys. 7, m. 1); encoded diplomatically as a 16th-note space to preserve exact 4/4 alignment."
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 2
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00134"
+    }
+  ],
+  "work_key": "part2_05_christ_lag_in_todesbanden"
+}

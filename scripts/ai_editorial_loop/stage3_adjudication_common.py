@@ -8,11 +8,12 @@ Strictly stdlib-only so both Antigravity `run_workflow` (system python3) and pyt
 from __future__ import annotations
 
 import json
-import os
 import re
-import uuid
 from pathlib import Path
 from typing import Any
+
+from edition_pipeline.fingerprints import sha256_json
+from edition_pipeline.receipts import REPO_ROOT, atomic_write_json, build_stage3b_receipt, write_receipt
 
 ADJUDICATION_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -90,21 +91,19 @@ _PACKET_MEAS_RE = re.compile(r"^### m\.([^\s(]+)\s+\(`([^`]+)`", re.M)
 _PACKET_FIELD_RE = re.compile(r"^- ([^:]+):\s*`([^`]+)`", re.M)
 
 
+def stage3_findings_paths(stage3_dir: Path, findings_files: str | list[str] | None = None) -> list[Path]:
+    names = findings_files or ["stage3_audit_findings.json"]
+    if isinstance(names, str):
+        names = [names]
+    return [stage3_dir / name for name in names]
+
+
 def load_stage3_findings(
     stage3_dir: Path,
     findings_files: str | list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Load one or more Stage 3a audit findings JSON files and return combined slice list."""
-    if not findings_files:
-        candidates = [stage3_dir / "stage3_audit_findings.json"]
-    elif isinstance(findings_files, str):
-        p = Path(findings_files)
-        candidates = [p if p.is_absolute() else (stage3_dir / p)]
-    else:
-        candidates = [
-            Path(f) if Path(f).is_absolute() else (stage3_dir / f)
-            for f in findings_files
-        ]
+    candidates = stage3_findings_paths(stage3_dir, findings_files)
 
     slices: list[dict[str, Any]] = []
     for path in candidates:
@@ -364,13 +363,6 @@ def build_adjudication_prompt(batch: dict[str, Any], work_context: str) -> str:
     return "\n".join(lines)
 
 
-def _atomic_write_json(path: Path, payload: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
-    tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(tmp, path)
-
-
 def aggregate_adjudications(
     batch_results: list[dict[str, Any]],
     *,
@@ -378,8 +370,14 @@ def aggregate_adjudications(
     total_input_findings: int,
     stage3_dir: Path,
     out_filename: str = "stage3_adjudications.json",
+    root: Path = REPO_ROOT,
+    findings_paths: list[Path] | None = None,
+    model: str | None = None,
+    prompt_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Persist full adjudications + ready-to-apply patch plan and return a compact coordinator summary."""
+    receipt_path = stage3_dir / "stage3b_adjudication_receipt.json"
+    receipt_path.unlink(missing_ok=True)
     meta_lookup: dict[tuple[str, str], dict[str, Any]] = {}
     for b in batches:
         for m in b["measures"]:
@@ -429,12 +427,12 @@ def aggregate_adjudications(
 
     stage3_dir.mkdir(parents=True, exist_ok=True)
     adjudications_path = stage3_dir / out_filename
-    _atomic_write_json(adjudications_path, batch_results)
+    atomic_write_json(adjudications_path, batch_results)
 
     per_unit_ops_files: dict[str, str] = {}
     for stem, ops in sorted(ops_by_unit.items()):
         unit_ops_path = stage3_dir / f"stage3_ops_{stem}.json"
-        _atomic_write_json(unit_ops_path, {"stem": stem, "ops": ops})
+        atomic_write_json(unit_ops_path, {"stem": stem, "ops": ops})
         per_unit_ops_files[stem] = str(unit_ops_path)
 
     patch_plan = {
@@ -447,7 +445,19 @@ def aggregate_adjudications(
         "escalations": escalations,
     }
     patch_plan_path = stage3_dir / "stage3_patch_plan.json"
-    _atomic_write_json(patch_plan_path, patch_plan)
+    atomic_write_json(patch_plan_path, patch_plan)
+    receipt = build_stage3b_receipt(
+        root=root,
+        artifacts={
+            "adjudications": adjudications_path, "patch_plan": patch_plan_path,
+            **{f"ops_{stem}": Path(path) for stem, path in per_unit_ops_files.items()},
+            **{f"findings_{i}": path for i, path in enumerate(findings_paths or [], start=1)},
+        },
+        context={"model": model, "prompt_sha256": prompt_sha256,
+                 "schema_sha256": sha256_json(ADJUDICATION_SCHEMA),
+                 "ops_sha256": sha256_json(ops_by_unit)},
+    )
+    write_receipt(receipt_path, receipt)
 
     return {
         "adjudications_json": str(adjudications_path),

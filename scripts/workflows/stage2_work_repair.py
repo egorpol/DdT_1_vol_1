@@ -12,7 +12,7 @@ Run via Antigravity `run_workflow` with Args:
     "max_rounds": 3,
     "model": "inherit",
     "max_parallel_pages": 3,                    # <=0 runs all pages in one wave
-    "resume": true,                             # skip units whose *_stage2_report.json already converged
+    "resume": true,                             # skip units with a valid completed Stage 2 receipt
     "stage3_dir": "validation/runs/part2_01_fuga_contraria/stage3"  # optional; builds Stage 3 audit packets
   }
 """
@@ -34,6 +34,7 @@ from ai_editorial_loop.stage2_workflow_common import (
     compact_page_outcome,
     compute_next_round_systems,
     finalize_page_stage2,
+    stage2_context_fingerprints,
     is_unit_already_converged,
     run_apply_and_gate,
     run_post_stage2_position_check,
@@ -70,14 +71,23 @@ async def repair_single_unit(page_rec: dict) -> dict:
     unit_id = page_rec.get("unit_id")
     unit_stem = unit_id or bsb_stem
 
+    stage0_mei = Path(page_rec["stage0_mei"])
+    bundles_path = Path(page_rec["bundles_json"])
+    context = stage2_context_fingerprints(
+        stage0_mei, MODEL, root=ROOT, manifest_path=manifest_path, bundles_path=bundles_path,
+        soft_lint_max_verify_rounds=SOFT_LINT_CAP,
+    )
     if RESUME:
-        existing = is_unit_already_converged(OUT_DIR, unit_stem)
+        existing = is_unit_already_converged(
+            OUT_DIR, unit_stem, root=ROOT, stage0_mei=stage0_mei, model=MODEL, expected_context=context,
+            allow_legacy_without_receipt=bool(args.get("allow_legacy_without_receipt", False)),
+        )
         if existing is not None:
             log(f"[{unit_stem}] Skipping — already converged in {OUT_DIR / (unit_stem + '_stage2_report.json')}")
             return compact_page_outcome(existing, skipped=True)
 
-    current_mei = Path(page_rec["stage0_mei"])
-    bundles = json.loads(Path(page_rec["bundles_json"]).read_text(encoding="utf-8"))
+    current_mei = stage0_mei
+    bundles = json.loads(bundles_path.read_bytes())
     sys_agents = {
         b["system"]: agent(
             STANDING_INSTRUCTIONS,
@@ -186,6 +196,7 @@ async def repair_single_unit(page_rec: dict) -> dict:
         last_summary=last_summary,
         active_systems=active_systems,
         noop_stopped_systems=noop_stopped_systems,
+        stage0_mei=stage0_mei, model=MODEL, root=ROOT, expected_context=context,
         position_check=position_check,
     )
     return compact_page_outcome(final_report, skipped=False)
@@ -211,19 +222,23 @@ if STAGE3_DIR is not None:
         "--stage2-dir", str(OUT_DIR),
         "--stage3-dir", str(STAGE3_DIR),
     ]
-    unit_ids = [r["unit_id"] for r in selected_units if r.get("unit_id")]
-    page_nums = [str(int(r["bsb_image_number"])) for r in selected_units if not r.get("unit_id")]
+    completed_ids = {outcome["unit_id"] for outcome in outcomes if outcome["completed"]}
+    completed_units = [r for r in selected_units if (r.get("unit_id") or r["bsb_stem"]) in completed_ids]
+    unit_ids = [r["unit_id"] for r in completed_units if r.get("unit_id")]
+    page_nums = [str(int(r["bsb_image_number"])) for r in completed_units if not r.get("unit_id")]
     if page_nums:
         cmd.extend(["--pages", *page_nums])
     if unit_ids:
         cmd.extend(["--units", *unit_ids])
-    env = dict(os.environ)
-    env["LC_NUMERIC"] = "C"
-    proc = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, env=env)
-    if proc.returncode != 0:
-        raise RuntimeError(f"build_stage3_audit_packet.py failed (rc={proc.returncode}):\n{proc.stderr}")
-    stage3_packets = [line.removeprefix("Wrote ").strip() for line in proc.stdout.splitlines() if line.startswith("Wrote ")]
-    log(f"Built {len(stage3_packets)} Stage 3 audit packet(s) in {STAGE3_DIR}")
+    if completed_units:
+        env = dict(os.environ)
+        env["LC_NUMERIC"] = "C"
+        proc = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, env=env)
+        if proc.returncode != 0:
+            raise RuntimeError(f"build_stage3_audit_packet.py failed (rc={proc.returncode}):\n{proc.stderr}")
+        stage3_packets = [line.removeprefix("Wrote ").strip() for line in proc.stdout.splitlines() if line.startswith("Wrote ")]
+        log(f"Built {len(stage3_packets)} Stage 3 audit packet(s) in {STAGE3_DIR}")
+
 
 work_report = {
     "stage0_dir": str(STAGE0_DIR),

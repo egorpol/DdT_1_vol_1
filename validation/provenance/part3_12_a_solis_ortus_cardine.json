@@ -1,0 +1,670 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part3_12_a_solis_ortus_cardine_corr.mei",
+      "sha256": "d2bb4a11230e96924ffa7677d45dac5038525a85bc267e3a92974d0ff4e79625",
+      "storage": "tracked"
+    },
+    "stage0_manifest": {
+      "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage0/stage0_manifest.json",
+      "sha256": "89f4a53120f5dd2b58e5a6e4b353a5c9c97bdf41ca631716341f24f6dee6b5f3",
+      "storage": "local_only"
+    },
+    "stage3_adjudications": {
+      "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage3/stage3_adjudications.json",
+      "sha256": "a7083c421bb30bc23c0b544d4c4bce7bb9bd4e493e0c58c32a85e4df06816e18",
+      "storage": "local_only"
+    },
+    "stage3_findings": {
+      "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage3/stage3_audit_findings.json",
+      "sha256": "c3a43d2ea9c0ba4f45b62dd8c60d4fde253e6cc17a3db2fb766ba9da75a2d847",
+      "storage": "local_only"
+    },
+    "stage3_patch_plan": {
+      "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage3/stage3_patch_plan.json",
+      "sha256": "e0141862b59b0e6a5100b3b0f62840c52cc5f65cf0774fd598f1d7b4be3cdc31",
+      "storage": "local_only"
+    }
+  },
+  "band1_a2": {
+    "decisions": {
+      "part3_12_a_solis_ortus_cardine__mjqfxbr": {
+        "accidentals_verified": true,
+        "decided_utc": "2026-12-24T22:29:06.827Z",
+        "optical_override": false,
+        "status": "apply_fix"
+      },
+      "part3_12_a_solis_ortus_cardine__srbvtvo": {
+        "accidentals_verified": true,
+        "decided_utc": "2026-12-24T23:15:25.366Z",
+        "optical_override": false,
+        "status": "apply_fix"
+      }
+    },
+    "op_count": 2,
+    "ops": [
+      {
+        "note_id": "mjqfxbr_s2_l1_n1",
+        "oct": 3,
+        "op": "set_pitch",
+        "pname": "e"
+      },
+      {
+        "note_id": "srbvtvo_s1_l1_n5",
+        "oct": 4,
+        "op": "set_pitch",
+        "pname": "b"
+      }
+    ],
+    "source": {
+      "path": "validation/remediation/band1_a2_ops.json",
+      "sha256": "6157fe5bd1f63e19341c27cfe1e18a4a197e5d555b7f17bfd32c1218a1efd87f",
+      "storage": "tracked"
+    },
+    "target_scope": "work"
+  },
+  "catalogue": "SSWV 150",
+  "editorial_status": "ai-audited-pending-human-review",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": null,
+  "schema_version": 1,
+  "unit_count": 4,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00214_measure_annotations.xml",
+          "sha256": "afb6af7995c18ef2d393beacac131dfdfcda757dcd9f5e807dca3593548e97cb",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage0/bundles/bsb00023110_00214_bundles.json",
+          "sha256": "de4bbd60aacf7e59c96694b14a2f76a7ab8fe4f030849ae6a2268248066f8d94",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage0/mei/bsb00023110_00214_stage0.mei",
+          "sha256": "c3c3cb3ce0d11b5ca4af563910e125a902bcb00d4140db45977b08086e968ac1",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00214_facs_zones.mei",
+          "sha256": "9c6c18f784e5ae30e79ed906d308171e2c0e4c4b75d1aef4a504762296090f9d",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00214_stage2.mei",
+          "sha256": "dae0a8386dbe3c24dd18b454360afd1aefd8d55c68c502fc7031bca4d07863bb",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00214_stage2_report.json",
+          "sha256": "48f3e9d296bf685349e52d6b8147ee4b93806ba6bd48460bcd99110918bb6d48",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage3/bsb00023110_00214_stage3.mei",
+          "sha256": "0a2b19e0478b337e919bc81443fd1ebcbee62747e5822e38edeccd9285484d81",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 214,
+      "bsb_stem": "bsb00023110_00214",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00214_iter1_edits.json",
+              "sha256": "1576ff5ca330996b81a922890deaef294b6a970bf3580966129999f683a48a0b",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00214_iter1_gate.json",
+              "sha256": "6de58e343dd7867eca40a2938eab5301365ba497b4525f5be47cafa179aff314",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00214_iter1.mei",
+              "sha256": "dae0a8386dbe3c24dd18b454360afd1aefd8d55c68c502fc7031bca4d07863bb",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00214_iter1_summary.json",
+              "sha256": "877bbf18c83072d75eeb77848f7122d64ec073f012695f4ac4edf74d62f3ae10",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 31,
+          "proposed_ops_count": 31
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "h8j4zb7",
+          "measure_n": "19",
+          "system": 4,
+          "verdict": "false_positive"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "o76nbj",
+          "measure_n": "36",
+          "system": 7,
+          "verdict": "editorial_note"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "critical": 1,
+        "minor": 2
+      },
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00214"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00215_measure_annotations.xml",
+          "sha256": "146cf59d0ca36e27db88dc603077ae6a064added6b78c82ee4bea1280a7bd2d8",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage0/bundles/bsb00023110_00215_bundles.json",
+          "sha256": "882cc34a47a701d0cfc2f8d3a868d70d040e93b6149b544d661afb8b2fb3dda5",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage0/mei/bsb00023110_00215_stage0.mei",
+          "sha256": "e5a0bcc38fe91a2531fe69450ee1982b32cd918b02daec88d77f5e29101da726",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00215_facs_zones.mei",
+          "sha256": "ef076c70b18f3132ee28c96e59a4daa892e5460058c4ba5ddf027f9f943e6e8f",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00215_stage2.mei",
+          "sha256": "52f6d501129341648c77c5a9148665598d08a4fdf278c3c2ee772ba95f0c0b1b",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00215_stage2_report.json",
+          "sha256": "b8dd6166f03a1c2ac6e85741ecf46415619eea97779ad2bf73c839db01dcf038",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage3/bsb00023110_00215_stage3.mei",
+          "sha256": "516343729f6f764e073925fa79165de0726df01a0ba85f6dd366d5679454f1ad",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 215,
+      "bsb_stem": "bsb00023110_00215",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "annot": 1,
+            "other": 1
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00215_iter1_edits.json",
+              "sha256": "12bedc3d0169ec2de258ebd16af46a1b7724eaf3e21aaa87dd259ff703966926",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00215_iter1_gate.json",
+              "sha256": "780101192daee6ddfa1b27e48257a2a3b481b9ade391e6a457147a8c61f5bf4b",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00215_iter1.mei",
+              "sha256": "52f6d501129341648c77c5a9148665598d08a4fdf278c3c2ee772ba95f0c0b1b",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00215_iter1_summary.json",
+              "sha256": "f215462c558ec6fe81a3197d35536a61aea16b22465ab978f75c449c68cf39a2",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 35,
+          "proposed_ops_count": 35
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "x1otq5xc",
+                  "path": "annot_kb_42",
+                  "xml_id": "annot_kb_42"
+                }
+              ],
+              "other": [
+                {
+                  "kind": "xml-model"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "x1otq5xc",
+              "path": "annot_kb_42",
+              "xml_id": "annot_kb_42"
+            }
+          ],
+          "other": [
+            {
+              "kind": "xml-model"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00215"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00216_measure_annotations.xml",
+          "sha256": "99c792af31a0ce3869d76b84ca2e47ecc56c34a314fa0358f1e6f3c40de6e055",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage0/bundles/bsb00023110_00216_bundles.json",
+          "sha256": "49025a0e2356d964e3e1bca89596334963a28db00784bc4b76d80d58ee33728c",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage0/mei/bsb00023110_00216_stage0.mei",
+          "sha256": "27ae33d2e6fcc52a0655b05ce5d391ac92fb8a76dc9f294b9d23f62ec04af9e7",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00216_facs_zones.mei",
+          "sha256": "db5204c8d26766695c2864d21d9e8c1230afbb063cdd06b57fc5778dc5988e8c",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00216_stage2.mei",
+          "sha256": "ce601b2377dce16a988d451e8bf1c5d570c85f3b45071a0795cde2aa8b661555",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00216_stage2_report.json",
+          "sha256": "f6b3af9822959c73aedd4c4d76376468ddc03ea6c520c29ba6c3c896df4769e7",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage3/bsb00023110_00216_stage3.mei",
+          "sha256": "5945adc62dbeb2781d4f87ab3efd011c597ed900e92a13e996bbfee25be60c22",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage3/stage3_ops_bsb00023110_00216.json",
+          "sha256": "0d258e53a519e3c2901b9add1ab94b211a919ce107326052ce1f38ad2f4f6233",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 216,
+      "bsb_stem": "bsb00023110_00216",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "annot": 2,
+            "other": 1
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00216_iter1_edits.json",
+              "sha256": "189aaf28be15cfb34ea8d50149756b5fc79288cb977b89de28778be577a83427",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00216_iter1_gate.json",
+              "sha256": "dfa5932c4eb2bb667b737552ee81693ec893d885cb254ec9da3c21b8c701a507",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00216_iter1.mei",
+              "sha256": "e9cb28c2f9317a2b3f0fc68b8df7636317a95277fc7e2436d33b695596358e5e",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00216_iter1_summary.json",
+              "sha256": "5be7665662bd181c8d2982154011c2160530788e1728f88c5e21a5108c5aed8e",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 30,
+          "proposed_ops_count": 30
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00216_iter2_edits.json",
+              "sha256": "97f9b8227370447a667d67dd673efb704a23305d53e934509400fbda8e09b6c4",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00216_iter2_gate.json",
+              "sha256": "48d05dcd1436670f4aeff35a1dbf2e38747d9bb61a737e76d35a59e8cc23a292",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00216_iter2.mei",
+              "sha256": "ce601b2377dce16a988d451e8bf1c5d570c85f3b45071a0795cde2aa8b661555",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00216_iter2_summary.json",
+              "sha256": "ab84c21a9c64f3ac2eda3747232720c3362c59beb65c8009948e3ad8a6cb803c",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 1,
+          "proposed_ops_count": 1
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "t10y6qp3",
+          "measure_n": "15",
+          "system": 4,
+          "verdict": "confirmed"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "major": 1
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "dsl": "c5:2:up e5:2.:up d5:4:up d4:2:up",
+            "layer_n": "1",
+            "measure_id": "t10y6qp3",
+            "op": "replace_layer_dsl",
+            "staff_n": "1"
+          },
+          {
+            "dsl": "g4:1 s:1",
+            "layer_n": "2",
+            "measure_id": "t10y6qp3",
+            "op": "replace_layer_dsl",
+            "staff_n": "1"
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "t10y6qp3",
+                  "path": "ann_p216_m15_space",
+                  "xml_id": "ann_p216_m15_space"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "pxilkfc",
+                  "path": "annot_kb_43",
+                  "xml_id": "annot_kb_43"
+                }
+              ],
+              "other": [
+                {
+                  "kind": "xml-model"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 2
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "t10y6qp3",
+              "path": "ann_p216_m15_space",
+              "xml_id": "ann_p216_m15_space"
+            },
+            {
+              "kind": "added",
+              "measure_id": "pxilkfc",
+              "path": "annot_kb_43",
+              "xml_id": "annot_kb_43"
+            }
+          ],
+          "other": [
+            {
+              "kind": "xml-model"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00216"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00217_measure_annotations.xml",
+          "sha256": "a41dbf5d6ecd6e4b06f4b84b2da85fad543ebfc9d7eafe67c7dfefda96aa6b1f",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage0/bundles/bsb00023110_00217_bundles.json",
+          "sha256": "ffd3b68b196dd982571cef144ebfc14a4822030dc591e8ac03cfcec8aee50e65",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage0/mei/bsb00023110_00217_stage0.mei",
+          "sha256": "39e2af08e12cf79153ca344463e4ea7f84616af6801e1dbbc05f82b1b5e36948",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00217_facs_zones.mei",
+          "sha256": "379e58ad248d9ba5e7c23b8a4fe8d809774dafa0928ac7d1f53bb1bc9c74f52c",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00217_stage2.mei",
+          "sha256": "0cc544c4190d504cff8ebc24c45eb48b10cc65c2d489271c9da4f12c4ddfbb2d",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00217_stage2_report.json",
+          "sha256": "ec46665ef9ac87e0d5d04b1d1ef5d4c03587a6a95c45d1848cad15c77d8b3df7",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage3/bsb00023110_00217_stage3.mei",
+          "sha256": "01e90791626d7490814375cf598cbe6ff0c37e7ade09ae491cca2decb92e7356",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 217,
+      "bsb_stem": "bsb00023110_00217",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "annot": 1,
+            "other": 1
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00217_iter1_edits.json",
+              "sha256": "4091e0b93a1c27cc29ba3c2d7c483b5eadffab9157de1a0176c61c5ac5ffd5de",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00217_iter1_gate.json",
+              "sha256": "0fbd11504f273cd6429267dbe00d620edefc41dc7b1f07b77f04ab585817a0b8",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00217_iter1.mei",
+              "sha256": "0cc544c4190d504cff8ebc24c45eb48b10cc65c2d489271c9da4f12c4ddfbb2d",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_12_a_solis_ortus_cardine/stage2/bsb00023110_00217_iter1_summary.json",
+              "sha256": "bda6c308562d02129b10316ea3d6a69646790725a67f3e3560e633d692e4c531",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 32,
+          "proposed_ops_count": 32
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "nhofbjm",
+          "measure_n": "8",
+          "system": 2,
+          "verdict": "editorial_note"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "minor": 1
+      },
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "nhofbjm",
+                  "path": "ann_p217_m8_arc",
+                  "xml_id": "ann_p217_m8_arc"
+                }
+              ],
+              "other": [
+                {
+                  "kind": "xml-model"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "nhofbjm",
+              "path": "ann_p217_m8_arc",
+              "xml_id": "ann_p217_m8_arc"
+            }
+          ],
+          "other": [
+            {
+              "kind": "xml-model"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00217"
+    }
+  ],
+  "work_key": "part3_12_a_solis_ortus_cardine"
+}

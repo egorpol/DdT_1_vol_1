@@ -1,0 +1,319 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part1_08_courante_corr.mei",
+      "sha256": "5618880560a83663d4c314058e8d90b1c1e9ae8a613330fcf770978e7d03d621",
+      "storage": "tracked"
+    },
+    "stage0_manifest": {
+      "path": "validation/runs/part1_08_courante/stage0/stage0_manifest.json",
+      "sha256": "093b17fb664565a49057a026a0c143020f19b51c467ce3d5306e3759321eea45",
+      "storage": "local_only"
+    },
+    "stage3_findings": {
+      "path": "validation/runs/part1_08_courante/stage3/stage3_audit_findings.json",
+      "sha256": "1bdf71d5b2ab79b9bc80f776e83ce5796125f809ca31947d07f6c2ee6fad768f",
+      "storage": "local_only"
+    }
+  },
+  "band1_a2": null,
+  "catalogue": "SSWV 109",
+  "editorial_status": "corrected",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": {
+    "checks": {
+      "annotations": true,
+      "musical_comparison": true,
+      "source_metadata": true,
+      "staff_roles": true
+    },
+    "date": "2026-12-18",
+    "input": {
+      "path": "01_scheidt_tabulatura_nova_final/part1_08_courante_corr.mei",
+      "sha256": "5618880560a83663d4c314058e8d90b1c1e9ae8a613330fcf770978e7d03d621",
+      "storage": "tracked"
+    },
+    "reviewer": "Egor Polyakov"
+  },
+  "schema_version": 1,
+  "unit_count": 1,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00076_measure_annotations.xml",
+          "sha256": "596a12758c7a6189be3a568b1091793a4b7c37f6fe3ca5b0abcf8d3dfad127a4",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part1_08_courante/stage0/bundles/bsb00023110_00076_bundles.json",
+          "sha256": "c69f2ce0f917ad8d723da09309e9bd2504d4720791ac3b9812e9a6d5623c4524",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part1_08_courante/stage0/mei/bsb00023110_00076_stage0.mei",
+          "sha256": "9ce5168cdc560192436de84b86677bf171ff60d688fb4fb3d0cfb2102aea49ae",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00076_facs_zones.mei",
+          "sha256": "8f1c9521c3b6a401a11285ed7a19bac912b5447b10d17c69d0ac82bafb34f1e5",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part1_08_courante/stage2/bsb00023110_00076_stage2.mei",
+          "sha256": "73fcaab2d45e9941f0c706086b5a5581d46c5473ee5c7084074bfea8559d1b50",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part1_08_courante/stage2/bsb00023110_00076_stage2_report.json",
+          "sha256": "3725e386dd5d0aad216917a1dc1a64c36b62b06e87249683b7ca0eff7514d303",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part1_08_courante/stage3/bsb00023110_00076_stage3.mei",
+          "sha256": "2b818ed5a4681ec1402e1c69a12e9614afe3b28cc7448ebd8b97d9e1f7866cf6",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 76,
+      "bsb_stem": "bsb00023110_00076",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "missing_stage3_patch_plan"
+        },
+        {
+          "diff_counts": {
+            "annot": 2,
+            "rest": 4
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_08_courante/stage2/bsb00023110_00076_iter1_edits.json",
+              "sha256": "f98f302ae020d217992086bedfdc6f52b7b7a29d42b057bbf8ca54a973662f0a",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_08_courante/stage2/bsb00023110_00076_iter1_gate.json",
+              "sha256": "1f42c77d2ebf0971381c294feb022ef452f115dc786c7d8b2d387509302be0ac",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_08_courante/stage2/bsb00023110_00076_iter1.mei",
+              "sha256": "73fcaab2d45e9941f0c706086b5a5581d46c5473ee5c7084074bfea8559d1b50",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_08_courante/stage2/bsb00023110_00076_iter1_summary.json",
+              "sha256": "ae369b1e8a94864d4bdfe8d6c7a9c47e18dd39f85e26cb128cb86398e2cf1000",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 54,
+          "proposed_ops_count": 54
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_08_courante/stage2/bsb00023110_00076_iter2_edits.json",
+              "sha256": "40fe6ef98206f3984ff24a60eb8449247771e0013d22eb11305aa72bfa36f79d",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_08_courante/stage2/bsb00023110_00076_iter2_gate.json",
+              "sha256": "56d6b4284cb05a4f2a9b6c053bb3fe420fbd7ba38d8a41aa3a121acff8b02baa",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_08_courante/stage2/bsb00023110_00076_iter2.mei",
+              "sha256": "73fcaab2d45e9941f0c706086b5a5581d46c5473ee5c7084074bfea8559d1b50",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_08_courante/stage2/bsb00023110_00076_iter2_summary.json",
+              "sha256": "96cbbb6896f387658059e67f8a02dec7fbc927c32af1f7631aaae7b0a22e99b4",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_08_courante/stage2/bsb00023110_00076_iter3_edits.json",
+              "sha256": "e2e702a2d4f273094fe5b01d788c18267111db1a32d2aeaf40abb9711931c879",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_08_courante/stage2/bsb00023110_00076_iter3_gate.json",
+              "sha256": "368c1f1a7ce0b56dd1f039dc391b8ea441cdec701f0a8582f7bd6b681dc37af5",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_08_courante/stage2/bsb00023110_00076_iter3.mei",
+              "sha256": "73fcaab2d45e9941f0c706086b5a5581d46c5473ee5c7084074bfea8559d1b50",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_08_courante/stage2/bsb00023110_00076_iter3_summary.json",
+              "sha256": "5d797c0503282147dbae1871270826c1d009a185fcc2a26cea2e8717b0281298",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter3",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {},
+      "stage3_replay": {
+        "attempts": {
+          "stage2_baseline": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "lefuu4c",
+                  "path": "annot_kb_15",
+                  "xml_id": "annot_kb_15"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "g1jtowio",
+                  "path": "annot_p76_m1_meter",
+                  "xml_id": "annot_p76_m1_meter"
+                }
+              ],
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "g1jtowio",
+                  "path": "g1jtowio_s2_l1_r2",
+                  "xml_id": "g1jtowio_s2_l1_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "j1dsxkjc",
+                  "path": "j1dsxkjc_s2_l1_r1",
+                  "xml_id": "j1dsxkjc_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "k1lalbkc",
+                  "path": "k1lalbkc_s2_l1_r1",
+                  "xml_id": "k1lalbkc_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "n1f54xd1",
+                  "path": "n1f54xd1_s1_l2_r1",
+                  "xml_id": "n1f54xd1_s1_l2_r1"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "lefuu4c",
+              "path": "annot_kb_15",
+              "xml_id": "annot_kb_15"
+            },
+            {
+              "kind": "added",
+              "measure_id": "g1jtowio",
+              "path": "annot_p76_m1_meter",
+              "xml_id": "annot_p76_m1_meter"
+            }
+          ],
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "g1jtowio",
+              "path": "g1jtowio_s2_l1_r2",
+              "xml_id": "g1jtowio_s2_l1_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "j1dsxkjc",
+              "path": "j1dsxkjc_s2_l1_r1",
+              "xml_id": "j1dsxkjc_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "k1lalbkc",
+              "path": "k1lalbkc_s2_l1_r1",
+              "xml_id": "k1lalbkc_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "n1f54xd1",
+              "path": "n1f54xd1_s1_l2_r1",
+              "xml_id": "n1f54xd1_s1_l2_r1"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00076"
+    }
+  ],
+  "work_key": "part1_08_courante"
+}

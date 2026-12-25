@@ -1,0 +1,5022 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part1_04_ut_re_mi_fa_sol_la_corr.mei",
+      "sha256": "b8319c0b9f8e0c7777db46118a0a28cea8a55643645b716709ea5accc46b7009",
+      "storage": "tracked"
+    },
+    "stage0_manifest": {
+      "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage0/stage0_manifest.json",
+      "sha256": "a789f9528f4d91217a5cf99e4ddb8182fdc19c94b3dac9a9e7050263ab3f61c9",
+      "storage": "local_only"
+    },
+    "stage3_findings": {
+      "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage3/stage3_audit_findings.json",
+      "sha256": "44578103091969e3150c718b08d047d9f5279e2b0f76df80e20225b408559867",
+      "storage": "local_only"
+    }
+  },
+  "band1_a2": {
+    "decisions": {
+      "part1_04_ut_re_mi_fa_sol_la__e5vt20j": {
+        "accidentals_verified": true,
+        "decided_utc": "2026-12-24T15:04:09.768Z",
+        "optical_override": false,
+        "status": "apply_fix"
+      },
+      "part1_04_ut_re_mi_fa_sol_la__t1w34eu0": {
+        "accidentals_verified": true,
+        "decided_utc": "2026-12-24T15:03:23.697Z",
+        "optical_override": false,
+        "status": "apply_fix"
+      },
+      "part1_04_ut_re_mi_fa_sol_la__w1m7vkn6": {
+        "accidentals_verified": true,
+        "decided_utc": "2026-12-24T15:03:43.383Z",
+        "optical_override": false,
+        "status": "apply_fix"
+      }
+    },
+    "op_count": 14,
+    "ops": [
+      {
+        "note_id": "t1w34eu0_s2_l1_n1",
+        "oct": 4,
+        "op": "set_pitch",
+        "pname": "b"
+      },
+      {
+        "note_id": "t1w34eu0_s2_l1_n2",
+        "oct": 5,
+        "op": "set_pitch",
+        "pname": "c"
+      },
+      {
+        "note_id": "t1w34eu0_s2_l1_n3",
+        "oct": 4,
+        "op": "set_pitch",
+        "pname": "b"
+      },
+      {
+        "note_id": "t1w34eu0_s2_l1_n4",
+        "oct": 4,
+        "op": "set_pitch",
+        "pname": "g"
+      },
+      {
+        "note_id": "t1w34eu0_s2_l1_n5",
+        "oct": 4,
+        "op": "set_pitch",
+        "pname": "g"
+      },
+      {
+        "note_id": "t1w34eu0_s2_l1_n6",
+        "oct": 4,
+        "op": "set_pitch",
+        "pname": "a"
+      },
+      {
+        "note_id": "t1w34eu0_s2_l1_n7",
+        "oct": 4,
+        "op": "set_pitch",
+        "pname": "g"
+      },
+      {
+        "note_id": "w1m7vkn6_s2_l1_n9",
+        "oct": 3,
+        "op": "set_pitch",
+        "pname": "a"
+      },
+      {
+        "note_id": "w1m7vkn6_s2_l1_n10",
+        "oct": 3,
+        "op": "set_pitch",
+        "pname": "b"
+      },
+      {
+        "note_id": "w1m7vkn6_s2_l1_n11",
+        "oct": 4,
+        "op": "set_pitch",
+        "pname": "c"
+      },
+      {
+        "note_id": "w1m7vkn6_s2_l1_n12",
+        "oct": 4,
+        "op": "set_pitch",
+        "pname": "d"
+      },
+      {
+        "note_id": "e5vt20j_s2_l1_n1",
+        "oct": 3,
+        "op": "set_pitch",
+        "pname": "a"
+      },
+      {
+        "note_id": "e5vt20j_s2_l1_n2",
+        "oct": 3,
+        "op": "set_pitch",
+        "pname": "a"
+      },
+      {
+        "note_id": "e5vt20j_s2_l1_n3",
+        "oct": 3,
+        "op": "set_pitch",
+        "pname": "b"
+      }
+    ],
+    "source": {
+      "path": "validation/remediation/band1_a2_ops.json",
+      "sha256": "6157fe5bd1f63e19341c27cfe1e18a4a197e5d555b7f17bfd32c1218a1efd87f",
+      "storage": "tracked"
+    },
+    "target_scope": "work"
+  },
+  "catalogue": "SSWV 105",
+  "editorial_status": "ai-audited-pending-human-review",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": null,
+  "schema_version": 1,
+  "unit_count": 8,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00045_measure_annotations.xml",
+          "sha256": "35882f887c88e4934a905a87fd7fb4018ad6763d8f52728a8f4af7c75952270e",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage0/bundles/bsb00023110_00045_bundles.json",
+          "sha256": "e4a6db37c62c064b41c2f73d11b86c182faa954212467943c1566f3472535d9d",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage0/mei/bsb00023110_00045_stage0.mei",
+          "sha256": "debcf3ce6ee98d894175ded99388ff00662074aceb63736e67302e3f3204487b",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00045_facs_zones.mei",
+          "sha256": "1b82625c3af7dfe98211712c5c7bcd98f36131c5341e8d7e03a5c2c71a81c8f2",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00045_stage2.mei",
+          "sha256": "49f9795c6cf72a78d4839074b7505c8a0c3681aa2f5555a108a8182def23f665",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00045_stage2_report.json",
+          "sha256": "8b2144f84839fb38b60138055be8c13f3db31998082e8d7fea08b626732e42e2",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage3/bsb00023110_00045_stage3.mei",
+          "sha256": "2c021442ef8cabc04a6bb84058311707c55e67114fbf31d579a8ad5d6090b536",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 45,
+      "bsb_stem": "bsb00023110_00045",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "missing_stage3_patch_plan"
+        },
+        {
+          "diff_counts": {
+            "rest": 4
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00045_iter1_edits.json",
+              "sha256": "1f3c90677b1cd24b18dfb86410e490fe3c1b86b11a92ec395c621451c94b3762",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00045_iter1_gate.json",
+              "sha256": "a293cb0ed5f1b45ffbe343eae88d681351f8ac60686989cd4a214c792768b8fa",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00045_iter1.mei",
+              "sha256": "49f9795c6cf72a78d4839074b7505c8a0c3681aa2f5555a108a8182def23f665",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00045_iter1_summary.json",
+              "sha256": "aa61411e70b4bbcd6a9328aac3c18c5b05ed788ba9d6ada0c60067669d7cc4b1",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 11,
+          "proposed_ops_count": 11
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {},
+      "stage3_replay": {
+        "attempts": {
+          "stage2_baseline": {
+            "diffs": {
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "r1hseza0",
+                  "path": "dc174mv",
+                  "xml_id": "dc174mv"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "vkstxjp",
+                  "path": "hsr4j1l",
+                  "xml_id": "hsr4j1l"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "ixq8ksl",
+                  "path": "ixq8ksl_s1_l1_r1",
+                  "xml_id": "ixq8ksl_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "ehx417l",
+                  "path": "r1bpmc5s",
+                  "xml_id": "r1bpmc5s"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "r1hseza0",
+              "path": "dc174mv",
+              "xml_id": "dc174mv"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "vkstxjp",
+              "path": "hsr4j1l",
+              "xml_id": "hsr4j1l"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "ixq8ksl",
+              "path": "ixq8ksl_s1_l1_r1",
+              "xml_id": "ixq8ksl_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "ehx417l",
+              "path": "r1bpmc5s",
+              "xml_id": "r1bpmc5s"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00045"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00046_measure_annotations.xml",
+          "sha256": "742c17f125d392160486058937bbaeb271f076903cb17934e94de9066f83cab2",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage0/bundles/bsb00023110_00046_bundles.json",
+          "sha256": "64ddef5edd6282a6964f23b7026e78f9d03a6e2621474ed20adb8add6f655968",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage0/mei/bsb00023110_00046_stage0.mei",
+          "sha256": "ea66fc5b21a4f03fc25e3aa4bef4279ed37785d3ac98e20a2accddb09dc03183",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00046.mei",
+          "sha256": "ae08a2d92e5a4373be81cffa72f8db4e3ec192ee0fc568032f0306e60878c4ba",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00046_stage2.mei",
+          "sha256": "669b109a9adcdd4a090279b2225ed7c92255897c067ace64224c0e1b3c029107",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00046_stage2_report.json",
+          "sha256": "fe92527bffd16e8cc91ed2f46687205e1b414c08a975b2313f6652aa05f15016",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage3/bsb00023110_00046_stage3.mei",
+          "sha256": "866c9a571b8b996dc0b90ea12dad8379a431a531c2287b5355aa3db03e3cb12b",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 46,
+      "bsb_stem": "bsb00023110_00046",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "missing_stage3_patch_plan"
+        },
+        {
+          "diff_counts": {
+            "annot": 1,
+            "note": 4,
+            "rest": 5
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00046_iter1_edits.json",
+              "sha256": "aa12ef0f33c59dc471606a1550e7babb297cc8f125c0a72a8faad3874bca2117",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00046_iter1_gate.json",
+              "sha256": "fff7cb8e78924f5f4059b3fdcbdbb4b8af5836abfb80975fadcf8342125b8bd7",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00046_iter1.mei",
+              "sha256": "669b109a9adcdd4a090279b2225ed7c92255897c067ace64224c0e1b3c029107",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00046_iter1_summary.json",
+              "sha256": "f9949deef5c13784149f8d37a738cc9f261280015dc48c6d49f96c6a89dfa115",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 25,
+          "proposed_ops_count": 25
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00046_iter2_edits.json",
+              "sha256": "d1935c114838002842dd5cd7b5f65f0046d1e6dea0564c53a791181e991b047b",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00046_iter2_gate.json",
+              "sha256": "935c028686900f1fbca2a1eafc5b346e09a25c85aa38bc49f9883c75a85fee3a",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00046_iter2.mei",
+              "sha256": "669b109a9adcdd4a090279b2225ed7c92255897c067ace64224c0e1b3c029107",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00046_iter2_summary.json",
+              "sha256": "90ef52bbaf44654862f98af4a87cd7df90a557bfdb155633a91a997b3333c6b4",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00046_iter3_edits.json",
+              "sha256": "b6fe03281cb59ade986d9f4a3600631a40c6f72647ead69d909fa4054d70be48",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00046_iter3_gate.json",
+              "sha256": "652cba1b8ac2d0ba42547b7960c2c64c11f6849dacb620964efcfa19aca15a98",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00046_iter3.mei",
+              "sha256": "669b109a9adcdd4a090279b2225ed7c92255897c067ace64224c0e1b3c029107",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00046_iter3_summary.json",
+              "sha256": "cdda7e7caff7eebe85b431dc7eab659499ef8a1db641c345339d8ea7ec9396de",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter3",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {
+        "major": 1
+      },
+      "stage3_ops": {},
+      "stage3_replay": {
+        "attempts": {
+          "stage2_baseline": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "f16uabia",
+                  "path": "annot_kb_06",
+                  "xml_id": "annot_kb_06"
+                }
+              ],
+              "note": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "w1m7vkn6",
+                  "path": "w1m7vkn6_s2_l1_n10",
+                  "xml_id": "w1m7vkn6_s2_l1_n10"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "w1m7vkn6",
+                  "path": "w1m7vkn6_s2_l1_n11",
+                  "xml_id": "w1m7vkn6_s2_l1_n11"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "w1m7vkn6",
+                  "path": "w1m7vkn6_s2_l1_n12",
+                  "xml_id": "w1m7vkn6_s2_l1_n12"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "w1m7vkn6",
+                  "path": "w1m7vkn6_s2_l1_n9",
+                  "xml_id": "w1m7vkn6_s2_l1_n9"
+                }
+              ],
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "sjwcsle",
+                  "path": "f1yiy95z",
+                  "xml_id": "f1yiy95z"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "g1vh8110",
+                  "path": "g1vh8110_s1_l1_r1",
+                  "xml_id": "g1vh8110_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "yh1u018",
+                  "path": "k22eo79",
+                  "xml_id": "k22eo79"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "b1ty85nd",
+                  "path": "nmsv1ex",
+                  "xml_id": "nmsv1ex"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "l75ks1j",
+                  "path": "ycsr4c1",
+                  "xml_id": "ycsr4c1"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "f16uabia",
+              "path": "annot_kb_06",
+              "xml_id": "annot_kb_06"
+            }
+          ],
+          "note": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "w1m7vkn6",
+              "path": "w1m7vkn6_s2_l1_n10",
+              "xml_id": "w1m7vkn6_s2_l1_n10"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "w1m7vkn6",
+              "path": "w1m7vkn6_s2_l1_n11",
+              "xml_id": "w1m7vkn6_s2_l1_n11"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "w1m7vkn6",
+              "path": "w1m7vkn6_s2_l1_n12",
+              "xml_id": "w1m7vkn6_s2_l1_n12"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "w1m7vkn6",
+              "path": "w1m7vkn6_s2_l1_n9",
+              "xml_id": "w1m7vkn6_s2_l1_n9"
+            }
+          ],
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "sjwcsle",
+              "path": "f1yiy95z",
+              "xml_id": "f1yiy95z"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "g1vh8110",
+              "path": "g1vh8110_s1_l1_r1",
+              "xml_id": "g1vh8110_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "yh1u018",
+              "path": "k22eo79",
+              "xml_id": "k22eo79"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "b1ty85nd",
+              "path": "nmsv1ex",
+              "xml_id": "nmsv1ex"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "l75ks1j",
+              "path": "ycsr4c1",
+              "xml_id": "ycsr4c1"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00046"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00047_measure_annotations.xml",
+          "sha256": "c5810d5b10a0ca8e50abce3a9f5f88e215e3093d8d1790cda71f4524eb346883",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage0/bundles/bsb00023110_00047_bundles.json",
+          "sha256": "25dfccf7e5f9a49700631aec99009a6cc5c2aeb1f887829eee173428d1b402c8",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage0/mei/bsb00023110_00047_stage0.mei",
+          "sha256": "9fabc5b0dcafe58dab959737c183635f8981fa945e5a149b33b7bf6c5b397b7b",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00047_facs_zones.mei",
+          "sha256": "820053ab68c2cf0959210313cdd2767d317b7af8ba18dd38f1b303c96c4c7778",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00047_stage2.mei",
+          "sha256": "9ae993531cd2de4e45c2e78ae4f7eb1fedfab5d413669cb610df0c998527264f",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00047_stage2_report.json",
+          "sha256": "0e76dd112c91cc19a0d3cae966b2c078f112018ae89c0849db66c05a62292c3d",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage3/bsb00023110_00047_stage3.mei",
+          "sha256": "24884f2c0180df1db4651b04e5133b5a9660b022154980c6073960db2f5f1286",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 47,
+      "bsb_stem": "bsb00023110_00047",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "missing_stage3_patch_plan"
+        },
+        {
+          "diff_counts": {
+            "rest": 9,
+            "tuplet": 47
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00047_iter1_edits.json",
+              "sha256": "3e4f904d5bc07b5d9f1f342476739aa78d501899f22d41fb04d2e14149a1ea35",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00047_iter1_gate.json",
+              "sha256": "19311d19b6c1e62ad516a566d4b77202a890c18bc7d5b4aa280d799a8de92832",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00047_iter1.mei",
+              "sha256": "9ae993531cd2de4e45c2e78ae4f7eb1fedfab5d413669cb610df0c998527264f",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00047_iter1_summary.json",
+              "sha256": "8769673a41d48275f0ddec4e08bc6e9551a4d8b89b9797c563ef118d6754c925",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 27,
+          "proposed_ops_count": 27
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {
+        "minor": 12
+      },
+      "stage3_ops": {},
+      "stage3_replay": {
+        "attempts": {
+          "stage2_baseline": {
+            "diffs": {
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "ol0p33t",
+                  "path": "a27vaed",
+                  "xml_id": "a27vaed"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "e5vt20j",
+                  "path": "e5vt20j_s2_l1_r1",
+                  "xml_id": "e5vt20j_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "rmdmyir",
+                  "path": "g8zezpz",
+                  "xml_id": "g8zezpz"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "ke3q1gb",
+                  "path": "ke3q1gb_s1_l1_r1",
+                  "xml_id": "ke3q1gb_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "ke3q1gb",
+                  "path": "ke3q1gb_s1_l2_r1",
+                  "xml_id": "ke3q1gb_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "c1c6nt8p",
+                  "path": "o44cjtm",
+                  "xml_id": "o44cjtm"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "rl3zz70",
+                  "path": "rl3zz70_s2_l1_r1",
+                  "xml_id": "rl3zz70_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "u1kpp5k",
+                  "path": "u1kpp5k_s1_l1_r1",
+                  "xml_id": "u1kpp5k_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "v1e22rfn",
+                  "path": "v1e22rfn_s1_l1_r1",
+                  "xml_id": "v1e22rfn_s1_l1_r1"
+                }
+              ],
+              "tuplet": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "ke3q1gb",
+                  "path": "ke3q1gb_s1_l2_tup1",
+                  "xml_id": "ke3q1gb_s1_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "ke3q1gb",
+                  "path": "ke3q1gb_s1_l2_tup2",
+                  "xml_id": "ke3q1gb_s1_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "ke3q1gb",
+                  "path": "ke3q1gb_s2_l1_tup1",
+                  "xml_id": "ke3q1gb_s2_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "ke3q1gb",
+                  "path": "ke3q1gb_s2_l1_tup2",
+                  "xml_id": "ke3q1gb_s2_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "m16rxbnj",
+                  "path": "m16rxbnj_s1_l2_tup1",
+                  "xml_id": "m16rxbnj_s1_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "m16rxbnj",
+                  "path": "m16rxbnj_s1_l2_tup2",
+                  "xml_id": "m16rxbnj_s1_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "m16rxbnj",
+                  "path": "m16rxbnj_s2_l1_tup1",
+                  "xml_id": "m16rxbnj_s2_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "m16rxbnj",
+                  "path": "m16rxbnj_s2_l1_tup2",
+                  "xml_id": "m16rxbnj_s2_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "n1dr1ud6",
+                  "path": "n1dr1ud6_s1_l2_tup1",
+                  "xml_id": "n1dr1ud6_s1_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "n1dr1ud6",
+                  "path": "n1dr1ud6_s1_l2_tup2",
+                  "xml_id": "n1dr1ud6_s1_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "n1dr1ud6",
+                  "path": "n1dr1ud6_s2_l1_tup1",
+                  "xml_id": "n1dr1ud6_s2_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "n1dr1ud6",
+                  "path": "n1dr1ud6_s2_l1_tup2",
+                  "xml_id": "n1dr1ud6_s2_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "njrlfot",
+                  "path": "njrlfot_s1_l2_tup1",
+                  "xml_id": "njrlfot_s1_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "njrlfot",
+                  "path": "njrlfot_s1_l2_tup2",
+                  "xml_id": "njrlfot_s1_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "njrlfot",
+                  "path": "njrlfot_s2_l1_tup1",
+                  "xml_id": "njrlfot_s2_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "njrlfot",
+                  "path": "njrlfot_s2_l1_tup2",
+                  "xml_id": "njrlfot_s2_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "nny2jrs",
+                  "path": "nny2jrs_s1_l2_tup1",
+                  "xml_id": "nny2jrs_s1_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "nny2jrs",
+                  "path": "nny2jrs_s1_l2_tup2",
+                  "xml_id": "nny2jrs_s1_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "nny2jrs",
+                  "path": "nny2jrs_s2_l1_tup1",
+                  "xml_id": "nny2jrs_s2_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "nny2jrs",
+                  "path": "nny2jrs_s2_l1_tup2",
+                  "xml_id": "nny2jrs_s2_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "o1qkicru",
+                  "path": "o1qkicru_s1_l2_tup1",
+                  "xml_id": "o1qkicru_s1_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "o1qkicru",
+                  "path": "o1qkicru_s1_l2_tup2",
+                  "xml_id": "o1qkicru_s1_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "o1qkicru",
+                  "path": "o1qkicru_s2_l1_tup1",
+                  "xml_id": "o1qkicru_s2_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "o1qkicru",
+                  "path": "o1qkicru_s2_l1_tup2",
+                  "xml_id": "o1qkicru_s2_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "onz893l",
+                  "path": "onz893l_s1_l2_tup1",
+                  "xml_id": "onz893l_s1_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "onz893l",
+                  "path": "onz893l_s1_l2_tup2",
+                  "xml_id": "onz893l_s1_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "onz893l",
+                  "path": "onz893l_s2_l1_tup1",
+                  "xml_id": "onz893l_s2_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "onz893l",
+                  "path": "onz893l_s2_l1_tup2",
+                  "xml_id": "onz893l_s2_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p14vmt22",
+                  "path": "p14vmt22_s1_l2_tup1",
+                  "xml_id": "p14vmt22_s1_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p14vmt22",
+                  "path": "p14vmt22_s1_l2_tup2",
+                  "xml_id": "p14vmt22_s1_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p14vmt22",
+                  "path": "p14vmt22_s2_l1_tup1",
+                  "xml_id": "p14vmt22_s2_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p14vmt22",
+                  "path": "p14vmt22_s2_l1_tup2",
+                  "xml_id": "p14vmt22_s2_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p1hv4c4l",
+                  "path": "p1hv4c4l_s1_l2_tup1",
+                  "xml_id": "p1hv4c4l_s1_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p1hv4c4l",
+                  "path": "p1hv4c4l_s1_l2_tup2",
+                  "xml_id": "p1hv4c4l_s1_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p1hv4c4l",
+                  "path": "p1hv4c4l_s2_l1_tup1",
+                  "xml_id": "p1hv4c4l_s2_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p1hv4c4l",
+                  "path": "p1hv4c4l_s2_l1_tup2",
+                  "xml_id": "p1hv4c4l_s2_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p21mfkd",
+                  "path": "p21mfkd_s1_l2_tup1",
+                  "xml_id": "p21mfkd_s1_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p21mfkd",
+                  "path": "p21mfkd_s1_l2_tup2",
+                  "xml_id": "p21mfkd_s1_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p21mfkd",
+                  "path": "p21mfkd_s2_l1_tup1",
+                  "xml_id": "p21mfkd_s2_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p21mfkd",
+                  "path": "p21mfkd_s2_l1_tup2",
+                  "xml_id": "p21mfkd_s2_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "rl3zz70",
+                  "path": "rl3zz70_s1_l2_tup1",
+                  "xml_id": "rl3zz70_s1_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "rl3zz70",
+                  "path": "rl3zz70_s1_l2_tup2",
+                  "xml_id": "rl3zz70_s1_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "rl3zz70",
+                  "path": "rl3zz70_s2_l1_tup1",
+                  "xml_id": "rl3zz70_s2_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "stremyk",
+                  "path": "stremyk_s1_l2_tup1",
+                  "xml_id": "stremyk_s1_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "stremyk",
+                  "path": "stremyk_s1_l2_tup2",
+                  "xml_id": "stremyk_s1_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "stremyk",
+                  "path": "stremyk_s2_l1_tup1",
+                  "xml_id": "stremyk_s2_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "stremyk",
+                  "path": "stremyk_s2_l1_tup2",
+                  "xml_id": "stremyk_s2_l1_tup2"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "ol0p33t",
+              "path": "a27vaed",
+              "xml_id": "a27vaed"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "e5vt20j",
+              "path": "e5vt20j_s2_l1_r1",
+              "xml_id": "e5vt20j_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "rmdmyir",
+              "path": "g8zezpz",
+              "xml_id": "g8zezpz"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "ke3q1gb",
+              "path": "ke3q1gb_s1_l1_r1",
+              "xml_id": "ke3q1gb_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "ke3q1gb",
+              "path": "ke3q1gb_s1_l2_r1",
+              "xml_id": "ke3q1gb_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "c1c6nt8p",
+              "path": "o44cjtm",
+              "xml_id": "o44cjtm"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "rl3zz70",
+              "path": "rl3zz70_s2_l1_r1",
+              "xml_id": "rl3zz70_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "u1kpp5k",
+              "path": "u1kpp5k_s1_l1_r1",
+              "xml_id": "u1kpp5k_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "v1e22rfn",
+              "path": "v1e22rfn_s1_l1_r1",
+              "xml_id": "v1e22rfn_s1_l1_r1"
+            }
+          ],
+          "tuplet": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "ke3q1gb",
+              "path": "ke3q1gb_s1_l2_tup1",
+              "xml_id": "ke3q1gb_s1_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "ke3q1gb",
+              "path": "ke3q1gb_s1_l2_tup2",
+              "xml_id": "ke3q1gb_s1_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "ke3q1gb",
+              "path": "ke3q1gb_s2_l1_tup1",
+              "xml_id": "ke3q1gb_s2_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "ke3q1gb",
+              "path": "ke3q1gb_s2_l1_tup2",
+              "xml_id": "ke3q1gb_s2_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "m16rxbnj",
+              "path": "m16rxbnj_s1_l2_tup1",
+              "xml_id": "m16rxbnj_s1_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "m16rxbnj",
+              "path": "m16rxbnj_s1_l2_tup2",
+              "xml_id": "m16rxbnj_s1_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "m16rxbnj",
+              "path": "m16rxbnj_s2_l1_tup1",
+              "xml_id": "m16rxbnj_s2_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "m16rxbnj",
+              "path": "m16rxbnj_s2_l1_tup2",
+              "xml_id": "m16rxbnj_s2_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "n1dr1ud6",
+              "path": "n1dr1ud6_s1_l2_tup1",
+              "xml_id": "n1dr1ud6_s1_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "n1dr1ud6",
+              "path": "n1dr1ud6_s1_l2_tup2",
+              "xml_id": "n1dr1ud6_s1_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "n1dr1ud6",
+              "path": "n1dr1ud6_s2_l1_tup1",
+              "xml_id": "n1dr1ud6_s2_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "n1dr1ud6",
+              "path": "n1dr1ud6_s2_l1_tup2",
+              "xml_id": "n1dr1ud6_s2_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "njrlfot",
+              "path": "njrlfot_s1_l2_tup1",
+              "xml_id": "njrlfot_s1_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "njrlfot",
+              "path": "njrlfot_s1_l2_tup2",
+              "xml_id": "njrlfot_s1_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "njrlfot",
+              "path": "njrlfot_s2_l1_tup1",
+              "xml_id": "njrlfot_s2_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "njrlfot",
+              "path": "njrlfot_s2_l1_tup2",
+              "xml_id": "njrlfot_s2_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "nny2jrs",
+              "path": "nny2jrs_s1_l2_tup1",
+              "xml_id": "nny2jrs_s1_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "nny2jrs",
+              "path": "nny2jrs_s1_l2_tup2",
+              "xml_id": "nny2jrs_s1_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "nny2jrs",
+              "path": "nny2jrs_s2_l1_tup1",
+              "xml_id": "nny2jrs_s2_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "nny2jrs",
+              "path": "nny2jrs_s2_l1_tup2",
+              "xml_id": "nny2jrs_s2_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "o1qkicru",
+              "path": "o1qkicru_s1_l2_tup1",
+              "xml_id": "o1qkicru_s1_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "o1qkicru",
+              "path": "o1qkicru_s1_l2_tup2",
+              "xml_id": "o1qkicru_s1_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "o1qkicru",
+              "path": "o1qkicru_s2_l1_tup1",
+              "xml_id": "o1qkicru_s2_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "o1qkicru",
+              "path": "o1qkicru_s2_l1_tup2",
+              "xml_id": "o1qkicru_s2_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "onz893l",
+              "path": "onz893l_s1_l2_tup1",
+              "xml_id": "onz893l_s1_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "onz893l",
+              "path": "onz893l_s1_l2_tup2",
+              "xml_id": "onz893l_s1_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "onz893l",
+              "path": "onz893l_s2_l1_tup1",
+              "xml_id": "onz893l_s2_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "onz893l",
+              "path": "onz893l_s2_l1_tup2",
+              "xml_id": "onz893l_s2_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p14vmt22",
+              "path": "p14vmt22_s1_l2_tup1",
+              "xml_id": "p14vmt22_s1_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p14vmt22",
+              "path": "p14vmt22_s1_l2_tup2",
+              "xml_id": "p14vmt22_s1_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p14vmt22",
+              "path": "p14vmt22_s2_l1_tup1",
+              "xml_id": "p14vmt22_s2_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p14vmt22",
+              "path": "p14vmt22_s2_l1_tup2",
+              "xml_id": "p14vmt22_s2_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p1hv4c4l",
+              "path": "p1hv4c4l_s1_l2_tup1",
+              "xml_id": "p1hv4c4l_s1_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p1hv4c4l",
+              "path": "p1hv4c4l_s1_l2_tup2",
+              "xml_id": "p1hv4c4l_s1_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p1hv4c4l",
+              "path": "p1hv4c4l_s2_l1_tup1",
+              "xml_id": "p1hv4c4l_s2_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p1hv4c4l",
+              "path": "p1hv4c4l_s2_l1_tup2",
+              "xml_id": "p1hv4c4l_s2_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p21mfkd",
+              "path": "p21mfkd_s1_l2_tup1",
+              "xml_id": "p21mfkd_s1_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p21mfkd",
+              "path": "p21mfkd_s1_l2_tup2",
+              "xml_id": "p21mfkd_s1_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p21mfkd",
+              "path": "p21mfkd_s2_l1_tup1",
+              "xml_id": "p21mfkd_s2_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p21mfkd",
+              "path": "p21mfkd_s2_l1_tup2",
+              "xml_id": "p21mfkd_s2_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "rl3zz70",
+              "path": "rl3zz70_s1_l2_tup1",
+              "xml_id": "rl3zz70_s1_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "rl3zz70",
+              "path": "rl3zz70_s1_l2_tup2",
+              "xml_id": "rl3zz70_s1_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "rl3zz70",
+              "path": "rl3zz70_s2_l1_tup1",
+              "xml_id": "rl3zz70_s2_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "stremyk",
+              "path": "stremyk_s1_l2_tup1",
+              "xml_id": "stremyk_s1_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "stremyk",
+              "path": "stremyk_s1_l2_tup2",
+              "xml_id": "stremyk_s1_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "stremyk",
+              "path": "stremyk_s2_l1_tup1",
+              "xml_id": "stremyk_s2_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "stremyk",
+              "path": "stremyk_s2_l1_tup2",
+              "xml_id": "stremyk_s2_l1_tup2"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00047"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00048_measure_annotations.xml",
+          "sha256": "b0d30b4febc989e59abb143c014056e4bdbcbd550fbd3742ca9bc9ae55a25ecb",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage0/bundles/bsb00023110_00048_bundles.json",
+          "sha256": "bbff2fce0c371b7c00a479d01776891054d88fccc2c39abe34d174ca4c3b313f",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage0/mei/bsb00023110_00048_stage0.mei",
+          "sha256": "6ddec81da4aaa3cd52a7ded94a32a8327f032b53d91d752379414f553de856d5",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00048_facs_zones.mei",
+          "sha256": "8fc69971aacd4022afe625120eef893dd15bcc16ee9d5f609fd18ed8d2d23188",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00048_stage2.mei",
+          "sha256": "fa687dd9768121cb97f827796e5de4bca4553efb6724f035bf5b4264e0e93d97",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00048_stage2_report.json",
+          "sha256": "04886e912ca36ba832c321157b46ddadf17cab6463ce3ca06e9b54fbf0373bc6",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage3/bsb00023110_00048_stage3.mei",
+          "sha256": "2c2a5c78905dc36fad579a57bf33f9d628e619f312d07737631180db96a8eb21",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 48,
+      "bsb_stem": "bsb00023110_00048",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "missing_stage3_patch_plan"
+        },
+        {
+          "diff_counts": {
+            "annot": 1,
+            "rest": 8
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00048_iter1_edits.json",
+              "sha256": "592bdd86ed90d2753a68d7ed51f53e4da015d2487a502fd1ce4e0601f1e074e0",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00048_iter1_gate.json",
+              "sha256": "7ce2f99bd45245d3638d27cd5f53a668a469df4f75d3eb98dd8f11f2c19c3bfe",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00048_iter1.mei",
+              "sha256": "fa687dd9768121cb97f827796e5de4bca4553efb6724f035bf5b4264e0e93d97",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00048_iter1_summary.json",
+              "sha256": "790a4296528f18e0bdab1deb3fec27d5d4b82a417a47848bbd29c6e7d743fd0f",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 21,
+          "proposed_ops_count": 21
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {
+        "minor": 1
+      },
+      "stage3_ops": {},
+      "stage3_replay": {
+        "attempts": {
+          "stage2_baseline": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "iqj6dwc",
+                  "path": "annot_p48_m11_space",
+                  "xml_id": "annot_p48_m11_space"
+                }
+              ],
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "q1mwatz0",
+                  "path": "ck5de21",
+                  "xml_id": "ck5de21"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "crhc0nf",
+                  "path": "crhc0nf_s1_l2_r1",
+                  "xml_id": "crhc0nf_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "k1qcmu00",
+                  "path": "fzbk63f",
+                  "xml_id": "fzbk63f"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "i10s5l5j",
+                  "path": "i10s5l5j_s1_l1_r1",
+                  "xml_id": "i10s5l5j_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "name"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "iqj6dwc",
+                  "path": "iqj6dwc_s1_l1_r1",
+                  "xml_id": "iqj6dwc_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "z1k8vi3y",
+                  "path": "n1c1bnw2",
+                  "xml_id": "n1c1bnw2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "xg1cw6s",
+                  "path": "xg1cw6s_s1_l1_r1",
+                  "xml_id": "xg1cw6s_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "yrfvjvj",
+                  "path": "yrfvjvj_s1_l1_r1",
+                  "xml_id": "yrfvjvj_s1_l1_r1"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "iqj6dwc",
+              "path": "annot_p48_m11_space",
+              "xml_id": "annot_p48_m11_space"
+            }
+          ],
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "q1mwatz0",
+              "path": "ck5de21",
+              "xml_id": "ck5de21"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "crhc0nf",
+              "path": "crhc0nf_s1_l2_r1",
+              "xml_id": "crhc0nf_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "k1qcmu00",
+              "path": "fzbk63f",
+              "xml_id": "fzbk63f"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "i10s5l5j",
+              "path": "i10s5l5j_s1_l1_r1",
+              "xml_id": "i10s5l5j_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "name"
+              ],
+              "kind": "changed",
+              "measure_id": "iqj6dwc",
+              "path": "iqj6dwc_s1_l1_r1",
+              "xml_id": "iqj6dwc_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "z1k8vi3y",
+              "path": "n1c1bnw2",
+              "xml_id": "n1c1bnw2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "xg1cw6s",
+              "path": "xg1cw6s_s1_l1_r1",
+              "xml_id": "xg1cw6s_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "yrfvjvj",
+              "path": "yrfvjvj_s1_l1_r1",
+              "xml_id": "yrfvjvj_s1_l1_r1"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00048"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00049_measure_annotations.xml",
+          "sha256": "29e5e07031dbc2c027ad32384c61c30d5c2e3761b0c916a184fd8ed21559c374",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage0/bundles/bsb00023110_00049_bundles.json",
+          "sha256": "59a3195314ba6f3a46ba9679677373f278c4d66607c67767f04020e567bea527",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage0/mei/bsb00023110_00049_stage0.mei",
+          "sha256": "8c7de293eb8be19c57d5a811d820742d51fccf69cb8f58f48de581269370ea19",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00049_facs_zones.mei",
+          "sha256": "48e7bad7ad68882c387b20f1646182c5f2fe5fac887ff3f7005563becf816502",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00049_stage2.mei",
+          "sha256": "2b678493d08322429dcd65ca4ae8cb55685644c180543eb5d639235ed260c547",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00049_stage2_report.json",
+          "sha256": "a23711604685a4ec09eccaabb5535a7a226c43b7d94086e2199aa5d2d8005390",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage3/bsb00023110_00049_stage3.mei",
+          "sha256": "a4bb034d0246ddfc727d52dfabf3a534587f71907a1c5aedaf8cb0ff573e999a",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 49,
+      "bsb_stem": "bsb00023110_00049",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "missing_stage3_patch_plan"
+        },
+        {
+          "diff_counts": {
+            "rest": 9,
+            "slur": 24
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00049_iter1_edits.json",
+              "sha256": "87962fa73064544385265a9c9d7a6b293b67d0460a6065b3fb921d944552b777",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00049_iter1_gate.json",
+              "sha256": "7a6f5671fa636502e82f851b14a313e3c7f5e0957a316121309bf59ee520b97e",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00049_iter1.mei",
+              "sha256": "2b678493d08322429dcd65ca4ae8cb55685644c180543eb5d639235ed260c547",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00049_iter1_summary.json",
+              "sha256": "2719af8fef9b179f3df5308d1a0d58b7aa2b5179089a104051c61e49247a31ff",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 30,
+          "proposed_ops_count": 30
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {
+        "major": 6
+      },
+      "stage3_ops": {},
+      "stage3_replay": {
+        "attempts": {
+          "stage2_baseline": {
+            "diffs": {
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "j1so4llx",
+                  "path": "cmpgt4u",
+                  "xml_id": "cmpgt4u"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "eju01l6",
+                  "path": "eju01l6_s1_l2_r1",
+                  "xml_id": "eju01l6_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "vhuhu3l",
+                  "path": "hrhxsnz",
+                  "xml_id": "hrhxsnz"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "j1knsn7b",
+                  "path": "j1knsn7b_s2_l1_r1",
+                  "xml_id": "j1knsn7b_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "wympsty",
+                  "path": "nfpon9c",
+                  "xml_id": "nfpon9c"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "q1vwegs9",
+                  "path": "q1vwegs9_s2_l1_r1",
+                  "xml_id": "q1vwegs9_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "e15qq95c",
+                  "path": "q21e99l",
+                  "xml_id": "q21e99l"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "t1sc17p0",
+                  "path": "t1sc17p0_s1_l2_r1",
+                  "xml_id": "t1sc17p0_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "maxx2pr",
+                  "path": "y1uyoqaa",
+                  "xml_id": "y1uyoqaa"
+                }
+              ],
+              "slur": [
+                {
+                  "kind": "added",
+                  "measure_id": "o1q7ya3x",
+                  "path": "slur_iv_o1q7ya3x_1",
+                  "xml_id": "slur_iv_o1q7ya3x_1"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "o1q7ya3x",
+                  "path": "slur_iv_o1q7ya3x_2",
+                  "xml_id": "slur_iv_o1q7ya3x_2"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "o1q7ya3x",
+                  "path": "slur_iv_o1q7ya3x_3",
+                  "xml_id": "slur_iv_o1q7ya3x_3"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "o1q7ya3x",
+                  "path": "slur_iv_o1q7ya3x_4",
+                  "xml_id": "slur_iv_o1q7ya3x_4"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "q1c8csgn",
+                  "path": "slur_iv_q1c8csgn_1",
+                  "xml_id": "slur_iv_q1c8csgn_1"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "q1c8csgn",
+                  "path": "slur_iv_q1c8csgn_2",
+                  "xml_id": "slur_iv_q1c8csgn_2"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "q1c8csgn",
+                  "path": "slur_iv_q1c8csgn_3",
+                  "xml_id": "slur_iv_q1c8csgn_3"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "q1c8csgn",
+                  "path": "slur_iv_q1c8csgn_4",
+                  "xml_id": "slur_iv_q1c8csgn_4"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "qazjjs0",
+                  "path": "slur_iv_qazjjs0_1",
+                  "xml_id": "slur_iv_qazjjs0_1"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "qazjjs0",
+                  "path": "slur_iv_qazjjs0_2",
+                  "xml_id": "slur_iv_qazjjs0_2"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "qazjjs0",
+                  "path": "slur_iv_qazjjs0_3",
+                  "xml_id": "slur_iv_qazjjs0_3"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "qazjjs0",
+                  "path": "slur_iv_qazjjs0_4",
+                  "xml_id": "slur_iv_qazjjs0_4"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "sss8v10",
+                  "path": "slur_iv_sss8v10_1",
+                  "xml_id": "slur_iv_sss8v10_1"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "sss8v10",
+                  "path": "slur_iv_sss8v10_2",
+                  "xml_id": "slur_iv_sss8v10_2"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "sss8v10",
+                  "path": "slur_iv_sss8v10_3",
+                  "xml_id": "slur_iv_sss8v10_3"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "sss8v10",
+                  "path": "slur_iv_sss8v10_4",
+                  "xml_id": "slur_iv_sss8v10_4"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "t1sc17p0",
+                  "path": "slur_iv_t1sc17p0_1",
+                  "xml_id": "slur_iv_t1sc17p0_1"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "t1sc17p0",
+                  "path": "slur_iv_t1sc17p0_2",
+                  "xml_id": "slur_iv_t1sc17p0_2"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "t1sc17p0",
+                  "path": "slur_iv_t1sc17p0_3",
+                  "xml_id": "slur_iv_t1sc17p0_3"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "t1sc17p0",
+                  "path": "slur_iv_t1sc17p0_4",
+                  "xml_id": "slur_iv_t1sc17p0_4"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "taak4ix",
+                  "path": "slur_iv_taak4ix_1",
+                  "xml_id": "slur_iv_taak4ix_1"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "taak4ix",
+                  "path": "slur_iv_taak4ix_2",
+                  "xml_id": "slur_iv_taak4ix_2"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "taak4ix",
+                  "path": "slur_iv_taak4ix_3",
+                  "xml_id": "slur_iv_taak4ix_3"
+                },
+                {
+                  "kind": "added",
+                  "measure_id": "taak4ix",
+                  "path": "slur_iv_taak4ix_4",
+                  "xml_id": "slur_iv_taak4ix_4"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "j1so4llx",
+              "path": "cmpgt4u",
+              "xml_id": "cmpgt4u"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "eju01l6",
+              "path": "eju01l6_s1_l2_r1",
+              "xml_id": "eju01l6_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "vhuhu3l",
+              "path": "hrhxsnz",
+              "xml_id": "hrhxsnz"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "j1knsn7b",
+              "path": "j1knsn7b_s2_l1_r1",
+              "xml_id": "j1knsn7b_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "wympsty",
+              "path": "nfpon9c",
+              "xml_id": "nfpon9c"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "q1vwegs9",
+              "path": "q1vwegs9_s2_l1_r1",
+              "xml_id": "q1vwegs9_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "e15qq95c",
+              "path": "q21e99l",
+              "xml_id": "q21e99l"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "t1sc17p0",
+              "path": "t1sc17p0_s1_l2_r1",
+              "xml_id": "t1sc17p0_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "maxx2pr",
+              "path": "y1uyoqaa",
+              "xml_id": "y1uyoqaa"
+            }
+          ],
+          "slur": [
+            {
+              "kind": "added",
+              "measure_id": "o1q7ya3x",
+              "path": "slur_iv_o1q7ya3x_1",
+              "xml_id": "slur_iv_o1q7ya3x_1"
+            },
+            {
+              "kind": "added",
+              "measure_id": "o1q7ya3x",
+              "path": "slur_iv_o1q7ya3x_2",
+              "xml_id": "slur_iv_o1q7ya3x_2"
+            },
+            {
+              "kind": "added",
+              "measure_id": "o1q7ya3x",
+              "path": "slur_iv_o1q7ya3x_3",
+              "xml_id": "slur_iv_o1q7ya3x_3"
+            },
+            {
+              "kind": "added",
+              "measure_id": "o1q7ya3x",
+              "path": "slur_iv_o1q7ya3x_4",
+              "xml_id": "slur_iv_o1q7ya3x_4"
+            },
+            {
+              "kind": "added",
+              "measure_id": "q1c8csgn",
+              "path": "slur_iv_q1c8csgn_1",
+              "xml_id": "slur_iv_q1c8csgn_1"
+            },
+            {
+              "kind": "added",
+              "measure_id": "q1c8csgn",
+              "path": "slur_iv_q1c8csgn_2",
+              "xml_id": "slur_iv_q1c8csgn_2"
+            },
+            {
+              "kind": "added",
+              "measure_id": "q1c8csgn",
+              "path": "slur_iv_q1c8csgn_3",
+              "xml_id": "slur_iv_q1c8csgn_3"
+            },
+            {
+              "kind": "added",
+              "measure_id": "q1c8csgn",
+              "path": "slur_iv_q1c8csgn_4",
+              "xml_id": "slur_iv_q1c8csgn_4"
+            },
+            {
+              "kind": "added",
+              "measure_id": "qazjjs0",
+              "path": "slur_iv_qazjjs0_1",
+              "xml_id": "slur_iv_qazjjs0_1"
+            },
+            {
+              "kind": "added",
+              "measure_id": "qazjjs0",
+              "path": "slur_iv_qazjjs0_2",
+              "xml_id": "slur_iv_qazjjs0_2"
+            },
+            {
+              "kind": "added",
+              "measure_id": "qazjjs0",
+              "path": "slur_iv_qazjjs0_3",
+              "xml_id": "slur_iv_qazjjs0_3"
+            },
+            {
+              "kind": "added",
+              "measure_id": "qazjjs0",
+              "path": "slur_iv_qazjjs0_4",
+              "xml_id": "slur_iv_qazjjs0_4"
+            },
+            {
+              "kind": "added",
+              "measure_id": "sss8v10",
+              "path": "slur_iv_sss8v10_1",
+              "xml_id": "slur_iv_sss8v10_1"
+            },
+            {
+              "kind": "added",
+              "measure_id": "sss8v10",
+              "path": "slur_iv_sss8v10_2",
+              "xml_id": "slur_iv_sss8v10_2"
+            },
+            {
+              "kind": "added",
+              "measure_id": "sss8v10",
+              "path": "slur_iv_sss8v10_3",
+              "xml_id": "slur_iv_sss8v10_3"
+            },
+            {
+              "kind": "added",
+              "measure_id": "sss8v10",
+              "path": "slur_iv_sss8v10_4",
+              "xml_id": "slur_iv_sss8v10_4"
+            },
+            {
+              "kind": "added",
+              "measure_id": "t1sc17p0",
+              "path": "slur_iv_t1sc17p0_1",
+              "xml_id": "slur_iv_t1sc17p0_1"
+            },
+            {
+              "kind": "added",
+              "measure_id": "t1sc17p0",
+              "path": "slur_iv_t1sc17p0_2",
+              "xml_id": "slur_iv_t1sc17p0_2"
+            },
+            {
+              "kind": "added",
+              "measure_id": "t1sc17p0",
+              "path": "slur_iv_t1sc17p0_3",
+              "xml_id": "slur_iv_t1sc17p0_3"
+            },
+            {
+              "kind": "added",
+              "measure_id": "t1sc17p0",
+              "path": "slur_iv_t1sc17p0_4",
+              "xml_id": "slur_iv_t1sc17p0_4"
+            },
+            {
+              "kind": "added",
+              "measure_id": "taak4ix",
+              "path": "slur_iv_taak4ix_1",
+              "xml_id": "slur_iv_taak4ix_1"
+            },
+            {
+              "kind": "added",
+              "measure_id": "taak4ix",
+              "path": "slur_iv_taak4ix_2",
+              "xml_id": "slur_iv_taak4ix_2"
+            },
+            {
+              "kind": "added",
+              "measure_id": "taak4ix",
+              "path": "slur_iv_taak4ix_3",
+              "xml_id": "slur_iv_taak4ix_3"
+            },
+            {
+              "kind": "added",
+              "measure_id": "taak4ix",
+              "path": "slur_iv_taak4ix_4",
+              "xml_id": "slur_iv_taak4ix_4"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00049"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00050_measure_annotations.xml",
+          "sha256": "1eaf752482f71c652373949b3af81ad27a9a4a98e072cde48457cfa0e8b166fd",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage0/bundles/bsb00023110_00050_bundles.json",
+          "sha256": "73c194a39dc006c3c387a5ab97efe74bc839040045a2b2d03b13c188f046db00",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage0/mei/bsb00023110_00050_stage0.mei",
+          "sha256": "2f2f2f550e10bf45bfdb24a0dc4ed0bea5ec7cab06c0ea1400664dddf48e9c9d",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00050_facs_zones.mei",
+          "sha256": "449abb95513a351439c9b3ae7788a230e43152d49cf19501e8c489c94e4ebfea",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00050_stage2.mei",
+          "sha256": "a6aa45e8b49ed5121e34bbe1bec663d2ffcb28314e8eeb28c44263d91f596f56",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00050_stage2_report.json",
+          "sha256": "734f38d5bd00bb9a505df2bb05dfb8f68f8a0242decc4fcdc28f01cf575f2fb4",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage3/bsb00023110_00050_stage3.mei",
+          "sha256": "16736c20303608c100f65b4b03559d162c7308022a1290e07d9e74d3914240a8",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 50,
+      "bsb_stem": "bsb00023110_00050",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "stage2_final_summary_history_mismatch"
+        },
+        {
+          "kind": "stage2_post_round_unrecorded_diff",
+          "round": "iter3"
+        },
+        {
+          "kind": "missing_stage3_patch_plan"
+        },
+        {
+          "diff_counts": {
+            "annot": 1,
+            "note": 7,
+            "rest": 19
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00050_iter1_edits.json",
+              "sha256": "f550936cce4f776490e4fa18080d3b1908e04b4d823c9be859bfae5f61a5fff9",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00050_iter1_gate.json",
+              "sha256": "f78478ceae9705f1104e4946c901850b664da6445315f574fc8823490a283977",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00050_iter1.mei",
+              "sha256": "6be7dd64aec55b4ee0422bdb37dcf5e60720ddf7b74f09c301f4929c5a804242",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00050_iter1_summary.json",
+              "sha256": "6966536b051702d1cd5566ce1e2f153224f69e590b2ee23615bfa0b542bd848f",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 51,
+          "proposed_ops_count": 51
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00050_iter2_edits.json",
+              "sha256": "1f9f73619b83fa9ccc21532415a2de0782edbe4115c666f831aa357fcbee7dd9",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00050_iter2_gate.json",
+              "sha256": "0f83eb626fc1c03d0f176be3acc07301d7029adde873cfccdee544377612c6ac",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00050_iter2.mei",
+              "sha256": "6be7dd64aec55b4ee0422bdb37dcf5e60720ddf7b74f09c301f4929c5a804242",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00050_iter2_summary.json",
+              "sha256": "33fc3befb25a4a9d5a1fb6f30ec0fc46e0bd3205bb30d958fb7c55ff5079a142",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00050_iter3_edits.json",
+              "sha256": "3099f8a9b9dd0fdafd62e7c696783ab7fe97eadb652e83ddd1496103b42d693e",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00050_iter3_gate.json",
+              "sha256": "f37c60ebf537c1e7ca48f7fcc1b439eae215e24ff2829329bec98cb671face28",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00050_iter3.mei",
+              "sha256": "6be7dd64aec55b4ee0422bdb37dcf5e60720ddf7b74f09c301f4929c5a804242",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00050_iter3_summary.json",
+              "sha256": "401350228a5f02cbb9e970098c5e2cd79871b31fdb009e2f83723d37943e3f21",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter3",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {
+        "major": 2,
+        "minor": 2
+      },
+      "stage3_ops": {},
+      "stage3_replay": {
+        "attempts": {
+          "stage2_baseline": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "b1m4477u",
+                  "path": "annot_p50_m49_rests",
+                  "xml_id": "annot_p50_m49_rests"
+                }
+              ],
+              "note": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "mgckcww",
+                  "path": "mgckcww_s2_l1_n1",
+                  "xml_id": "mgckcww_s2_l1_n1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "mgckcww",
+                  "path": "mgckcww_s2_l1_n2",
+                  "xml_id": "mgckcww_s2_l1_n2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "mgckcww",
+                  "path": "mgckcww_s2_l1_n3",
+                  "xml_id": "mgckcww_s2_l1_n3"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "mgckcww",
+                  "path": "mgckcww_s2_l1_n4",
+                  "xml_id": "mgckcww_s2_l1_n4"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "mgckcww",
+                  "path": "mgckcww_s2_l1_n5",
+                  "xml_id": "mgckcww_s2_l1_n5"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "mgckcww",
+                  "path": "mgckcww_s2_l1_n6",
+                  "xml_id": "mgckcww_s2_l1_n6"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "mgckcww",
+                  "path": "mgckcww_s2_l2_n1",
+                  "xml_id": "mgckcww_s2_l2_n1"
+                }
+              ],
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "u1n2bern",
+                  "path": "a521w3t",
+                  "xml_id": "a521w3t"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a8vix0u",
+                  "path": "a8vix0u_s1_l2_r1",
+                  "xml_id": "a8vix0u_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a8vix0u",
+                  "path": "a8vix0u_s2_l1_r1",
+                  "xml_id": "a8vix0u_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "b1930iuc",
+                  "path": "b1930iuc_s1_l1_r1",
+                  "xml_id": "b1930iuc_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "b1lytpx5",
+                  "path": "b1lytpx5_s1_l1_r1",
+                  "xml_id": "b1lytpx5_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "c1jbdl77",
+                  "path": "b99l7kr",
+                  "xml_id": "b99l7kr"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "erb2shd",
+                  "path": "erb2shd_s2_l1_r1",
+                  "xml_id": "erb2shd_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "ghqitau",
+                  "path": "ghqitau_s2_l1_r1",
+                  "xml_id": "ghqitau_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "j17vkpnh",
+                  "path": "j17vkpnh_s2_l2_r1",
+                  "xml_id": "j17vkpnh_s2_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "jsgtc0h",
+                  "path": "jsgtc0h_s2_l1_r1",
+                  "xml_id": "jsgtc0h_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "ks31e8m",
+                  "path": "ks31e8m_s2_l1_r1",
+                  "xml_id": "ks31e8m_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "mgckcww",
+                  "path": "mgckcww_s1_l2_r2",
+                  "xml_id": "mgckcww_s1_l2_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "mgckcww",
+                  "path": "mgckcww_s2_l1_r1",
+                  "xml_id": "mgckcww_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d1yy4mlt",
+                  "path": "r1pcms2p",
+                  "xml_id": "r1pcms2p"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "r8bpdud",
+                  "path": "r8bpdud_s2_l1_r1",
+                  "xml_id": "r8bpdud_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "rhsiv82",
+                  "path": "rhsiv82_s2_l1_r1",
+                  "xml_id": "rhsiv82_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "w1x21uw9",
+                  "path": "w1x21uw9_s2_l2_r1",
+                  "xml_id": "w1x21uw9_s2_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "wumykkn",
+                  "path": "wumykkn_s2_l1_r1",
+                  "xml_id": "wumykkn_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "wumykkn",
+                  "path": "wumykkn_s2_l2_r1",
+                  "xml_id": "wumykkn_s2_l2_r1"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "b1m4477u",
+              "path": "annot_p50_m49_rests",
+              "xml_id": "annot_p50_m49_rests"
+            }
+          ],
+          "note": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "mgckcww",
+              "path": "mgckcww_s2_l1_n1",
+              "xml_id": "mgckcww_s2_l1_n1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "mgckcww",
+              "path": "mgckcww_s2_l1_n2",
+              "xml_id": "mgckcww_s2_l1_n2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "mgckcww",
+              "path": "mgckcww_s2_l1_n3",
+              "xml_id": "mgckcww_s2_l1_n3"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "mgckcww",
+              "path": "mgckcww_s2_l1_n4",
+              "xml_id": "mgckcww_s2_l1_n4"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "mgckcww",
+              "path": "mgckcww_s2_l1_n5",
+              "xml_id": "mgckcww_s2_l1_n5"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "mgckcww",
+              "path": "mgckcww_s2_l1_n6",
+              "xml_id": "mgckcww_s2_l1_n6"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "mgckcww",
+              "path": "mgckcww_s2_l2_n1",
+              "xml_id": "mgckcww_s2_l2_n1"
+            }
+          ],
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "u1n2bern",
+              "path": "a521w3t",
+              "xml_id": "a521w3t"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a8vix0u",
+              "path": "a8vix0u_s1_l2_r1",
+              "xml_id": "a8vix0u_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a8vix0u",
+              "path": "a8vix0u_s2_l1_r1",
+              "xml_id": "a8vix0u_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "b1930iuc",
+              "path": "b1930iuc_s1_l1_r1",
+              "xml_id": "b1930iuc_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "b1lytpx5",
+              "path": "b1lytpx5_s1_l1_r1",
+              "xml_id": "b1lytpx5_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "c1jbdl77",
+              "path": "b99l7kr",
+              "xml_id": "b99l7kr"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "erb2shd",
+              "path": "erb2shd_s2_l1_r1",
+              "xml_id": "erb2shd_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "ghqitau",
+              "path": "ghqitau_s2_l1_r1",
+              "xml_id": "ghqitau_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "j17vkpnh",
+              "path": "j17vkpnh_s2_l2_r1",
+              "xml_id": "j17vkpnh_s2_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "jsgtc0h",
+              "path": "jsgtc0h_s2_l1_r1",
+              "xml_id": "jsgtc0h_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "ks31e8m",
+              "path": "ks31e8m_s2_l1_r1",
+              "xml_id": "ks31e8m_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "mgckcww",
+              "path": "mgckcww_s1_l2_r2",
+              "xml_id": "mgckcww_s1_l2_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "mgckcww",
+              "path": "mgckcww_s2_l1_r1",
+              "xml_id": "mgckcww_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d1yy4mlt",
+              "path": "r1pcms2p",
+              "xml_id": "r1pcms2p"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "r8bpdud",
+              "path": "r8bpdud_s2_l1_r1",
+              "xml_id": "r8bpdud_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "rhsiv82",
+              "path": "rhsiv82_s2_l1_r1",
+              "xml_id": "rhsiv82_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "w1x21uw9",
+              "path": "w1x21uw9_s2_l2_r1",
+              "xml_id": "w1x21uw9_s2_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "wumykkn",
+              "path": "wumykkn_s2_l1_r1",
+              "xml_id": "wumykkn_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "wumykkn",
+              "path": "wumykkn_s2_l2_r1",
+              "xml_id": "wumykkn_s2_l2_r1"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00050"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00051_measure_annotations.xml",
+          "sha256": "98acaeceea3cc6677c5e03398fb3842229e9b2df1eed3c1fef8522a5626a4903",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage0/bundles/bsb00023110_00051_bundles.json",
+          "sha256": "8faa2379ac0b8a784c05286ca69636ec6ea43be542b83c3cbf93b83f28c83bf4",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage0/mei/bsb00023110_00051_stage0.mei",
+          "sha256": "87045c1bb4808e87d16f4f0a03269931fb6cea6f403c7018cc2a4c3e2bcd8a1b",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00051_facs_zones.mei",
+          "sha256": "5d2f7c86de996843e61a1e74d579991f9fc716d64b5f28d227d78089b3e2d62b",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00051_stage2.mei",
+          "sha256": "771eba2dfda35e437ca46fa1f0d9d4fdda9ec2b355ba6fddbfde043bee6293e4",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00051_stage2_report.json",
+          "sha256": "37447b635a4ab64dcb641c564db9d24dc45cd558089090115c85d52cd0f23c3c",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage3/bsb00023110_00051_stage3.mei",
+          "sha256": "b9f8d2602072b5eaedb23d01b5f4425595bc69cd1d2d7296db6eece66503ed04",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 51,
+      "bsb_stem": "bsb00023110_00051",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "missing_stage3_patch_plan"
+        },
+        {
+          "diff_counts": {
+            "annot": 1,
+            "note": 17,
+            "rest": 6
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00051_iter1_edits.json",
+              "sha256": "54f46d2a7170c6d68d879fce076f7acdc81752be45b814877a58db5277a3db93",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00051_iter1_gate.json",
+              "sha256": "32581a8ff2351a560acd9de427d123aad8c9d660b6e0c28c4bdd727d06c16233",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00051_iter1.mei",
+              "sha256": "771eba2dfda35e437ca46fa1f0d9d4fdda9ec2b355ba6fddbfde043bee6293e4",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00051_iter1_summary.json",
+              "sha256": "bf97fef32c1397cbb0347c33a017667d168c0d5676516bc1940153b561876784",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 39,
+          "proposed_ops_count": 39
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {
+        "major": 1,
+        "minor": 2
+      },
+      "stage3_ops": {},
+      "stage3_replay": {
+        "attempts": {
+          "stage2_baseline": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "ikfdto6",
+                  "path": "annot_kb_07",
+                  "xml_id": "annot_kb_07"
+                }
+              ],
+              "note": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "fbnz995",
+                  "path": "fbnz995_s1_l1_n1",
+                  "xml_id": "fbnz995_s1_l1_n1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "fbnz995",
+                  "path": "fbnz995_s1_l1_n2",
+                  "xml_id": "fbnz995_s1_l1_n2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "fbnz995",
+                  "path": "fbnz995_s1_l1_n3",
+                  "xml_id": "fbnz995_s1_l1_n3"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "fbnz995",
+                  "path": "fbnz995_s1_l1_n4",
+                  "xml_id": "fbnz995_s1_l1_n4"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "fbnz995",
+                  "path": "fbnz995_s1_l1_n5",
+                  "xml_id": "fbnz995_s1_l1_n5"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "fbnz995",
+                  "path": "fbnz995_s1_l1_n6",
+                  "xml_id": "fbnz995_s1_l1_n6"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "fbnz995",
+                  "path": "fbnz995_s1_l1_n7",
+                  "xml_id": "fbnz995_s1_l1_n7"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "fbnz995",
+                  "path": "fbnz995_s1_l1_n8",
+                  "xml_id": "fbnz995_s1_l1_n8"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "vjoajzd",
+                  "path": "vjoajzd_s1_l1_n1",
+                  "xml_id": "vjoajzd_s1_l1_n1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "vjoajzd",
+                  "path": "vjoajzd_s1_l1_n2",
+                  "xml_id": "vjoajzd_s1_l1_n2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "vjoajzd",
+                  "path": "vjoajzd_s1_l1_n3",
+                  "xml_id": "vjoajzd_s1_l1_n3"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "vjoajzd",
+                  "path": "vjoajzd_s1_l1_n4",
+                  "xml_id": "vjoajzd_s1_l1_n4"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "vjoajzd",
+                  "path": "vjoajzd_s1_l1_n5",
+                  "xml_id": "vjoajzd_s1_l1_n5"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "vjoajzd",
+                  "path": "vjoajzd_s1_l1_n6",
+                  "xml_id": "vjoajzd_s1_l1_n6"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "vjoajzd",
+                  "path": "vjoajzd_s1_l1_n7",
+                  "xml_id": "vjoajzd_s1_l1_n7"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "vjoajzd",
+                  "path": "vjoajzd_s1_l1_n8",
+                  "xml_id": "vjoajzd_s1_l1_n8"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "vjoajzd",
+                  "path": "vjoajzd_s1_l1_n9",
+                  "xml_id": "vjoajzd_s1_l1_n9"
+                }
+              ],
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "b1boh9y9",
+                  "path": "b1boh9y9_s2_l1_r1",
+                  "xml_id": "b1boh9y9_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "b1boh9y9",
+                  "path": "b1boh9y9_s2_l2_r1",
+                  "xml_id": "b1boh9y9_s2_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "h1qkiho4",
+                  "path": "h1qkiho4_s2_l1_r1",
+                  "xml_id": "h1qkiho4_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "r1iyoz51",
+                  "path": "r1iyoz51_s2_l2_r1",
+                  "xml_id": "r1iyoz51_s2_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "tlrx8vl",
+                  "path": "tlrx8vl_s2_l2_r1",
+                  "xml_id": "tlrx8vl_s2_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "u184fnm2",
+                  "path": "u184fnm2_s1_l1_r1",
+                  "xml_id": "u184fnm2_s1_l1_r1"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "ikfdto6",
+              "path": "annot_kb_07",
+              "xml_id": "annot_kb_07"
+            }
+          ],
+          "note": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "fbnz995",
+              "path": "fbnz995_s1_l1_n1",
+              "xml_id": "fbnz995_s1_l1_n1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "fbnz995",
+              "path": "fbnz995_s1_l1_n2",
+              "xml_id": "fbnz995_s1_l1_n2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "fbnz995",
+              "path": "fbnz995_s1_l1_n3",
+              "xml_id": "fbnz995_s1_l1_n3"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "fbnz995",
+              "path": "fbnz995_s1_l1_n4",
+              "xml_id": "fbnz995_s1_l1_n4"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "fbnz995",
+              "path": "fbnz995_s1_l1_n5",
+              "xml_id": "fbnz995_s1_l1_n5"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "fbnz995",
+              "path": "fbnz995_s1_l1_n6",
+              "xml_id": "fbnz995_s1_l1_n6"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "fbnz995",
+              "path": "fbnz995_s1_l1_n7",
+              "xml_id": "fbnz995_s1_l1_n7"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "fbnz995",
+              "path": "fbnz995_s1_l1_n8",
+              "xml_id": "fbnz995_s1_l1_n8"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "vjoajzd",
+              "path": "vjoajzd_s1_l1_n1",
+              "xml_id": "vjoajzd_s1_l1_n1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "vjoajzd",
+              "path": "vjoajzd_s1_l1_n2",
+              "xml_id": "vjoajzd_s1_l1_n2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "vjoajzd",
+              "path": "vjoajzd_s1_l1_n3",
+              "xml_id": "vjoajzd_s1_l1_n3"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "vjoajzd",
+              "path": "vjoajzd_s1_l1_n4",
+              "xml_id": "vjoajzd_s1_l1_n4"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "vjoajzd",
+              "path": "vjoajzd_s1_l1_n5",
+              "xml_id": "vjoajzd_s1_l1_n5"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "vjoajzd",
+              "path": "vjoajzd_s1_l1_n6",
+              "xml_id": "vjoajzd_s1_l1_n6"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "vjoajzd",
+              "path": "vjoajzd_s1_l1_n7",
+              "xml_id": "vjoajzd_s1_l1_n7"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "vjoajzd",
+              "path": "vjoajzd_s1_l1_n8",
+              "xml_id": "vjoajzd_s1_l1_n8"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "vjoajzd",
+              "path": "vjoajzd_s1_l1_n9",
+              "xml_id": "vjoajzd_s1_l1_n9"
+            }
+          ],
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "b1boh9y9",
+              "path": "b1boh9y9_s2_l1_r1",
+              "xml_id": "b1boh9y9_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "b1boh9y9",
+              "path": "b1boh9y9_s2_l2_r1",
+              "xml_id": "b1boh9y9_s2_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "h1qkiho4",
+              "path": "h1qkiho4_s2_l1_r1",
+              "xml_id": "h1qkiho4_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "r1iyoz51",
+              "path": "r1iyoz51_s2_l2_r1",
+              "xml_id": "r1iyoz51_s2_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "tlrx8vl",
+              "path": "tlrx8vl_s2_l2_r1",
+              "xml_id": "tlrx8vl_s2_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "u184fnm2",
+              "path": "u184fnm2_s1_l1_r1",
+              "xml_id": "u184fnm2_s1_l1_r1"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00051"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00052_measure_annotations.xml",
+          "sha256": "1595707a36a6f4eaf3bdfc417c9607ef3f61cd9ff21fd0b9def9e0326ce78e21",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage0/bundles/bsb00023110_00052_bundles.json",
+          "sha256": "192515dcb6b83ef64792e47cfe69435fb7ae68c10d998f2a2d44c31f62d5a833",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage0/mei/bsb00023110_00052_stage0.mei",
+          "sha256": "ed3b9d711276e7fb09344fa8259b0368fb633fd9d8bff66d719564894d5ab605",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00052_facs_zones.mei",
+          "sha256": "3ab43f6322ad9a914ef99fe81acf76cefede3286d30b71e0a6b904bfa63e44a4",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00052_stage2.mei",
+          "sha256": "65ea3e7235c6fb724777524f83599a95b627e051f7cf5dd93abf056e4df07633",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00052_stage2_report.json",
+          "sha256": "f754ca4bb1cf2c779aaa5ba4185224b9a9c3a1048f9828c1f2d2840dff728d9a",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage3/bsb00023110_00052_stage3.mei",
+          "sha256": "3c2244b0191f640d3304353fa5ec88a4c84651c3f072b14bc0522f6e6b62d961",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 52,
+      "bsb_stem": "bsb00023110_00052",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "missing_stage3_patch_plan"
+        },
+        {
+          "diff_counts": {
+            "rest": 59
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00052_iter1_edits.json",
+              "sha256": "9f3a1a058ef480c17026c43924e5a70cdbaf748e65d730da0322373cf4d649aa",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00052_iter1_gate.json",
+              "sha256": "18f56298acb1e76194084435a0f259743447ccfc02c5acb2eee814442786d684",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00052_iter1.mei",
+              "sha256": "65ea3e7235c6fb724777524f83599a95b627e051f7cf5dd93abf056e4df07633",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part1_04_ut_re_mi_fa_sol_la/stage2/bsb00023110_00052_iter1_summary.json",
+              "sha256": "1adcef21adeb58d923a27beadc0ccdcae25e8951c7e0717da54523186e84af4a",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 55,
+          "proposed_ops_count": 55
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {},
+      "stage3_replay": {
+        "attempts": {
+          "stage2_baseline": {
+            "diffs": {
+              "rest": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "b1knpt7a",
+                  "path": "a13tedt7",
+                  "xml_id": "a13tedt7"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "ashthzb",
+                  "path": "a1spy2j6",
+                  "xml_id": "a1spy2j6"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "bns5ux9",
+                  "path": "bns5ux9_s1_l1_r1",
+                  "xml_id": "bns5ux9_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "bsoa1ae",
+                  "path": "bsoa1ae_s2_l1_r1",
+                  "xml_id": "bsoa1ae_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "bsoa1ae",
+                  "path": "bsoa1ae_s2_l1_r2",
+                  "xml_id": "bsoa1ae_s2_l1_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "n17j5lmv",
+                  "path": "bxg0iyc",
+                  "xml_id": "bxg0iyc"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "b8db9qf",
+                  "path": "c1715pp4",
+                  "xml_id": "c1715pp4"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "z14m2dho",
+                  "path": "c192svec",
+                  "xml_id": "c192svec"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d127v77r",
+                  "path": "d127v77r_s1_l2_r1",
+                  "xml_id": "d127v77r_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d19l6tf4",
+                  "path": "d19l6tf4_s1_l2_r1",
+                  "xml_id": "d19l6tf4_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d1ofu8ek",
+                  "path": "d1ofu8ek_s1_l1_r2",
+                  "xml_id": "d1ofu8ek_s1_l1_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d1ofu8ek",
+                  "path": "d1ofu8ek_s1_l2_r2",
+                  "xml_id": "d1ofu8ek_s1_l2_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d66xpso",
+                  "path": "d66xpso_s1_l1_r1",
+                  "xml_id": "d66xpso_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d66xpso",
+                  "path": "d66xpso_s1_l2_r1",
+                  "xml_id": "d66xpso_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d66xpso",
+                  "path": "d66xpso_s2_l1_r2",
+                  "xml_id": "d66xpso_s2_l1_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d66xpso",
+                  "path": "d66xpso_s2_l2_r2",
+                  "xml_id": "d66xpso_s2_l2_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "qn9r2av",
+                  "path": "daq8e9i",
+                  "xml_id": "daq8e9i"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "dx3nmaz",
+                  "path": "dx3nmaz_s2_l2_r1",
+                  "xml_id": "dx3nmaz_s2_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "hmp7pq6",
+                  "path": "hmp7pq6_s1_l2_r1",
+                  "xml_id": "hmp7pq6_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "z14m2dho",
+                  "path": "jbct8jv",
+                  "xml_id": "jbct8jv"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "jfy20ek",
+                  "path": "jfy20ek_s1_l2_r1",
+                  "xml_id": "jfy20ek_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "kmflu78",
+                  "path": "kmflu78_s2_l1_r1",
+                  "xml_id": "kmflu78_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "kmflu78",
+                  "path": "kmflu78_s2_l1_r2",
+                  "xml_id": "kmflu78_s2_l1_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "kmflu78",
+                  "path": "kmflu78_s2_l2_r1",
+                  "xml_id": "kmflu78_s2_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "kmflu78",
+                  "path": "kmflu78_s2_l2_r2",
+                  "xml_id": "kmflu78_s2_l2_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "l11vv2c9",
+                  "path": "l11vv2c9_s2_l1_r1",
+                  "xml_id": "l11vv2c9_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "l11vv2c9",
+                  "path": "l11vv2c9_s2_l1_r2",
+                  "xml_id": "l11vv2c9_s2_l1_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "l11vv2c9",
+                  "path": "l11vv2c9_s2_l2_r1",
+                  "xml_id": "l11vv2c9_s2_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "l11vv2c9",
+                  "path": "l11vv2c9_s2_l2_r2",
+                  "xml_id": "l11vv2c9_s2_l2_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p1xjbou8",
+                  "path": "p1xjbou8_s2_l1_r1",
+                  "xml_id": "p1xjbou8_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "p1xjbou8",
+                  "path": "p1xjbou8_s2_l2_r1",
+                  "xml_id": "p1xjbou8_s2_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d8w5tjr",
+                  "path": "pfp6wwo",
+                  "xml_id": "pfp6wwo"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "qrb47c9",
+                  "path": "qrb47c9_s2_l2_r2",
+                  "xml_id": "qrb47c9_s2_l2_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "qrb47c9",
+                  "path": "qrb47c9_s2_l2_r3",
+                  "xml_id": "qrb47c9_s2_l2_r3"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "r12dftyl",
+                  "path": "r12dftyl_s1_l1_r2",
+                  "xml_id": "r12dftyl_s1_l1_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "r12dftyl",
+                  "path": "r12dftyl_s1_l2_r2",
+                  "xml_id": "r12dftyl_s1_l2_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "r12dftyl",
+                  "path": "r12dftyl_s2_l1_r1",
+                  "xml_id": "r12dftyl_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "r12dftyl",
+                  "path": "r12dftyl_s2_l2_r1",
+                  "xml_id": "r12dftyl_s2_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "qn9r2av",
+                  "path": "ramfjla",
+                  "xml_id": "ramfjla"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "rl858cd",
+                  "path": "rl858cd_s2_l1_r1",
+                  "xml_id": "rl858cd_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "sjir50",
+                  "path": "sjir50_s2_l1_r1",
+                  "xml_id": "sjir50_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "sjir50",
+                  "path": "sjir50_s2_l2_r1",
+                  "xml_id": "sjir50_s2_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "gxvu65l",
+                  "path": "t1ytiaqi",
+                  "xml_id": "t1ytiaqi"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "z14m2dho",
+                  "path": "tns1fto",
+                  "xml_id": "tns1fto"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a15dgyua",
+                  "path": "v1tgls29",
+                  "xml_id": "v1tgls29"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "vizsuwp",
+                  "path": "vizsuwp_s2_l2_r1",
+                  "xml_id": "vizsuwp_s2_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "vmppldt",
+                  "path": "vmppldt_s2_l1_r1",
+                  "xml_id": "vmppldt_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "b8db9qf",
+                  "path": "w15e10uy",
+                  "xml_id": "w15e10uy"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "w1nj57tp",
+                  "path": "w1nj57tp_s2_l1_r1",
+                  "xml_id": "w1nj57tp_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "w1nj57tp",
+                  "path": "w1nj57tp_s2_l2_r1",
+                  "xml_id": "w1nj57tp_s2_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "ashthzb",
+                  "path": "x6k77ft",
+                  "xml_id": "x6k77ft"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "y1wgl6op",
+                  "path": "y1wgl6op_s1_l1_r1",
+                  "xml_id": "y1wgl6op_s1_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "y1wgl6op",
+                  "path": "y1wgl6op_s1_l1_r2",
+                  "xml_id": "y1wgl6op_s1_l1_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "y1wgl6op",
+                  "path": "y1wgl6op_s1_l2_r1",
+                  "xml_id": "y1wgl6op_s1_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "y1wgl6op",
+                  "path": "y1wgl6op_s1_l2_r2",
+                  "xml_id": "y1wgl6op_s1_l2_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "y1wgl6op",
+                  "path": "y1wgl6op_s2_l1_r1",
+                  "xml_id": "y1wgl6op_s2_l1_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "y1wgl6op",
+                  "path": "y1wgl6op_s2_l2_r1",
+                  "xml_id": "y1wgl6op_s2_l2_r1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "yeqmu0l",
+                  "path": "yeqmu0l_s2_l1_r2",
+                  "xml_id": "yeqmu0l_s2_l1_r2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "yeqmu0l",
+                  "path": "yeqmu0l_s2_l2_r2",
+                  "xml_id": "yeqmu0l_s2_l2_r2"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "rest": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "b1knpt7a",
+              "path": "a13tedt7",
+              "xml_id": "a13tedt7"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "ashthzb",
+              "path": "a1spy2j6",
+              "xml_id": "a1spy2j6"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "bns5ux9",
+              "path": "bns5ux9_s1_l1_r1",
+              "xml_id": "bns5ux9_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "bsoa1ae",
+              "path": "bsoa1ae_s2_l1_r1",
+              "xml_id": "bsoa1ae_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "bsoa1ae",
+              "path": "bsoa1ae_s2_l1_r2",
+              "xml_id": "bsoa1ae_s2_l1_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "n17j5lmv",
+              "path": "bxg0iyc",
+              "xml_id": "bxg0iyc"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "b8db9qf",
+              "path": "c1715pp4",
+              "xml_id": "c1715pp4"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "z14m2dho",
+              "path": "c192svec",
+              "xml_id": "c192svec"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d127v77r",
+              "path": "d127v77r_s1_l2_r1",
+              "xml_id": "d127v77r_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d19l6tf4",
+              "path": "d19l6tf4_s1_l2_r1",
+              "xml_id": "d19l6tf4_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d1ofu8ek",
+              "path": "d1ofu8ek_s1_l1_r2",
+              "xml_id": "d1ofu8ek_s1_l1_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d1ofu8ek",
+              "path": "d1ofu8ek_s1_l2_r2",
+              "xml_id": "d1ofu8ek_s1_l2_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d66xpso",
+              "path": "d66xpso_s1_l1_r1",
+              "xml_id": "d66xpso_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d66xpso",
+              "path": "d66xpso_s1_l2_r1",
+              "xml_id": "d66xpso_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d66xpso",
+              "path": "d66xpso_s2_l1_r2",
+              "xml_id": "d66xpso_s2_l1_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d66xpso",
+              "path": "d66xpso_s2_l2_r2",
+              "xml_id": "d66xpso_s2_l2_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "qn9r2av",
+              "path": "daq8e9i",
+              "xml_id": "daq8e9i"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "dx3nmaz",
+              "path": "dx3nmaz_s2_l2_r1",
+              "xml_id": "dx3nmaz_s2_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "hmp7pq6",
+              "path": "hmp7pq6_s1_l2_r1",
+              "xml_id": "hmp7pq6_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "z14m2dho",
+              "path": "jbct8jv",
+              "xml_id": "jbct8jv"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "jfy20ek",
+              "path": "jfy20ek_s1_l2_r1",
+              "xml_id": "jfy20ek_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "kmflu78",
+              "path": "kmflu78_s2_l1_r1",
+              "xml_id": "kmflu78_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "kmflu78",
+              "path": "kmflu78_s2_l1_r2",
+              "xml_id": "kmflu78_s2_l1_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "kmflu78",
+              "path": "kmflu78_s2_l2_r1",
+              "xml_id": "kmflu78_s2_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "kmflu78",
+              "path": "kmflu78_s2_l2_r2",
+              "xml_id": "kmflu78_s2_l2_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "l11vv2c9",
+              "path": "l11vv2c9_s2_l1_r1",
+              "xml_id": "l11vv2c9_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "l11vv2c9",
+              "path": "l11vv2c9_s2_l1_r2",
+              "xml_id": "l11vv2c9_s2_l1_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "l11vv2c9",
+              "path": "l11vv2c9_s2_l2_r1",
+              "xml_id": "l11vv2c9_s2_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "l11vv2c9",
+              "path": "l11vv2c9_s2_l2_r2",
+              "xml_id": "l11vv2c9_s2_l2_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p1xjbou8",
+              "path": "p1xjbou8_s2_l1_r1",
+              "xml_id": "p1xjbou8_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "p1xjbou8",
+              "path": "p1xjbou8_s2_l2_r1",
+              "xml_id": "p1xjbou8_s2_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d8w5tjr",
+              "path": "pfp6wwo",
+              "xml_id": "pfp6wwo"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "qrb47c9",
+              "path": "qrb47c9_s2_l2_r2",
+              "xml_id": "qrb47c9_s2_l2_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "qrb47c9",
+              "path": "qrb47c9_s2_l2_r3",
+              "xml_id": "qrb47c9_s2_l2_r3"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "r12dftyl",
+              "path": "r12dftyl_s1_l1_r2",
+              "xml_id": "r12dftyl_s1_l1_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "r12dftyl",
+              "path": "r12dftyl_s1_l2_r2",
+              "xml_id": "r12dftyl_s1_l2_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "r12dftyl",
+              "path": "r12dftyl_s2_l1_r1",
+              "xml_id": "r12dftyl_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "r12dftyl",
+              "path": "r12dftyl_s2_l2_r1",
+              "xml_id": "r12dftyl_s2_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "qn9r2av",
+              "path": "ramfjla",
+              "xml_id": "ramfjla"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "rl858cd",
+              "path": "rl858cd_s2_l1_r1",
+              "xml_id": "rl858cd_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "sjir50",
+              "path": "sjir50_s2_l1_r1",
+              "xml_id": "sjir50_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "sjir50",
+              "path": "sjir50_s2_l2_r1",
+              "xml_id": "sjir50_s2_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "gxvu65l",
+              "path": "t1ytiaqi",
+              "xml_id": "t1ytiaqi"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "z14m2dho",
+              "path": "tns1fto",
+              "xml_id": "tns1fto"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a15dgyua",
+              "path": "v1tgls29",
+              "xml_id": "v1tgls29"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "vizsuwp",
+              "path": "vizsuwp_s2_l2_r1",
+              "xml_id": "vizsuwp_s2_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "vmppldt",
+              "path": "vmppldt_s2_l1_r1",
+              "xml_id": "vmppldt_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "b8db9qf",
+              "path": "w15e10uy",
+              "xml_id": "w15e10uy"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "w1nj57tp",
+              "path": "w1nj57tp_s2_l1_r1",
+              "xml_id": "w1nj57tp_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "w1nj57tp",
+              "path": "w1nj57tp_s2_l2_r1",
+              "xml_id": "w1nj57tp_s2_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "ashthzb",
+              "path": "x6k77ft",
+              "xml_id": "x6k77ft"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "y1wgl6op",
+              "path": "y1wgl6op_s1_l1_r1",
+              "xml_id": "y1wgl6op_s1_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "y1wgl6op",
+              "path": "y1wgl6op_s1_l1_r2",
+              "xml_id": "y1wgl6op_s1_l1_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "y1wgl6op",
+              "path": "y1wgl6op_s1_l2_r1",
+              "xml_id": "y1wgl6op_s1_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "y1wgl6op",
+              "path": "y1wgl6op_s1_l2_r2",
+              "xml_id": "y1wgl6op_s1_l2_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "y1wgl6op",
+              "path": "y1wgl6op_s2_l1_r1",
+              "xml_id": "y1wgl6op_s2_l1_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "y1wgl6op",
+              "path": "y1wgl6op_s2_l2_r1",
+              "xml_id": "y1wgl6op_s2_l2_r1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "yeqmu0l",
+              "path": "yeqmu0l_s2_l1_r2",
+              "xml_id": "yeqmu0l_s2_l1_r2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "yeqmu0l",
+              "path": "yeqmu0l_s2_l2_r2",
+              "xml_id": "yeqmu0l_s2_l2_r2"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00052"
+    }
+  ],
+  "work_key": "part1_04_ut_re_mi_fa_sol_la"
+}

@@ -1,0 +1,485 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part3_11_veni_redemptor_gentium_corr.mei",
+      "sha256": "767de48df6b850f1c723bcfd6ab5e3e063d8ca9f522295e0a47b03eb14ae28ed",
+      "storage": "tracked"
+    },
+    "stage0_manifest": {
+      "path": "validation/runs/part3_11_veni_redemptor_gentium/stage0/stage0_manifest.json",
+      "sha256": "6bddc6ed9d1ebb7578b1e3135706051e719cca8f14df72bcbf8a6aadcb61d6dc",
+      "storage": "local_only"
+    },
+    "stage3_adjudications": {
+      "path": "validation/runs/part3_11_veni_redemptor_gentium/stage3/stage3_adjudications.json",
+      "sha256": "883cc250ba6592ab88883e9106103f7d45847ad8c85ba9ed14aa8105f00f5086",
+      "storage": "local_only"
+    },
+    "stage3_findings": {
+      "path": "validation/runs/part3_11_veni_redemptor_gentium/stage3/stage3_audit_findings.json",
+      "sha256": "51d062cb6f431a1ec9644eedff3a27e9f1cce39ff7a588189b7bac761199ecaf",
+      "storage": "local_only"
+    },
+    "stage3_patch_plan": {
+      "path": "validation/runs/part3_11_veni_redemptor_gentium/stage3/stage3_patch_plan.json",
+      "sha256": "eeeddc44fddc6bf3aeac0092f669bae24ec2ef086b0272cd949c2df8041fbe00",
+      "storage": "local_only"
+    }
+  },
+  "band1_a2": null,
+  "catalogue": "SSWV 149",
+  "editorial_status": "ai-audited-pending-human-review",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": null,
+  "schema_version": 1,
+  "unit_count": 3,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00211_measure_annotations.xml",
+          "sha256": "bba5407fd00fca739bc50bf07ab2bb55d833bc4edccefc8f6f7c4529a93da65e",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_11_veni_redemptor_gentium/stage0/bundles/bsb00023110_00211_bundles.json",
+          "sha256": "fb0e31c768fc66f1b5f52d26f0b537bb4b6ddc1dd84e4d83dfd2e7b7d4c03f14",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_11_veni_redemptor_gentium/stage0/mei/bsb00023110_00211_stage0.mei",
+          "sha256": "33e228d240284ca1445c1977c757ec78b4e49624cbadd1034352b16b530f2786",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00211_facs_zones.mei",
+          "sha256": "fc6804a5072cf6aaaa96b19b73eedcba2976225ffd7c69ac5af0f9731b92c83d",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00211_stage2.mei",
+          "sha256": "7baa766db5b537ad29ec5162173a21c031688fe79a6c7e68f6a0771035201e5b",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00211_stage2_report.json",
+          "sha256": "768512aec4b86c826656f134f94c061da183798a0ccde22fd673761eb9915b83",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_11_veni_redemptor_gentium/stage3/bsb00023110_00211_stage3.mei",
+          "sha256": "922c8d321655c5115cb876b31603d31cdb4289d34bfb08652383cce1fe6bf134",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 211,
+      "bsb_stem": "bsb00023110_00211",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00211_iter1_edits.json",
+              "sha256": "3ec449f129c4cb0bb23c8281ed2f649ec4511c37ab371c1f4b471f4b3637eb27",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00211_iter1_gate.json",
+              "sha256": "c9452a6afd1e20979eb65d6894f3c9f7abad58874184fb7c443cf6b838797b71",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00211_iter1.mei",
+              "sha256": "7baa766db5b537ad29ec5162173a21c031688fe79a6c7e68f6a0771035201e5b",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00211_iter1_summary.json",
+              "sha256": "3a90c5af987ef6230316dbe0ec03cd4b76fb01e9e86ee8d9f3908d89e1bfab4a",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 28,
+          "proposed_ops_count": 28
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00211"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00212_measure_annotations.xml",
+          "sha256": "db6519ac025f97ec8cff028348328100f23f7022031587cecda597ae3c9c5bb5",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_11_veni_redemptor_gentium/stage0/bundles/bsb00023110_00212_bundles.json",
+          "sha256": "4812a3815eb1c28ade4f1d58936a06e3ed9bb9d0fee7e7ced07250c9209e2e92",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_11_veni_redemptor_gentium/stage0/mei/bsb00023110_00212_stage0.mei",
+          "sha256": "b52a18c26ce64d3da5af7fd76b911e31268cc4105dfc0b2390dac2b947892947",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00212.mei",
+          "sha256": "329129aac426bf967f4a666423a1bb9717de4eda9e11bc9265dd763f197b9c2b",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00212_stage2.mei",
+          "sha256": "cf5d2511ef113c60196420c60039178717bd86f54c05dbcab3cce3c91cabf178",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00212_stage2_report.json",
+          "sha256": "6eee169d6f7127634ef3e0e72a6ad2013c3cd398e06b99becd9dba3bf9e96690",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_11_veni_redemptor_gentium/stage3/bsb00023110_00212_stage3.mei",
+          "sha256": "cb5cffe4875e00744d604e9d5a24a1c68ea2ca00dc2b4b3fd25766605793aaf2",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 212,
+      "bsb_stem": "bsb00023110_00212",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "annot": 1
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00212_iter1_edits.json",
+              "sha256": "ba591556c8987bbecf28d76b2c0148dfc4738e3e99b927659097070fbe640eae",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00212_iter1_gate.json",
+              "sha256": "480cc5fb37d417657c228d6295cb838cd6db8eee8ffcae12a543330e993fd1b9",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00212_iter1.mei",
+              "sha256": "be0772a97340e71cd237bc6fb2148bbf76a733a1985672c119f571a0c95f3605",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00212_iter1_summary.json",
+              "sha256": "19bafc5e20aa59261dffde05c14ce352fc688a8c4e08c655650d355e1d68bb74",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 36,
+          "proposed_ops_count": 36
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00212_iter2_edits.json",
+              "sha256": "b007ca840b00380f0bbf5fdf45fb436db86d478e1916fb6af024e1846aafd5a9",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00212_iter2_gate.json",
+              "sha256": "044dbd51aeb24c352defab4a6617f407d5a5625f85fcf525d1a049d7c43563f9",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00212_iter2.mei",
+              "sha256": "cf5d2511ef113c60196420c60039178717bd86f54c05dbcab3cce3c91cabf178",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00212_iter2_summary.json",
+              "sha256": "f5b2cb958956ca764f24a93c7a5c455a69c60d3c904a09db509beefd5f9d6b15",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 1,
+          "proposed_ops_count": 1
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "m11km6ld",
+                  "path": "annot_kb_41",
+                  "xml_id": "annot_kb_41"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "m11km6ld",
+              "path": "annot_kb_41",
+              "xml_id": "annot_kb_41"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00212"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00213_measure_annotations.xml",
+          "sha256": "6962e09895f3e37c7428fed0f1d92653e18ae2b0b2494ce1a40db10d69e5da1e",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_11_veni_redemptor_gentium/stage0/bundles/bsb00023110_00213_bundles.json",
+          "sha256": "eb9f7b39f1418bb07858aaf9b063424c23be31bec2075b82136d3f5f45eb8db7",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_11_veni_redemptor_gentium/stage0/mei/bsb00023110_00213_stage0.mei",
+          "sha256": "163e9dc64474bd57fcd11b769c74a275dc4d368a52285820d0d74da2b54797a3",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00213_facs_zones.mei",
+          "sha256": "94ce994cd32c4e2b29f080e0367c17675522c1163bff9a44779b0fa4ad55537e",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00213_stage2.mei",
+          "sha256": "12672a2a5141e6bf75be0fedf1dafdc6c6ba43235b8412728939dd11a83a94dc",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00213_stage2_report.json",
+          "sha256": "3720559515ef6152d22907c81cb2f3c9a0f916b343a3319a0849ce2cd95b5754",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_11_veni_redemptor_gentium/stage3/bsb00023110_00213_stage3.mei",
+          "sha256": "53a20f0c9bfb5c75df842010a310a83d60b56c3e85306230973b0623067a37fa",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part3_11_veni_redemptor_gentium/stage3/stage3_ops_bsb00023110_00213.json",
+          "sha256": "cea4ed60a337d4b0a0704ad2ef82639599f532a6366e4b7f25126a9dce480183",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 213,
+      "bsb_stem": "bsb00023110_00213",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "other": 1
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00213_iter1_edits.json",
+              "sha256": "76a7721dbf019b7bb0216ca6d364db99846bd86e239ea8ff223949dc19ec1189",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00213_iter1_gate.json",
+              "sha256": "a5c0761f5fc10d2a91b1434b17b9d4e0ca277aa5e5ff83e618c18bcc0fc6d56d",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00213_iter1.mei",
+              "sha256": "12672a2a5141e6bf75be0fedf1dafdc6c6ba43235b8412728939dd11a83a94dc",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00213_iter1_summary.json",
+              "sha256": "8b6088c9c97063074ea37806dfbd7270eb4ee6bceed2fb1724da263ba8012f55",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 36,
+          "proposed_ops_count": 36
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00213_iter2_edits.json",
+              "sha256": "057bd4b673a1ac7f083e36607a4435dddf79710956e1c849d41fd39567498fd6",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00213_iter2_gate.json",
+              "sha256": "27726c9a0518d681aca7a841044160b54e3dec39c657fb9b5e3a606e51dc4442",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00213_iter2.mei",
+              "sha256": "12672a2a5141e6bf75be0fedf1dafdc6c6ba43235b8412728939dd11a83a94dc",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_11_veni_redemptor_gentium/stage2/bsb00023110_00213_iter2_summary.json",
+              "sha256": "f60e40f23193abaebef4a35e871c5814068b6e20aa02eb3743cfaf89775938e1",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "m_placeholder_bsb00023110_00213_zone_5fd2cb4cdd0547548f",
+          "measure_n": "5",
+          "system": 1,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "g1xms1qi",
+          "measure_n": "20",
+          "system": 4,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "kyiki0o",
+          "measure_n": "40",
+          "system": 8,
+          "verdict": "confirmed"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "major": 2,
+        "minor": 1
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "measure_id": "m_placeholder_bsb00023110_00213_zone_5fd2cb4cdd0547548f",
+            "op": "set_barline",
+            "right": "dbl"
+          },
+          {
+            "measure_id": "g1xms1qi",
+            "op": "set_barline",
+            "right": "dbl"
+          },
+          {
+            "event_id": "kyiki0o_s2_l1_n6",
+            "op": "set_cross_staff",
+            "stem_dir": "up"
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "other": [
+                {
+                  "kind": "removed",
+                  "measure_id": "p1eimz15",
+                  "path": "ed21_dir1",
+                  "xml_id": "ed21_dir1"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 3
+          }
+        },
+        "diffs": {
+          "other": [
+            {
+              "kind": "removed",
+              "measure_id": "p1eimz15",
+              "path": "ed21_dir1",
+              "xml_id": "ed21_dir1"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00213"
+    }
+  ],
+  "work_key": "part3_11_veni_redemptor_gentium"
+}

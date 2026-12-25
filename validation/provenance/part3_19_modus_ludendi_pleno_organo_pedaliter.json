@@ -1,0 +1,299 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part3_19_modus_ludendi_pleno_organo_pedaliter_corr.mei",
+      "sha256": "c1d72e486f217e1ce9b1de5052c68b99f6aac7c64548d71abf9997e04c1c652d",
+      "storage": "tracked"
+    },
+    "stage0_manifest": {
+      "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage0/stage0_manifest.json",
+      "sha256": "aac71b094b96a1ee1d7ebbfc37142892d0b8ca0d74c18a52bd77ec4c912cf54a",
+      "storage": "local_only"
+    },
+    "stage3_adjudications": {
+      "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage3/stage3_adjudications.json",
+      "sha256": "f70e03fecb4e4cee0d9de6e6d3b83dfe6885be41d534cbf03c6ce1d76e70c7d5",
+      "storage": "local_only"
+    },
+    "stage3_findings": {
+      "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage3/stage3_audit_findings.json",
+      "sha256": "d059a39a0a6ca173270a8d00afca73b3ffdc9f726922d8b7935953ab5ccd4e48",
+      "storage": "local_only"
+    },
+    "stage3_patch_plan": {
+      "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage3/stage3_patch_plan.json",
+      "sha256": "e3a061b0a33981d84331951b815eeb12f8275bb15384251c410209003e621b3c",
+      "storage": "local_only"
+    }
+  },
+  "band1_a2": null,
+  "catalogue": "SSWV 157",
+  "editorial_status": "ai-audited-pending-human-review",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": null,
+  "schema_version": 1,
+  "unit_count": 1,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00242_measure_annotations.xml",
+          "sha256": "3c375ed278bef050d01dc8f9ec662266762b693f0272e7b4b7f00dd2ef8a3e42",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage0/bundles/bsb00023110_00242_bundles.json",
+          "sha256": "3a11179baab5f633e6bd552e054c1385fdb533375f2080780d8c82be77bba2f8",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage0/mei/bsb00023110_00242_stage0.mei",
+          "sha256": "c08fa142ca511a3fe227f13bbd664602b082def69f32d7704cab972633560b6c",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00242_facs_zones.mei",
+          "sha256": "3abab551bc8fbad9162144faead9f37cc2e0343e1b92bebfbb80c07571f7505f",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage2/bsb00023110_00242_stage2.mei",
+          "sha256": "02a7a7f91842e9e1393a08c4e10902aae233f83147a968f83fbd3378bc75557c",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage2/bsb00023110_00242_stage2_report.json",
+          "sha256": "0f3513af33194b00c0e6c351d41c984ce60b8af36d1094f8b2057f54f40d7158",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage3/bsb00023110_00242_stage3.mei",
+          "sha256": "1a2a0188ffe65f218483acd368d3ff4d191cacbe89bb280f7411cef55c65368f",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage3/stage3_ops_bsb00023110_00242.json",
+          "sha256": "b868f721d90f236bcb4a8ce579b2ee435e07b0bd8d04add9313c17f037ffb593",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 242,
+      "bsb_stem": "bsb00023110_00242",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "kind": "stage3_ops_file_diverges_from_plan",
+          "plan_ops_count": 0,
+          "standalone_ops_count": 2
+        },
+        {
+          "diff_counts": {
+            "annot": 1
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage2/bsb00023110_00242_iter1_edits.json",
+              "sha256": "8fc429d3f7e6373851e0dd81b0e8a60f9885df882252274e4827cb0ae4fa84df",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage2/bsb00023110_00242_iter1_gate.json",
+              "sha256": "c618dcd3664a93cfdaa8aacc126e91f72b0332d208527470c8bc7151d03a8782",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage2/bsb00023110_00242_iter1.mei",
+              "sha256": "04bf11f713ddd73b3d5deaef8e8f4cd6dee284a3b95e6cc1740e0f1dc17da753",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage2/bsb00023110_00242_iter1_summary.json",
+              "sha256": "028740e28ad45461946064543338d6c6537a0bbc2310288e94dc0097e61e3f80",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 32,
+          "proposed_ops_count": 32
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage2/bsb00023110_00242_iter2_edits.json",
+              "sha256": "9ddede5f20226a95608d1186b2981e16de8cd7026b66127383fa054634cc2360",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage2/bsb00023110_00242_iter2_gate.json",
+              "sha256": "a438bb49a388abe5fc83766266506dc1c2c50bc65826aed9808599f3b8be4732",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage2/bsb00023110_00242_iter2.mei",
+              "sha256": "02a7a7f91842e9e1393a08c4e10902aae233f83147a968f83fbd3378bc75557c",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage2/bsb00023110_00242_iter2_summary.json",
+              "sha256": "855862c9b9235aef669a5fd986fb372beb8a100a32af169a15dfa3a08b1039c7",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter2",
+          "ops_applied": 1,
+          "proposed_ops_count": 1
+        },
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage2/bsb00023110_00242_iter3_edits.json",
+              "sha256": "747f6bf9af2c3cebf132972ad44e849110cc55d6a561b1d8c371cae33854daac",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage2/bsb00023110_00242_iter3_gate.json",
+              "sha256": "5316a34532e4e4a5ecefcd503c44adebe7ed4e9afe28617478535b70012c19a3",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage2/bsb00023110_00242_iter3.mei",
+              "sha256": "02a7a7f91842e9e1393a08c4e10902aae233f83147a968f83fbd3378bc75557c",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part3_19_modus_ludendi_pleno_organo_pedaliter/stage2/bsb00023110_00242_iter3_summary.json",
+              "sha256": "732ec01c74e6c0059a2170df2924766ad0a3f725f80782d3be56fbac38354ab7",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter3",
+          "ops_applied": 0,
+          "proposed_ops_count": 0
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "medium",
+          "measure_id": "k152st0q",
+          "measure_n": "20",
+          "system": 4,
+          "verdict": "needs_coordinator_review"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "critical": 1
+      },
+      "stage3_ops": {
+        "planned": [],
+        "standalone": [
+          {
+            "accid": "s",
+            "note_id": "k152st0q_s3_l1_n1",
+            "op": "set_accid"
+          },
+          {
+            "accid": null,
+            "note_id": "k152st0q_s3_l2_n1",
+            "oct": 2,
+            "op": "set_pitch",
+            "pname": "a"
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "x1mv46gi",
+                  "path": "annot_p242_m1_subtitle",
+                  "xml_id": "annot_p242_m1_subtitle"
+                }
+              ],
+              "note": [
+                {
+                  "fields": [
+                    "attributes",
+                    "text"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "k152st0q",
+                  "path": "k152st0q_s3_l2_n1",
+                  "xml_id": "k152st0q_s3_l2_n1"
+                }
+              ],
+              "other": [
+                {
+                  "kind": "added",
+                  "measure_id": "k152st0q",
+                  "path": "ed1_a1",
+                  "xml_id": "ed1_a1"
+                },
+                {
+                  "kind": "removed",
+                  "measure_id": "k152st0q",
+                  "path": "k152st0q_s3_l2_a1",
+                  "xml_id": "k152st0q_s3_l2_a1"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          },
+          "standalone": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "x1mv46gi",
+                  "path": "annot_p242_m1_subtitle",
+                  "xml_id": "annot_p242_m1_subtitle"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 2
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "x1mv46gi",
+              "path": "annot_p242_m1_subtitle",
+              "xml_id": "annot_p242_m1_subtitle"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00242"
+    }
+  ],
+  "work_key": "part3_19_modus_ludendi_pleno_organo_pedaliter"
+}

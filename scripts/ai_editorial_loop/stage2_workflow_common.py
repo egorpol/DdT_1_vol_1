@@ -5,12 +5,21 @@ system `python3`) and `.venv/bin/python` pytest suites can both import this modu
 """
 from __future__ import annotations
 
+import inspect
 import json
 import os
 import subprocess
-import uuid
 from pathlib import Path
 from typing import Any
+
+from edition_pipeline.exceptions import ReceiptVerificationError
+from edition_pipeline.fingerprints import sha256_file, sha256_json, sha256_text
+from edition_pipeline.receipts import (
+    REPO_ROOT, atomic_write_bytes, atomic_write_json, build_stage2_receipt,
+    inspect_legacy_stage2_unit, verify_stage2_receipt, verify_stage2_round_receipt, write_receipt,
+)
+
+STAGE2_WORKFLOW_VERSION = "1"
 
 SYSTEM_REPAIR_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -368,36 +377,64 @@ def compute_next_round_systems(
     return next_active, noop_stopped
 
 
-def is_unit_already_converged(out_dir: Path, unit_stem: str) -> dict[str, Any] | None:
-    """Return existing Stage 2 report if this unit already completed (clean or gate-passed noop_stop)."""
+def stage2_context_fingerprints(
+    stage0_mei: Path, model: str, *, root: Path = REPO_ROOT,
+    manifest_path: Path | None = None, bundles_path: Path | None = None,
+    soft_lint_max_verify_rounds: int = 1,
+) -> dict[str, str]:
+    return {
+        "input_sha256": sha256_file(root / stage0_mei),
+        "prompt_sha256": sha256_json({
+            "instructions": sha256_text(STANDING_INSTRUCTIONS),
+            "round1": sha256_text(inspect.getsource(build_round1_prompt)),
+            "retry": sha256_text(inspect.getsource(build_retry_prompt)),
+        }),
+        "schema_sha256": sha256_json(SYSTEM_REPAIR_SCHEMA),
+        "model": model,
+        "workflow_version": STAGE2_WORKFLOW_VERSION,
+        "options_sha256": sha256_json({
+            "manifest_sha256": sha256_file(root / manifest_path) if manifest_path else None,
+            "bundles_sha256": sha256_file(root / bundles_path) if bundles_path else None,
+            "soft_lint_max_verify_rounds": soft_lint_max_verify_rounds,
+        }),
+    }
+
+
+def is_unit_already_converged(
+    out_dir: Path, unit_stem: str, *, root: Path = REPO_ROOT,
+    stage0_mei: Path | None = None, model: str | None = None,
+    expected_context: dict[str, str] | None = None, allow_legacy_without_receipt: bool = False,
+) -> dict[str, Any] | None:
+    """Return a completed report only after checking its live receipt or explicit legacy evidence."""
+    out_dir = Path(out_dir).absolute()
     report_path = out_dir / f"{unit_stem}_stage2_report.json"
-    if not report_path.is_file():
-        return None
+    receipt_path = out_dir / f"{unit_stem}_stage2_receipt.json"
     try:
-        report = json.loads(report_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return None
-    final_mei = Path(report.get("final_mei") or "")
-    canonical_mei = out_dir / f"{unit_stem}_stage2.mei"
-    gate_passed = bool((report.get("final_summary") or {}).get("gate_passed"))
-    done = (
-        report.get("converged") is True
-        or report.get("completed") is True
-        or (report.get("stopped_reason") == "noop_stop" and gate_passed)
-    )
-    if done and (final_mei.is_file() or canonical_mei.is_file()):
-        if not final_mei.is_file() and canonical_mei.is_file():
-            report = dict(report)
-            report["final_mei"] = str(canonical_mei)
+        if receipt_path.exists() or receipt_path.is_symlink():
+            context = dict(expected_context or {})
+            if stage0_mei is not None:
+                current_hash = sha256_file(root / stage0_mei)
+                if context.setdefault("input_sha256", current_hash) != current_hash:
+                    return None
+            if model is not None and context.setdefault("model", model) != model:
+                return None
+            verify_stage2_receipt(
+                receipt_path, root=root, unit_id=unit_stem, expected_stage0_mei=stage0_mei,
+                **{f"expected_{key}": value for key, value in context.items()},
+            )
+        elif allow_legacy_without_receipt:
+            inspected = inspect_legacy_stage2_unit(out_dir, unit_stem, root=root)
+            if not inspected["completed"] or any(
+                gap["kind"] != "missing_stage2_receipt" for gap in inspected["legacy_gaps"]
+            ):
+                return None
+        else:
+            return None
+        report = json.loads(report_path.read_bytes())
+        report["final_mei"] = str(out_dir / f"{unit_stem}_stage2.mei")
         return report
-    return None
-
-
-def _atomic_write_text(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
-    tmp.write_text(text, encoding="utf-8")
-    os.replace(tmp, path)
+    except (OSError, ValueError, ReceiptVerificationError, TypeError):
+        return None
 
 
 def run_apply_and_gate(
@@ -417,7 +454,9 @@ def run_apply_and_gate(
 ) -> tuple[dict[str, Any], Path]:
     """Run scripts/stage2_apply_and_gate.py for one round and return (summary_dict, summary_path)."""
     edits_path = out_dir / f"{unit_stem}_{round_label}_edits.json"
-    _atomic_write_text(edits_path, json.dumps(edits_by_sys, indent=2, ensure_ascii=False) + "\n")
+    (out_dir / f"{unit_stem}_stage2_receipt.json").unlink(missing_ok=True)
+    (out_dir / f"{unit_stem}_{round_label}_receipt.json").unlink(missing_ok=True)
+    atomic_write_json(edits_path, edits_by_sys)
     out_mei = out_dir / f"{unit_stem}_{round_label}.mei"
     cmd = [
         python_bin,
@@ -531,11 +570,16 @@ def finalize_page_stage2(
     last_summary: dict[str, Any] | None,
     active_systems: list[int],
     noop_stopped_systems: set[int] | list[int],
+    stage0_mei: Path,
+    model: str,
+    root: Path = REPO_ROOT,
+    expected_context: dict[str, str] | None = None,
     position_check: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Write canonical {unit_stem}_stage2.mei and {unit_stem}_stage2_report.json."""
-    final_mei = out_dir / f"{unit_stem}_stage2.mei"
-    _atomic_write_text(final_mei, current_mei.read_text(encoding="utf-8"))
+    """Commit the unit report and mark completed and incomplete MEIs distinctly."""
+    out_dir = out_dir.absolute()
+    receipt_path = out_dir / f"{unit_stem}_stage2_receipt.json"
+    receipt_path.unlink(missing_ok=True)
 
     gate_passed = bool(last_summary and last_summary.get("gate_passed"))
     remaining_raw = list((last_summary or {}).get("systems_needing_retry") or [])
@@ -545,12 +589,25 @@ def finalize_page_stage2(
 
     if converged:
         stopped_reason = "clean"
-    elif completed and noop_list:
+    elif completed:
         stopped_reason = "noop_stop"
     elif len(active_systems) == 0 and not gate_passed:
         stopped_reason = "page_blocking_error"
     else:
         stopped_reason = "max_rounds"
+
+    canonical_mei = out_dir / f"{unit_stem}_stage2.mei"
+    incomplete_mei = out_dir / f"{unit_stem}_stage2_incomplete.mei"
+    final_mei, stale_mei = (canonical_mei, incomplete_mei) if completed else (incomplete_mei, canonical_mei)
+    if current_mei.absolute() == stale_mei:
+        try:
+            data = current_mei.read_bytes()
+        finally:
+            stale_mei.unlink(missing_ok=True)
+    else:
+        stale_mei.unlink(missing_ok=True)
+        data = current_mei.read_bytes()
+    atomic_write_bytes(final_mei, data)
 
     final_report = {
         "bsb_stem": bsb_stem,
@@ -568,7 +625,37 @@ def finalize_page_stage2(
     if position_check is not None:
         final_report["position_check"] = position_check
     report_path = out_dir / f"{unit_stem}_stage2_report.json"
-    _atomic_write_text(report_path, json.dumps(final_report, indent=2, ensure_ascii=False) + "\n")
+    atomic_write_json(report_path, final_report)
+    context = expected_context if expected_context is not None else stage2_context_fingerprints(stage0_mei, model, root=root)
+    if context["input_sha256"] != sha256_file(root / stage0_mei) or context["model"] != model:
+        raise ReceiptVerificationError(f"Stage 2 input or model changed during repair: {unit_stem}")
+    artifacts = {"input": root / stage0_mei, "output": final_mei, "report": report_path}
+    if last_summary is not None:
+        artifacts["gate"] = Path(last_summary["gate_json"])
+    if position_check and position_check.get("flags_json"):
+        artifacts["position_flags"] = Path(position_check["flags_json"])
+    status = {
+        "clean": "verified", "noop_stop": "completed_with_review",
+        "max_rounds": "incomplete", "page_blocking_error": "failed",
+    }[stopped_reason]
+    round_paths = []
+    previous_hash = context["input_sha256"]
+    for index, summary in enumerate(history, start=1):
+        label = f"iter{index}"
+        round_path = out_dir / f"{unit_stem}_{label}_receipt.json"
+        recorded = verify_stage2_round_receipt(round_path, root=root)
+        if (recorded["unit_id"] != unit_stem or recorded["round_label"] != label
+                or recorded["input_sha256"] != previous_hash
+                or json.loads((root / recorded["artifacts"]["summary"]["path"]).read_bytes()) != summary):
+            raise ReceiptVerificationError(f"Stage 2 round does not match workflow history: {round_path}")
+        round_paths.append(round_path)
+        previous_hash = recorded["output_sha256"]
+    if previous_hash != sha256_file(final_mei) or (history and last_summary != history[-1]):
+        raise ReceiptVerificationError(f"Stage 2 final output or summary differs from round history: {unit_stem}")
+    receipt = build_stage2_receipt(
+        unit_id=unit_stem, artifacts=artifacts, status=status, root=root, context=context, rounds=round_paths,
+    )
+    write_receipt(receipt_path, receipt)
     return final_report
 
 

@@ -19,9 +19,15 @@ crops alongside the Stage-2 DSL, returning strictly schema-validated findings JS
 import json
 import math
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(WORKSPACES[0])
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+
+from edition_pipeline.fingerprints import sha256_file, sha256_json, sha256_text
+from edition_pipeline.receipts import atomic_write_json, build_stage3a_receipt, write_receipt
 
 STAGE3_DIR = ROOT / args["stage3_dir"]
 PAGES = [int(p) for p in args.get("pages", [])]
@@ -232,13 +238,18 @@ phase(f"Stage 3 Parallel Adversarial Visual Audit ({len(SLICES)} slice(s))")
 log("Slices: " + ", ".join(sl["label"] for sl in SLICES))
 
 
-async def audit_slice(sl: dict) -> dict:
+def packet_for(sl: dict) -> Path:
+    unit = sl.get("unit")
+    return STAGE3_DIR / (f"stage3_audit_packet_{unit}.md" if unit else f"stage3_audit_packet_{sl['page']:05d}.md")
+
+
+def audit_prompt(sl: dict) -> str:
     page = sl["page"]
     unit = sl.get("unit")
     stem = unit or f"bsb00023110_{page:05d}"
-    packet_path = STAGE3_DIR / (f"stage3_audit_packet_{unit}.md" if unit else f"stage3_audit_packet_{page:05d}.md")
+    packet_path = packet_for(sl)
     slice_md = extract_systems_from_packet(packet_path.read_text(encoding="utf-8"), sl["systems"])
-    prompt = (
+    return (
         f"{SYSTEM_INSTRUCTIONS}\n\n"
         f"Perform a thorough adversarial Stage 3 visual audit of {stem} "
         f"(printed p. {sl['printed_page']}, Systems {sl['systems'][0]}–{sl['systems'][-1]}).\n\n"
@@ -246,18 +257,38 @@ async def audit_slice(sl: dict) -> dict:
         f"compare against the Stage-2 Verovio renders and DSL, and return strict JSON via `finish`.\n\n"
         f"{slice_md}"
     )
+
+
+receipt_path = STAGE3_DIR / "stage3a_audit_receipt.json"
+receipt_path.unlink(missing_ok=True)
+packet_paths = sorted({packet_for(sl) for sl in SLICES})
+packet_hashes = {path: sha256_file(path) for path in packet_paths}
+prompts = [audit_prompt(sl) for sl in SLICES]
+
+
+async def audit_slice(index: int) -> dict:
+    sl = SLICES[index]
     return await agent(
-        prompt,
+        prompts[index],
         schema=AUDIT_SCHEMA,
         role=f"Stage 3 Auditor ({sl['label']})",
         model=MODEL,
     )
 
 
-results = await parallel(SLICES, audit_slice)
+results = await parallel(list(range(len(SLICES))), audit_slice)
 
 out_path = STAGE3_DIR / OUT_FILENAME
-out_path.write_text(json.dumps(results, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+atomic_write_json(out_path, results)
+if any(sha256_file(path) != digest for path, digest in packet_hashes.items()):
+    raise RuntimeError("Stage 3a audit packets changed during review")
+receipt = build_stage3a_receipt(
+    root=ROOT,
+    artifacts={"findings": out_path, **{path.stem: path for path in packet_paths}},
+    context={"model": MODEL, "schema_sha256": sha256_json(AUDIT_SCHEMA),
+             "prompt_sha256": sha256_json([sha256_text(prompt) for prompt in prompts])},
+)
+write_receipt(receipt_path, receipt)
 
 total_bars = 0
 total_findings = 0

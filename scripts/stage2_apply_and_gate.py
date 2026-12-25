@@ -22,6 +22,9 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+from edition_pipeline.fingerprints import sha256_file, sha256_json
+from edition_pipeline.receipts import atomic_write_json, build_stage2_round_receipt, write_receipt
+
 from ai_editorial_loop.aligner import MERGED_DURATION_RATIO, iter_metered_measures, measure_duration
 from ai_editorial_loop.context_bundle import build_page_system_bundles
 from ai_editorial_loop.dsl import DSLSyntaxError, MEI, XML_ID, mei_measure_to_dsl
@@ -359,13 +362,21 @@ def main() -> int:
     staff_roles = page_rec.get("staff_roles")
     system_offset = int(page_rec.get("system_offset", 0))
 
-    base_mei = Path(args.base_mei).resolve()
-    out_mei = Path(args.out_mei).resolve()
-    out_dir = Path(args.out_dir).resolve()
+    base_mei = Path(args.base_mei).absolute()
+    out_mei = Path(args.out_mei).absolute()
+    out_dir = Path(args.out_dir).absolute()
     out_dir.mkdir(parents=True, exist_ok=True)
     render_dir = out_dir / f"crops_{args.round_label}"
 
-    system_edits_raw = json.loads(Path(args.system_edits_json).read_text(encoding="utf-8"))
+    if base_mei.resolve() == out_mei.resolve():
+        ap.error("Stage 2 round requires separate input and output MEIs")
+    receipt_path = out_dir / f"{unit_stem}_{args.round_label}_receipt.json"
+    receipt_path.unlink(missing_ok=True)
+    (out_dir / f"{unit_stem}_stage2_receipt.json").unlink(missing_ok=True)
+    edits_path = Path(args.system_edits_json).absolute()
+    input_sha256 = sha256_file(base_mei)
+    edits_sha256 = sha256_file(edits_path)
+    system_edits_raw = json.loads(edits_path.read_bytes())
     base_root = ET.fromstring(base_mei.read_text(encoding="utf-8").encode("utf-8"))
 
     # Step 1: Validate each system's op batch independently so one bad system doesn't break others.
@@ -406,6 +417,7 @@ def main() -> int:
     # Step 3: Run deterministic gate + render updated Verovio PNG system/measure crops.
     gate_report = run_deterministic_gate(
         out_mei,
+        schematron_cache_dir=out_dir / ".schematron_cache",
         staff_roles=staff_roles,
         page_mode=True,
         expected_pages=1,
@@ -478,7 +490,20 @@ def main() -> int:
     camat_warnings = [w for w in gate_report.get("warnings", []) if w.get("stage") == "camat_consistency"]
     lint_warnings = [w for w in gate_report.get("warnings", []) if w.get("stage") == "musical_lint"]
 
+    accepted_ops_path = out_dir / f"{unit_stem}_{args.round_label}_accepted_ops.json"
+    atomic_write_json(accepted_ops_path, valid_ops)
+    if input_sha256 != sha256_file(base_mei) or edits_sha256 != sha256_file(edits_path):
+        raise RuntimeError(f"Stage 2 round inputs changed: {unit_stem} {args.round_label}")
+    fingerprints = {
+        "input_sha256": input_sha256,
+        "edits_sha256": edits_sha256,
+        "accepted_ops_count": len(valid_ops),
+        "accepted_ops_sha256": sha256_json(valid_ops),
+        "output_sha256": sha256_file(out_mei),
+        "gate_report_sha256": sha256_file(gate_path),
+    }
     summary = {
+        **fingerprints,
         "bsb_stem": bsb_stem,
         "unit_id": unit_stem,
         "round_label": args.round_label,
@@ -508,7 +533,15 @@ def main() -> int:
         "retry_reasons": retry_reasons,
     }
     summary_path = out_dir / f"{unit_stem}_{args.round_label}_summary.json"
-    summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    atomic_write_json(summary_path, summary)
+    receipt = build_stage2_round_receipt(
+        unit_id=unit_stem, round_label=args.round_label, root=SCRIPTS_DIR.parent,
+        status="verified" if gate_report["passed"] else "failed",
+        artifacts={"input": base_mei, "edits": edits_path, "accepted_ops": accepted_ops_path,
+                   "output": out_mei, "gate": gate_path, "summary": summary_path, "bundles": bundles_path},
+        **fingerprints,
+    )
+    write_receipt(receipt_path, receipt)
     print(json.dumps(summary, indent=2, ensure_ascii=False))
     return 0
 

@@ -1,0 +1,1432 @@
+{
+  "artifacts": {
+    "published_mei": {
+      "path": "01_scheidt_tabulatura_nova_final/part2_07_christe_qui_lux_es_et_dies_corr.mei",
+      "sha256": "1fdbc20d93b934fe7eb9c7317234ffd35d4b7999c9548676d2e4432890d548af",
+      "storage": "tracked"
+    },
+    "stage0_manifest": {
+      "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage0/stage0_manifest.json",
+      "sha256": "fd27940f19d28f01fbf059ac8425a860855e4b174d2fe1eed3a7f6da666d4fba",
+      "storage": "local_only"
+    },
+    "stage3_adjudications": {
+      "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage3/stage3_adjudications.json",
+      "sha256": "cfc1b723d89a4e9e9c49ca3f4ba82c268bb7d692ba2553c944d08a4d8b1b06f0",
+      "storage": "local_only"
+    },
+    "stage3_findings": {
+      "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage3/stage3_audit_findings.json",
+      "sha256": "f49c48afbe9ab57fda3ba8b35ece7396d7da81a33e01b2d3b1568b866eb65cf9",
+      "storage": "local_only"
+    },
+    "stage3_patch_plan": {
+      "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage3/stage3_patch_plan.json",
+      "sha256": "d78b5b8aed0de5d61ab59ea117950d7c947ef6cc1ee63007b28eb47bbdecf3df",
+      "storage": "local_only"
+    }
+  },
+  "band1_a2": null,
+  "catalogue": "SSWV 133",
+  "editorial_status": "ai-audited-pending-human-review",
+  "ledger_entries": [],
+  "ledger_head_sha256": null,
+  "legacy_gaps": [
+    {
+      "kind": "missing_stage3a_receipt"
+    },
+    {
+      "kind": "missing_stage3b_receipt"
+    },
+    {
+      "kind": "missing_editorial_ledger"
+    }
+  ],
+  "provenance_tier": "legacy_with_recorded_gaps",
+  "review": null,
+  "schema_version": 1,
+  "unit_count": 6,
+  "units": [
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00140_measure_annotations.xml",
+          "sha256": "c2fb5d1b3cff1d01e9846e547fe877e23f8372e064ac35a4c005f1e84a31539e",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage0/bundles/bsb00023110_00140_bundles.json",
+          "sha256": "17d6a255b7b15292dd14464f2dd3b36a7cb9792eee70fd3cb9d9a8d7f16d3822",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage0/mei/bsb00023110_00140_stage0.mei",
+          "sha256": "456835939a95e31f39b0a413d0e493f9da0a9d32f19413cec1a1c1ba1553e0c8",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00140_facs_zones.mei",
+          "sha256": "2ea221a3fbba02f0a9f414850727de039e7eebd027e140118b4f7dd5cbbe918c",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00140_stage2.mei",
+          "sha256": "f1f57b43f226b0e52630dc224a275fc9fd07071abe8d525bb51f6d04fed09321",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00140_stage2_report.json",
+          "sha256": "a09dfd34f2ea794a5d1910e4f6b5f3481a15566b4caeebcbc267ffc893011a57",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage3/bsb00023110_00140_stage3.mei",
+          "sha256": "9a10c798617ad1800903c53a487fd21d85f3022bf1cba11918c03f96b3e96264",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 140,
+      "bsb_stem": "bsb00023110_00140",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00140_iter1_edits.json",
+              "sha256": "b6644f1eb7156a919d379c53b546faa79b13770b8f7596265964ae686aff452c",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00140_iter1_gate.json",
+              "sha256": "2561307486bb309737f47b5e7529bd7a99795c79b2083d991edc371bc8873296",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00140_iter1.mei",
+              "sha256": "f1f57b43f226b0e52630dc224a275fc9fd07071abe8d525bb51f6d04fed09321",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00140_iter1_summary.json",
+              "sha256": "c16f18d67241af021b9f67045cbc1249f33cedf01b892050b8eb9ab970266ebb",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 36,
+          "proposed_ops_count": 36
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "j158o07a",
+          "measure_n": "60",
+          "system": 7,
+          "verdict": "editorial_note"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "major": 1
+      },
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00140"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00141_measure_annotations.xml",
+          "sha256": "25b9b4fe42ff09832fda5f0ecfadaa096e6b3318ed0021faaa343038a5b1b6ad",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage0/bundles/bsb00023110_00141_bundles.json",
+          "sha256": "22498f735f835b3592a5d61b52b8a8d54af80821de6de958dd39da4c8a86cdd1",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage0/mei/bsb00023110_00141_stage0.mei",
+          "sha256": "faa233851b1c62c4274832d65a0a6cb9a929372a9be264f3600013122d7bbf3f",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00141_facs_zones.mei",
+          "sha256": "059eee7c42bca14cd74f55f8d522af411c570471d307bb95b4daa8acd5eafd83",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00141_stage2.mei",
+          "sha256": "f6e4594c73fe1a41d376aea4b7c7d9510921aec933d67279e9e6ab1b0a9ede0c",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00141_stage2_report.json",
+          "sha256": "e3783aea275acba6e22ce514a1f5cdc7e91193cb0c9534c56457a199391e216d",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage3/bsb00023110_00141_stage3.mei",
+          "sha256": "87a9b0314eccdd51dd2b29e7918b17877f7f42edcb3e3eb218cbd2cfe34a67b9",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 141,
+      "bsb_stem": "bsb00023110_00141",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00141_iter1_edits.json",
+              "sha256": "db321a5b71f264418babcd3a085f038cee6f0df217e9afab77a8bed3599ae668",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00141_iter1_gate.json",
+              "sha256": "209e624c402f052fdce3285d285889740b0b81ff5287964d185994874b65af0b",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00141_iter1.mei",
+              "sha256": "f6e4594c73fe1a41d376aea4b7c7d9510921aec933d67279e9e6ab1b0a9ede0c",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00141_iter1_summary.json",
+              "sha256": "73a94cbbfa6409bd09a51e06f1975c50a6dc19e17df1c51a98c2b3d172b00cf7",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 47,
+          "proposed_ops_count": 47
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00141"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00142_measure_annotations.xml",
+          "sha256": "517e1836fafa2cb05b22f44067fd2514a57959835b256b252a065c90d0b8699b",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage0/bundles/bsb00023110_00142_bundles.json",
+          "sha256": "a2463a374db6543cb0b7f90256d926ca3c7a2f8524c6333aa554727a1816ca9a",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage0/mei/bsb00023110_00142_stage0.mei",
+          "sha256": "f8e182bb41132cd99b112cbd761e44fbd4f6e8d4e7269701dd1f85988964d6ec",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00142_facs_zones.mei",
+          "sha256": "4d5641d817aeb82387e8d9a52159dee6b2cc1e681207bfdef921359f44655c51",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00142_stage2.mei",
+          "sha256": "18d5c4ddd2e7a7d766fa1700a13982aa03a539cfd01f449c5d552d16662cb42d",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00142_stage2_report.json",
+          "sha256": "35025f77852505339a97ecd09f0f90051b3c37734e21eeaacfd1ab0eaf6532eb",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage3/bsb00023110_00142_stage3.mei",
+          "sha256": "9d239d146168ce079528857563f594a091832263409aafcdda6dbdc587292de3",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 142,
+      "bsb_stem": "bsb00023110_00142",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00142_iter1_edits.json",
+              "sha256": "2b1db43b8fea6a227143ee139b561603ed9e49b7e98c1ac01f6ae5d4ed008f51",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00142_iter1_gate.json",
+              "sha256": "c7370cbb775ee34d16131b024ae169071ea294fe8849175990cd6eb2811226f0",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00142_iter1.mei",
+              "sha256": "18d5c4ddd2e7a7d766fa1700a13982aa03a539cfd01f449c5d552d16662cb42d",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00142_iter1_summary.json",
+              "sha256": "4d5c0f14627868aba720b5b6b8905938dcb2e6551c4f5afcbecea3175bb76d9b",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 27,
+          "proposed_ops_count": 27
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {},
+            "matched": true,
+            "ops_count": 0
+          }
+        },
+        "diffs": {},
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00142"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00143_measure_annotations.xml",
+          "sha256": "9233020b385f8b87c270d2d37133521ec2c881d48f939ba2bb3d79842a6a560e",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage0/bundles/bsb00023110_00143_bundles.json",
+          "sha256": "d5978715a34b6621aa173f68477ba3d4c1cd1be96b684f27688167076affa0be",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage0/mei/bsb00023110_00143_stage0.mei",
+          "sha256": "d784aa30b296d9618db9d95fe6323eb838822cbfb21186bd3423cfb9b210677e",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00143_facs_zones.mei",
+          "sha256": "f323b74741dd789aa028d5b475c2ed3f9fee5c45aee0c98c1fe827e11e91fe7a",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00143_stage2.mei",
+          "sha256": "11c8c824c49e39cb6646316b0d676052df519048f00a439ad43e4a61b8ac2bcc",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00143_stage2_report.json",
+          "sha256": "60aa650035c0c90c7a3832d0282a25f873ac2b617df7f148fb2cc678cd8dcabf",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage3/bsb00023110_00143_stage3.mei",
+          "sha256": "4990d27ab71df301e97f68e21df8c27fe3a6f4a7aecfd6db5f8342760a0799a9",
+          "storage": "local_only"
+        },
+        "stage3_ops": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage3/stage3_ops_bsb00023110_00143.json",
+          "sha256": "9c4df1facd90111f6d7c81188334ac8b906c43d6e4e34eb863478c43ff80ef5e",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 143,
+      "bsb_stem": "bsb00023110_00143",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "note": 4
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00143_iter1_edits.json",
+              "sha256": "663b97a6e3608d1277fe1dc405e5c4c1d1c567a0d1c0f01033c75de9aa733559",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00143_iter1_gate.json",
+              "sha256": "083b7178ece645db1ec351d310d334fba8a7a0277eb22f1d2336f79dac198a04",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00143_iter1.mei",
+              "sha256": "11c8c824c49e39cb6646316b0d676052df519048f00a439ad43e4a61b8ac2bcc",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00143_iter1_summary.json",
+              "sha256": "bc0517ecbbc43532bbc692c390cf0b418fc3433208427b06388cb13537e3b724",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 27,
+          "proposed_ops_count": 27
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "xh5xk65",
+          "measure_n": "15",
+          "system": 3,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "b4h7m2x",
+          "measure_n": "16",
+          "system": 3,
+          "verdict": "confirmed"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "s11cpknk",
+          "measure_n": "20",
+          "system": 4,
+          "verdict": "needs_coordinator_review"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "xetmids",
+          "measure_n": "24",
+          "system": 5,
+          "verdict": "needs_coordinator_review"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "minor": 4
+      },
+      "stage3_ops": {
+        "planned": [
+          {
+            "dsl": "[e4:8 f4:16 g4:16] [a4:8 g4:8] [f4:8 a4:16 b4:16] [c5:8:up a4:8:up]",
+            "layer_n": "1",
+            "measure_id": "xh5xk65",
+            "op": "replace_layer_dsl",
+            "staff_n": "1"
+          },
+          {
+            "dsl": "[g4:8:up d5:16:up c5:16:up] [b4:8 a4:16 g4:16] [f#4:8 g4:16 f4:16] [g4:16 f4:16 e4:16 f4:16]",
+            "layer_n": "1",
+            "measure_id": "b4h7m2x",
+            "op": "replace_layer_dsl",
+            "staff_n": "1"
+          }
+        ]
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "note": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "s11cpknk",
+                  "path": "s11cpknk_s2_l1_n12",
+                  "xml_id": "s11cpknk_s2_l1_n12"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "s11cpknk",
+                  "path": "s11cpknk_s2_l1_n20",
+                  "xml_id": "s11cpknk_s2_l1_n20"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "xetmids",
+                  "path": "xetmids_s1_l1_n12",
+                  "xml_id": "xetmids_s1_l1_n12"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "xetmids",
+                  "path": "xetmids_s1_l1_n20",
+                  "xml_id": "xetmids_s1_l1_n20"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 2
+          }
+        },
+        "diffs": {
+          "note": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "s11cpknk",
+              "path": "s11cpknk_s2_l1_n12",
+              "xml_id": "s11cpknk_s2_l1_n12"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "s11cpknk",
+              "path": "s11cpknk_s2_l1_n20",
+              "xml_id": "s11cpknk_s2_l1_n20"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "xetmids",
+              "path": "xetmids_s1_l1_n12",
+              "xml_id": "xetmids_s1_l1_n12"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "xetmids",
+              "path": "xetmids_s1_l1_n20",
+              "xml_id": "xetmids_s1_l1_n20"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00143"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00144_measure_annotations.xml",
+          "sha256": "b33fb686bba55e2cc25d0fbf4676f2899a44593702970a8d5e8e776237d38353",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage0/bundles/bsb00023110_00144_bundles.json",
+          "sha256": "326d91afd12cbb7a64b7c618a88b2def531357a00c5820cff11be605fd0a1681",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage0/mei/bsb00023110_00144_stage0.mei",
+          "sha256": "857482ef376b5224072aad8f3a88f3764e13065e497949c289e8ce15f800abe9",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00144_facs_zones.mei",
+          "sha256": "3afb870dc5ef2395f259ffb6dac15ef1da172f4549a8a96ff4f27d9ab8484ae4",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00144_stage2.mei",
+          "sha256": "f15fc58e9d6089189c0dfd7a304f72da49b38baf1fd714ae471f57a0bd5cfd10",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00144_stage2_report.json",
+          "sha256": "f2006aa9241806ce8583b2a9ffdea8febaec925367e4c083513a1fbe8413ab12",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage3/bsb00023110_00144_stage3.mei",
+          "sha256": "233a23253c9dc7832fed3f67fb7d18360d1f76628b0e3afe914b66262191bbf4",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 144,
+      "bsb_stem": "bsb00023110_00144",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "tuplet": 34
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00144_iter1_edits.json",
+              "sha256": "4c174579cb3e4461068c6ae10481a4f43e3657de41681654912dc8379c23c42d",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00144_iter1_gate.json",
+              "sha256": "768217db37c4ced62d572b4e37800f1db7fcd97e62d18e1ca24bcd58eea7bf91",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00144_iter1.mei",
+              "sha256": "f15fc58e9d6089189c0dfd7a304f72da49b38baf1fd714ae471f57a0bd5cfd10",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00144_iter1_summary.json",
+              "sha256": "f34bcc872dd4b09b87b955086e84b320646b5e7ad2713385753d103a93a07558",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 24,
+          "proposed_ops_count": 24
+        }
+      ],
+      "stage3_adjudications": [
+        {
+          "confidence": "high",
+          "measure_id": "zqr2smf",
+          "measure_n": "20",
+          "system": 4,
+          "verdict": "needs_coordinator_review"
+        },
+        {
+          "confidence": "high",
+          "measure_id": "zvgxj89",
+          "measure_n": "21",
+          "system": 4,
+          "verdict": "needs_coordinator_review"
+        }
+      ],
+      "stage3_findings_by_severity": {
+        "minor": 4
+      },
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "tuplet": [
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a1ea4nmb",
+                  "path": "a1ea4nmb_s1_l1_tup1",
+                  "xml_id": "a1ea4nmb_s1_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a1ea4nmb",
+                  "path": "a1ea4nmb_s1_l1_tup2",
+                  "xml_id": "a1ea4nmb_s1_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a1ea4nmb",
+                  "path": "a1ea4nmb_s2_l2_tup1",
+                  "xml_id": "a1ea4nmb_s2_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a1ea4nmb",
+                  "path": "a1ea4nmb_s2_l2_tup2",
+                  "xml_id": "a1ea4nmb_s2_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a64o9f",
+                  "path": "a64o9f_s1_l1_tup1",
+                  "xml_id": "a64o9f_s1_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a64o9f",
+                  "path": "a64o9f_s1_l1_tup2",
+                  "xml_id": "a64o9f_s1_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a64o9f",
+                  "path": "a64o9f_s2_l2_tup1",
+                  "xml_id": "a64o9f_s2_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "a64o9f",
+                  "path": "a64o9f_s2_l2_tup2",
+                  "xml_id": "a64o9f_s2_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "b1mkd6j3",
+                  "path": "b1mkd6j3_s1_l1_tup1",
+                  "xml_id": "b1mkd6j3_s1_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "b1mkd6j3",
+                  "path": "b1mkd6j3_s1_l1_tup2",
+                  "xml_id": "b1mkd6j3_s1_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "b1mkd6j3",
+                  "path": "b1mkd6j3_s2_l2_tup1",
+                  "xml_id": "b1mkd6j3_s2_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "b1mkd6j3",
+                  "path": "b1mkd6j3_s2_l2_tup2",
+                  "xml_id": "b1mkd6j3_s2_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d121cvdd",
+                  "path": "d121cvdd_s1_l1_tup1",
+                  "xml_id": "d121cvdd_s1_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d121cvdd",
+                  "path": "d121cvdd_s1_l1_tup2",
+                  "xml_id": "d121cvdd_s1_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d121cvdd",
+                  "path": "d121cvdd_s2_l2_tup1",
+                  "xml_id": "d121cvdd_s2_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "d121cvdd",
+                  "path": "d121cvdd_s2_l2_tup2",
+                  "xml_id": "d121cvdd_s2_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "g73tlew",
+                  "path": "g73tlew_s1_l1_tup1",
+                  "xml_id": "g73tlew_s1_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "g73tlew",
+                  "path": "g73tlew_s1_l1_tup2",
+                  "xml_id": "g73tlew_s1_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "xm4xxuw",
+                  "path": "xm4xxuw_s1_l1_tup1",
+                  "xml_id": "xm4xxuw_s1_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "xm4xxuw",
+                  "path": "xm4xxuw_s1_l1_tup2",
+                  "xml_id": "xm4xxuw_s1_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "xm4xxuw",
+                  "path": "xm4xxuw_s2_l2_tup1",
+                  "xml_id": "xm4xxuw_s2_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "xm4xxuw",
+                  "path": "xm4xxuw_s2_l2_tup2",
+                  "xml_id": "xm4xxuw_s2_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "zdfik6u",
+                  "path": "zdfik6u_s1_l1_tup1",
+                  "xml_id": "zdfik6u_s1_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "zdfik6u",
+                  "path": "zdfik6u_s1_l1_tup2",
+                  "xml_id": "zdfik6u_s1_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "zdfik6u",
+                  "path": "zdfik6u_s2_l2_tup1",
+                  "xml_id": "zdfik6u_s2_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "zdfik6u",
+                  "path": "zdfik6u_s2_l2_tup2",
+                  "xml_id": "zdfik6u_s2_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "zqr2smf",
+                  "path": "zqr2smf_s1_l1_tup1",
+                  "xml_id": "zqr2smf_s1_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "zqr2smf",
+                  "path": "zqr2smf_s1_l1_tup2",
+                  "xml_id": "zqr2smf_s1_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "zqr2smf",
+                  "path": "zqr2smf_s2_l2_tup1",
+                  "xml_id": "zqr2smf_s2_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "zqr2smf",
+                  "path": "zqr2smf_s2_l2_tup2",
+                  "xml_id": "zqr2smf_s2_l2_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "zvgxj89",
+                  "path": "zvgxj89_s1_l1_tup1",
+                  "xml_id": "zvgxj89_s1_l1_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "zvgxj89",
+                  "path": "zvgxj89_s1_l1_tup2",
+                  "xml_id": "zvgxj89_s1_l1_tup2"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "zvgxj89",
+                  "path": "zvgxj89_s2_l2_tup1",
+                  "xml_id": "zvgxj89_s2_l2_tup1"
+                },
+                {
+                  "fields": [
+                    "attributes"
+                  ],
+                  "kind": "changed",
+                  "measure_id": "zvgxj89",
+                  "path": "zvgxj89_s2_l2_tup2",
+                  "xml_id": "zvgxj89_s2_l2_tup2"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "tuplet": [
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a1ea4nmb",
+              "path": "a1ea4nmb_s1_l1_tup1",
+              "xml_id": "a1ea4nmb_s1_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a1ea4nmb",
+              "path": "a1ea4nmb_s1_l1_tup2",
+              "xml_id": "a1ea4nmb_s1_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a1ea4nmb",
+              "path": "a1ea4nmb_s2_l2_tup1",
+              "xml_id": "a1ea4nmb_s2_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a1ea4nmb",
+              "path": "a1ea4nmb_s2_l2_tup2",
+              "xml_id": "a1ea4nmb_s2_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a64o9f",
+              "path": "a64o9f_s1_l1_tup1",
+              "xml_id": "a64o9f_s1_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a64o9f",
+              "path": "a64o9f_s1_l1_tup2",
+              "xml_id": "a64o9f_s1_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a64o9f",
+              "path": "a64o9f_s2_l2_tup1",
+              "xml_id": "a64o9f_s2_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "a64o9f",
+              "path": "a64o9f_s2_l2_tup2",
+              "xml_id": "a64o9f_s2_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "b1mkd6j3",
+              "path": "b1mkd6j3_s1_l1_tup1",
+              "xml_id": "b1mkd6j3_s1_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "b1mkd6j3",
+              "path": "b1mkd6j3_s1_l1_tup2",
+              "xml_id": "b1mkd6j3_s1_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "b1mkd6j3",
+              "path": "b1mkd6j3_s2_l2_tup1",
+              "xml_id": "b1mkd6j3_s2_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "b1mkd6j3",
+              "path": "b1mkd6j3_s2_l2_tup2",
+              "xml_id": "b1mkd6j3_s2_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d121cvdd",
+              "path": "d121cvdd_s1_l1_tup1",
+              "xml_id": "d121cvdd_s1_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d121cvdd",
+              "path": "d121cvdd_s1_l1_tup2",
+              "xml_id": "d121cvdd_s1_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d121cvdd",
+              "path": "d121cvdd_s2_l2_tup1",
+              "xml_id": "d121cvdd_s2_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "d121cvdd",
+              "path": "d121cvdd_s2_l2_tup2",
+              "xml_id": "d121cvdd_s2_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "g73tlew",
+              "path": "g73tlew_s1_l1_tup1",
+              "xml_id": "g73tlew_s1_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "g73tlew",
+              "path": "g73tlew_s1_l1_tup2",
+              "xml_id": "g73tlew_s1_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "xm4xxuw",
+              "path": "xm4xxuw_s1_l1_tup1",
+              "xml_id": "xm4xxuw_s1_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "xm4xxuw",
+              "path": "xm4xxuw_s1_l1_tup2",
+              "xml_id": "xm4xxuw_s1_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "xm4xxuw",
+              "path": "xm4xxuw_s2_l2_tup1",
+              "xml_id": "xm4xxuw_s2_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "xm4xxuw",
+              "path": "xm4xxuw_s2_l2_tup2",
+              "xml_id": "xm4xxuw_s2_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "zdfik6u",
+              "path": "zdfik6u_s1_l1_tup1",
+              "xml_id": "zdfik6u_s1_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "zdfik6u",
+              "path": "zdfik6u_s1_l1_tup2",
+              "xml_id": "zdfik6u_s1_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "zdfik6u",
+              "path": "zdfik6u_s2_l2_tup1",
+              "xml_id": "zdfik6u_s2_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "zdfik6u",
+              "path": "zdfik6u_s2_l2_tup2",
+              "xml_id": "zdfik6u_s2_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "zqr2smf",
+              "path": "zqr2smf_s1_l1_tup1",
+              "xml_id": "zqr2smf_s1_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "zqr2smf",
+              "path": "zqr2smf_s1_l1_tup2",
+              "xml_id": "zqr2smf_s1_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "zqr2smf",
+              "path": "zqr2smf_s2_l2_tup1",
+              "xml_id": "zqr2smf_s2_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "zqr2smf",
+              "path": "zqr2smf_s2_l2_tup2",
+              "xml_id": "zqr2smf_s2_l2_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "zvgxj89",
+              "path": "zvgxj89_s1_l1_tup1",
+              "xml_id": "zvgxj89_s1_l1_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "zvgxj89",
+              "path": "zvgxj89_s1_l1_tup2",
+              "xml_id": "zvgxj89_s1_l1_tup2"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "zvgxj89",
+              "path": "zvgxj89_s2_l2_tup1",
+              "xml_id": "zvgxj89_s2_l2_tup1"
+            },
+            {
+              "fields": [
+                "attributes"
+              ],
+              "kind": "changed",
+              "measure_id": "zvgxj89",
+              "path": "zvgxj89_s2_l2_tup2",
+              "xml_id": "zvgxj89_s2_l2_tup2"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00144"
+    },
+    {
+      "artifacts": {
+        "stage0_annotations_xml": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00145_measure_annotations.xml",
+          "sha256": "b101d68d545f0db165239d2f74d930e0e8f6a793d2f2f29eae0f466e939e290b",
+          "storage": "tracked"
+        },
+        "stage0_bundles_json": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage0/bundles/bsb00023110_00145_bundles.json",
+          "sha256": "e4b039a8f24b5db68c133f4dbbd8bdb929677c3a96fedf18c1827132ae31c269",
+          "storage": "local_only"
+        },
+        "stage0_mei": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage0/mei/bsb00023110_00145_stage0.mei",
+          "sha256": "18236591adfa05174a4925799ff079a8e2c17c999bbb3982869666cc53314561",
+          "storage": "local_only"
+        },
+        "stage0_raw_mei": {
+          "path": "01_scheidt_tabulatura_nova_bsb00023110/bsb00023110_00145_facs_zones.mei",
+          "sha256": "3d10b72b358cc936475077f61b087afc0063a16efe37760d41afc6424365a06f",
+          "storage": "tracked"
+        },
+        "stage2_mei": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00145_stage2.mei",
+          "sha256": "777521eed75a669c7ac5a3ef34538ba399c7a3b96a927e12beb7249abbbaa2c8",
+          "storage": "local_only"
+        },
+        "stage2_report": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00145_stage2_report.json",
+          "sha256": "d425769b70c8959c637595e7ba6ffa0880f17626c9f9598aafa4483f4acf67a0",
+          "storage": "local_only"
+        },
+        "stage3_mei": {
+          "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage3/bsb00023110_00145_stage3.mei",
+          "sha256": "fa6d7250d97cccf8d758d6c7eef49943df8136a8426221746be632c00610bf24",
+          "storage": "local_only"
+        }
+      },
+      "bsb_image_number": 145,
+      "bsb_stem": "bsb00023110_00145",
+      "legacy_gaps": [
+        {
+          "kind": "missing_stage0_receipt"
+        },
+        {
+          "kind": "missing_stage2_receipt"
+        },
+        {
+          "diff_counts": {
+            "annot": 1
+          },
+          "kind": "stage3_unrecorded_diff"
+        }
+      ],
+      "stage2_rounds": [
+        {
+          "artifacts": {
+            "edits": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00145_iter1_edits.json",
+              "sha256": "f24cdfd3132894d5597a485a35c1ec0ebdba15fc7fee19b38b696ef5688643b7",
+              "storage": "local_only"
+            },
+            "gate": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00145_iter1_gate.json",
+              "sha256": "b4bcf1b8b9d266288e199eddddcb799f708e060bdd0af177b3cd1577f024887a",
+              "storage": "local_only"
+            },
+            "output": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00145_iter1.mei",
+              "sha256": "777521eed75a669c7ac5a3ef34538ba399c7a3b96a927e12beb7249abbbaa2c8",
+              "storage": "local_only"
+            },
+            "summary": {
+              "path": "validation/runs/part2_07_christe_qui_lux_es_et_dies/stage2/bsb00023110_00145_iter1_summary.json",
+              "sha256": "519387cabe41be3e03c97f0d1dcad70409be9ec5946441dcc839ec7fd2924f8c",
+              "storage": "local_only"
+            }
+          },
+          "label": "iter1",
+          "ops_applied": 26,
+          "proposed_ops_count": 26
+        }
+      ],
+      "stage3_adjudications": [],
+      "stage3_findings_by_severity": {},
+      "stage3_ops": {
+        "planned": []
+      },
+      "stage3_replay": {
+        "attempts": {
+          "plan": {
+            "diffs": {
+              "annot": [
+                {
+                  "kind": "added",
+                  "measure_id": "ov8arkn",
+                  "path": "annot_kb_28",
+                  "xml_id": "annot_kb_28"
+                }
+              ]
+            },
+            "matched": false,
+            "ops_count": 0
+          }
+        },
+        "diffs": {
+          "annot": [
+            {
+              "kind": "added",
+              "measure_id": "ov8arkn",
+              "path": "annot_kb_28",
+              "xml_id": "annot_kb_28"
+            }
+          ]
+        },
+        "mode": "legacy"
+      },
+      "unit_id": "bsb00023110_00145"
+    }
+  ],
+  "work_key": "part2_07_christe_qui_lux_es_et_dies"
+}
