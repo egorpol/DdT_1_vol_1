@@ -161,7 +161,6 @@ def upsert_work_manifest(
     *,
     work_key: str,
     rel_file: str,
-    rel_final_file: str,
     catalogue: str,
     printed_from: str,
     printed_to: str,
@@ -170,11 +169,13 @@ def upsert_work_manifest(
     primary_canvas_prefix: str,
     explicit_status: str | None = None,
     dry_run: bool = False,
+    rel_final_file: str | None = None,
 ) -> str:
     """Idempotently insert or update a work record in editorial-works.json / works.json.
 
     Preserves existing ``review``, ``annotation_reviews``, and ``editorial_status`` when updating
     an already-listed work (unless ``explicit_status`` is explicitly provided).
+    Accepts the obsolete ``rel_final_file`` keyword for older callers.
     Returns ``"insert"`` or ``"update"``.
     """
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -187,7 +188,6 @@ def upsert_work_manifest(
             **old,
             "key": work_key,
             "file": rel_file,
-            "final_file": rel_final_file,
             "catalogue": catalogue,
             "consulted_sources": list(consulted_sources),
             "printed_page_range": {"from": printed_from, "to": printed_to},
@@ -197,13 +197,13 @@ def upsert_work_manifest(
             "review": old.get("review"),
             "annotation_reviews": old.get("annotation_reviews", {}),
         }
+        updated.pop("final_file", None)
         works[existing_idx] = updated
         action = "update"
     else:
         works.append({
             "key": work_key,
             "file": rel_file,
-            "final_file": rel_final_file,
             "catalogue": catalogue,
             "consulted_sources": list(consulted_sources),
             "printed_page_range": {"from": printed_from, "to": printed_to},
@@ -434,7 +434,6 @@ def publish_work(
         pos_decisions_path = pd_raw if pd_raw.is_absolute() else (root / pd_raw)
 
     out_rel = str(spec.get("file") or f"01_scheidt_tabulatura_nova_final/{work_key}_corr.mei")
-    final_rel = str(spec.get("final_file") or f"01_scheidt_tabulatura_nova_final/{work_key}.mei")
     out_mei = (Path(out_rel) if Path(out_rel).is_absolute() else (root / out_rel)).resolve()
     try:
         out_rel_portable = out_mei.relative_to(root).as_posix()
@@ -500,7 +499,6 @@ def publish_work(
                 editorial_manifest,
                 work_key=work_key,
                 rel_file=out_rel_portable,
-                rel_final_file=final_rel,
                 catalogue=catalogue,
                 printed_from=printed_from,
                 printed_to=printed_to,
@@ -514,7 +512,6 @@ def publish_work(
                 works_manifest,
                 work_key=work_key,
                 rel_file=out_rel_portable,
-                rel_final_file=final_rel,
                 catalogue=catalogue,
                 printed_from=printed_from,
                 printed_to=printed_to,
@@ -657,7 +654,6 @@ def publish_work(
                 editorial_manifest,
                 work_key=work_key,
                 rel_file=out_rel_portable,
-                rel_final_file=final_rel,
                 catalogue=catalogue,
                 printed_from=printed_from,
                 printed_to=printed_to,
@@ -671,7 +667,6 @@ def publish_work(
                 works_manifest,
                 work_key=work_key,
                 rel_file=out_rel_portable,
-                rel_final_file=final_rel,
                 catalogue=catalogue,
                 printed_from=printed_from,
                 printed_to=printed_to,

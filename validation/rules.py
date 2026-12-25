@@ -5,14 +5,26 @@ import hashlib
 import math
 import re
 import xml.etree.ElementTree as ET
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import date
+from fractions import Fraction
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
 
 MEI = 'http://www.music-encoding.org/ns/mei'
 ID = '{http://www.w3.org/XML/1998/namespace}id'
 NS = {'m': MEI}
+
+_MEASURE = f'{{{MEI}}}measure'
+_LAYER = f'{{{MEI}}}layer'
+_STAFF = f'{{{MEI}}}staff'
+_STAFF_DEF = f'{{{MEI}}}staffDef'
+_SECTION = f'{{{MEI}}}section'
+_MDIV = f'{{{MEI}}}mdiv'
+_MREST = f'{{{MEI}}}mRest'
+_TIMED_EVENTS = {f'{{{MEI}}}{name}' for name in ('note', 'rest', 'chord', 'space', 'mRest', 'mSpace')}
+_DURATION_CHECKS = {'layer_duration_underfull', 'layer_duration_overfull'}
+_BSB_IMAGE_PAGE = re.compile(r'bsb\d+_(\d+)')
 
 _PITCH_NAME = r"[a-g][♯♭#bn]?[0-8]\b"
 _STAFF_DISTANCE = (r"(?:steps?|seconds?|thirds?|fourths?|fifths?|sixths?|sevenths?|octaves?|"
@@ -89,6 +101,266 @@ def unverified_print_claims(root, work, digest):
         yield annotation
 
 
+def _finding_path(value, root_dir):
+    """Resolve either a corpus-relative path or CAMAT's absolute path."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        return (root_dir / value).resolve()
+    except (OSError, RuntimeError, ValueError):
+        return None
+
+
+def _is_http_url(target):
+    if not target.startswith(('https://', 'http://')) or any(char.isspace() for char in target):
+        return False
+    try:
+        return bool(urlsplit(target).hostname)
+    except ValueError:
+        return False
+
+
+def _primary_iiif_canvas_surface(surfaces, xml_id, prefix):
+    matches = surfaces.get(xml_id, [])
+    if len(matches) != 1 or not isinstance(prefix, str) or not prefix.startswith(('https://', 'http://')):
+        return False
+    surface = matches[0]
+    tokens = surface.get('corresp', '').split()
+    if len(tokens) != 1 or tokens[0].startswith('#') or not tokens[0].startswith(prefix):
+        return False
+    suffix = tokens[0][len(prefix):]
+    if not suffix.isascii() or not suffix.isdigit():
+        return False
+    targets = [graphic.get('target', '') for graphic in surface.findall('m:graphic', NS)]
+    try:
+        page = int(suffix)
+        return (page > 0 and any(_is_http_url(target) for target in targets)
+                and all(int(image_page) == page for target in targets
+                        for image_page in _BSB_IMAGE_PAGE.findall(target)))
+    except ValueError:
+        return False
+
+
+def partition_schematron_warnings(findings, *, works, root_dir, profile, schema_sha256):
+    """Return waived rows, unwaived rows and counts by waiver ID, leaving findings intact."""
+    works_by_path = {_finding_path(work['file'], root_dir): work for work in works}
+    waivers = [waiver for waiver in (profile.get('schematron_warning_waivers') or [])
+               if schema_sha256 and waiver.get('schema_sha256') == schema_sha256
+               and waiver.get('predicate') == 'primary_iiif_canvas_surface'
+               and waiver.get('context_suffix')]
+    surface_cache = {}
+    waived, unwaived = [], []
+    counts = Counter()
+    for row in findings:
+        if row.get('category') != 'schematron' or row.get('severity') != 'warning':
+            continue
+        xml_id = row.get('xml_id')
+        path = _finding_path(row.get('file'), root_dir)
+        work = works_by_path.get(path) if path is not None else None
+        if not isinstance(xml_id, str) or not xml_id or work is None:
+            unwaived.append(row)
+            continue
+        for waiver in waivers:
+            suffix = waiver['context_suffix']
+            if (any(row.get(field) != waiver.get(field) for field in ('check', 'element', 'expected'))
+                    or not str(row.get('context') or '').endswith(suffix)
+                    or not str(row.get('actual') or '').endswith(suffix)):
+                continue
+            if path not in surface_cache:
+                surfaces = surface_cache[path] = defaultdict(list)
+                try:
+                    root = ET.parse(path).getroot()
+                except (OSError, ET.ParseError):
+                    pass
+                else:
+                    for surface in root.findall('m:music/m:facsimile/m:surface', NS):
+                        surfaces[surface.get(ID)].append(surface)
+            if _primary_iiif_canvas_surface(surface_cache[path], xml_id, work.get('primary_canvas_prefix')):
+                waived.append(row)
+                counts[waiver['id']] += 1
+                break
+        else:
+            unwaived.append(row)
+    return waived, unwaived, counts
+
+
+def _ancestor(element, parents, tags):
+    while element is not None and element.tag not in tags:
+        element = parents.get(element)
+    return element
+
+
+def _duration_location(row, ids, measures_by_number, parents):
+    elements = ids.get(row.get('xml_id'), [])
+    if elements:
+        if len(elements) != 1:
+            return None, None
+        element = elements[0]
+        layer = element if element.tag == _LAYER else None
+        return _ancestor(element, parents, {_MEASURE}), layer
+
+    number = row.get('measure_n')
+    measures = measures_by_number.get(str(number), []) if number not in (None, '') else []
+    if len(measures) != 1:
+        return None, None
+    measure = measures[0]
+    staff_n, layer_n = row.get('staff_n'), row.get('layer_n')
+    layers = []
+    for layer in measure.iter(_LAYER):
+        staff = _ancestor(layer, parents, {_STAFF})
+        if staff_n not in (None, '') and (staff is None or staff.get('n') != str(staff_n)):
+            continue
+        if layer_n in (None, '') or layer.get('n') == str(layer_n):
+            layers.append(layer)
+    return measure, layers[0] if len(layers) == 1 else None
+
+
+def _uniform_durations(measure, diagnostics, *, ignore_mrests=False):
+    layers = set(measure.iter(_LAYER))
+    mrest_layers = {layer for layer in layers
+                    if [event.tag for event in layer.iter() if event.tag in _TIMED_EVENTS] == [_MREST]}
+    if ignore_mrests:
+        diagnostics = [(layer, row) for layer, row in diagnostics if layer not in mrest_layers]
+    flagged_layers = {layer for layer, _ in diagnostics}
+    if None in flagged_layers or not (layers - mrest_layers) <= flagged_layers:
+        return None
+    try:
+        durations = {(Fraction(row['actual']), Fraction(row['expected'])) for _, row in diagnostics}
+    except (KeyError, TypeError, ValueError, ZeroDivisionError):
+        return None
+    return durations.pop() if len(durations) == 1 else None
+
+
+def _declares_meter(score_def):
+    return (any(node.tag in {f'{{{MEI}}}meterSig', f'{{{MEI}}}meterSigGrp'} for node in score_def.iter())
+            or any(attr.startswith('meter.') for node in (score_def, *score_def.iter(_STAFF_DEF))
+                   for attr in node.attrib))
+
+
+def _adjacent_measure(measure, parents, *, following):
+    section = parents.get(measure)
+    if section is None or section.tag != _SECTION:
+        return None, False
+    siblings = list(section)
+    index = siblings.index(measure)
+    intervening = siblings[index + 1:] if following else reversed(siblings[:index])
+    meter_change = False
+    for sibling in intervening:
+        if sibling.tag == _MEASURE:
+            return sibling, meter_change
+        if (sibling.tag in {f'{{{MEI}}}ending', f'{{{MEI}}}section', f'{{{MEI}}}expansion'}
+                or sibling.find(f'.//{_MEASURE}') is not None):
+            return None, False
+        if sibling.tag == f'{{{MEI}}}scoreDef' and _declares_meter(sibling):
+            meter_change = True
+    return None, False
+
+
+def _complementary(first, second):
+    if first is None or second is None:
+        return False
+    first_actual, expected = first
+    second_actual, second_expected = second
+    return expected == second_expected and first_actual + second_actual == expected
+
+
+def duration_disposition_rows(work, *, root_dir, findings, profile, mode, musical_diagnostics_ran):
+    """Check CAMAT duration findings and the justification for each non-metrical bar."""
+    path = (root_dir / work['file']).resolve()
+    duration_findings = [row for row in findings if row.get('check') in _DURATION_CHECKS
+                         and _finding_path(row.get('file'), root_dir) == path]
+    if not musical_diagnostics_ran and not duration_findings:
+        return []
+
+    rows = []
+    severity = 'error' if mode == 'release' else 'warning'
+
+    def add(check, message, **location):
+        rows.append({**location, 'severity': severity, 'category': 'ddt_publication',
+                     'origin': profile['id'], 'check': 'ddt.' + check,
+                     'file': work['file'], 'message': message})
+
+    try:
+        music = ET.parse(path).getroot().find('m:music', NS)
+    except (OSError, ET.ParseError):
+        music = None  # The edition pass reports missing or malformed input.
+    elements = list(music.iter()) if music is not None else []
+    parents = {child: parent for parent in elements for child in parent}
+    ids, measures_by_number = defaultdict(list), defaultdict(list)
+    partial_measures = []
+    for element in elements:
+        if element.get(ID):
+            ids[element.get(ID)].append(element)
+        if element.tag == _MEASURE:
+            measures_by_number[element.get('n')].append(element)
+            if element.get('metcon') == 'false':
+                partial_measures.append(element)
+
+    findings_by_measure = defaultdict(list)
+    for row in duration_findings:
+        measure, layer = _duration_location(row, ids, measures_by_number, parents)
+        if measure is not None and measure.get('metcon') == 'false':
+            findings_by_measure[measure].append((layer, row))
+        else:
+            add('duration_mismatch', f"{row['check']} has no enclosing measure with metcon=\"false\".",
+                **{field: row[field] for field in ('xml_id', 'element', 'measure_n', 'staff_n',
+                                                   'layer_n', 'actual', 'expected') if field in row})
+    if not partial_measures:
+        return rows
+
+    encoding_notes = {target for annotation in music.findall('.//m:annot[@type="editorial"][@label="encoding-note"]', NS)
+                      for target in annotation.get('plist', '').split()}
+    uniform = {measure: _uniform_durations(measure, findings_by_measure[measure])
+               for measure in partial_measures}
+    for measure in partial_measures:
+        xml_id = measure.get(ID, '')
+        location = {'xml_id': xml_id, 'element': 'measure', 'measure_n': measure.get('n', '')}
+        stale = musical_diagnostics_ran and not findings_by_measure[measure]
+        if stale:
+            add('metcon_stale', 'Measure carries metcon="false" with no layer duration mismatch.', **location)
+
+        right = measure.get('right')
+        following, meter_change = _adjacent_measure(measure, parents, following=True)
+        durations = uniform[measure]
+        if right == 'invis' and following is not None:
+            if following.get('metcon') != 'false':
+                add('metcon_disposition', 'The second half of a split measure must carry metcon="false".', **location)
+                continue
+            first_half = _uniform_durations(measure, findings_by_measure[measure], ignore_mrests=True)
+            second_half = _uniform_durations(following, findings_by_measure[following], ignore_mrests=True)
+            same_expected = (first_half is not None and second_half is not None
+                             and first_half[1] == second_half[1])
+            if not meter_change or same_expected:
+                if not _complementary(first_half, second_half):
+                    add('metcon_disposition', 'Same-meter split measures must have uniform layer durations that sum to one full bar.',
+                        **location)
+                    continue
+
+        if stale or (xml_id and '#' + xml_id in encoding_notes):
+            continue
+        if durations is None:
+            add('metcon_disposition', 'An unannotated partial measure requires uniform durations across all non-mRest-only layers.',
+                **location)
+            continue
+
+        scope = _ancestor(measure, parents, {_SECTION, _MDIV})
+        scope_measures = list(scope.iter(_MEASURE)) if scope is not None else []
+        first = bool(scope_measures) and measure is scope_measures[0]
+        last = bool(scope_measures) and measure is scope_measures[-1]
+        previous, previous_meter_change = _adjacent_measure(measure, parents, following=False)
+        actual, expected = durations
+        if ((right == 'rptend' and ((last and actual < expected)
+                                    or (not meter_change and _complementary(durations, uniform.get(following)))))
+                or (previous is not None and previous.get('right') == 'rptend' and not previous_meter_change
+                    and _complementary(uniform.get(previous), durations))
+                or (right == 'end' and last and actual < expected)
+                or (first and actual < expected)):
+            continue
+        add('metcon_disposition', 'An unannotated partial measure requires a repeat boundary, final barline, or opening anacrusis.',
+            **location)
+    return rows
+
+
 def edition_rows(work, *, root_dir: Path, profile: dict, manifest: dict, mode: str) -> list[dict]:
     path = root_dir / work['file']
     rows = []
@@ -137,7 +409,7 @@ def edition_rows(work, *, root_dir: Path, profile: dict, manifest: dict, mode: s
         add('edition_key', 'Header local edition key disagrees with the work list.', key, actual=text(key))
     expected_name = work['key'] + ('.mei' if mode == 'release' else '_corr.mei')
     allowed_names = {expected_name} if mode == 'release' else {expected_name, work['key'] + '.mei'}
-    if path.name not in allowed_names or (mode == 'release' and work['file'] != work['final_file']):
+    if path.name not in allowed_names:
         add('filename', 'File identity does not meet the selected edition mode.', actual=path.name)
     uri = find(root, 'meiHead/fileDesc/pubStmt/identifier[@type="URI"]')
     if text(uri) != profile['public_base_url'] + work['file']:

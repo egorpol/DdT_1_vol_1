@@ -85,6 +85,16 @@ _TR_SCALE_RE = re.compile(
     r"(?:\s*scale\(\s*([-0-9.eE+]+)\s*,\s*([-0-9.eE+]+)\s*\))?"
 )
 _PATH_TOKEN_RE = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+_PROLOG_ITEM_RE = re.compile(
+    r"""\s*(<\?.*?\?>|<!--.*?-->|<!DOCTYPE(?:[^"'\[>]|"[^"]*"|'[^']*')*(?:\[.*?\]\s*)?>)""",
+    re.S,
+)
+_XML_MODEL_PIS = (
+    '<?xml-model href="https://music-encoding.org/schema/5.1/mei-CMN.rng" '
+    'type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>',
+    '<?xml-model href="https://music-encoding.org/schema/5.1/mei-CMN.rng" '
+    'type="application/xml" schematypens="http://purl.oclc.org/dsdl/schematron"?>',
+)
 
 BBox = tuple[float, float, float, float]  # (xmin, ymin, xmax, ymax)
 
@@ -798,6 +808,25 @@ def _event_ids_by_staff(el: etree._Element, default_staff: str) -> dict[str, lis
     tsn = el.get("staff") or default_staff
     eid = el.get(XML_ID)
     return {tsn: [eid] if eid else []}
+
+
+def _serialize_mei(tree: etree._ElementTree, original_text: str) -> bytes:
+    """Keep the original prolog markup and place each schema PI on a separate line."""
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>']
+    start = int(original_text.startswith("\ufeff"))
+    has_model = False
+    while match := _PROLOG_ITEM_RE.match(original_text, start):
+        item = match[1]
+        if not re.match(r"<\?xml\s", item):
+            lines.append(item)
+            has_model |= bool(re.match(r"<\?xml-model(?:\s|\?>)", item))
+        start = match.end()
+    if not has_model:
+        lines[1:1] = _XML_MODEL_PIS
+    root = tree.getroot()
+    body = etree.tostring(root, encoding="utf-8")
+    epilog = b"".join(etree.tostring(node, encoding="utf-8") for node in root.itersiblings())
+    return ("\n".join(lines) + "\n").encode("utf-8") + body + epilog + b"\n"
 
 
 def optimize_rest_placements(
@@ -1631,7 +1660,8 @@ def optimize_rest_placements(
             if not nudged:
                 break
 
-    out_bytes = etree.tostring(tree, encoding="utf-8", xml_declaration=True)
+    original_text = mei_path.read_bytes().decode(tree.docinfo.encoding or "utf-8")
+    out_bytes = _serialize_mei(tree, original_text)
     # Measure final out-of-staff count for reporting (using target @staff for cross-staff rests
     # and glyph vertical center for bar-shaped rests so edge-anchored rests outside the staff count).
     xstaff_target_by_id: dict[str, str] = {}

@@ -4,6 +4,7 @@ import copy
 import hashlib
 import importlib.util
 import json
+import re
 import shutil
 import sys
 import xml.etree.ElementTree as ET
@@ -42,7 +43,7 @@ def score(tmp_path):
 
 
 def save(path, tree):
-    declarations = '\n'.join(line for line in path.read_text().splitlines() if line.startswith('<?xml-model'))
+    declarations = '\n'.join(re.findall(r'<\?xml-model\s+.*?\?>', path.read_text(), flags=re.S))
     path.write_text('<?xml version="1.0" encoding="UTF-8"?>\n' + declarations + '\n' + ET.tostring(tree.getroot(), encoding='unicode'))
 
 
@@ -161,6 +162,18 @@ def test_filename_rejects_composer_prefix(score):
     path.rename(bad)
     work['file'] = str(Path(work['file']).with_name(bad_name))
     assert 'ddt.filename' in checks((root, bad, tree, work))
+
+
+def test_release_filename_is_derived_from_the_key(score):
+    root, path, tree, work = score
+    assert 'ddt.filename' in checks(score, 'release')
+    release_path = path.with_name(work['key'] + '.mei')
+    path.rename(release_path)
+    work['file'] = release_path.relative_to(root).as_posix()
+    renamed = (root, release_path, tree, work)
+    assert 'ddt.filename' not in checks(renamed)
+    assert 'ddt.filename' not in checks(renamed, 'release')
+    assert 'ddt.publication_uri' in checks(renamed, 'release')
 
 
 def test_catalogue_sswv_checked(score):

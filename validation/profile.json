@@ -1,7 +1,7 @@
 {
   "reject_unverified_print_claims_on_review": true,
   "id": "DdT_1_vol_1",
-  "profile_version": "0.1.0",
+  "profile_version": "0.2.0",
   "schema": "schemas/mei-CMN-5.1.rng",
   "schema_sha256": "f6440d5eb59c3e903f2a7a64ea26518646186f8449b86096106846a269eb354b",
   "schema_uri": "https://music-encoding.org/schema/5.1/mei-CMN.rng",
@@ -75,6 +75,18 @@
     "camat_parse"
   ],
   "reject_schematron_warnings_on_release": true,
+  "schematron_warning_waivers": [
+    {
+      "id": "mei_5_1_surface_corresp_iiif_canvas",
+      "check": "mei.sch.7ec8dc892f373e60",
+      "schema_sha256": "f6440d5eb59c3e903f2a7a64ea26518646186f8449b86096106846a269eb354b",
+      "element": "surface",
+      "expected": "every $i in tokenize(., '\\s+') satisfies substring($i,2)=//mei:*/@xml:id",
+      "context_suffix": "/@Q{}corresp",
+      "predicate": "primary_iiif_canvas_surface",
+      "rationale": "The MEI 5.1 ODD assertion treats every corresp URI as a local fragment. The IIIF-MEI profile and CAMAT use surface/@corresp for the primary IIIF Canvas URI, which the MEI 5.1 datatype permits."
+    }
+  ],
   "work_review_checks": [
     "musical_comparison",
     "source_metadata",

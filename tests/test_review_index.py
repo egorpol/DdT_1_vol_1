@@ -14,6 +14,17 @@ if str(ROOT / "scripts") not in sys.path:
 import build_review_index as bri
 
 
+def test_format_layout_label():
+    pedaliter = {"1": "organ_upper", "2": "organ_lower", "3": "organ_pedal"}
+    assert bri.format_layout_label(pedaliter) == "3 staves · organ (pedaliter)"
+    assert bri.format_layout_label({"3": "organ_pedal", "1": "organ_upper", "2": "organ_lower"}) == (
+        "3 staves · organ (pedaliter)"
+    )
+    assert bri.format_layout_label({"2": "organ_lower", "1": "organ_upper"}) == "2 staves · keyboard"
+    assert bri.format_layout_label({"1": "keyboard_upper", "2": "keyboard_lower"}) == "2 staves · keyboard"
+    assert bri.format_layout_label({"1": "cantus", "2": "altus", "3": "tenor", "4": "bassus"}) == "4 staves · open score"
+
+
 def test_resolve_stage3_dir_mappings(tmp_path: Path):
     assert bri.resolve_stage3_dir("part1_01_wir_glaeuben_all", root=tmp_path) == (
         tmp_path / "validation" / "runs" / "pilot_a" / "stage3"

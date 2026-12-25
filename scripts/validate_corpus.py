@@ -30,7 +30,7 @@ _ensure_c_numeric_locale()
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))  # Corpus rules only; CAMAT comes from the environment.
-from validation.rules import edition_rows
+from validation.rules import duration_disposition_rows, edition_rows, partition_schematron_warnings
 
 
 def _digest(path):
@@ -78,15 +78,17 @@ def plan_corpus_validation(*, root=ROOT, manifest=None, profile=None, work_keys=
         raise ValueError('Unknown work keys: ' + ', '.join(sorted(selected - set(keys))))
     files, directories = [], set()
     for work in works:
-        for field in ('file', 'final_file'):
-            value = work.get(field)
-            if not isinstance(value, str) or not value:
-                raise ValueError(f'{work["key"]}: missing {field}')
-            path = (root / value).resolve()
-            if not path.is_relative_to(root) or path.suffix != '.mei':
-                raise ValueError('Manifest MEI paths must stay inside this corpus.')
-        directories.add((root / work['file']).parent)
-        files.append((root / work['file']).resolve())
+        if 'final_file' in work:
+            raise ValueError(f'{work["key"]}: final_file is obsolete. Use file for the selected MEI.')
+        value = work.get('file')
+        if not isinstance(value, str) or not value:
+            raise ValueError(f'{work["key"]}: missing file')
+        relative = Path(value)
+        path = (root / relative).resolve()
+        if relative.is_absolute() or relative.suffix != '.mei' or not path.is_relative_to(root) or path.suffix != '.mei':
+            raise ValueError('Manifest MEI paths must stay inside this corpus and use a relative .mei path.')
+        directories.add((root / relative).parent)
+        files.append(path)
     if len(files) != len(set(files)):
         raise ValueError('Each manifest work must select a distinct MEI file.')
     schema = (root / profile_data['schema']).resolve()
@@ -159,11 +161,19 @@ def _publication_rows(plan, result):
         add('schema_hash', 'Local official schema differs from the recorded edition profile.')
     for message in _scope_count_mismatches(manifest):
         add('manifest_scope', message)
-    warnings = [row for row in result.findings
-                if row.get('category') == 'schematron' and row.get('severity') == 'warning']
-    if warnings and profile.get('reject_schematron_warnings_on_release'):
+    waived, unwaived, waiver_counts = partition_schematron_warnings(
+        result.findings, works=plan['works'], root_dir=root, profile=profile,
+        schema_sha256=result.record['schema']['sha256'])
+    result.record['ddt'].update(
+        schematron_warnings_total=len(waived) + len(unwaived),
+        schematron_warnings_waived=len(waived),
+        schematron_warnings_unwaived=len(unwaived),
+        schematron_waiver_counts=dict(waiver_counts),
+    )
+    if unwaived and profile.get('reject_schematron_warnings_on_release'):
+        waived_message = f' ({len(waived)} waived)' if waived else ''
         add('schematron_warnings',
-            f'{len(warnings)} official Schematron warning(s) remain pending publication review; no waiver is configured.',
+            f'{len(unwaived)} unwaived official Schematron warning(s) remain pending publication review{waived_message}.',
             severity='error' if mode == 'release' else 'warning')
     if mode == 'release':
         reference = manifest.get('immutable_git_ref')
@@ -196,8 +206,13 @@ def _publication_rows(plan, result):
             path = root / work['file']
             if not path.is_file() or work.get('sha256') != _digest(path):
                 add('release_hash', 'Release work list must record the actual final MEI hash.', file=work['file'])
+    executions = result.record['executions']
+    musical_diagnostics_ran = (executions.get('musical_diagnostics', {}).get('status') in {'passed', 'failed'}
+                               and executions.get('xml_references', {}).get('status') != 'execution-error')
     for work in plan['works']:
         rows.extend(edition_rows(work, root_dir=root, profile=profile, manifest=manifest, mode=mode))
+        rows.extend(duration_disposition_rows(work, root_dir=root, findings=result.findings,
+                                             profile=profile, mode=mode, musical_diagnostics_ran=musical_diagnostics_ran))
     return rows
 
 
@@ -268,6 +283,7 @@ def run_corpus_validation(*, root=ROOT, manifest=None, profile=None, work_keys=N
     result.findings.extend(edition)
     result.record['mei_conformance'] = result.record['conformance']
     result.record['ddt'] = {
+        **result.record['ddt'],
         'mode': mode, 'profile_id': profile_data['id'], 'profile_version': profile_data['profile_version'],
         'profile_path': str(plan['profile_path']), 'profile_sha256': _digest(plan['profile_path']),
         'manifest_path': str(plan['manifest_path']), 'manifest_sha256': _digest(plan['manifest_path']),

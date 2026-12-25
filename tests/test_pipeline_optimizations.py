@@ -617,6 +617,7 @@ def test_publish_work_validation_and_manifest_upserts(tmp_path: Path) -> None:
     )
     assert act_upd == "update"
     saved = json.loads(ed_path.read_text(encoding="utf-8"))["works"][0]
+    assert "final_file" not in saved
     assert saved["editorial_status"] == "corrected"
     assert saved["review"]["reviewer"] == "Egor Polyakov"
     assert saved["annotation_reviews"] == {"kb_01": "accepted"}
@@ -840,7 +841,6 @@ def test_upsert_work_manifest_syncs_scope_counts(tmp_path: Path) -> None:
                 {
                     "key": "part1_14_canon_01",
                     "file": "01_scheidt_tabulatura_nova_final/part1_14_canon_01_corr.mei",
-                    "final_file": "01_scheidt_tabulatura_nova_final/part1_14_canon_01.mei",
                     "catalogue": "SSWV 115",
                     "consulted_sources": ["src.ddt1892"],
                     "printed_page_range": {"from": "78", "to": "78"},
@@ -868,12 +868,12 @@ def test_upsert_work_manifest_syncs_scope_counts(tmp_path: Path) -> None:
     )
     data = json.loads(manifest.read_text(encoding="utf-8"))
     assert "1 numbered work / 2 SSWV works" in data["scope"]
+    assert "final_file" not in data["works"][1]
 
     pw.upsert_work_manifest(
         manifest,
         work_key="part2_01_fuga_contraria",
         rel_file="01_scheidt_tabulatura_nova_final/part2_01_fuga_contraria_corr.mei",
-        rel_final_file="01_scheidt_tabulatura_nova_final/part2_01_fuga_contraria.mei",
         catalogue="SSWV 127",
         printed_from="89",
         printed_to="94",

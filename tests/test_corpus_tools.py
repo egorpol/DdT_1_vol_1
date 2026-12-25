@@ -49,6 +49,22 @@ def test_empty_selection_and_report_input_overlap_are_rejected(tmp_path):
         corpus.plan_corpus_validation(root=test_root, output_dir=test_root)
 
 
+def test_manifest_rejects_legacy_final_file_and_absolute_file(tmp_path):
+    corpus = module('validate_corpus')
+    test_root, manifest = build_test_corpus(tmp_path)
+    work = manifest['works'][0]
+    manifest_path = test_root / 'validation/works.json'
+    work['final_file'] = None
+    manifest_path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match='final_file is obsolete'):
+        corpus.plan_corpus_validation(root=test_root)
+    del work['final_file']
+    work['file'] = str(test_root / work['file'])
+    manifest_path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match='relative .mei path'):
+        corpus.plan_corpus_validation(root=test_root)
+
+
 def test_duplicate_manifest_file_and_escaped_schema_are_rejected(tmp_path):
     corpus = module('validate_corpus')
     test_root, manifest = build_test_corpus(tmp_path)
@@ -100,6 +116,7 @@ def test_publication_warning_is_pending_in_review_not_waived(tmp_path, monkeypat
     result = corpus.run_corpus_validation(root=test_root, output_dir=tmp_path / 'run')
     assert result.record['mei_conformance'] == 'passed'
     assert result.record['ddt']['publication_acceptance'] == 'needs-review'
+    assert result.record['ddt']['schematron_warnings_unwaived'] == 1
     assert any(row['check'] == 'ddt.schematron_warnings' for row in result.findings)
     assert corpus.corpus_exit_code(result) == 0
 
@@ -197,12 +214,10 @@ def test_manifest_scope_count_drift_fails_review_and_single_work_selection_passe
     # Split-numbered canons (2 numbered works / 3 SSWV works) stay clean even when selecting 1 --work.
     canon1 = copy.deepcopy(manifest['works'][0])
     canon1.update(key='part1_14_canon_01', catalogue='SSWV 115',
-                  file='01_scheidt_tabulatura_nova_final/part1_14_canon_01_corr.mei',
-                  final_file='01_scheidt_tabulatura_nova_final/part1_14_canon_01.mei')
+                  file='01_scheidt_tabulatura_nova_final/part1_14_canon_01_corr.mei')
     canon2 = copy.deepcopy(manifest['works'][0])
     canon2.update(key='part1_14_canon_02', catalogue='SSWV 116',
-                  file='01_scheidt_tabulatura_nova_final/part1_14_canon_02_corr.mei',
-                  final_file='01_scheidt_tabulatura_nova_final/part1_14_canon_02.mei')
+                  file='01_scheidt_tabulatura_nova_final/part1_14_canon_02_corr.mei')
     for extra in (canon1, canon2):
         shutil.copy2(FIXTURE, test_root / extra['file'])
     manifest['works'].extend([canon1, canon2])

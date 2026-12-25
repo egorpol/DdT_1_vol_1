@@ -359,6 +359,17 @@ def _lookup_tracked_page_review(
     }
 
 
+def format_layout_label(staff_roles: dict[str, str] | None) -> str:
+    staff_roles = staff_roles or {}
+    ordered_keys = sorted(staff_roles, key=lambda k: (0, int(k)) if str(k).isdigit() else (1, str(k)))
+    role_vals = [staff_roles[key] for key in ordered_keys]
+    if role_vals in (["organ_upper", "organ_lower"], ["keyboard_upper", "keyboard_lower"]):
+        return "2 staves · keyboard"
+    if "organ_pedal" in role_vals:
+        return f"{len(role_vals)} staves · organ (pedaliter)"
+    return f"{len(role_vals)} staves · open score"
+
+
 def collect_index_data(root: Path = ROOT, out_html: Path | None = None) -> dict[str, Any]:
     """Collect work catalog metadata and discovered Review Workbench v3 HTML pages."""
     manifest_path = root / "validation" / "editorial-works.json"
@@ -425,13 +436,6 @@ def collect_index_data(root: Path = ROOT, out_html: Path | None = None) -> dict[
         pages_out.sort(key=lambda p: (p["page_idx"], p["href"]))
 
         total_pages += len(pages_out)
-        staff_roles = w.get("staff_roles") or {}
-        role_vals = list(staff_roles.values())
-        layout_label = (
-            "2 staves · keyboard"
-            if role_vals == ["organ_upper", "organ_lower"]
-            else f"{len(role_vals)} staves · open score"
-        )
         pr = w.get("printed_page_range") or {}
         p_from, p_to = str(pr.get("from", "")), str(pr.get("to", ""))
         page_range_label = f"p. {p_from}" if p_from and p_from == p_to else f"pp. {p_from}–{p_to}"
@@ -446,7 +450,7 @@ def collect_index_data(root: Path = ROOT, out_html: Path | None = None) -> dict[
             "catalogue": w.get("catalogue") or site_meta.get("catalogue") or "",
             "mei_file": w.get("file") or "",
             "page_range": page_range_label,
-            "layout_label": layout_label,
+            "layout_label": format_layout_label(w.get("staff_roles")),
             "editorial_status": w.get("editorial_status") or "ai-audited-pending-human-review",
             "review_note": (w.get("review") or {}).get("notes") or "",
             "review_date": (w.get("review") or {}).get("date") or "",
