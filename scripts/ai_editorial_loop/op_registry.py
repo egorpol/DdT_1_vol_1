@@ -975,6 +975,21 @@ def build_ops_json_schema(*, stage: str | None = None, scope: str | None = None,
     return {"type": "array", "items": {"oneOf": branches}}
 
 
+def _strip_empty_enum_strings(schema: Any) -> Any:
+    """Remove empty string values from JSON Schema enums (rejected by Gemini function schemas)."""
+    if isinstance(schema, dict):
+        out: dict[str, Any] = {}
+        for key, value in schema.items():
+            if key == "enum" and isinstance(value, list):
+                out[key] = [item for item in value if item != ""]
+            else:
+                out[key] = _strip_empty_enum_strings(value)
+        return out
+    if isinstance(schema, list):
+        return [_strip_empty_enum_strings(item) for item in schema]
+    return schema
+
+
 def build_ops_workflow_schema(*, stage: str, scope: str | None = None) -> dict[str, Any]:
     names = ops_for(stage=stage, scope=scope)
     properties: dict[str, Any] = {"op": {"type": "string", "enum": names}}
@@ -987,7 +1002,7 @@ def build_ops_workflow_schema(*, stage: str, scope: str | None = None) -> dict[s
             fields.extend(group)
     nullable_fields = {key for keys in _NULLABLE_FIELDS.values() for key in keys}
     for field in dict.fromkeys(fields):
-        schema = _json_type_for_field(field)
+        schema = _strip_empty_enum_strings(_json_type_for_field(field))
         if field in nullable_fields:
             if "anyOf" in schema:
                 schema = {"anyOf": [*schema["anyOf"], {"type": "null"}]}

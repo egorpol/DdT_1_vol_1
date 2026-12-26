@@ -253,6 +253,16 @@ STRICT BLIND AUDIT PROTOCOL:
 5. Record non-DSL printed elements (slurs, directions, fermatas, headings, fingerings) in `non_dsl_notes`. Record uncertainties (smudges, ambiguous accidentals/ties/clefs) in `doubts`.
 6. If your slice includes the first measure of the page, record incoming ties from the previous page in `page_edge_ties.m1_incoming`; if it includes the last bar, record outgoing ties in `page_edge_ties.last_bar_outgoing` (otherwise `[]`).
 7. Return one `measures[]` entry per bar in the slice, with `staff_dsl` mapping staff numbers to layer DSL lists, plus barlines, metcon, confidence, doubts, and non_dsl_notes.
+
+VOICE DSL & ENCODING CONVENTIONS (follow strictly so your reading compiles and compares cleanly):
+- Note token: `[~]<a-g>[#|b|n|##|bb]<0-8>:<dur>[.|..][~][@s1|@s2][@fermata]`
+- Valid `<dur>` tokens ONLY: `long`, `breve`, `1`, `2`, `4`, `8`, `16`, `32`, `64` (NEVER abbreviate `breve` as `br`!).
+- Rests: `r:<dur>[.|..][@s1|@s2][@fermata]`. Full-measure silence MUST be `mRest` (NEVER `r:breve` or `r:br`!).
+- Beams, chords, tuplets, mid-bar clefs: `[c4:8 d4:8]`, `(d4 f#4):2`, `tuplet(3:2)[a4:8 bb4:8 c5:8]`, `clef(C3)`.
+- Written-only accidentals: include `#`, `b`, or `n` ONLY when an accidental glyph is visibly printed right before that notehead in the facsimile! Do NOT repeat bar-carried accidentals or key-signature accidentals on later notes.
+- Ties: intra-bar `g4:2~ g4:8`; outgoing cross-bar tie across right barline = trailing `~` (`d4:2~`); incoming cross-bar tie across left barline = leading `~` (`~d4:2`).
+- Barlines & metcon: emit `right_barline: null` for ordinary single barlines (use `"dbl"`, `"end"`, `"rptend"`, `"rptboth"`, or `"invis"` only when non-default); `left_barline: null` unless `"rptstart"`; `metcon: null` for normal metrical bars (`"false"` only for incomplete/split/`long` bars).
+- Clef landmarks: `G2` lines `e4 g4 b4 d5 f5`; `F4` lines `g2 b2 d3 f3 a3`; `C1` lines `c4 e4 g4 b4 d5`; `C3` (middle line = `c4`) lines `f3 a3 c4 e4 g4`, spaces `g3 b3 d4 f4`; `C4` lines `d3 f3 a3 c4 e4`.
 """
 
 

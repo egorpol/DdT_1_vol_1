@@ -1264,6 +1264,18 @@ def test_round3_schema_dsl_beamspan_and_measure_ids() -> None:
     assert _schema_accepts(workflow, [{"op": "set_breaksec", "event_id": "n1", "breaksec": None}])
     assert _schema_accepts(workflow, [{"op": "set_curvedir", "tie_id": "t1", "curvedir": None}])
 
+    def _has_empty_enum(node) -> bool:
+        if isinstance(node, dict):
+            if isinstance(node.get("enum"), list) and "" in node["enum"]:
+                return True
+            return any(_has_empty_enum(v) for v in node.values())
+        if isinstance(node, list):
+            return any(_has_empty_enum(v) for v in node)
+        return False
+
+    assert not _has_empty_enum(build_ops_workflow_schema(stage="stage2"))
+    assert not _has_empty_enum(workflow)
+
     parse_layer_dsl("[c4:8~ c4:8 d4:8]~")
     with pytest.raises(DSLSyntaxError):
         parse_layer_dsl("[tuplet(3:2)[c4:16 d4:16 r:16] | e4:16]")

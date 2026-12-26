@@ -1356,3 +1356,42 @@ def test_stage2_malformed_ops_are_atomic_and_soft_lint_queue_rebuilds() -> None:
     assert (1, "soft_lint", "mid1") in reasons
     assert (2, "soft_lint", "mid2") in reasons
     assert not any(item.get("measure_id") == "stale" for item in queue)
+
+
+def test_compare_readings_normalizes_default_single_barline_and_true_metcon(tmp_path: Path) -> None:
+    mei = tmp_path / "unit_stage2.mei"
+    m1 = compile_measure_dsl({"1": ["c4:4 c4:4 c4:4 c4:4"], "2": ["mRest"]}, measure_id="m1", measure_n="1").measure
+    _write_mei(mei, [m1])
+    out = cr.compare_unit_readings(
+        mei,
+        [{
+            "system": 1, "measure_n": "1", "measure_id": "m1",
+            "staff_dsl": {"1": ["c4:4 c4:4 c4:4 c4:4"], "2": ["mRest"]},
+            "right_barline": "single", "left_barline": None, "metcon": "true",
+        }],
+        stem="unit",
+        printed_page=1,
+        bundles=[{"system": 1, "measures": [{"measure_id": "m1", "measure_n": "1"}]}],
+    )
+    assert out["exact_matches"] == 1
+    assert out["findings"] == []
+
+    # Non-default right barline or metcon="false" must still be flagged.
+    diff = cr.compare_unit_readings(
+        mei,
+        [{
+            "system": 1, "measure_n": "1", "measure_id": "m1",
+            "staff_dsl": {"1": ["c4:4 c4:4 c4:4 c4:4"], "2": ["mRest"]},
+            "right_barline": "dbl", "left_barline": None, "metcon": "false",
+        }],
+        stem="unit",
+        printed_page=1,
+        bundles=[{"system": 1, "measures": [{"measure_id": "m1", "measure_n": "1"}]}],
+    )
+    assert diff["disputed_measures"] == 1
+    assert "barline" in diff["findings"][0]["dispute_categories"]
+
+    wf_src = (ROOT / "scripts" / "workflows" / "stage3_visual_audit.py").read_text(encoding="utf-8")
+    assert "NEVER abbreviate `breve` as `br`" in wf_src
+    assert "Full-measure silence MUST be `mRest`" in wf_src
+    assert "right_barline: null" in wf_src

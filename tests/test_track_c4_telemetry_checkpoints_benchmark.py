@@ -1644,6 +1644,7 @@ def test_render_ruler_stage0_dir_and_trailing_clef(tmp_path: Path):
     atomic_write_json(stage0 / "stage0_manifest.json", {"pages": [{
         "unit_id": bar["bsb_stem"], "bsb_stem": bar["bsb_stem"], "bsb_image_number": 1,
         "bundles_json": str(stage0 / "bundles" / f"{bar['bsb_stem']}_bundles.json"),
+        "facs_crops": {"measure_pngs": {bar["measure_id"]: "old.png"}},
         "stage2_ready": True,
     }]})
     crops = tmp_path / "crops"
@@ -1655,6 +1656,7 @@ def test_render_ruler_stage0_dir_and_trailing_clef(tmp_path: Path):
     )
     assert proc2.returncode == 0, proc2.stderr + proc2.stdout
     copied = json.loads((crops / "stage0" / "stage0_manifest.json").read_text(encoding="utf-8"))
+    assert copied["pages"][0]["facs_crops"]["measure_pngs"][bar["measure_id"]].endswith("_ruler.png")
     from ai_editorial_loop.stage2_workflow_common import select_manifest_units, stage2_context_fingerprints
     units = select_manifest_units(copied, unit=bar["bsb_stem"], manifest_path=crops / "stage0" / "stage0_manifest.json")
     assert units

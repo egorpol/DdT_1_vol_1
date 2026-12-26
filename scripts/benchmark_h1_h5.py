@@ -1575,6 +1575,11 @@ def cmd_render_ruler_crops(args: argparse.Namespace) -> dict[str, Any]:
         dest_bundles = _safe_mkdir(dest_stage0 / "bundles", out_dir)
         copied_manifest = json.loads(src_manifest.read_text(encoding="utf-8"))
         for rec in copied_manifest.get("pages") or []:
+            facs_crops = rec.get("facs_crops")
+            if isinstance(facs_crops, dict) and isinstance(facs_crops.get("measure_pngs"), dict):
+                for mid in list(facs_crops["measure_pngs"]):
+                    if mid in crop_map:
+                        facs_crops["measure_pngs"][mid] = crop_map[mid]
             raw_bundle = rec.get("bundles_json")
             if not raw_bundle:
                 continue

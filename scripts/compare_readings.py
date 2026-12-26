@@ -714,6 +714,26 @@ def _layer_assignment_only(s2: list[dict[str, Any]], s3: list[dict[str, Any]]) -
     return layers2 != layers3
 
 
+def _norm_barline(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip().lower()
+    if text in ("", "single"):
+        return None
+    return text
+
+
+def _norm_metcon(value: Any) -> str | None:
+    if value is None or value is True:
+        return None
+    if value is False:
+        return "false"
+    text = str(value).strip().lower()
+    if text in ("", "true"):
+        return None
+    return text
+
+
 def _executable_reading(staff_dsl: Any, *, right: Any, left: Any, metcon: Any) -> dict[str, Any]:
     return {"staff_dsl": staff_dsl, "right": right, "left": left, "metcon": metcon}
 
@@ -930,9 +950,9 @@ def compare_unit_readings(
             s3_events, measure_ids=compiled_ids, first=mid == first_id, last=mid == last_id,
         )
         barline_diff = (
-            (s2_reading or {}).get("right") != s3_reading.get("right")
-            or (s2_reading or {}).get("left") != s3_reading.get("left")
-            or ((s2_reading or {}).get("metcon") or None) != (s3_reading.get("metcon") or None)
+            _norm_barline((s2_reading or {}).get("right")) != _norm_barline(s3_reading.get("right"))
+            or _norm_barline((s2_reading or {}).get("left")) != _norm_barline(s3_reading.get("left"))
+            or _norm_metcon((s2_reading or {}).get("metcon")) != _norm_metcon(s3_reading.get("metcon"))
         )
         keys_equal = sorted(_event_key(e) for e in s2c) == sorted(_event_key(e) for e in s3c)
         cats = [] if keys_equal and not barline_diff and not duration_bad else _dispute_categories(s2c, s3c)
