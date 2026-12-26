@@ -18,6 +18,10 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
 ROOT = Path(__file__).resolve().parent.parent
 MEI = "{http://www.music-encoding.org/ns/mei}"
 SITE_FILES = [
@@ -108,611 +112,137 @@ def extract_work_parts(mei_path: Path, staff_roles: dict[str, str] | None = None
             parts_by_channel[channel]["label"] = "Organ / Keyboard"
     return [parts_by_channel[ch] for ch in sorted(parts_by_channel)] or [dict(p) for p in DEFAULT_KEYBOARD_PARTS]
 
-# Works catalogued for this edition (Pilot A first; expand as further works enter production).
-WORKS = [
-    {
-        "key": "part1_01_wir_glaeuben_all",
-        "id": "part1_01",
-        "label": "Part I, No. 1",
-        "composer": "Samuel Scheidt",
-        "title": "Cantio Sacra: Wir gläuben all' an einen Gott",
-        "catalogue": "SSWV 102",
-        "pages": {"from": "5", "to": "10"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part1_02_io_son_ferito",
-        "id": "part1_02",
-        "label": "Part I, No. 2",
-        "composer": "Samuel Scheidt",
-        "title": "Fantasia super: Io son ferito lasso (Fuga quadruplici)",
-        "catalogue": "SSWV 103",
-        "pages": {"from": "11", "to": "15"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part1_03_vater_unser",
-        "id": "part1_03",
-        "label": "Part I, No. 3",
-        "composer": "Samuel Scheidt",
-        "title": "Cantio Sacra: Vater unser im Himmelreich",
-        "catalogue": "SSWV 104",
-        "pages": {"from": "16", "to": "24"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part1_04_ut_re_mi_fa_sol_la",
-        "id": "part1_04",
-        "label": "Part I, No. 4",
-        "composer": "Samuel Scheidt",
-        "title": "Fantasia super: Ut, Re, Mi, Fa, Sol, La",
-        "catalogue": "SSWV 105",
-        "pages": {"from": "25", "to": "32"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part1_05_warum_betruebst_du_dich",
-        "id": "part1_05",
-        "label": "Part I, No. 5",
-        "composer": "Samuel Scheidt",
-        "title": "Cantio Sacra: Warum betrübst du dich, mein Herz",
-        "catalogue": "SSWV 106",
-        "pages": {"from": "33", "to": "39"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part1_06_passamezzo",
-        "id": "part1_06",
-        "label": "Part I, No. 6",
-        "composer": "Samuel Scheidt",
-        "title": "Passamezzo",
-        "catalogue": "SSWV 107",
-        "pages": {"from": "40", "to": "50"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part1_07_wehe_windgen_wehe",
-        "id": "part1_07",
-        "label": "Part I, No. 7",
-        "composer": "Samuel Scheidt",
-        "title": "Cantio Belgica: Wehe, Windgen, wehe",
-        "catalogue": "SSWV 108",
-        "pages": {"from": "51", "to": "55"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part1_08_courante",
-        "id": "part1_08",
-        "label": "Part I, No. 8",
-        "composer": "Samuel Scheidt",
-        "title": "Courante",
-        "catalogue": "SSWV 109",
-        "pages": {"from": "56", "to": "56"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part1_09_courante",
-        "id": "part1_09",
-        "label": "Part I, No. 9",
-        "composer": "Samuel Scheidt",
-        "title": "Courante",
-        "catalogue": "SSWV 110",
-        "pages": {"from": "57", "to": "58"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part1_10_ach_du_feiner_reiter",
-        "id": "part1_10",
-        "label": "Part I, No. 10",
-        "composer": "Samuel Scheidt",
-        "title": "Cantio Belgica: Ach du feiner Reiter",
-        "catalogue": "SSWV 111",
-        "pages": {"from": "59", "to": "64"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part1_11_est_ce_mars",
-        "id": "part1_11",
-        "label": "Part I, No. 11",
-        "composer": "Samuel Scheidt",
-        "title": "Cantio Gallica: Est ce Mars",
-        "catalogue": "SSWV 112",
-        "pages": {"from": "65", "to": "70"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part1_12_da_jesus_an_dem_kreuze",
-        "id": "part1_12",
-        "label": "Part I, No. 12",
-        "composer": "Samuel Scheidt",
-        "title": "Psalmus: Da Jesus an dem Kreuze stund",
-        "catalogue": "SSWV 113",
-        "pages": {"from": "71", "to": "73"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part1_13_ich_ruf_zu_dir",
-        "id": "part1_13",
-        "label": "Part I, No. 13",
-        "composer": "Samuel Scheidt",
-        "title": "Fantasia super: Ich ruf' zu dir, Herr Jesu Christ",
-        "catalogue": "SSWV 114",
-        "pages": {"from": "74", "to": "77"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part1_14_canon_01",
-        "id": "part1_14_01",
-        "label": "Part I, No. 14.1",
-        "composer": "Samuel Scheidt",
-        "title": "1. Canon contrarius in 5. Cantio sacra (Vater unser im Himmelreich)",
-        "catalogue": "SSWV 115",
-        "pages": {"from": "78", "to": "78"},
-        "parts": _open_score_parts(["cantus", "altus", "tenor", "bassus"]),
-    },
-    {
-        "key": "part1_14_canon_02",
-        "id": "part1_14_02",
-        "label": "Part I, No. 14.2",
-        "composer": "Samuel Scheidt",
-        "title": "2. Canon contrarius in unisono. Cantio sacra (Gott der Vater wohn' uns bei)",
-        "catalogue": "SSWV 116",
-        "pages": {"from": "78", "to": "78"},
-        "parts": _open_score_parts(["tenor_1", "tenor_2", "tenor_3", "tenor_4"]),
-    },
-    {
-        "key": "part1_14_canon_03",
-        "id": "part1_14_03",
-        "label": "Part I, No. 14.3",
-        "composer": "Samuel Scheidt",
-        "title": "3. Canon contrarius in 5. Cantio sacra",
-        "catalogue": "SSWV 117",
-        "pages": {"from": "78", "to": "78"},
-        "parts": _open_score_parts(["cantus", "altus", "tenor", "bassus"]),
-    },
-    {
-        "key": "part1_14_canon_04",
-        "id": "part1_14_04",
-        "label": "Part I, No. 14.4",
-        "composer": "Samuel Scheidt",
-        "title": "4. Canon in 5. Cantio sacra",
-        "catalogue": "SSWV 118",
-        "pages": {"from": "78", "to": "78"},
-        "parts": _open_score_parts(["cantus", "tenor", "bassus"]),
-    },
-    {
-        "key": "part1_14_canon_05",
-        "id": "part1_14_05",
-        "label": "Part I, No. 14.5",
-        "composer": "Samuel Scheidt",
-        "title": "5. Canon super ut, re, mi, fa, sol, la",
-        "catalogue": "SSWV 119",
-        "pages": {"from": "79", "to": "79"},
-        "parts": _open_score_parts(["cantus_1", "cantus_2", "tenor"]),
-    },
-    {
-        "key": "part1_14_canon_06",
-        "id": "part1_14_06",
-        "label": "Part I, No. 14.6",
-        "composer": "Samuel Scheidt",
-        "title": "6. Canon ad decimam ad Basin sine pausis. Cantio sacra (Es spricht der Unweisen Mund wohl)",
-        "catalogue": "SSWV 120",
-        "pages": {"from": "80", "to": "80"},
-        "parts": _open_score_parts(["cantus", "tenor", "bassus"]),
-    },
-    {
-        "key": "part1_14_canon_07",
-        "id": "part1_14_07",
-        "label": "Part I, No. 14.7",
-        "composer": "Samuel Scheidt",
-        "title": "7. Canon modo superiori ad decimam sine pausis. Cantio sacra (Vater unser im Himmelreich)",
-        "catalogue": "SSWV 121",
-        "pages": {"from": "80", "to": "80"},
-        "parts": _open_score_parts(["cantus", "tenor", "bassus"]),
-    },
-    {
-        "key": "part1_14_canon_08",
-        "id": "part1_14_08",
-        "label": "Part I, No. 14.8",
-        "composer": "Samuel Scheidt",
-        "title": "8. Canon in unisono. Magnificat 8. Toni",
-        "catalogue": "SSWV 122",
-        "pages": {"from": "81", "to": "81"},
-        "parts": _open_score_parts(["cantus_1", "cantus_2", "tenor"]),
-    },
-    {
-        "key": "part1_14_canon_09",
-        "id": "part1_14_09",
-        "label": "Part I, No. 14.9",
-        "composer": "Samuel Scheidt",
-        "title": "9. Canon in 5. Magnificat 8. Toni",
-        "catalogue": "SSWV 123",
-        "pages": {"from": "81", "to": "81"},
-        "parts": _open_score_parts(["cantus", "altus", "tenor"]),
-    },
-    {
-        "key": "part1_14_canon_10",
-        "id": "part1_14_10",
-        "label": "Part I, No. 14.10",
-        "composer": "Samuel Scheidt",
-        "title": "10. Canon contrarius in 5 (In te Domine speravi)",
-        "catalogue": "SSWV 124",
-        "pages": {"from": "82", "to": "82"},
-        "parts": _open_score_parts(["cantus", "altus_1", "altus_2", "bassus"]),
-    },
-    {
-        "key": "part1_14_canon_11",
-        "id": "part1_14_11",
-        "label": "Part I, No. 14.11",
-        "composer": "Samuel Scheidt",
-        "title": "11. Canon in unisono. Hymnus: O Lux",
-        "catalogue": "SSWV 125",
-        "pages": {"from": "82", "to": "82"},
-        "parts": _open_score_parts(["cantus_1", "cantus_2", "tenor"]),
-    },
-    {
-        "key": "part1_14_canon_12",
-        "id": "part1_14_12",
-        "label": "Part I, No. 14.12",
-        "composer": "Samuel Scheidt",
-        "title": "12. Canon in unisono. Cantio sacra (Vater unser im Himmelreich)",
-        "catalogue": "SSWV 126",
-        "pages": {"from": "83", "to": "83"},
-        "parts": _open_score_parts(["cantus_1", "cantus_2", "tenor"]),
-    },
-    {
-        "key": "part2_01_fuga_contraria",
-        "id": "part2_01",
-        "label": "Part II, No. 1",
-        "composer": "Samuel Scheidt",
-        "title": "Fuga Contraria",
-        "catalogue": "SSWV 127",
-        "pages": {"from": "89", "to": "94"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part2_02_echo_ad_manuale_duplex",
-        "id": "part2_02",
-        "label": "Part II, No. 2",
-        "composer": "Samuel Scheidt",
-        "title": "Echo ad manuale duplex, forte et lene",
-        "catalogue": "SSWV 128",
-        "pages": {"from": "95", "to": "98"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part2_03_fuga",
-        "id": "part2_03",
-        "label": "Part II, No. 3",
-        "composer": "Samuel Scheidt",
-        "title": "Fuga",
-        "catalogue": "SSWV 129",
-        "pages": {"from": "99", "to": "103"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part2_04_herzlich_lieb",
-        "id": "part2_04",
-        "label": "Part II, No. 4",
-        "composer": "Samuel Scheidt",
-        "title": "Cantio Sacra: Herzlich lieb hab' ich dich, o Herr!",
-        "catalogue": "SSWV 130",
-        "pages": {"from": "104", "to": "107"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part2_05_christ_lag_in_todesbanden",
-        "id": "part2_05",
-        "label": "Part II, No. 5",
-        "composer": "Samuel Scheidt",
-        "title": "Cantio Sacra: Christ lag in Todesbanden",
-        "catalogue": "SSWV 131",
-        "pages": {"from": "108", "to": "114"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part2_06_fantasia",
-        "id": "part2_06",
-        "label": "Part II, No. 6",
-        "composer": "Samuel Scheidt",
-        "title": "Fantasia",
-        "catalogue": "SSWV 132",
-        "pages": {"from": "115", "to": "119"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part2_07_christe_qui_lux_es_et_dies",
-        "id": "part2_07",
-        "label": "Part II, No. 7",
-        "composer": "Samuel Scheidt",
-        "title": "Hymnus: Christe, qui lux es et dies",
-        "catalogue": "SSWV 133",
-        "pages": {"from": "120", "to": "125"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part2_08_cantilena_anglica_fortunae",
-        "id": "part2_08",
-        "label": "Part II, No. 8",
-        "composer": "Samuel Scheidt",
-        "title": "Cantilena Anglica Fortunae",
-        "catalogue": "SSWV 134",
-        "pages": {"from": "126", "to": "128"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part2_09_gelobet_seist_du_jesu_christ",
-        "id": "part2_09",
-        "label": "Part II, No. 9",
-        "composer": "Samuel Scheidt",
-        "title": "Psalmus in die Nativitatis Christi: Gelobet seist du, Jesu Christ",
-        "catalogue": "SSWV 135",
-        "pages": {"from": "129", "to": "134"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part2_10_allemande_soll_es_sein",
-        "id": "part2_10",
-        "label": "Part II, No. 10",
-        "composer": "Samuel Scheidt",
-        "title": "Allemande (Soll es sein)",
-        "catalogue": "SSWV 136",
-        "pages": {"from": "135", "to": "141"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part2_11_allemande_also_gehts",
-        "id": "part2_11",
-        "label": "Part II, No. 11",
-        "composer": "Samuel Scheidt",
-        "title": "Allemande: Also geht's, also steht's",
-        "catalogue": "SSWV 137",
-        "pages": {"from": "142", "to": "146"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part2_12_toccata_in_te_domine_speravi",
-        "id": "part2_12",
-        "label": "Part II, No. 12",
-        "composer": "Samuel Scheidt",
-        "title": "Toccata super: In te, Domine, speravi",
-        "catalogue": "SSWV 138",
-        "pages": {"from": "147", "to": "151"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part3_01_kyrie_dominicale",
-        "id": "part3_01",
-        "label": "Part III, No. 1",
-        "composer": "Samuel Scheidt",
-        "title": "Kyrie dominicale 4. Toni",
-        "catalogue": "SSWV 139",
-        "pages": {"from": "157", "to": "161"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part3_02_magnificat_1_toni",
-        "id": "part3_02",
-        "label": "Part III, No. 2",
-        "composer": "Samuel Scheidt",
-        "title": "Magnificat 1. Toni",
-        "catalogue": "SSWV 140",
-        "pages": {"from": "162", "to": "164"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part3_03_magnificat_2_toni",
-        "id": "part3_03",
-        "label": "Part III, No. 3",
-        "composer": "Samuel Scheidt",
-        "title": "Magnificat 2. Toni",
-        "catalogue": "SSWV 141",
-        "pages": {"from": "165", "to": "167"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part3_04_magnificat_3_toni",
-        "id": "part3_04",
-        "label": "Part III, No. 4",
-        "composer": "Samuel Scheidt",
-        "title": "Magnificat 3. Toni",
-        "catalogue": "SSWV 142",
-        "pages": {"from": "168", "to": "171"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part3_05_magnificat_4_toni",
-        "id": "part3_05",
-        "label": "Part III, No. 5",
-        "composer": "Samuel Scheidt",
-        "title": "Magnificat 4. Toni",
-        "catalogue": "SSWV 143",
-        "pages": {"from": "172", "to": "174"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part3_06_magnificat_5_toni",
-        "id": "part3_06",
-        "label": "Part III, No. 6",
-        "composer": "Samuel Scheidt",
-        "title": "Magnificat 5. Toni",
-        "catalogue": "SSWV 144",
-        "pages": {"from": "175", "to": "177"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part3_07_magnificat_6_toni",
-        "id": "part3_07",
-        "label": "Part III, No. 7",
-        "composer": "Samuel Scheidt",
-        "title": "Magnificat 6. Toni",
-        "catalogue": "SSWV 145",
-        "pages": {"from": "178", "to": "180"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part3_08_magnificat_7_toni",
-        "id": "part3_08",
-        "label": "Part III, No. 8",
-        "composer": "Samuel Scheidt",
-        "title": "Magnificat 7. Toni",
-        "catalogue": "SSWV 146",
-        "pages": {"from": "181", "to": "183"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part3_09_magnificat_8_toni",
-        "id": "part3_09",
-        "label": "Part III, No. 9",
-        "composer": "Samuel Scheidt",
-        "title": "Magnificat 8. Toni",
-        "catalogue": "SSWV 147",
-        "pages": {"from": "184", "to": "187"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part3_10_magnificat_9_toni",
-        "id": "part3_10",
-        "label": "Part III, No. 10",
-        "composer": "Samuel Scheidt",
-        "title": "Magnificat 9. Toni",
-        "catalogue": "SSWV 148",
-        "pages": {"from": "188", "to": "190"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part3_11_veni_redemptor_gentium",
-        "id": "part3_11",
-        "label": "Part III, No. 11",
-        "composer": "Samuel Scheidt",
-        "title": "Hymnus de adventu Domini: Veni redemptor gentium",
-        "catalogue": "SSWV 149",
-        "pages": {"from": "191", "to": "193"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part3_12_a_solis_ortus_cardine",
-        "id": "part3_12",
-        "label": "Part III, No. 12",
-        "composer": "Samuel Scheidt",
-        "title": "Hymnus de nativitate Christi: A solis ortus cardine",
-        "catalogue": "SSWV 150",
-        "pages": {"from": "194", "to": "197"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part3_13_christe_qui_lux_es_et_dies",
-        "id": "part3_13",
-        "label": "Part III, No. 13",
-        "composer": "Samuel Scheidt",
-        "title": "Hymnus Tempore Quadragesimali: Christe, qui lux es et dies",
-        "catalogue": "SSWV 151",
-        "pages": {"from": "198", "to": "201"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part3_14_vita_sanctorum_decus_angelorum",
-        "id": "part3_14",
-        "label": "Part III, No. 14",
-        "composer": "Samuel Scheidt",
-        "title": "Hymnus de resurrectione Christi: Vita Sanctorum, Decus Angelorum",
-        "catalogue": "SSWV 152",
-        "pages": {"from": "202", "to": "206"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part3_15_veni_creator_spiritus",
-        "id": "part3_15",
-        "label": "Part III, No. 15",
-        "composer": "Samuel Scheidt",
-        "title": "Hymnus de sancto Spiritu: Veni Creator Spiritus",
-        "catalogue": "SSWV 153",
-        "pages": {"from": "207", "to": "209"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part3_16_o_lux_beata_trinitas",
-        "id": "part3_16",
-        "label": "Part III, No. 16",
-        "composer": "Samuel Scheidt",
-        "title": "Hymnus de sancta Trinitate: O Lux beata Trinitas",
-        "catalogue": "SSWV 154",
-        "pages": {"from": "210", "to": "214"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part3_17_credo_in_unum_deum",
-        "id": "part3_17",
-        "label": "Part III, No. 17",
-        "composer": "Samuel Scheidt",
-        "title": "Credo in unum Deum",
-        "catalogue": "SSWV 155",
-        "pages": {"from": "215", "to": "216"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part3_18_jesus_christus_unser_heiland",
-        "id": "part3_18",
-        "label": "Part III, No. 18",
-        "composer": "Samuel Scheidt",
-        "title": "Psalmus sub Communione: Jesus Christus, unser Heiland",
-        "catalogue": "SSWV 156",
-        "pages": {"from": "217", "to": "221"},
-        "parts": DEFAULT_KEYBOARD_PARTS,
-    },
-    {
-        "key": "part3_19_modus_ludendi_pleno_organo_pedaliter",
-        "id": "part3_19",
-        "label": "Part III, No. 19",
-        "composer": "Samuel Scheidt",
-        "title": "Modus ludendi pleno Organo pedaliter",
-        "catalogue": "SSWV 157",
-        "pages": {"from": "222", "to": "222"},
-        "parts": _open_score_parts(["organ_upper", "organ_lower", "organ_pedal"]),
-    },
-    {
-        "key": "part3_20_modus_pleno_organo_pedaliter_benedicamus",
-        "id": "part3_20",
-        "label": "Part III, No. 20",
-        "composer": "Samuel Scheidt",
-        "title": "Modus pleno Organo pedaliter: Benedicamus",
-        "catalogue": "SSWV 158",
-        "pages": {"from": "223", "to": "223"},
-        "parts": _open_score_parts(["organ_upper", "organ_lower", "organ_pedal"]),
-    },
-]
+SITE_CATALOG = "validation/site-works.json"
 
 
-def copy(source: Path, out: Path, target: str) -> None:
+def _unique_json_pairs(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError(f"Duplicate JSON key {key!r}")
+        obj[key] = value
+    return obj
+
+
+def _fallback_expand_parts(staff_roles=None, parts=None):
+    if parts:
+        return [dict(p) for p in parts]
+    roles_map = {str(k): str(v) for k, v in (staff_roles or {"1": "organ_upper", "2": "organ_lower"}).items()}
+    ordered = sorted(roles_map.keys(), key=lambda s: (0, int(s)) if str(s).isdigit() else (1, str(s)))
+    roles = [roles_map[k] for k in ordered]
+    if roles == ["organ_upper", "organ_lower"]:
+        return [dict(p) for p in DEFAULT_KEYBOARD_PARTS]
+    if roles and all(role in ROLE_LABELS for role in roles):
+        return _open_score_parts(roles)
+    return [
+        {"role": role, "label": role, "channel": ch, "program": 19}
+        for ch, role in enumerate(roles)
+    ]
+
+
+def _fallback_load_site_works(catalog_path: Path) -> list[dict]:
+    data = json.loads(Path(catalog_path).read_text(encoding="utf-8"), object_pairs_hook=_unique_json_pairs)
+    if not isinstance(data, dict) or data.get("format_version") != 1 or not isinstance(data.get("works"), list):
+        raise SystemExit(f"{catalog_path}: invalid site catalog")
+    out = []
+    seen_keys, seen_ids = set(), set()
+    for raw in data["works"]:
+        if not isinstance(raw, dict):
+            raise SystemExit(f"{catalog_path}: work entry must be an object")
+        key = str(raw.get("key") or "").strip()
+        work_id = str(raw.get("id") or "").strip()
+        pages = raw.get("pages")
+        if not key or not work_id or not isinstance(pages, dict) or "from" not in pages or "to" not in pages:
+            raise SystemExit(f"{catalog_path}: invalid work entry {key!r}")
+        if key in seen_keys or work_id in seen_ids:
+            raise SystemExit(f"{catalog_path}: duplicate key or id")
+        seen_keys.add(key)
+        seen_ids.add(work_id)
+        out.append({
+            "key": key,
+            "id": work_id,
+            "label": str(raw.get("label") or ""),
+            "composer": str(raw.get("composer") or "Samuel Scheidt"),
+            "title": str(raw.get("title") or ""),
+            "catalogue": str(raw.get("catalogue") or ""),
+            "pages": {"from": str(pages["from"]), "to": str(pages["to"])},
+            "parts": _fallback_expand_parts(raw.get("staff_roles"), raw.get("parts")),
+        })
+    return out
+
+
+def load_works(root=ROOT, catalog_path=None) -> list[dict]:
+    """Load viewer WORKS from validation/site-works.json (or an explicit catalog path)."""
+    root = Path(root)
+    path = Path(catalog_path) if catalog_path is not None else (root / SITE_CATALOG)
+    if not path.is_file():
+        return []
+    try:
+        from edition_pipeline.site_catalog import load_site_works
+        return load_site_works(path)
+    except ImportError:
+        return _fallback_load_site_works(path)
+
+
+WORKS = load_works() if (ROOT / SITE_CATALOG).is_file() else []
+_LOADED_WORKS = WORKS
+
+
+def copy(source: Path, out: Path, target: str, *, root: Path | None = None) -> None:
     destination = out / target
     destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, destination)
-    print(f"{source.relative_to(ROOT)} -> {target}")
+    base = Path(root) if root is not None else ROOT
+    try:
+        rel = source.relative_to(base)
+    except ValueError:
+        rel = source
+    print(f"{rel} -> {target}")
 
 
-def build(out: Path) -> dict:
-    for name in SITE_FILES:
-        copy(ROOT / "site" / name, out, name)
+def build(out: Path, *, root=None, catalog_path=None, work_list=None) -> dict:
+    global WORKS, _LOADED_WORKS
+    root_path = Path(root) if root is not None else ROOT
+    catalog = SITE_CATALOG if catalog_path is None else catalog_path
+    list_rel = WORK_LIST if work_list is None else work_list
+    catalog_file = Path(catalog) if Path(str(catalog)).is_absolute() else (root_path / catalog)
+    listed_path = Path(list_rel) if Path(str(list_rel)).is_absolute() else (root_path / list_rel)
+    work_list_label = str(list_rel)
+
+    honor_monkeypatch = WORKS is not _LOADED_WORKS and root is None and catalog_path is None
+    if honor_monkeypatch:
+        current_works = WORKS
+    elif catalog_file.is_file():
+        current_works = load_works(root=root_path, catalog_path=catalog_file)
+        if root is None and catalog_path is None:
+            WORKS = current_works
+            _LOADED_WORKS = WORKS
+    else:
+        current_works = WORKS if honor_monkeypatch or WORKS is not _LOADED_WORKS else []
 
     listed = {
         w["key"]: w
-        for w in json.loads((ROOT / WORK_LIST).read_text(encoding="utf-8"))["works"]
+        for w in json.loads(listed_path.read_text(encoding="utf-8"))["works"]
     }
-    unknown = set(listed) - {w["key"] for w in WORKS}
+
+    for name in SITE_FILES:
+        copy(root_path / "site" / name, out, name, root=root_path)
+
+    unknown = set(listed) - {w["key"] for w in current_works}
     if unknown:
-        raise SystemExit(f"{WORK_LIST}: {', '.join(sorted(unknown))} not in build_site.WORKS")
+        raise SystemExit(f"{work_list_label}: {', '.join(sorted(unknown))} not in build_site.WORKS")
     works = []
-    for entry in WORKS:
+    for entry in current_works:
         work = {**entry, "status": "pending"}
         if entry["key"] in listed:
             item = listed[entry["key"]]
             if item["printed_page_range"] != entry["pages"]:
                 raise SystemExit(
-                    f"{WORK_LIST}: {entry['key']} pages {item['printed_page_range']}, not {entry['pages']}"
+                    f"{work_list_label}: {entry['key']} pages {item['printed_page_range']}, not {entry['pages']}"
                 )
-            source = ROOT / item["file"]
+            source = root_path / item["file"]
             target = f"mei/{source.name}"
-            copy(source, out, target)
+            copy(source, out, target, root=root_path)
             work.update({
                 "catalogue": item.get("catalogue", entry.get("catalogue")),
                 "status": item["editorial_status"],

@@ -9,7 +9,9 @@ on:
       - "site/**"
       - "01_scheidt_tabulatura_nova_final/*.mei"
       - "validation/editorial-works.json"
+      - "validation/site-works.json"
       - "scripts/build_site.py"
+      - "scripts/edition_pipeline/site_catalog.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 

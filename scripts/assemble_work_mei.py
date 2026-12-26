@@ -28,6 +28,11 @@ if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
 
 import regenerate_accid_ges  # noqa: E402
+from edition_pipeline.work_spec import load_json_strict, require_assembly_date, validate_cross_page_ties  # noqa: E402
+
+_TIME_CONSUMING_TAGS = frozenset({"note", "chord", "rest", "mRest", "space", "mSpace"})
+_TIME_CONTAINER_TAGS = frozenset({"beam", "tuplet", "bTrem", "fTrem", "ligature"})
+_NON_TIME_TAGS = frozenset({"clef", "custos", "sb", "pb", "barLine"})
 
 MEI_NS = "http://www.music-encoding.org/ns/mei"
 MEI = f"{{{MEI_NS}}}"
@@ -95,6 +100,289 @@ def _uniquify_subtree_ids(
                 if val and "#" in val:
                     el.set(attr, _remap_idrefs(val, id_map))
     return id_map
+
+
+def _duplicate_xml_ids(elements: list[ET.Element]) -> list[str]:
+    seen: dict[str, int] = {}
+    for root_el in elements:
+        for el in root_el.iter():
+            old_id = el.get(XML_ID)
+            if not old_id:
+                continue
+            seen[old_id] = seen.get(old_id, 0) + 1
+    return sorted(xid for xid, count in seen.items() if count > 1)
+
+
+def _parent_map(root: ET.Element) -> dict[ET.Element, ET.Element]:
+    return {child: parent for parent in root.iter() for child in parent}
+
+
+def _enclosing(el: ET.Element, parents: dict[ET.Element, ET.Element], tag: str) -> ET.Element | None:
+    cur: ET.Element | None = el
+    while cur is not None:
+        if _local(cur.tag) == tag:
+            return cur
+        cur = parents.get(cur)
+    return None
+
+
+def _effective_staff(el: ET.Element, parents: dict[ET.Element, ET.Element]) -> str:
+    if _local(el.tag) == "note":
+        if el.get("staff"):
+            return str(el.get("staff"))
+        chord = _enclosing(el, parents, "chord")
+        if chord is not None and chord.get("staff"):
+            return str(chord.get("staff"))
+        staff = _enclosing(el, parents, "staff")
+        return str(staff.get("n") or "") if staff is not None else ""
+    if el.get("staff"):
+        return str(el.get("staff"))
+    staff = _enclosing(el, parents, "staff")
+    return str(staff.get("n") or "") if staff is not None else ""
+
+
+def _pitch_set(el: ET.Element) -> set[tuple[str, str]]:
+    tag = _local(el.tag)
+    if tag == "note":
+        return {(str(el.get("pname") or ""), str(el.get("oct") or ""))}
+    if tag == "chord":
+        return {
+            (str(note.get("pname") or ""), str(note.get("oct") or ""))
+            for note in el.findall(f"{MEI}note")
+        }
+    return set()
+
+
+def _flatten_layer_events(layer: ET.Element) -> list[ET.Element]:
+    events: list[ET.Element] = []
+
+    def _walk(container: ET.Element) -> None:
+        for child in container:
+            if not isinstance(child.tag, str):
+                continue
+            tag = _local(child.tag)
+            if tag in _NON_TIME_TAGS:
+                continue
+            if tag in _TIME_CONTAINER_TAGS:
+                _walk(child)
+                continue
+            if tag in _TIME_CONSUMING_TAGS:
+                events.append(child)
+
+    _walk(layer)
+    return events
+
+
+def _time_unit(el: ET.Element, parents: dict[ET.Element, ET.Element]) -> ET.Element:
+    chord = _enclosing(el, parents, "chord")
+    return chord if chord is not None else el
+
+
+def _require_temporal_edge(
+    el: ET.Element,
+    *,
+    parents: dict[ET.Element, ET.Element],
+    edge: str,
+    index: int,
+    label: str,
+) -> None:
+    layer = _enclosing(el, parents, "layer")
+    if layer is None:
+        raise ValueError(f"cross_page_ties[{index}]: {label} is not inside a <layer>")
+    events = _flatten_layer_events(layer)
+    if not events:
+        raise ValueError(f"cross_page_ties[{index}]: {label} layer has no time-consuming events")
+    unit = _time_unit(el, parents)
+    expected = events[-1] if edge == "last" else events[0]
+    if unit is not expected:
+        raise ValueError(
+            f"cross_page_ties[{index}]: {label} is not the {edge} time-consuming event in its layer"
+        )
+
+
+def _child_notes(el: ET.Element, parents: dict[ET.Element, ET.Element]) -> list[tuple[ET.Element, str, str, str]]:
+    if _local(el.tag) == "note":
+        return [(el, _effective_staff(el, parents), str(el.get("pname") or ""), str(el.get("oct") or ""))]
+    return [
+        (note, _effective_staff(note, parents), str(note.get("pname") or ""), str(note.get("oct") or ""))
+        for note in el.findall(f"{MEI}note")
+    ]
+
+
+def _match_note_pairs(
+    start_el: ET.Element,
+    end_el: ET.Element,
+    parents: dict[ET.Element, ET.Element],
+    index: int,
+) -> list[tuple[ET.Element, ET.Element]]:
+    start_notes = _child_notes(start_el, parents)
+    end_notes = _child_notes(end_el, parents)
+    start_tag = _local(start_el.tag)
+    end_tag = _local(end_el.tag)
+    if start_tag == "note" and end_tag == "note":
+        if (start_notes[0][1], start_notes[0][2], start_notes[0][3]) != (end_notes[0][1], end_notes[0][2], end_notes[0][3]) and (
+            start_notes[0][2], start_notes[0][3]
+        ) != (end_notes[0][2], end_notes[0][3]):
+            raise ValueError(f"cross_page_ties[{index}]: pitch mismatch")
+        if start_notes[0][1] != end_notes[0][1]:
+            raise ValueError(
+                f"cross_page_ties[{index}]: staff mismatch {start_notes[0][1]!r} vs {end_notes[0][1]!r}"
+            )
+        if (start_notes[0][2], start_notes[0][3]) != (end_notes[0][2], end_notes[0][3]):
+            raise ValueError(f"cross_page_ties[{index}]: pitch mismatch")
+        return [(start_notes[0][0], end_notes[0][0])]
+    if start_tag == "note" or end_tag == "note":
+        note = start_notes[0] if start_tag == "note" else end_notes[0]
+        others = end_notes if start_tag == "note" else start_notes
+        matches = [item for item in others if item[1:] == note[1:]]
+        if len(matches) != 1:
+            raise ValueError(
+                f"cross_page_ties[{index}]: expected exactly one matching chord note for {note[1:]}, found {len(matches)}"
+            )
+        return [(note[0], matches[0][0])] if start_tag == "note" else [(matches[0][0], note[0])]
+    used: set[int] = set()
+    pairs: list[tuple[ET.Element, ET.Element]] = []
+    for start_note in start_notes:
+        matches = [i for i, end_note in enumerate(end_notes) if i not in used and end_note[1:] == start_note[1:]]
+        if len(matches) != 1:
+            raise ValueError(
+                f"cross_page_ties[{index}]: chord endpoints are not a 1-to-1 match on (staff, pname, oct)"
+            )
+        used.add(matches[0])
+        pairs.append((start_note[0], end_notes[matches[0]][0]))
+    if len(used) != len(end_notes):
+        raise ValueError(
+            f"cross_page_ties[{index}]: chord endpoints are not a 1-to-1 match on (staff, pname, oct)"
+        )
+    return pairs
+
+
+def _apply_cross_page_ties(
+    *,
+    ties: list[dict[str, Any]],
+    pages: list[int],
+    page_id_maps: dict[int, dict[str, str]],
+    page_measures: dict[int, list[ET.Element]],
+    page_local_ns: dict[int, dict[ET.Element, str]],
+    id_index: dict[str, ET.Element],
+    parents: dict[ET.Element, ET.Element],
+    used_ids: set[str],
+    music_el: ET.Element | None = None,
+) -> list[str]:
+    ties = validate_cross_page_ties(ties, pages=pages)
+    applied: list[str] = []
+    seam_counts: dict[tuple[int, int, str], int] = {}
+    scan_root = music_el if music_el is not None else next(iter(id_index.values()), None)
+    existing_pairs = set()
+    if scan_root is not None:
+        root_for_scan = scan_root
+        while parents.get(root_for_scan) is not None:
+            root_for_scan = parents[root_for_scan]
+        existing_pairs = {
+            (el.get("startid"), el.get("endid"))
+            for el in root_for_scan.iter()
+            if isinstance(el.tag, str) and _local(el.tag) == "tie"
+        }
+    for index, raw in enumerate(ties):
+        from_page = raw["from_page"]
+        to_page = raw["to_page"]
+        start_raw = raw["startid"]
+        end_raw = raw["endid"]
+        from_map = page_id_maps.get(from_page) or {}
+        to_map = page_id_maps.get(to_page) or {}
+        if start_raw not in from_map:
+            raise ValueError(f"cross_page_ties[{index}]: startid {start_raw!r} is missing on page {from_page}")
+        if end_raw not in to_map:
+            raise ValueError(f"cross_page_ties[{index}]: endid {end_raw!r} is missing on page {to_page}")
+        start_id = from_map[start_raw]
+        end_id = to_map[end_raw]
+        start_el = id_index.get(start_id)
+        end_el = id_index.get(end_id)
+        if start_el is None or end_el is None:
+            raise ValueError(f"cross_page_ties[{index}]: resolved endpoint elements are missing")
+        if _local(start_el.tag) not in {"note", "chord"} or _local(end_el.tag) not in {"note", "chord"}:
+            raise ValueError(f"cross_page_ties[{index}]: endpoints must be <note> or <chord>")
+        start_measure = _enclosing(start_el, parents, "measure")
+        end_measure = _enclosing(end_el, parents, "measure")
+        from_measures = page_measures.get(from_page) or []
+        to_measures = page_measures.get(to_page) or []
+        if start_measure not in from_measures or end_measure not in to_measures:
+            raise ValueError(f"cross_page_ties[{index}]: endpoints are not on the declared pages")
+        if raw.get("from_measure_local") not in (None, ""):
+            local_n = page_local_ns.get(from_page, {}).get(start_measure)
+            if str(local_n) != str(raw["from_measure_local"]):
+                raise ValueError(
+                    f"cross_page_ties[{index}]: startid is not in from_measure_local {raw['from_measure_local']!r}"
+                )
+        if raw.get("to_measure_local") not in (None, ""):
+            local_n = page_local_ns.get(to_page, {}).get(end_measure)
+            if str(local_n) != str(raw["to_measure_local"]):
+                raise ValueError(
+                    f"cross_page_ties[{index}]: endid is not in to_measure_local {raw['to_measure_local']!r}"
+                )
+        if not from_measures or start_measure is not from_measures[-1]:
+            raise ValueError(f"cross_page_ties[{index}]: startid is not in the last measure of page {from_page}")
+        if not to_measures or end_measure is not to_measures[0]:
+            raise ValueError(f"cross_page_ties[{index}]: endid is not in the first measure of page {to_page}")
+        _require_temporal_edge(start_el, parents=parents, edge="last", index=index, label="startid")
+        _require_temporal_edge(end_el, parents=parents, edge="first", index=index, label="endid")
+        note_pairs = _match_note_pairs(start_el, end_el, parents, index)
+        declared_staff = str(raw["staff"]) if "staff" in raw and raw["staff"] not in (None, "") else None
+        pair_staves: list[str] = []
+        for start_note, end_note in note_pairs:
+            s_staff = _effective_staff(start_note, parents)
+            e_staff = _effective_staff(end_note, parents)
+            if s_staff != e_staff:
+                raise ValueError(
+                    f"cross_page_ties[{index}]: staff mismatch {s_staff!r} vs {e_staff!r}"
+                )
+            if declared_staff is not None and declared_staff != s_staff:
+                raise ValueError(
+                    f"cross_page_ties[{index}]: declared staff {declared_staff!r} does not match effective staff {s_staff!r} "
+                    "(use individual note IDs for partial/mixed-staff chord ties)"
+                )
+            pair_staves.append(s_staff)
+        for pair_index, ((start_note, end_note), pair_staff) in enumerate(zip(note_pairs, pair_staves)):
+            start_note_id = start_note.get(XML_ID)
+            end_note_id = end_note.get(XML_ID)
+            if not start_note_id or not end_note_id:
+                raise ValueError(f"cross_page_ties[{index}]: matched notes must have xml:id values")
+            pair = (f"#{start_note_id}", f"#{end_note_id}")
+            if pair in existing_pairs:
+                raise ValueError(f"cross_page_ties[{index}]: a <tie> with startid/endid {pair} already exists")
+            if raw.get("id") and pair_index == 0 and len(note_pairs) == 1:
+                tie_id = str(raw["id"])
+                if tie_id in used_ids:
+                    raise ValueError(f"cross_page_ties[{index}]: id {tie_id!r} already exists")
+            else:
+                seam = (from_page, to_page, pair_staff)
+                seam_counts[seam] = seam_counts.get(seam, 0) + 1
+                base = f"tie_crosspage_p{from_page}_p{to_page}_s{pair_staff}"
+                tie_id = base if seam_counts[seam] == 1 else f"{base}_{seam_counts[seam]}"
+                if tie_id in used_ids:
+                    n = seam_counts[seam]
+                    while f"{base}_{n}" in used_ids:
+                        n += 1
+                    tie_id = f"{base}_{n}"
+                if raw.get("id") and (pair_index > 0 or len(note_pairs) > 1):
+                    # Keep the declared id on the first emitted note-level tie, then suffix.
+                    if pair_index == 0:
+                        tie_id = str(raw["id"])
+                        if tie_id in used_ids:
+                            raise ValueError(f"cross_page_ties[{index}]: id {tie_id!r} already exists")
+                    else:
+                        tie_id = f"{raw['id']}_{pair_index + 1}"
+                        if tie_id in used_ids:
+                            raise ValueError(f"cross_page_ties[{index}]: id {tie_id!r} already exists")
+            attrs = {XML_ID: tie_id, "startid": f"#{start_note_id}", "endid": f"#{end_note_id}"}
+            if raw.get("curvedir"):
+                attrs["curvedir"] = str(raw["curvedir"])
+            start_measure.append(ET.Element(f"{MEI}tie", attrs))
+            used_ids.add(tie_id)
+            existing_pairs.add(pair)
+            applied.append(tie_id)
+            id_index[tie_id] = start_measure[-1]
+    return applied
 
 
 def _next_id(prefix: str, used_ids: set[str]) -> str:
@@ -167,14 +455,21 @@ def assemble_work(
     versus_headings: dict[tuple[int, str], str] | None = None,
     versus_meter_breaks: dict[tuple[int, str], dict[str, str]] | None = None,
     revision_note: str | None = None,
+    cross_page_ties: list[dict[str, Any]] | None = None,
+    assembly_date: str | None = None,
+    printed_from: str | None = None,
+    printed_to: str | None = None,
+    page_offset: int = 20,
 ) -> dict[str, Any]:
     ET.register_namespace("", MEI_NS)
     profile = json.loads((ROOT / "validation" / "profile.json").read_text(encoding="utf-8"))
     event_tags = set(profile["event_elements"])
 
-    from_page = str(pages[0] - 20)
-    to_page = str(pages[-1] - 20)
-    today = dt.date.today().isoformat()
+    if type(page_offset) is not int:
+        raise ValueError(f"page_offset must be an integer, got {page_offset!r}")
+    from_page = str(printed_from) if printed_from is not None else str(pages[0] - page_offset)
+    to_page = str(printed_to) if printed_to is not None else str(pages[-1] - page_offset)
+    today = require_assembly_date(assembly_date) if assembly_date is not None else dt.date.today().isoformat()
 
     tpl_text = (ROOT / "docs" / "templates" / "mei-header-template.xml").read_text(encoding="utf-8")
     tpl_text = (
@@ -275,6 +570,9 @@ def assemble_work(
     versus_meter_breaks = versus_meter_breaks or {}
     global_measure_n = 0
     total_annots = 0
+    page_id_maps: dict[int, dict[str, str]] = {}
+    page_measures: dict[int, list[ET.Element]] = {}
+    page_local_ns: dict[int, dict[ET.Element, str]] = {}
 
     for surf_idx, (page_num, proot) in enumerate(page_roots, start=1):
         p_surf_orig = proot.find(f".//{MEI}surface")
@@ -285,8 +583,18 @@ def assemble_work(
         surf = copy.deepcopy(p_surf_orig)
         sec_children = [copy.deepcopy(ch) for ch in list(p_sec_orig) if _local(ch.tag) != "pb"]
 
+        duplicates = _duplicate_xml_ids([surf, *sec_children])
+        if duplicates:
+            raise ValueError(
+                f"Page {page_num} has duplicate xml:id value(s) making endpoint lookup ambiguous: {duplicates}"
+            )
+
         # Deduplicate xml:ids across pages while remapping all internal references cleanly.
-        _uniquify_subtree_ids([surf, *sec_children], used_ids=used_ids, prefix=f"p{page_num}")
+        page_id_maps[page_num] = _uniquify_subtree_ids(
+            [surf, *sec_children], used_ids=used_ids, prefix=f"p{page_num}"
+        )
+        page_measures[page_num] = [ch for ch in sec_children if _local(ch.tag) == "measure"]
+        page_local_ns[page_num] = {ch: str(ch.get("n") or "") for ch in page_measures[page_num]}
 
         # Normalize surface numbering & bounds so every zone sits strictly inside surface box.
         surf.set("n", str(surf_idx))
@@ -383,6 +691,26 @@ def assemble_work(
         elif tag in ("sb", "pb", "scoreDef", "meterSig", "clef", "keySig", "surface", "graphic", "zone", "repeatMark", "verse", "syl") and not el.get(XML_ID):
             el.set(XML_ID, _next_id(f"{tag}_", used_ids))
 
+    applied_tie_ids: list[str] = []
+    if isinstance(cross_page_ties, dict) and "ties" in cross_page_ties:
+        cross_page_ties = cross_page_ties["ties"]
+    if cross_page_ties is not None:
+        parents = _parent_map(out_root)
+        id_index = {el.get(XML_ID): el for el in out_root.iter() if el.get(XML_ID)}
+        if isinstance(cross_page_ties, dict) and "ties" in cross_page_ties:
+            cross_page_ties = cross_page_ties["ties"]
+        applied_tie_ids = _apply_cross_page_ties(
+            ties=cross_page_ties,
+            pages=pages,
+            page_id_maps=page_id_maps,
+            page_measures=page_measures,
+            page_local_ns=page_local_ns,
+            id_index=id_index,
+            parents=parents,
+            used_ids=used_ids,
+            music_el=music_el,
+        )
+
     ET.indent(out_root, space="   ")
     xml_body = ET.tostring(out_root, encoding="unicode")
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -398,6 +726,8 @@ def assemble_work(
         "total_measures": global_measure_n,
         "editorial_annots": total_annots,
         "accid_ges": accid_report,
+        "cross_page_ties": len(applied_tie_ids),
+        "cross_page_tie_ids": applied_tie_ids,
     }
 
 
@@ -428,6 +758,11 @@ def main() -> int:
         default=None,
         help="Optional custom <revisionDesc> change description text",
     )
+    ap.add_argument("--cross-page-ties", type=Path, default=None, help="JSON list of cross-page tie records")
+    ap.add_argument("--assembly-date", default=None, help="Deterministic YYYY-MM-DD assembly date")
+    ap.add_argument("--printed-from", default=None, help="Printed page range start for meiHead/revisionDesc")
+    ap.add_argument("--printed-to", default=None, help="Printed page range end for meiHead/revisionDesc")
+    ap.add_argument("--page-offset", type=int, default=20, help="BSB image minus printed page (default 20)")
     args = ap.parse_args()
 
     headings: dict[tuple[int, str], str] = {}
@@ -459,6 +794,11 @@ def main() -> int:
         versus_headings=headings,
         versus_meter_breaks=meters,
         revision_note=args.revision_note,
+        cross_page_ties=(load_json_strict(args.cross_page_ties) if args.cross_page_ties else None),
+        assembly_date=args.assembly_date,
+        printed_from=getattr(args, "printed_from", None),
+        printed_to=getattr(args, "printed_to", None),
+        page_offset=getattr(args, "page_offset", 20),
     )
     print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0

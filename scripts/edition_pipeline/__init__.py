@@ -20,18 +20,49 @@ from .fingerprints import (
 from .ledger import append_ledger_entry, ledger_head_sha256, read_ledger, verify_ledger_chain
 from .receipts import (
     atomic_write_json,
+    build_finalization_receipt,
     build_stage0_receipt,
     build_stage2_receipt,
     build_stage2_round_receipt,
     build_stage3a_receipt,
     build_stage3b_receipt,
     inspect_legacy_stage2_unit,
+    verify_finalization_receipt,
     verify_stage0_receipt,
     verify_stage2_receipt,
     verify_stage2_round_receipt,
     verify_stage3a_receipt,
     verify_stage3b_receipt,
     write_receipt,
+)
+from .site_catalog import (
+    DEFAULT_KEYBOARD_PARTS,
+    PUBLIC_WORK_FIELDS,
+    ROLE_LABELS,
+    SITE_CATALOG_REL,
+    WORK_ID_RE,
+    expand_site_parts,
+    load_site_works,
+    normalize_site_entry,
+    public_site_entry,
+    upsert_site_work,
+)
+from .work_spec import (
+    CROSS_PAGE_TIES_FILENAME,
+    SPEC_SCHEMA_VERSION,
+    load_work_spec,
+    validate_cross_page_ties,
+    validate_work_spec,
+)
+from .documentation import (
+    check_docs,
+    render_changelog_stub,
+    render_handoff_status,
+    render_readme_summary,
+    render_readme_tables,
+    replace_marked_block,
+    sync_docs,
+    upsert_changelog_stub,
 )
 from .audit_trail import export_corpus_provenance, export_work_provenance, verify_tracked_provenance_offline
 from .review_status import (

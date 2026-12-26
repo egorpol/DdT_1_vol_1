@@ -696,9 +696,58 @@ def test_publish_work_validation_and_manifest_upserts(tmp_path: Path) -> None:
     assert saved["review"]["reviewer"] == "Egor Polyakov"
     assert saved["annotation_reviews"] == {"kb_01": "accepted"}
 
-    # Insert new work into a temp copy of scripts/build_site.py (both keyboard and 3-staff open-score).
+    # JSON site-catalog upsert is the live publication path.
+    catalog = tmp_path / "site-works.json"
+    catalog.write_text(json.dumps({"format_version": 1, "works": []}), encoding="utf-8")
+    act_json = pw.upsert_build_site_works(
+        catalog,
+        work_key="part2_98_test_fuga",
+        work_id="part2_98",
+        label="Part II, No. 98",
+        composer="Samuel Scheidt",
+        title="98. Test Fuga",
+        catalogue="SSWV 998",
+        printed_from="89",
+        printed_to="94",
+        staff_roles={"1": "organ_upper", "2": "organ_lower"},
+    )
+    assert act_json == "insert"
+    saved_catalog = json.loads(catalog.read_text(encoding="utf-8"))
+    assert saved_catalog["works"][0]["id"] == "part2_98"
+    with pytest.raises(ValueError, match="already used"):
+        pw.upsert_build_site_works(
+            catalog,
+            work_key="part2_97_other",
+            work_id="part2_98",
+            label="Part II, No. 97",
+            composer="Samuel Scheidt",
+            title="Other",
+            catalogue="SSWV 997",
+            printed_from="95",
+            printed_to="96",
+            staff_roles={"1": "organ_upper", "2": "organ_lower"},
+        )
+
+    # Legacy AST helper remains available for synthetic WORKS = [...] Python files.
     bs_copy = tmp_path / "build_site.py"
-    shutil.copyfile(ROOT / "scripts/build_site.py", bs_copy)
+    bs_copy.write_text(
+        "DEFAULT_KEYBOARD_PARTS = []\n"
+        "def _open_score_parts(roles):\n"
+        "    return roles\n"
+        "WORKS = [\n"
+        "    {\n"
+        '        "key": "part1_01_wir_glaeuben_all",\n'
+        '        "id": "part1_01",\n'
+        '        "label": "Part I, No. 1",\n'
+        '        "composer": "Samuel Scheidt",\n'
+        '        "title": "Cantio Sacra",\n'
+        '        "catalogue": "SSWV 102",\n'
+        '        "pages": {"from": "5", "to": "10"},\n'
+        '        "parts": DEFAULT_KEYBOARD_PARTS,\n'
+        "    },\n"
+        "]\n",
+        encoding="utf-8",
+    )
     act_ins = pw.upsert_build_site_works(
         bs_copy,
         work_key="part2_98_test_fuga",
@@ -779,12 +828,11 @@ def test_publish_work_validation_and_manifest_upserts(tmp_path: Path) -> None:
     )
     ast.parse(empty_bs.read_text(encoding="utf-8"))
 
-    spec = importlib.util.spec_from_file_location("tmp_build_site", bs_copy)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    by_key = {w["key"]: w for w in mod.WORKS}
+    ns: dict = {}
+    exec(bs_copy.read_text(encoding="utf-8"), ns)
+    by_key = {w["key"]: w for w in ns["WORKS"]}
     assert by_key["part2_98_test_fuga"]["id"] == "part2_98"
-    assert len(by_key["part3_99_pedaliter"]["parts"]) == 3
+    assert "organ_pedal" in str(by_key["part3_99_pedaliter"]["parts"])
 
 
 def test_publish_work_end_to_end_real_stage3_page_in_tmp_root(tmp_path: Path) -> None:

@@ -265,6 +265,70 @@ def verify_stage3b_receipt(path: Path, *, root: Path = REPO_ROOT) -> dict:
     return receipt
 
 
+def build_finalization_receipt(
+    *,
+    root: Path,
+    work_key: str,
+    work_id: str,
+    status: str,
+    artifacts: dict,
+    input_stage3_hashes: dict,
+    spec_sha256: str,
+    cross_page_ties_sha256: str | None = None,
+    ledger_head_sha256: str | None = None,
+    gate_summary: dict | None = None,
+    rest_summary: dict | None = None,
+    position_summary: dict | None = None,
+    promoted_files: list | None = None,
+    metadata: dict | None = None,
+) -> dict:
+    extra = dict(metadata or {})
+    extra.update({
+        "work_key": work_key,
+        "work_id": work_id,
+        "input_stage3_hashes": input_stage3_hashes,
+        "spec_sha256": spec_sha256,
+        "cross_page_ties_sha256": cross_page_ties_sha256,
+        "ledger_head_sha256": ledger_head_sha256,
+        "gate_summary": gate_summary,
+        "rest_summary": rest_summary,
+        "position_summary": position_summary,
+        "promoted_files": list(promoted_files or []),
+    })
+    return _build("finalize", root=root, status=status, artifacts=artifacts, **extra)
+
+
+def _directory_inventory(path: Path) -> list[dict[str, str]]:
+    rows = []
+    for child in sorted(path.rglob("*")):
+        if child.is_symlink() or not child.is_file():
+            continue
+        rows.append({
+            "path": child.relative_to(path).as_posix(),
+            "sha256": sha256_file(child),
+        })
+    return rows
+
+
+def verify_finalization_receipt(receipt_path: Path, *, root: Path = REPO_ROOT) -> dict:
+    receipt, files = _verify(Path(receipt_path), "finalize", Path(root))
+    _require(receipt.get("stage") == "finalize", f"Receipt stage is not finalize: {receipt_path}")
+    _require(bool(files), f"Finalization receipt has no artifacts: {receipt_path}")
+    directories = receipt.get("directory_artifacts") or {}
+    _require(isinstance(directories, dict), f"Finalization receipt directory_artifacts must be an object: {receipt_path}")
+    for name, artifact in directories.items():
+        _require(isinstance(artifact, dict) and artifact.get("path"), f"Invalid directory artifact {name}")
+        value = artifact["path"]
+        _require(value == normalize_repo_path(value, root), f"Noncanonical directory artifact path: {value}")
+        live = root / value
+        _require(live.is_dir() and not live.is_symlink(), f"Missing directory artifact: {value}")
+        expected = artifact.get("files")
+        _require(isinstance(expected, list), f"Directory artifact {name} is missing a file inventory")
+        actual = _directory_inventory(live)
+        _require(actual == expected, f"Directory artifact inventory mismatch: {value}")
+    return receipt
+
+
 def inspect_legacy_stage2_unit(stage2_dir: Path, unit_id: str, *, root: Path = REPO_ROOT) -> dict:
     """Describe missing or inconsistent legacy records without accepting them as receipts."""
     gaps: list[dict] = []
