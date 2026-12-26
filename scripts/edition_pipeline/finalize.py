@@ -211,7 +211,7 @@ def _upsert_manifest_bytes(
 
 class _Transaction:
     def __init__(self) -> None:
-        self.backups: dict[Path, bytes | None] = {}
+        self.backups: dict[Path, tuple[bytes, tuple[int, int]] | None] = {}
         self.dir_swaps: list[dict[str, Any]] = []
 
     def snapshot(self, path: Path) -> None:
@@ -221,7 +221,8 @@ class _Transaction:
         if path.exists() or path.is_symlink():
             if path.is_symlink() or not path.is_file():
                 raise ValueError(f"Refusing to snapshot non-regular destination {path}")
-            self.backups[path] = path.read_bytes()
+            st = path.stat()
+            self.backups[path] = (path.read_bytes(), (st.st_atime_ns, st.st_mtime_ns))
         else:
             self.backups[path] = None
 
@@ -266,13 +267,15 @@ class _Transaction:
                     shutil.rmtree(staged, ignore_errors=True)
                 elif staged.is_file() or staged.is_symlink():
                     staged.unlink()
-        for path, data in self.backups.items():
-            if data is None:
+        for path, payload in self.backups.items():
+            if payload is None:
                 if path.is_symlink() or path.is_file():
                     path.unlink()
             else:
+                data, times = payload
                 path.parent.mkdir(parents=True, exist_ok=True)
                 atomic_write_bytes(path, data)
+                os.utime(path, ns=times)
 
     def commit_dir_backups(self) -> None:
         for swap in self.dir_swaps:
@@ -280,8 +283,16 @@ class _Transaction:
             if backup is not None and Path(backup).exists():
                 shutil.rmtree(backup, ignore_errors=True)
             staged = swap.get("staged")
-            if staged is not None and Path(staged).exists():
-                shutil.rmtree(staged, ignore_errors=True)
+            target = swap.get("target")
+            if staged is None or not Path(staged).exists():
+                continue
+            # In-place generated dirs (review *_edited_renders) register staged == target.
+            # Deleting that path on commit would erase the just-published render directory.
+            if target is not None and (
+                Path(staged) == Path(target) or _paths_alias(Path(staged), Path(target))
+            ):
+                continue
+            shutil.rmtree(staged, ignore_errors=True)
 
 
 def _maybe_fail(step: str, fail_after: str | None) -> None:
@@ -304,6 +315,39 @@ def _canon_value(value: Any) -> Any:
     if isinstance(value, (list, tuple)):
         return [_canon_value(v) for v in value]
     return value
+
+
+def _plan_finalize_review_outputs(
+    mei_path: Path | None,
+    *,
+    work_key: str,
+    review_dir: Path,
+    spec_pages: list[Any],
+) -> list[dict[str, Any]]:
+    """Plan review HTML/sidecar paths from MEI surfaces, falling back to spec pages."""
+    if mei_path is not None and Path(mei_path).is_file():
+        from render_3pane_review import plan_work_review_outputs
+
+        planned = plan_work_review_outputs(Path(mei_path), work_key=work_key, out_dir=review_dir)
+        if spec_pages:
+            surface_pages = [int(item["page_no"]) for item in planned]
+            expected = [int(p) for p in spec_pages]
+            if surface_pages != expected:
+                raise ValueError(
+                    f"Work MEI surfaces {surface_pages} do not match spec pages {expected} for {work_key}"
+                )
+        return planned
+    planned = []
+    for idx, page_no in enumerate(spec_pages, start=1):
+        html = review_dir / f"review_{work_key}_p{idx:02d}_{int(page_no):05d}.html"
+        planned.append({
+            "page_idx": idx,
+            "page_no": int(page_no),
+            "html": html,
+            "sidecar": html.with_suffix(".meta.json"),
+            "html_name": html.name,
+        })
+    return planned
 
 
 def _paths_alias(left: Path, right: Path) -> bool:
@@ -855,11 +899,19 @@ def finalize_work(
             dest_roles.append((name, root / name))
     review_files: list[tuple[str, Path]] = []
     review_dirs: list[tuple[str, Path]] = []
+    planned_review_outputs: list[dict[str, Any]] = []
     if render_review and review_dir is not None:
-        for idx, page_no in enumerate(pages, start=1):
-            html = review_dir / f"review_{work_key}_p{idx:02d}_{page_no:05d}.html"
+        planned_review_outputs = _plan_finalize_review_outputs(
+            out_mei if out_mei.is_file() else None,
+            work_key=work_key,
+            review_dir=review_dir,
+            spec_pages=pages,
+        )
+        for item in planned_review_outputs:
+            html = item["html"]
             review_files.append((f"review_html:{html.name}", html))
-            review_dirs.append((f"review_renders:{html.stem}", review_dir / f"{html.stem}_edited_renders"))
+            review_files.append((f"review_meta:{item['sidecar'].name}", item["sidecar"]))
+        review_dirs.append((f"review_renders:{work_key}_work_edited_renders", review_dir / f"{work_key}_work_edited_renders"))
         dest_roles.extend(review_files)
 
     file_dests = [(role, path) for role, path in dest_roles]
@@ -1311,9 +1363,15 @@ def finalize_work(
                     if path.is_file():
                         targets.append(path)
             if render_review and review_dir is not None:
-                for idx, page_no in enumerate(pages, start=1):
-                    html_name = f"review_{work_key}_p{idx:02d}_{page_no:05d}.html"
-                    targets.append(review_dir / html_name)
+                planned_review_outputs = _plan_finalize_review_outputs(
+                    staged_work if staged_work.is_file() else None,
+                    work_key=work_key,
+                    review_dir=review_dir,
+                    spec_pages=pages,
+                )
+                for item in planned_review_outputs:
+                    targets.append(item["html"])
+                    targets.append(item["sidecar"])
             for path in targets:
                 if path.exists() or path.is_symlink():
                     _require_regular_or_absent(path, "promotion")
@@ -1401,24 +1459,47 @@ def finalize_work(
             if render_review and review_dir is not None:
                 _ensure_dir_tracked(review_dir, created_dirs, root)
                 rendered_htmls = []
-                for idx, page_no in enumerate(pages, start=1):
-                    dest_html = review_dir / f"review_{work_key}_p{idx:02d}_{page_no:05d}.html"
-                    dest_renders = review_dir / f"{dest_html.stem}_edited_renders"
-                    _prepare_dir_backup(tx, dest_renders)
-                    cmd = [
-                        sys.executable,
-                        str(root / "scripts" / "render_3pane_review.py"),
-                        "--work-mei", str(out_mei),
-                        "--work-page", str(idx),
-                        "--out", str(dest_html),
-                        "--render-dir", str(dest_renders),
-                    ]
-                    proc = subprocess.run(cmd, cwd=str(root), capture_output=True, text=True, env=env)
-                    if proc.returncode != 0:
-                        raise RuntimeError(
-                            f"render_3pane_review.py failed on page {idx} (rc={proc.returncode}):\n{proc.stdout}\n{proc.stderr}"
-                        )
+                dest_renders = review_dir / f"{work_key}_work_edited_renders"
+                _prepare_dir_backup(tx, dest_renders)
+                planned_review_outputs = _plan_finalize_review_outputs(
+                    out_mei,
+                    work_key=work_key,
+                    review_dir=review_dir,
+                    spec_pages=pages,
+                )
+                cmd = [
+                    sys.executable,
+                    str(root / "scripts" / "render_3pane_review.py"),
+                    "--work-mei", str(out_mei),
+                    "--all-pages",
+                    "--work-key", work_key,
+                    "--out-dir", str(review_dir),
+                    "--render-dir", str(dest_renders),
+                    "--staff-roles", json.dumps(staff_roles, sort_keys=True),
+                ]
+                if not skip_gate:
+                    cmd.append("--require-pass")
+                proc = subprocess.run(cmd, cwd=str(root), capture_output=True, text=True, env=env)
+                if proc.returncode != 0:
+                    raise RuntimeError(
+                        f"render_3pane_review.py failed (rc={proc.returncode}):\n{proc.stdout}\n{proc.stderr}"
+                    )
+                missing = [
+                    str(path)
+                    for item in planned_review_outputs
+                    for path in (item["html"], item["sidecar"])
+                    if not path.is_file()
+                ]
+                if missing:
+                    raise RuntimeError(
+                        "render_3pane_review.py did not write planned review artifacts: "
+                        + ", ".join(missing)
+                    )
+                for item in planned_review_outputs:
+                    dest_html = item["html"]
+                    dest_sidecar = item["sidecar"]
                     promoted.append(normalize_repo_path(dest_html, root))
+                    promoted.append(normalize_repo_path(dest_sidecar, root))
                     staged_review_bundles.append((dest_html, dest_html, dest_renders, dest_renders))
                     rendered_htmls.append(str(dest_html))
                 result["steps"]["render_review"] = rendered_htmls
@@ -1665,10 +1746,16 @@ def finalize_work(
                 }
             if render_review:
                 from .receipts import _directory_inventory
+                seen_render_dirs: set[str] = set()
                 for _staged_html, dest_html, _staged_renders, dest_renders in staged_review_bundles:
                     if dest_html.is_file():
                         artifacts[f"review_html:{dest_html.name}"] = dest_html
-                    if dest_renders.is_dir():
+                    sidecar = dest_html.with_suffix(".meta.json")
+                    if sidecar.is_file():
+                        artifacts[f"review_meta:{sidecar.name}"] = sidecar
+                    render_key = str(dest_renders)
+                    if dest_renders.is_dir() and render_key not in seen_render_dirs:
+                        seen_render_dirs.add(render_key)
                         directory_artifacts[f"review_renders:{dest_renders.name}"] = {
                             "path": normalize_repo_path(dest_renders, root),
                             "files": _directory_inventory(dest_renders),

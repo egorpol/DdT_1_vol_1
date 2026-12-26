@@ -15,8 +15,10 @@ Two-pass Verovio 6.4.1 SVG geometry optimizer:
      colliding with opposing-layer or cross-staff ink (noteheads, stems, beams,
      accidentals, ledger lines, dots, clefs, or simultaneous rests).
 
-Rests that already carry explicit @ploc/@oloc or cross-staff @staff attributes
-keep their hand-authored vertical placement untouched.
+Rests that already carry explicit @ploc/@oloc keep their hand-authored vertical
+placement untouched. Unlocked cross-staff rests (@staff set, no @ploc/@oloc) are
+left in place when they are already collision-free, and otherwise optimized
+against all measure ink on the target staff.
 
 Usage:
     LC_NUMERIC=C .venv/bin/python scripts/fix_rest_placements.py FILE.mei [--in-place] [--out OUT.mei] [--json-out REPORT.json]
@@ -337,6 +339,8 @@ class RestRenderInfo:
     sx: float
     sy: float
     is_mrest: bool = False
+    layer_n: str | None = None
+    target_staff_n: str | None = None
 
 
 @dataclass
@@ -376,13 +380,37 @@ def _build_mei_staff_layer_maps(
     return staff_n_by_id, layer_n_by_id, staff_n_by_pos, layer_n_by_pos
 
 
-def _render_and_extract(mei_bytes: bytes) -> dict[str, MeasureRenderInfo]:
+def _mei_rest_targets(mei_bytes: bytes) -> dict[str, dict[str, str | None]]:
+    """Map rest xml:id values to host staff, layer, and optional cross-staff @staff."""
+    out: dict[str, dict[str, str | None]] = {}
+    mei_root = etree.fromstring(mei_bytes)
+    for m_el in mei_root.findall(".//m:measure", NS_M):
+        for st in m_el.findall("m:staff", NS_M):
+            sn = st.get("n") or ""
+            for lyr in st.findall("m:layer", NS_M):
+                ln = lyr.get("n") or ""
+                for tag in ("rest", "mRest"):
+                    for cel in lyr.findall(f".//m:{tag}", NS_M):
+                        rid = cel.get(XML_ID)
+                        if not rid:
+                            continue
+                        out[rid] = {
+                            "host_staff": sn,
+                            "layer_n": ln,
+                            "target_staff": cel.get("staff") or sn,
+                            "visible": cel.get("visible"),
+                        }
+    return out
+
+
+def _render_and_extract(mei_bytes: bytes, *, verovio_options: dict | None = None) -> dict[str, MeasureRenderInfo]:
     """Render MEI with Verovio 6.4.1 and extract per-measure geometry."""
     ensure_c_locale()
     staff_n_by_id, layer_n_by_id, staff_n_by_pos, layer_n_by_pos = _build_mei_staff_layer_maps(mei_bytes)
+    rest_meta = _mei_rest_targets(mei_bytes)
     verovio.enableLog(verovio.LOG_OFF)
     tk = verovio.toolkit()
-    tk.setOptions(VIEWER_VEROVIO_OPTIONS)
+    tk.setOptions(verovio_options or VIEWER_VEROVIO_OPTIONS)
     tk.loadData(mei_bytes.decode("utf-8"))
     n_pages = tk.getPageCount()
     measures: dict[str, MeasureRenderInfo] = {}
@@ -495,6 +523,7 @@ def _render_and_extract(mei_bytes: bytes) -> dict[str, MeasureRenderInfo]:
                                 m = _TR_SCALE_RE.search(use.get("transform", ""))
                                 sx = float(m.group(3)) if (m and m.group(3) is not None) else 1.0
                                 sy = float(m.group(4)) if (m and m.group(4) is not None) else 1.0
+                                meta = rest_meta.get(nid) or {}
                                 rests[nid] = RestRenderInfo(
                                     elem_id=nid,
                                     measure_id=mid,
@@ -507,6 +536,8 @@ def _render_and_extract(mei_bytes: bytes) -> dict[str, MeasureRenderInfo]:
                                     sx=sx,
                                     sy=sy,
                                     is_mrest="mRest" in cls,
+                                    layer_n=meta.get("layer_n") or cur_layer,
+                                    target_staff_n=meta.get("target_staff") or cur_staff,
                                 )
                                 event_xs[nid] = (bbox[0], bbox[2])
 
@@ -829,16 +860,240 @@ def _serialize_mei(tree: etree._ElementTree, original_text: str) -> bytes:
     return ("\n".join(lines) + "\n").encode("utf-8") + body + epilog + b"\n"
 
 
+def _expected_visible_rest_ids(mei_bytes: bytes, allowed_missing_ids: set[str] | None = None) -> list[str]:
+    allowed = allowed_missing_ids or set()
+    ids: list[str] = []
+    root = etree.fromstring(mei_bytes)
+    for tag in ("rest", "mRest"):
+        for cel in root.findall(f".//m:{tag}", NS_M):
+            if (cel.get("visible") or "").lower() == "false":
+                continue
+            rid = cel.get(XML_ID)
+            if rid and rid not in allowed:
+                ids.append(rid)
+    return ids
+
+
+def verify_rest_extraction_coverage(
+    mei_bytes: bytes,
+    rendered: dict[str, MeasureRenderInfo],
+    *,
+    allowed_missing_ids: set[str] | None = None,
+    strict: bool = False,
+) -> dict:
+    expected_ids = _expected_visible_rest_ids(mei_bytes, allowed_missing_ids)
+    extracted_ids = {rid for mr in rendered.values() for rid in mr.rests}
+    missing = [rid for rid in expected_ids if rid not in extracted_ids]
+    report = {
+        "expected": len(expected_ids),
+        "extracted": sum(1 for rid in expected_ids if rid in extracted_ids),
+        "missing_ids": missing,
+        "passed": len(missing) == 0,
+    }
+    if strict and missing:
+        raise RuntimeError(f"Rest extraction coverage failed; missing {missing}")
+    return report
+
+
+def _rest_exact_colliders(rinfo: RestRenderInfo, mrender: MeasureRenderInfo) -> list[InkItem]:
+    hits: list[InkItem] = []
+    for item in mrender.ink:
+        if item.owner_id == rinfo.elem_id or item.kind == "curve":
+            continue
+        if _boxes_overlap(rinfo.bbox, item.bbox, pad_x=0.0, pad_y=0.0):
+            hits.append(item)
+    return hits
+
+
+def collisions_from_render(
+    mei_bytes: bytes,
+    rendered: dict[str, MeasureRenderInfo],
+) -> list[dict]:
+    collisions: list[dict] = []
+    measure_n_by_id: dict[str, str] = {}
+    try:
+        root = etree.fromstring(mei_bytes)
+        for m_el in root.findall(".//m:measure", NS_M):
+            mid = m_el.get(XML_ID)
+            if mid:
+                measure_n_by_id[mid] = m_el.get("n") or ""
+    except etree.XMLSyntaxError:
+        pass
+    for mid, mr in rendered.items():
+        for rid, rinfo in mr.rests.items():
+            for item in _rest_exact_colliders(rinfo, mr):
+                collisions.append({
+                    "measure_id": mid,
+                    "measure_n": measure_n_by_id.get(mid, ""),
+                    "rest_id": rid,
+                    "staff_n": rinfo.staff_n,
+                    "target_staff_n": getattr(rinfo, "target_staff_n", None) or rinfo.staff_n,
+                    "layer_n": getattr(rinfo, "layer_n", None),
+                    "collider_kind": item.kind,
+                    "collider_owner": item.owner_id,
+                })
+    return collisions
+
+
+def find_exact_svg_rest_collisions(
+    mei_bytes: bytes,
+    *,
+    verovio_options: dict | None = None,
+    check_coverage: bool = False,
+) -> list[dict]:
+    rendered = _render_and_extract(mei_bytes, verovio_options=verovio_options)
+    if check_coverage:
+        verify_rest_extraction_coverage(mei_bytes, rendered, strict=True)
+    return collisions_from_render(mei_bytes, rendered)
+
+
+def check_workbench_layout_collisions(mei_bytes: bytes) -> dict:
+    from scripts.ai_editorial_loop.render import VEROVIO_PAGE_OPTIONS
+
+    viewer_rendered = _render_and_extract(mei_bytes, verovio_options=VIEWER_VEROVIO_OPTIONS)
+    page_rendered = _render_and_extract(mei_bytes, verovio_options=VEROVIO_PAGE_OPTIONS)
+    viewer = find_exact_svg_rest_collisions(mei_bytes, verovio_options=VIEWER_VEROVIO_OPTIONS, check_coverage=False)
+    page = find_exact_svg_rest_collisions(mei_bytes, verovio_options=VEROVIO_PAGE_OPTIONS, check_coverage=False)
+    coverage = verify_rest_extraction_coverage(mei_bytes, viewer_rendered, strict=False)
+    page_coverage = verify_rest_extraction_coverage(mei_bytes, page_rendered, strict=False)
+    return {
+        "viewer": viewer,
+        "page": page,
+        "viewer_collisions": viewer,
+        "page_collisions": page,
+        "viewer_count": len(viewer),
+        "page_count": len(page),
+        "coverage": coverage,
+        "page_coverage": page_coverage,
+        "passed": not viewer and not page and coverage.get("passed") and page_coverage.get("passed"),
+    }
+
+
+def _rest_is_locked(cel: etree._Element) -> bool:
+    return bool(cel.get("ploc") or cel.get("oloc"))
+
+
+def _allowed_locked_ho_ids(root: etree._Element, *, horizontal: bool) -> set[str]:
+    """Locked 4/2 half-bar rests that Pass 1 may still horizontally center."""
+    if not horizontal:
+        return set()
+    allowed: set[str] = set()
+    cur_meter = ("4", "2")
+    for el in root.iter():
+        tag = _local(el.tag)
+        if tag == "meterSig":
+            count, unit = el.get("count"), el.get("unit")
+            if count and unit:
+                cur_meter = (count, unit)
+            continue
+        if tag in ("scoreDef", "staffDef"):
+            count, unit = el.get("meter.count"), el.get("meter.unit")
+            if count and unit:
+                cur_meter = (count, unit)
+            continue
+        if tag != "measure":
+            continue
+        meter = cur_meter
+        if meter != ("4", "2"):
+            continue
+        for st in el.findall("m:staff", NS_M):
+            for lyr in st.findall("m:layer", NS_M):
+                for on, dur, tag, cel in _layer_events(lyr):
+                    if (
+                        tag == "rest"
+                        and cel.get("dur") == "1"
+                        and dur == Fraction(4)
+                        and not cel.get("dots")
+                        and cel.get("staff") is None
+                        and on in (Fraction(0), Fraction(4))
+                        and _rest_is_locked(cel)
+                    ):
+                        rid = cel.get(XML_ID)
+                        if rid:
+                            allowed.add(rid)
+    return allowed
+
+
+def _snapshot_mei_structure(root: etree._Element, *, allowed_locked_ho_ids: set[str] | None = None) -> list[tuple]:
+    allowed = allowed_locked_ho_ids or set()
+    rows = []
+    for el in root.iter():
+        if not isinstance(el.tag, str):
+            continue
+        tag = _local(el.tag)
+        attrib = dict(el.attrib)
+        if tag in {"rest", "mRest"}:
+            locked = _rest_is_locked(el)
+            rid = el.get(XML_ID)
+            if locked:
+                if rid in allowed:
+                    attrib.pop("ho", None)
+            else:
+                attrib.pop("ho", None)
+                attrib.pop("loc", None)
+        rows.append((tag, el.get(XML_ID), tuple(sorted(attrib.items())), (el.text or ""), tuple(_local(c.tag) if isinstance(c.tag, str) else "" for c in el)))
+    return rows
+
+
+def _assert_structural_integrity(
+    before_root: etree._Element,
+    after_root: etree._Element,
+    *,
+    allowed_locked_ho_ids: set[str] | None = None,
+) -> None:
+    before = _snapshot_mei_structure(before_root, allowed_locked_ho_ids=allowed_locked_ho_ids)
+    after = _snapshot_mei_structure(after_root, allowed_locked_ho_ids=allowed_locked_ho_ids)
+    if before != after:
+        raise RuntimeError("Rest placement changed unauthorized MEI structure or locked attributes")
+
+
 def optimize_rest_placements(
     mei_path: Path,
     *,
     horizontal: bool = True,
     vertical: bool = True,
+    strict_coverage: bool = True,
 ) -> tuple[bytes, dict]:
     """Run two-pass horizontal + vertical rest placement optimization on an MEI file."""
     parser = etree.XMLParser(remove_blank_text=False)
+    original_bytes = Path(mei_path).read_bytes()
     tree = etree.parse(str(mei_path), parser)
     root = tree.getroot()
+    original_root = etree.fromstring(original_bytes)
+    original_rest_attrs: dict[str, dict[str, str | None]] = {}
+    original_anon_attrs: dict[tuple, dict[str, str | None]] = {}
+    for m_idx, m_el in enumerate(original_root.findall(".//m:measure", NS_M)):
+        for st in m_el.findall("m:staff", NS_M):
+            for lyr in st.findall("m:layer", NS_M):
+                ordinal = 0
+                for tag in ("rest", "mRest"):
+                    for cel in lyr.findall(f".//m:{tag}", NS_M):
+                        rec = {
+                            "loc": cel.get("loc"),
+                            "ho": cel.get("ho"),
+                            "staff": cel.get("staff"),
+                            "ploc": cel.get("ploc"),
+                            "oloc": cel.get("oloc"),
+                            "host_staff": st.get("n"),
+                            "layer": lyr.get("n"),
+                            "tag": tag,
+                            "dur": cel.get("dur"),
+                            "measure_id": m_el.get(XML_ID),
+                            "measure_n": m_el.get("n"),
+                            "structural_key": (m_idx, st.get("n") or "", lyr.get("n") or "", ordinal),
+                        }
+                        rid = cel.get(XML_ID)
+                        if rid:
+                            original_rest_attrs[rid] = rec
+                        else:
+                            original_anon_attrs[rec["structural_key"]] = rec
+                        ordinal += 1
+    original_render = _render_and_extract(original_bytes)
+    original_collision_free: set[str] = set()
+    for mr in original_render.values():
+        for rid, rinfo in mr.rests.items():
+            if not _rest_exact_colliders(rinfo, mr):
+                original_collision_free.add(rid)
 
     # Track active meter per measure (from <meterSig>, <scoreDef>, or <staffDef>)
     meter_by_measure: dict[str, tuple[str, str]] = {}
@@ -923,12 +1178,19 @@ def optimize_rest_placements(
             for st in m_el.findall("m:staff", NS_M):
                 sn = st.get("n") or ""
                 layers = st.findall("m:layer", NS_M)
+                # Keep previously computed @loc on single-layer staves with no incoming
+                # cross-staff events until Pass 2 proves a physical collision.
                 if len(layers) <= 1 and not x_in_map.get(sn):
                     continue
                 for lyr in layers:
                     for tag in ("mRest", "rest"):
                         for cel in lyr.findall(f".//m:{tag}", NS_M):
                             if cel.get("ploc") or cel.get("oloc") or cel.get("staff"):
+                                continue
+                            rid = cel.get(XML_ID)
+                            # Keep an already collision-free authored/optimized @loc so a
+                            # second run does not depend on Pass 2 rediscovering a bounded-@ho placement.
+                            if rid and rid in original_collision_free and cel.get("loc") is not None:
                                 continue
                             if "loc" in cel.attrib:
                                 del cel.attrib["loc"]
@@ -1106,8 +1368,22 @@ def optimize_rest_placements(
                 layers = st.findall("m:layer", NS_M)
                 incoming_xstaff = x_in_map.get(sn, [])
                 away_ids = x_away_map.get(sn, set())
+                staff_has_physical_collision = False
                 if len(layers) <= 1 and not incoming_xstaff:
-                    continue
+                    for lyr in layers:
+                        for tag in ("mRest", "rest"):
+                            for cel in lyr.findall(f".//m:{tag}", NS_M):
+                                rid = cel.get(XML_ID)
+                                rinfo = mrender.rests.get(rid) if rid else None
+                                if rinfo is not None and _rest_exact_colliders(rinfo, mrender):
+                                    staff_has_physical_collision = True
+                                    break
+                            if staff_has_physical_collision:
+                                break
+                        if staff_has_physical_collision:
+                            break
+                    if not staff_has_physical_collision:
+                        continue
                 sp = geom.sp
                 # Tighter pad_x (0.08 sp vs 0.30 sp) avoids false collisions against
                 # horizontally separate accidentals (typically 0.15-0.25 sp to the left).
@@ -1263,6 +1539,16 @@ def optimize_rest_placements(
                         elif ev_idx is not None:
                             rest_span = (evs_this_layer[ev_idx][0], evs_this_layer[ev_idx][1])
 
+                        if cel.get("loc") is not None and not _rest_exact_colliders(rinfo, mrender):
+                            try:
+                                kept_loc = int(cel.get("loc"))
+                            except ValueError:
+                                kept_loc = round(geom.loc_for_y(rinfo.ty))
+                            if ev_idx is not None:
+                                prev_placed_by_idx[ev_idx] = (shape_cls, kept_loc)
+                            placed_rest_boxes.append((rid, ln, rinfo.bbox))
+                            continue
+
                         # Compute same-layer neighboring note vertical anchor and consecutive rest loc
                         anchor_loc: float | None = None
                         prev_rest_loc: int | None = None
@@ -1366,15 +1652,25 @@ def optimize_rest_placements(
                             opp_ink.append(item.bbox)
                             if _boxes_overlap(rinfo.bbox, item.bbox, pad_x=0.0, pad_y=0.0):
                                 default_collides = True
-                            if (
-                                item.kind == "notehead"
-                                and item.staff_n == sn
-                                and item.layer_n != ln
-                                and item.owner_id not in away_ids
-                            ):
-                                cy = 0.5 * (by0 + by1)
-                                if geom.line_ys[0] - 3.0 * sp <= cy <= geom.line_ys[4] + 3.0 * sp:
-                                    opp_note_locs.append(geom.loc_for_y(cy))
+
+                        # Exact physical overlap against any non-curve ink in the measure,
+                        # including adjacent-staff stems/beams that were outside the y-band.
+                        if not default_collides:
+                            for item in mrender.ink:
+                                if item.owner_id == rid or item.kind == "curve":
+                                    continue
+                                if (
+                                    item.kind == "rest"
+                                    and item.staff_n == sn
+                                    and item.layer_n != ln
+                                    and item.owner_id not in away_ids
+                                ):
+                                    continue
+                                if _boxes_overlap(rinfo.bbox, item.bbox, pad_x=0.0, pad_y=0.0):
+                                    default_collides = True
+                                    if item.bbox not in opp_ink:
+                                        opp_ink.append(item.bbox)
+                                    break
 
                         if is_single_layer and not default_collides:
                             placed_rest_boxes.append((rid, ln, rinfo.bbox))
@@ -1545,6 +1841,340 @@ def optimize_rest_placements(
                                 "loc": chosen,
                             })
 
+        # Unlocked cross-staff rests: leave collision-free placements untouched;
+        # otherwise optimize @loc on the target staff against all measure ink.
+        xstaff_bytes = etree.tostring(tree, encoding="utf-8", xml_declaration=True)
+        xstaff_render = _render_and_extract(xstaff_bytes)
+        for mid, m_el in measure_els.items():
+            mrender = xstaff_render.get(mid)
+            if mrender is None:
+                continue
+            for st in m_el.findall("m:staff", NS_M):
+                host_sn = st.get("n") or ""
+                host_i = int(host_sn) if host_sn.isdigit() else 0
+                for lyr in st.findall("m:layer", NS_M):
+                    ln = lyr.get("n") or "1"
+                    for tag in ("mRest", "rest"):
+                        for cel in lyr.findall(f".//m:{tag}", NS_M):
+                            if _rest_is_locked(cel) or not cel.get("staff"):
+                                continue
+                            rid = cel.get(XML_ID)
+                            rinfo = mrender.rests.get(rid) if rid else None
+                            if rinfo is None or not _rest_exact_colliders(rinfo, mrender):
+                                continue
+                            target_sn = cel.get("staff") or host_sn
+                            geom = mrender.staves.get(target_sn)
+                            if geom is None:
+                                continue
+                            target_i = int(target_sn) if str(target_sn).isdigit() else 0
+                            from_above = host_i < target_i
+                            from_below = host_i > target_i
+                            candidates = _default_loc_candidates(
+                                tag,
+                                cel.get("dur"),
+                                rinfo.glyph_code,
+                                ln,
+                                xstaff_from_above=from_above,
+                                xstaff_from_below=from_below,
+                            )
+                            extra = list(range(-10, 17, 2) if (tag == "mRest" or cel.get("dur") in ("breve", "1", "2")) else range(-10, 17))
+                            # from_above (host < target) is the upper voice: prefer the upper side.
+                            # from_below (host > target) prefers the lower side.
+                            side_pref = [8, 9, 10, 6, 7, 11, 12, 5, 4, 3, 2, 1, 0] if from_above else [2, 1, 0, 4, 3, 5, -1, -2, 6, 7, 8]
+                            pool = _dedupe_ints([*side_pref, *candidates, *extra])
+                            ink = [
+                                item.bbox
+                                for item in mrender.ink
+                                if item.owner_id != rid and item.kind != "curve"
+                            ]
+                            chosen = None
+                            prefer_loc = 8 if from_above else 2
+                            ordered = sorted(pool, key=lambda c: (_excursion_outside_staff(c), abs(c - prefer_loc), pool.index(c)))
+                            for cand in ordered:
+                                cbox = _rest_bbox_at_loc(rinfo, geom, cand)
+                                if not any(_boxes_overlap(cbox, ob, pad_x=0.0, pad_y=0.0) for ob in ink):
+                                    chosen = cand
+                                    break
+                            if chosen is None:
+                                continue
+                            if _excursion_outside_staff(chosen) >= 5:
+                                # Prefer a near-staff loc plus bounded @ho rather than extreme excursion.
+                                sp = geom.sp
+                                applied = False
+                                near = [c for c in pool if 0 <= c <= 8]
+                                cur_ho = float(cel.get("ho") or 0.0)
+                                for delta in (0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.0, -2.0, 2.5, -2.5, 3.0, -3.0):
+                                    dx = delta * 0.5 * sp
+                                    for cand in near:
+                                        cbox = _rest_bbox_at_loc(rinfo, geom, cand)
+                                        shifted = (cbox[0] + dx, cbox[1], cbox[2] + dx, cbox[3])
+                                        if cbox[0] + dx < geom.x0 + 0.15 * sp or cbox[2] + dx > geom.x1 - 0.15 * sp:
+                                            continue
+                                        if not any(_boxes_overlap(shifted, ob, pad_x=0.0, pad_y=0.0) for ob in ink):
+                                            cel.set("loc", str(cand))
+                                            new_ho = cur_ho + delta
+                                            cel.set("ho", f"{new_ho:.1f}".rstrip("0").rstrip("."))
+                                            loc_edits.append({
+                                                "measure_id": mid,
+                                                "measure_n": m_el.get("n"),
+                                                "staff": host_sn,
+                                                "layer": ln,
+                                                "rest_id": rid,
+                                                "tag": tag,
+                                                "dur": cel.get("dur"),
+                                                "reason": "cross_staff_ho",
+                                                "loc": cand,
+                                            })
+                                            applied = True
+                                            break
+                                    if applied:
+                                        break
+                                if applied:
+                                    continue
+                            cel.set("loc", str(chosen))
+                            loc_edits.append({
+                                "measure_id": mid,
+                                "measure_n": m_el.get("n"),
+                                "staff": host_sn,
+                                "layer": ln,
+                                "rest_id": rid,
+                                "tag": tag,
+                                "dur": cel.get("dur"),
+                                "reason": "cross_staff",
+                                "loc": chosen,
+                            })
+
+        # Connected-component joint optimization for horizontally interacting managed rests.
+        joint_bytes = etree.tostring(tree, encoding="utf-8", xml_declaration=True)
+        joint_render = _render_and_extract(joint_bytes)
+        for mid, m_el in measure_els.items():
+            mrender = joint_render.get(mid)
+            if mrender is None:
+                continue
+            managed: list[tuple[str, etree._Element, RestRenderInfo, str]] = []
+            el_map: dict[str, etree._Element] = {}
+            for st in m_el.findall("m:staff", NS_M):
+                for lyr in st.findall("m:layer", NS_M):
+                    for tag in ("mRest", "rest"):
+                        for cel in lyr.findall(f".//m:{tag}", NS_M):
+                            if _rest_is_locked(cel):
+                                continue
+                            rid = cel.get(XML_ID)
+                            rinfo = mrender.rests.get(rid) if rid else None
+                            if rid and rinfo is not None:
+                                managed.append((rid, cel, rinfo, lyr.get("n") or "1"))
+                                el_map[rid] = cel
+            if len(managed) < 2:
+                continue
+            parent = {rid: rid for rid, *_ in managed}
+
+            def find(x: str) -> str:
+                while parent[x] != x:
+                    parent[x] = parent[parent[x]]
+                    x = parent[x]
+                return x
+
+            def union(a: str, b: str) -> None:
+                ra, rb = find(a), find(b)
+                if ra != rb:
+                    parent[rb] = ra
+
+            pad_x = 0.08 * next(iter(mrender.staves.values())).sp if mrender.staves else 2.0
+            for i, (rid_a, _ca, ra, _la) in enumerate(managed):
+                for rid_b, _cb, rb, _lb in managed[i + 1:]:
+                    if _boxes_overlap(ra.bbox, rb.bbox, pad_x=pad_x, pad_y=1e9):
+                        union(rid_a, rid_b)
+            groups: dict[str, list[tuple[str, etree._Element, RestRenderInfo, str]]] = {}
+            for item in managed:
+                groups.setdefault(find(item[0]), []).append(item)
+            for members in groups.values():
+                if len(members) < 2:
+                    continue
+                needs = False
+                for rid, cel, rinfo, _ln in members:
+                    if _rest_exact_colliders(rinfo, mrender):
+                        needs = True
+                        break
+                if not needs:
+                    for i, (_a, _ca, ra, _la) in enumerate(members):
+                        for _b, _cb, rb, _lb in members[i + 1:]:
+                            if _boxes_overlap(ra.bbox, rb.bbox, pad_x=0.0, pad_y=0.0):
+                                needs = True
+                                break
+                        if needs:
+                            break
+                if not needs:
+                    continue
+
+                member_ids = {m[0] for m in members}
+                clean_initial_locs: dict[str, int] = {}
+                for rid, cel, rinfo, _ln in members:
+                    if not _rest_exact_colliders(rinfo, mrender) and cel.get("loc") is not None:
+                        try:
+                            clean_initial_locs[rid] = int(cel.get("loc"))
+                        except ValueError:
+                            pass
+                fixed_ink = [
+                    item.bbox
+                    for item in mrender.ink
+                    if item.owner_id not in member_ids and item.kind != "curve"
+                ]
+
+                def loc_choices(cel: etree._Element, rinfo: RestRenderInfo, ln: str) -> list[int]:
+                    preferred = _default_loc_candidates(_local(cel.tag), cel.get("dur"), rinfo.glyph_code, ln)
+                    even_only = _local(cel.tag) == "mRest" or cel.get("dur") in ("breve", "1", "2")
+                    pool = list(preferred)
+                    pool.extend(range(-10, 17, 2) if even_only else range(-10, 17))
+                    if cel.get("loc") is not None:
+                        try:
+                            pool = [int(cel.get("loc"))] + pool
+                        except ValueError:
+                            pass
+                    return _dedupe_ints(pool)
+
+                def geom_for(cel: etree._Element, rinfo: RestRenderInfo):
+                    target_sn = cel.get("staff") or getattr(rinfo, "target_staff_n", None) or rinfo.staff_n
+                    return mrender.staves.get(target_sn) or mrender.staves.get(rinfo.staff_n)
+
+                def voice_order_violations(assign: dict[str, int]) -> int:
+                    violations = 0
+                    by_staff: dict[str, list[tuple[str, int, int]]] = {}
+                    for rid, cel, rinfo, ln in members:
+                        staff_key = cel.get("staff") or rinfo.staff_n
+                        layer_i = int(ln) if str(ln).isdigit() else 1
+                        by_staff.setdefault(str(staff_key), []).append((rid, layer_i, assign[rid]))
+                    for rows in by_staff.values():
+                        for i, (_a, la, loc_a) in enumerate(rows):
+                            for _b, lb, loc_b in rows[i + 1:]:
+                                if la < lb and loc_a <= loc_b:
+                                    violations += 1
+                                elif lb < la and loc_b <= loc_a:
+                                    violations += 1
+                    return violations
+
+                def assignment_score(assign: dict[str, int], ranks: dict[str, int]) -> tuple[int, int, int, int]:
+                    moved_clean = sum(
+                        1 for rid, orig_loc in clean_initial_locs.items()
+                        if assign.get(rid) != orig_loc
+                    )
+                    return (
+                        voice_order_violations(assign),
+                        moved_clean,
+                        sum(_excursion_outside_staff(loc) for loc in assign.values()),
+                        sum(ranks.get(rid, 0) for rid in assign),
+                    )
+
+                assignment: dict[str, int] = {}
+                ranks: dict[str, int] = {}
+                placed_boxes: dict[str, BBox] = {}
+                best: dict[str, int] | None = None
+                best_score: tuple[int, int, int, int] | None = None
+
+                def candidate_ok(rid: str, cel: etree._Element, rinfo: RestRenderInfo, cand: int) -> BBox | None:
+                    geom = geom_for(cel, rinfo)
+                    if geom is None:
+                        return None
+                    box = _rest_bbox_at_loc(rinfo, geom, cand)
+                    if any(_boxes_overlap(box, ob, pad_x=0.0, pad_y=0.0) for ob in fixed_ink):
+                        return None
+                    if any(_boxes_overlap(box, other, pad_x=0.0, pad_y=0.0) for other in placed_boxes.values()):
+                        return None
+                    return box
+
+                def boxes_ok(assign: dict[str, int]) -> bool:
+                    predicted: dict[str, BBox] = {}
+                    for rid, cel, rinfo, _ln in members:
+                        geom = geom_for(cel, rinfo)
+                        if geom is None or rid not in assign:
+                            return False
+                        predicted[rid] = _rest_bbox_at_loc(rinfo, geom, assign[rid])
+                        if any(_boxes_overlap(predicted[rid], ob, pad_x=0.0, pad_y=0.0) for ob in fixed_ink):
+                            return False
+                    ids = list(predicted)
+                    for i, a in enumerate(ids):
+                        for b in ids[i + 1:]:
+                            if _boxes_overlap(predicted[a], predicted[b], pad_x=0.0, pad_y=0.0):
+                                return False
+                    return True
+
+                if len(members) <= 4:
+                    order = sorted(members, key=lambda item: item[0])
+
+                    def search(idx: int) -> None:
+                        nonlocal best, best_score
+                        if idx == len(order):
+                            score = assignment_score(assignment, ranks)
+                            if best_score is None or score < best_score:
+                                best_score = score
+                                best = dict(assignment)
+                            return
+                        rid, cel, rinfo, ln = order[idx]
+                        for rank, cand in enumerate(loc_choices(cel, rinfo, ln)):
+                            box = candidate_ok(rid, cel, rinfo, cand)
+                            if box is None:
+                                continue
+                            assignment[rid] = cand
+                            ranks[rid] = rank
+                            placed_boxes[rid] = box
+                            search(idx + 1)
+                            assignment.pop(rid, None)
+                            ranks.pop(rid, None)
+                            placed_boxes.pop(rid, None)
+
+                    search(0)
+                else:
+                    # Deterministic prioritized coordinate descent for large components.
+                    for rid, cel, rinfo, _ln in sorted(members, key=lambda item: item[0]):
+                        current = int(cel.get("loc")) if cel.get("loc") and str(cel.get("loc")).lstrip("-").isdigit() else 4
+                        assignment[rid] = current
+                        ranks[rid] = 0
+                    improved = True
+                    rounds = 0
+                    while improved and rounds < 8:
+                        improved = False
+                        rounds += 1
+                        for rid, cel, rinfo, ln in sorted(members, key=lambda item: item[0]):
+                            local_best = assignment[rid]
+                            local_rank = ranks.get(rid, 0)
+                            local_score = assignment_score(assignment, ranks)
+                            for rank, cand in enumerate(loc_choices(cel, rinfo, ln)):
+                                trial = dict(assignment)
+                                trial_ranks = dict(ranks)
+                                trial[rid] = cand
+                                trial_ranks[rid] = rank
+                                if boxes_ok(trial):
+                                    score = assignment_score(trial, trial_ranks)
+                                    if score < local_score:
+                                        local_best = cand
+                                        local_rank = rank
+                                        local_score = score
+                            if local_best != assignment[rid]:
+                                assignment[rid] = local_best
+                                ranks[rid] = local_rank
+                                improved = True
+                    if boxes_ok(assignment):
+                        best = dict(assignment)
+
+                if not best:
+                    continue
+                ln_by_id = {rid: ln for rid, _cel, _rinfo, ln in members}
+                for rid, loc in best.items():
+                    cel = el_map[rid]
+                    if str(cel.get("loc") or "") != str(loc):
+                        cel.set("loc", str(loc))
+                        loc_edits.append({
+                            "measure_id": mid,
+                            "measure_n": m_el.get("n"),
+                            "staff": getattr(mrender.rests[rid], "staff_n", None),
+                            "layer": ln_by_id.get(rid),
+                            "rest_id": rid,
+                            "tag": _local(cel.tag),
+                            "dur": cel.get("dur"),
+                            "reason": "joint_component",
+                            "loc": loc,
+                        })
+
+        # Re-render after joint/cross-staff edits so the post-pass sees actual geometry.
         # Post-pass collision guard: if Verovio's layout shift introduced any exact
         # rest-vs-ink collision (e.g., against an adjacent accidental), search the
         # closest collision-free @loc first (minimizing excursion outside [0..8])
@@ -1557,8 +2187,6 @@ def optimize_rest_placements(
             for st in m_el.findall("m:staff", NS_M):
                 sn = st.get("n") or ""
                 layers = st.findall("m:layer", NS_M)
-                if len(layers) <= 1 and not x_in_map.get(sn):
-                    continue
                 for lyr in layers:
                     ln = lyr.get("n") or "1"
                     span_by_id = {
@@ -1568,7 +2196,7 @@ def optimize_rest_placements(
                     }
                     for tag in ("mRest", "rest"):
                         for cel in lyr.findall(f".//m:{tag}", NS_M):
-                            if cel.get("ploc") or cel.get("oloc") or cel.get("staff"):
+                            if cel.get("ploc") or cel.get("oloc"):
                                 continue
                             rid = cel.get(XML_ID)
                             if rid:
@@ -1576,6 +2204,10 @@ def optimize_rest_placements(
                                 el_by_id[rid] = (cel, ln, rspan)
 
         tried_locs: dict[str, set[int]] = {}
+        base_ho_by_id = {
+            rid: float(cel.get("ho") or 0.0)
+            for rid, (cel, _ln, _rspan) in el_by_id.items()
+        }
         for _attempt in range(12):
             cur_bytes = etree.tostring(tree, encoding="utf-8", xml_declaration=True)
             check_render = _render_and_extract(cur_bytes)
@@ -1586,9 +2218,18 @@ def optimize_rest_placements(
                     if rid not in el_by_id:
                         continue
                     cel, ln, rspan = el_by_id[rid]
-                    geom = mr.staves.get(rinfo.staff_n)
+                    # Non-colliding unlocked cross-staff rests stay untouched.
+                    if cel.get("staff") and not _rest_exact_colliders(rinfo, mr):
+                        continue
+                    target_sn = cel.get("staff") or getattr(rinfo, "target_staff_n", None) or rinfo.staff_n
+                    geom = mr.staves.get(target_sn) or mr.staves.get(rinfo.staff_n)
                     if geom is None:
                         continue
+                    all_ink = [
+                        item.bbox
+                        for item in mr.ink
+                        if item.owner_id != rid and item.kind != "curve"
+                    ]
                     exact_ink = [
                         item.bbox
                         for item in mr.ink
@@ -1616,7 +2257,7 @@ def optimize_rest_placements(
                     # Respect voice side and temporally overlapping cross-staff voices during nudge search
                     has_xabove = False
                     has_xbelow = False
-                    for x_on, x_end, x_dir, x_kind, _x_ids in x_in_map.get(rinfo.staff_n, ()):
+                    for x_on, x_end, x_dir, x_kind, _x_ids in x_in_map.get(target_sn, ()):
                         if x_kind != "note":
                             continue
                         if rspan is None or (x_on < rspan[1] and x_end > rspan[0]):
@@ -1624,9 +2265,16 @@ def optimize_rest_placements(
                                 has_xabove = True
                             else:
                                 has_xbelow = True
-                    prefer_down = (ln != "1" and not has_xbelow) or (ln == "1" and has_xabove)
+                    host_i = int(rinfo.staff_n) if str(rinfo.staff_n).isdigit() else 0
+                    target_i = int(target_sn) if str(target_sn).isdigit() else 0
+                    if cel.get("staff") and host_i < target_i:
+                        prefer_down = False
+                    elif cel.get("staff") and host_i > target_i:
+                        prefer_down = True
+                    else:
+                        prefer_down = (ln != "1" and not has_xbelow) or (ln == "1" and has_xabove)
                     search_pool = list(range(-10, 17, 2)) if even_only else list(range(-10, 17))
-                    pref_loc = 2 if prefer_down else 6
+                    pref_loc = 2 if prefer_down else 8
 
                     def nudge_key(c: int) -> tuple[int, int, int, int]:
                         wrong_side = 1 if ((prefer_down and c > 8) or (not prefer_down and c < 0)) else 0
@@ -1642,7 +2290,49 @@ def optimize_rest_placements(
                             new_loc = cand
                             break
                     if new_loc is None:
-                        new_loc = cur_loc - step if prefer_down else cur_loc + step
+                        # Bounded @ho micro-offset fallback when no @loc in [-10..16] clears collisions
+                        # or a colliding cross-staff rest would need extreme excursion.
+                        cur_ho = float(cel.get("ho") or 0.0)
+                        ho_applied = False
+                        extreme = False
+                        loc_only_choices = []
+                        for cand in search_pool:
+                            cbox = _rest_bbox_at_loc(rinfo, geom, cand)
+                            if not any(_boxes_overlap(cbox, ob, pad_x=0.0, pad_y=0.0) for ob in all_ink):
+                                loc_only_choices.append(cand)
+                        if loc_only_choices:
+                            best = min(loc_only_choices, key=lambda c: (_excursion_outside_staff(c), abs(c - cur_loc)))
+                            extreme = _excursion_outside_staff(best) >= 5
+                        if (not loc_only_choices) or (cel.get("staff") and extreme):
+                            sp = geom.sp
+                            near_locs = [c for c in ([cur_loc] + list(range(0, 9))) if (not even_only or c % 2 == 0)]
+                            base_ho = base_ho_by_id.get(rid, cur_ho)
+                            for delta in (0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.0, -2.0, 2.5, -2.5, 3.0, -3.0):
+                                dx = delta * 0.5 * sp
+                                new_x0 = rinfo.bbox[0] + dx
+                                new_x1 = rinfo.bbox[2] + dx
+                                if new_x0 < geom.x0 + 0.15 * sp or new_x1 > geom.x1 - 0.15 * sp:
+                                    continue
+                                for cand in near_locs:
+                                    cbox = _rest_bbox_at_loc(rinfo, geom, cand)
+                                    shifted = (cbox[0] + dx, cbox[1], cbox[2] + dx, cbox[3])
+                                    if not any(_boxes_overlap(shifted, ob, pad_x=0.0, pad_y=0.0) for ob in all_ink):
+                                        new_ho = cur_ho + delta
+                                        if abs(new_ho - base_ho) > 3.0:
+                                            continue
+                                        cel.set("ho", f"{new_ho:.1f}".rstrip("0").rstrip("."))
+                                        if cand != cur_loc or cel.get("loc") is None:
+                                            cel.set("loc", str(cand))
+                                        ho_applied = True
+                                        new_loc = cand
+                                        break
+                                if ho_applied:
+                                    break
+                        if not ho_applied:
+                            if loc_only_choices:
+                                new_loc = min(loc_only_choices, key=lambda c: (_excursion_outside_staff(c), abs(c - cur_loc)))
+                            else:
+                                new_loc = cur_loc - step if prefer_down else cur_loc + step
                     seen_here.add(new_loc)
                     cel.set("loc", str(new_loc))
                     loc_edits.append({
@@ -1660,8 +2350,51 @@ def optimize_rest_placements(
             if not nudged:
                 break
 
-    original_text = mei_path.read_bytes().decode(tree.docinfo.encoding or "utf-8")
+    # Preserve rest attribute order from the input so Pass 1's clear-and-rewrite of @ho
+    # cannot swap @ho/@loc on a second run when the computed values are unchanged.
+    original_rest_orders: dict[str, list[str]] = {}
+    original_anon_orders: dict[tuple, list[str]] = {}
+    for m_idx, m_el in enumerate(original_root.findall(".//m:measure", NS_M)):
+        for st in m_el.findall("m:staff", NS_M):
+            for lyr in st.findall("m:layer", NS_M):
+                ordinal = 0
+                for tag in ("rest", "mRest"):
+                    for cel in lyr.findall(f".//m:{tag}", NS_M):
+                        keys = list(cel.attrib)
+                        rid = cel.get(XML_ID)
+                        if rid:
+                            original_rest_orders[rid] = keys
+                        else:
+                            original_anon_orders[(m_idx, st.get("n") or "", lyr.get("n") or "", ordinal)] = keys
+                        ordinal += 1
+    for m_idx, m_el in enumerate(root.findall(".//m:measure", NS_M)):
+        for st in m_el.findall("m:staff", NS_M):
+            for lyr in st.findall("m:layer", NS_M):
+                ordinal = 0
+                for tag in ("rest", "mRest"):
+                    for cel in lyr.findall(f".//m:{tag}", NS_M):
+                        rid = cel.get(XML_ID)
+                        order = original_rest_orders.get(rid) if rid else original_anon_orders.get(
+                            (m_idx, st.get("n") or "", lyr.get("n") or "", ordinal)
+                        )
+                        if order:
+                            current = dict(cel.attrib)
+                            for key in list(cel.attrib):
+                                del cel.attrib[key]
+                            for key in order:
+                                if key in current:
+                                    cel.set(key, current.pop(key))
+                            for key, value in current.items():
+                                cel.set(key, value)
+                        ordinal += 1
+
+    original_text = original_bytes.decode(tree.docinfo.encoding or "utf-8")
     out_bytes = _serialize_mei(tree, original_text)
+    _assert_structural_integrity(
+        original_root,
+        etree.fromstring(out_bytes),
+        allowed_locked_ho_ids=_allowed_locked_ho_ids(original_root, horizontal=horizontal),
+    )
     # Measure final out-of-staff count for reporting (using target @staff for cross-staff rests
     # and glyph vertical center for bar-shaped rests so edge-anchored rests outside the staff count).
     xstaff_target_by_id: dict[str, str] = {}
@@ -1689,6 +2422,71 @@ def optimize_rest_placements(
             if delta < -2.01 or delta > 2.01:
                 outside_after += 1
 
+    coverage = verify_rest_extraction_coverage(out_bytes, final_render, strict=strict_coverage)
+    residual = collisions_from_render(out_bytes, final_render)
+    collisions_before_all = collisions_from_render(original_bytes, original_render)
+    placement_ledger = []
+    after_root = etree.fromstring(out_bytes)
+    after_attrs: dict[str, dict[str, str | None]] = {}
+    after_anon_attrs: dict[tuple, dict[str, str | None]] = {}
+    for m_idx, m_el in enumerate(after_root.findall(".//m:measure", NS_M)):
+        for st in m_el.findall("m:staff", NS_M):
+            for lyr in st.findall("m:layer", NS_M):
+                ordinal = 0
+                for tag in ("rest", "mRest"):
+                    for cel in lyr.findall(f".//m:{tag}", NS_M):
+                        rec = {"loc": cel.get("loc"), "ho": cel.get("ho")}
+                        rid = cel.get(XML_ID)
+                        if rid:
+                            after_attrs[rid] = rec
+                        else:
+                            after_anon_attrs[(m_idx, st.get("n") or "", lyr.get("n") or "", ordinal)] = rec
+                        ordinal += 1
+
+    def _ledger_row(before: dict, after: dict, *, rest_id: str | None, structural_key) -> dict:
+        collisions_before = [c for c in collisions_before_all if rest_id and c["rest_id"] == rest_id]
+        collisions_after = [c for c in residual if rest_id and c["rest_id"] == rest_id]
+        reason = "placement"
+        source = "optimize_rest_placements"
+        for edit in loc_edits:
+            if rest_id and edit.get("rest_id") == rest_id:
+                reason = str(edit.get("reason") or "loc")
+                source = "vertical"
+        for edit in ho_edits:
+            if rest_id and edit.get("rest_id") == rest_id and before.get("ho") != after.get("ho"):
+                reason = "horizontal_centering" if reason == "placement" else reason
+                source = "horizontal" if source == "optimize_rest_placements" else source
+        row = {
+            "measure_id": before.get("measure_id"),
+            "measure_n": before.get("measure_n"),
+            "rest_id": rest_id,
+            "host_staff": before.get("host_staff"),
+            "target_staff": before.get("staff") or before.get("host_staff"),
+            "layer": before.get("layer"),
+            "tag": before.get("tag"),
+            "dur": before.get("dur"),
+            "before": {"loc": before.get("loc"), "ho": before.get("ho")},
+            "after": {"loc": after.get("loc"), "ho": after.get("ho")},
+            "reason": reason,
+            "source": source,
+            "collisions_before": collisions_before,
+            "collisions_after": collisions_after,
+        }
+        if structural_key is not None:
+            row["structural_key"] = list(structural_key) if not isinstance(structural_key, list) else structural_key
+        return row
+
+    for rid, before in original_rest_attrs.items():
+        after = after_attrs.get(rid) or {}
+        if before.get("loc") == after.get("loc") and before.get("ho") == after.get("ho"):
+            continue
+        placement_ledger.append(_ledger_row(before, after, rest_id=rid, structural_key=before.get("structural_key")))
+    for key, before in original_anon_attrs.items():
+        after = after_anon_attrs.get(key) or {}
+        if before.get("loc") == after.get("loc") and before.get("ho") == after.get("ho"):
+            continue
+        placement_ledger.append(_ledger_row(before, after, rest_id=None, structural_key=key))
+
     report = {
         "file": str(mei_path),
         "total_rendered_rests": total_rests,
@@ -1697,6 +2495,10 @@ def optimize_rest_placements(
         "outside_staff_after": outside_after,
         "ho_details": ho_edits,
         "loc_details": loc_edits,
+        "extraction_coverage": coverage,
+        "placement_ledger": placement_ledger,
+        "residual_collisions": residual,
+        "residual_collision_count": len(residual),
     }
     return out_bytes, report
 
@@ -1709,24 +2511,51 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json-out", type=Path, default=None, help="Write JSON summary report")
     ap.add_argument("--no-horizontal", action="store_true", help="Skip @ho centering pass")
     ap.add_argument("--no-vertical", action="store_true", help="Skip @loc vertical pass")
+    ap.add_argument("--strict", action="store_true", help="Exit non-zero if residual collisions or extraction gaps remain")
+    ap.add_argument("--check-workbench-layout", action="store_true", help="Also check viewer and page Verovio layout collisions")
     args = ap.parse_args(argv)
 
     if args.out and len(args.files) != 1:
         ap.error("--out can only be used with a single input file")
 
     reports = []
+    strict_failed = False
     for path in args.files:
         out_bytes, rep = optimize_rest_placements(
             path,
             horizontal=not args.no_horizontal,
             vertical=not args.no_vertical,
+            strict_coverage=False,
         )
         reports.append(rep)
         print(
             f"{path.name}: rests={rep['total_rendered_rests']} "
             f"ho_edits={rep['ho_edits']} loc_edits={rep['loc_edits']} "
-            f"outside_staff_after={rep['outside_staff_after']}"
+            f"outside_staff_after={rep['outside_staff_after']} "
+            f"residual_collisions={rep.get('residual_collision_count', 0)}"
         )
+        file_failed = False
+        if args.check_workbench_layout:
+            layout = check_workbench_layout_collisions(out_bytes)
+            print(
+                f"  workbench layout: viewer={layout['viewer_count']} page={layout['page_count']} "
+                f"passed={layout['passed']}"
+            )
+            if not layout["passed"]:
+                for item in [*layout["viewer"], *layout["page"]]:
+                    print(f"  collision: {item}")
+                if args.strict:
+                    file_failed = True
+        if args.strict and (rep.get("residual_collision_count") or not (rep.get("extraction_coverage") or {}).get("passed", True)):
+            for item in rep.get("residual_collisions") or []:
+                print(f"  collision: {item}")
+            missing = (rep.get("extraction_coverage") or {}).get("missing_ids") or []
+            if missing:
+                print(f"  missing extraction ids: {missing}")
+            file_failed = True
+        if file_failed:
+            strict_failed = True
+            continue
         if args.in_place:
             path.write_bytes(out_bytes)
         elif args.out:
@@ -1739,7 +2568,7 @@ def main(argv: list[str] | None = None) -> int:
             json.dumps(reports[0] if len(reports) == 1 else reports, indent=2) + "\n",
             encoding="utf-8",
         )
-    return 0
+    return 1 if strict_failed else 0
 
 
 if __name__ == "__main__":

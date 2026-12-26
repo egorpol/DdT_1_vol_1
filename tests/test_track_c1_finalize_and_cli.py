@@ -464,6 +464,8 @@ def test_finalize_rollback_after_injected_failures(tmp_path, monkeypatch):
         "op": "set_pitch", "note_id": note.get(XML_ID), "pname": note.get("pname"), "oct": note.get("oct"),
     }]
 
+    render_calls = []
+
     def fake_run(cmd, **kwargs):
         class P:
             returncode = 0
@@ -475,7 +477,24 @@ def test_finalize_rollback_after_injected_failures(tmp_path, monkeypatch):
             csv = mei.with_name(mei.stem + "_consistency_report.csv")
             csv.write_text("new-report\n", encoding="utf-8")
             (fake_root / "validation/editorial-reports.json").write_text("{\"works\":[]}\n", encoding="utf-8")
-        if "--out" in cmd:
+        if "render_3pane_review.py" in joined:
+            render_calls.append(list(cmd))
+            assert "--all-pages" in cmd
+            assert "--out-dir" in cmd
+            assert "--render-dir" in cmd
+            assert "--work-key" in cmd
+            assert "--staff-roles" in cmd
+            out_dir = Path(cmd[cmd.index("--out-dir") + 1])
+            work_key = cmd[cmd.index("--work-key") + 1]
+            renders = Path(cmd[cmd.index("--render-dir") + 1])
+            renders.mkdir(parents=True, exist_ok=True)
+            (renders / "bar.png").write_bytes(b"png")
+            pages = spec_ops.get("pages") or [76]
+            for idx, page_no in enumerate(pages, start=1):
+                html = out_dir / f"review_{work_key}_p{idx:02d}_{int(page_no):05d}.html"
+                html.write_text("<html></html>", encoding="utf-8")
+                html.with_suffix(".meta.json").write_text("{}\n", encoding="utf-8")
+        elif "--out" in cmd:
             out = Path(cmd[cmd.index("--out") + 1])
             out.write_text("<html></html>", encoding="utf-8")
             renders = out.parent / f"{out.stem}_edited_renders"
@@ -498,6 +517,10 @@ def test_finalize_rollback_after_injected_failures(tmp_path, monkeypatch):
         assert (site / "marker.txt").read_text(encoding="utf-8") == "keep-me"
         assert not (fake_root / "01_scheidt_tabulatura_nova_final/part2_99_courante_smoke_corr.mei").exists()
         assert not (s3_dir / "part2_99_courante_smoke_finalization_receipt.json").exists()
+        html = s3_dir / "review_part2_99_courante_smoke_p01_00076.html"
+        assert not html.exists()
+        assert not html.with_suffix(".meta.json").exists()
+        assert not (s3_dir / "part2_99_courante_smoke_work_edited_renders").exists()
 
 
 def test_all_rest_collisions_reported_together(monkeypatch, tmp_path):
@@ -534,13 +557,30 @@ def test_publish_work_render_review_no_nameerror(tmp_path, monkeypatch):
 
     fake_root, spec, s3_dir, raw = _stage_fake_repo(tmp_path)
 
+    render_calls = []
+
     def fake_run(cmd, **kwargs):
         class P:
             returncode = 0
             stdout = ""
             stderr = ""
-        # Create the requested HTML out path if present.
-        if "--out" in cmd:
+        joined = " ".join(str(c) for c in cmd)
+        if "render_3pane_review.py" in joined:
+            render_calls.append(list(cmd))
+            assert "--all-pages" in cmd
+            assert "--out-dir" in cmd
+            assert "--render-dir" in cmd
+            out_dir = Path(cmd[cmd.index("--out-dir") + 1])
+            work_key = cmd[cmd.index("--work-key") + 1]
+            renders = Path(cmd[cmd.index("--render-dir") + 1])
+            renders.mkdir(parents=True, exist_ok=True)
+            (renders / "bar.png").write_bytes(b"png")
+            pages = spec.get("pages") or [76]
+            for idx, page_no in enumerate(pages, start=1):
+                html = out_dir / f"review_{work_key}_p{idx:02d}_{int(page_no):05d}.html"
+                html.write_text("<html></html>", encoding="utf-8")
+                html.with_suffix(".meta.json").write_text("{}\n", encoding="utf-8")
+        elif "--out" in cmd:
             Path(cmd[cmd.index("--out") + 1]).write_text("<html></html>", encoding="utf-8")
         return P()
 
@@ -554,6 +594,11 @@ def test_publish_work_render_review_no_nameerror(tmp_path, monkeypatch):
         pw.publish_work(spec, root=fake_root, skip_reports=True, skip_site=True, render_review=True)
     except NameError as exc:
         pytest.fail(f"render_review raised NameError: {exc}")
+    assert len(render_calls) == 1
+    html = s3_dir / "review_part2_99_courante_smoke_p01_00076.html"
+    assert html.is_file()
+    assert html.with_suffix(".meta.json").is_file()
+    assert (s3_dir / "part2_99_courante_smoke_work_edited_renders").is_dir()
 
 
 def test_documentation_markers_and_changelog(tmp_path):

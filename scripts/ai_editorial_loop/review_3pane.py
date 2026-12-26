@@ -28,6 +28,7 @@ import html
 import json
 import os
 import re
+import uuid
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
@@ -94,6 +95,34 @@ def _safe_script_json(payload: Any) -> str:
         .replace("\u2028", "\\u2028")
         .replace("\u2029", "\\u2029")
     )
+
+
+def review_meta_sidecar_path(html_path: Path) -> Path:
+    """Return the sidecar metadata path ``<review_html>.meta.json`` for ``html_path``."""
+    return Path(html_path).with_suffix(".meta.json")
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def write_review_meta_sidecar(out_html: Path, review_meta: dict[str, Any]) -> Path:
+    """Atomically write ``<out_html>.meta.json`` bound to the HTML file currently on disk."""
+    out_html = Path(out_html)
+    st = out_html.stat()
+    payload = {
+        **review_meta,
+        "sidecar_version": 1,
+        "html_size": int(st.st_size),
+        "html_mtime_ns": int(st.st_mtime_ns),
+    }
+    sidecar = review_meta_sidecar_path(out_html)
+    _atomic_write_text(sidecar, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+    return sidecar
 
 
 def _indent_preserving_mixed(
@@ -2700,5 +2729,6 @@ window.__REVIEW_META__ = {meta_json};
 </body>
 </html>
 """
-    out_html.write_text(page_html, encoding="utf-8")
+    _atomic_write_text(out_html, page_html)
+    write_review_meta_sidecar(out_html, review_meta)
     return out_html

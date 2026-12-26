@@ -35,6 +35,7 @@ from ai_editorial_loop.review_3pane import (
     _safe_script_json,
     build_3pane_review_html,
     extract_edited_mei_details,
+    review_meta_sidecar_path,
 )
 import render_3pane_review as r3
 from edition_pipeline.review_status import (
@@ -81,71 +82,8 @@ def _atomic_write_text(path: Path, text: str) -> None:
     os.replace(tmp, path)
 
 
-def _extract_surface_zone_systems(
-    root_el: ET.Element,
-    surf: ET.Element,
-    page_idx: int,
-) -> list[list[dict[str, Any]]]:
-    """Walk ``<section>`` and group measures belonging to ``surf`` into ``<sb/>`` systems."""
-    surf_id = surf.get(XML_ID, "")
-    zones_by_id = r3._measure_zones(surf)
-    sec = root_el.find(f".//{MEI}section")
-    if sec is None:
-        raise ValueError("No <section> found in work MEI")
-
-    in_page = False
-    cur_sys: list[dict[str, Any]] = []
-    zone_systems: list[list[dict[str, Any]]] = []
-    for ch in sec:
-        if not isinstance(ch.tag, str):
-            continue
-        tag = ch.tag.rsplit("}", 1)[-1]
-        if tag == "pb":
-            pb_surf = (ch.get("facs") or "").removeprefix("#")
-            if in_page and cur_sys:
-                zone_systems.append(cur_sys)
-                cur_sys = []
-            in_page = (pb_surf == surf_id) if surf_id else (ch.get("n") == str(page_idx))
-        elif tag == "sb" and in_page:
-            if cur_sys:
-                zone_systems.append(cur_sys)
-                cur_sys = []
-        elif tag == "measure" and in_page:
-            mid = ch.get(XML_ID, "")
-            zid = r3._facs_zone_id(ch)
-            zrec = dict(zones_by_id.get(zid, {"zone_id": zid, "ulx": 0, "uly": 0, "lrx": 100, "lry": 100}))
-            zrec["measure_id"] = mid
-            zrec["measure_n"] = ch.get("n", "")
-            cur_sys.append(zrec)
-    if cur_sys:
-        zone_systems.append(cur_sys)
-    return zone_systems
-
-
-def _detect_system_offset(
-    bsb_stem: str,
-    zone_systems: list[list[dict[str, Any]]],
-    root: Path = ROOT,
-) -> int:
-    """Auto-detect 0-based printed-page system offset for split works (e.g. Canones aliquot)."""
-    if not zone_systems:
-        return 0
-    ann_xml = root / "01_scheidt_tabulatura_nova_bsb00023110" / f"{bsb_stem}_measure_annotations.xml"
-    if not ann_xml.is_file():
-        return 0
-    try:
-        import stage0_prepass as s0
-
-        all_zones, _ = s0.load_annotation_zones(ann_xml, bsb_stem)
-        all_page_systems, _ = s0.cluster_zones_into_systems(all_zones)
-        first_sys_zids = {z.get("zone_id", "") for z in zone_systems[0] if z.get("zone_id")}
-        for idx0, p_sys in enumerate(all_page_systems):
-            p_zids = {z.get("zone_id", "") for z in p_sys}
-            if first_sys_zids & p_zids:
-                return idx0
-    except Exception:
-        return 0
-    return 0
+_extract_surface_zone_systems = r3.extract_surface_zone_systems
+_detect_system_offset = r3.detect_system_offset
 
 
 def render_work_review_pages(
@@ -162,7 +100,6 @@ def render_work_review_pages(
     ``stage3/review_<work_key>_p<idx:02d>_<page_no:05d>.html`` dashboards.
     """
     ensure_c_locale()
-    t0 = time.monotonic()
     work_key = work_entry["key"]
     work_mei = (root / work_entry["file"]).resolve()
     if not work_mei.is_file():
@@ -172,121 +109,38 @@ def render_work_review_pages(
     stage3_dir = resolve_stage3_dir(work_key, root=root)
     stage3_dir.mkdir(parents=True, exist_ok=True)
     work_render_dir = stage3_dir / f"{work_key}_work_edited_renders"
-
-    mei_root = ET.parse(work_mei).getroot()
-    surfaces = mei_root.findall(f".//{MEI}facsimile/{MEI}surface")
-    if not surfaces:
-        raise ValueError(f"No <surface> found in {work_mei}")
-
-    gate = run_deterministic_gate(
+    summary = r3.render_work_review_bundle(
         work_mei,
-        staff_roles=staff_roles,
-        page_mode=False,
+        work_key=work_key,
+        all_pages=True,
+        out_dir=stage3_dir,
         render_dir=work_render_dir,
-        render_prefix=f"{work_mei.stem}_work",
-        render_measures=True,
+        staff_roles=staff_roles,
+        require_pass=require_pass,
+        position_check=position_check,
+        root=root,
     )
-    if require_pass and not gate.get("passed"):
-        raise RuntimeError(
-            f"Deterministic gate failed for {work_key} "
-            f"({gate.get('blocking_error_count')} blocking): {gate.get('blocking_errors', [])[:3]}"
-        )
-    edited_all = gate.get("verovio") or render_mei_page_and_crops(
-        work_mei, work_render_dir, prefix=f"{work_mei.stem}_work", render_measures=True
-    )
-
-    # Guard against Verovio Leipzig tofu glyphs in any rendered page SVG.
-    for raw_svg in edited_all.get("page_svgs", []):
-        svg_path = Path(raw_svg) if raw_svg else None
-        if svg_path and svg_path.is_file() and "Leipzig" in svg_path.read_text(encoding="utf-8", errors="replace"):
-            raise RuntimeError(f"Leipzig glyph detected in Verovio SVG for {work_key}: {svg_path.name}")
-
-    rendered_pages: list[dict[str, Any]] = []
-    for page_idx, surf in enumerate(surfaces, start=1):
-        g_el = surf.find(f"{MEI}graphic")
-        g_target = g_el.get("target", "") if g_el is not None else ""
-        m_stem = _BSB_STEM_RE.search(g_target)
-        bsb_stem = m_stem.group(1) if m_stem else work_mei.stem
-        page_no = int(m_stem.group(2)) if m_stem else page_idx
-        printed_page = (page_no - 20) if m_stem else page_idx
-
-        zone_systems = _extract_surface_zone_systems(mei_root, surf, page_idx)
-        page_sys_crops = [dict(s) for s in edited_all.get("systems", []) if int(s.get("page", 1)) == page_idx]
-        for local_idx, s in enumerate(page_sys_crops, start=1):
-            s["system"] = local_idx
-        edited_crops = {**edited_all, "systems": page_sys_crops}
-
-        facs_crops = None
-        local_scan = root / "01_scheidt_tabulatura_nova_bsb00023110" / "img" / f"{bsb_stem}.jpg"
-        if local_scan.is_file() and zone_systems:
-            facs_crops = r3._crop_surface(surf, local_scan, zone_systems, work_render_dir, bsb_stem)
-
-        system_offset = _detect_system_offset(bsb_stem, zone_systems, root=root)
-        bundles = build_page_system_bundles(
-            work_mei,
-            printed_page=printed_page,
-            bsb_stem=bsb_stem,
-            zone_systems=zone_systems,
-            facs_crops=facs_crops,
-            verovio_crops=edited_crops,
-            gate_report=gate,
-            system_offset=system_offset,
-        )
-        m_mei, m_ev, s_mei, s_ev = extract_edited_mei_details(work_mei, bundles)
-        position_data = None
-        if position_check and local_scan.is_file() and zone_systems:
-            from ai_editorial_loop import notehead_geometry as ng
-
-            page_geom = ng.load_page_for_mei(mei_root, scan_path=local_scan, surface_index=page_idx)
-            if page_geom is not None:
-                page_mids = {m["measure_id"] for b in bundles for m in b.get("measures", []) if m.get("measure_id")}
-                pos_res = ng.score_notes(mei_root, page_geom, measure_ids=page_mids or None)
-                position_data = ng.build_workbench_position_data(mei_root, page_geom, pos_res)
-        out_html = stage3_dir / f"review_{work_key}_p{page_idx:02d}_{page_no:05d}.html"
-        title = f"MEI Review Workbench · {work_mei.stem} p.{page_idx} ({bsb_stem}, DdT p. {printed_page})"
-        out_path = build_3pane_review_html(
-            title=title,
-            bsb_stem=bsb_stem,
-            physical_bsb_stem=bsb_stem if re.match(r"^bsb\d+_\d{5}$", bsb_stem) else "",
-            unit_id=work_mei.stem,
-            printed_page=printed_page,
-            bundles=bundles,
-            raw_crops=None,
-            edited_crops=edited_crops,
-            raw_dsl_by_measure={},
-            edited_mei_path=work_mei,
-            edited_mei_by_measure=m_mei,
-            events_by_measure=m_ev,
-            edited_mei_by_system=s_mei,
-            events_by_system=s_ev,
-            facs_crops=facs_crops,
-            surface_index=page_idx,
-            render_mode="work",
-            facs_image_path=None,
-            gate_report=gate,
-            out_html=out_html,
-            position_data=position_data,
-        )
-        rendered_pages.append({
-            "work_key": work_key,
-            "page_idx": page_idx,
-            "page_no": page_no,
-            "printed_page": printed_page,
-            "bsb_stem": bsb_stem,
-            "out_html": str(out_path.relative_to(root)),
-            "bytes": out_path.stat().st_size,
-            "systems": len(bundles),
-            "bars": sum(len(b.get("measures", [])) for b in bundles),
-            "system_offset": system_offset,
+    pages = []
+    for page in summary["pages"]:
+        pages.append({
+            "work_key": page["work_key"],
+            "page_idx": page["page_idx"],
+            "page_no": page["page_no"],
+            "printed_page": page["printed_page"],
+            "bsb_stem": page["bsb_stem"],
+            "out_html": page["out_html"],
+            "bytes": page["bytes"],
+            "systems": page["systems"],
+            "bars": page["bars"],
+            "system_offset": page["system_offset"],
         })
-
     return {
-        "work_key": work_key,
-        "pages": rendered_pages,
-        "gate_passed": bool(gate.get("passed")),
-        "blocking_error_count": int(gate.get("blocking_error_count", 0)),
-        "warning_count": int(gate.get("warning_count", 0)),
-        "elapsed_s": round(time.monotonic() - t0, 2),
+        "work_key": summary["work_key"],
+        "pages": pages,
+        "gate_passed": summary["gate_passed"],
+        "blocking_error_count": summary["blocking_error_count"],
+        "warning_count": summary["warning_count"],
+        "elapsed_s": summary["elapsed_s"],
     }
 
 
@@ -331,7 +185,28 @@ def cleanup_legacy_part1_htmls(root: Path = ROOT) -> dict[str, int]:
 
 
 def extract_review_meta(html_path: Path) -> dict[str, Any]:
-    """Parse ``window.__REVIEW_META__`` from a rendered Review Workbench v3 HTML file."""
+    """Load review metadata from a sidecar JSON when it is bound to ``html_path``.
+
+    Falls back to regex-extracting ``window.__REVIEW_META__`` from the HTML file
+    when the sidecar is missing, corrupt, or stale.
+    """
+    html_path = Path(html_path)
+    sidecar = review_meta_sidecar_path(html_path)
+    if sidecar.is_file():
+        try:
+            data = json.loads(sidecar.read_text(encoding="utf-8"))
+            st = html_path.stat()
+            if isinstance(data, dict):
+                review_id = data.get("review_id") or html_path.stem
+                if (
+                    data.get("sidecar_version") == 1
+                    and data.get("html_size") == st.st_size
+                    and data.get("html_mtime_ns") == st.st_mtime_ns
+                    and review_id == html_path.stem
+                ):
+                    return data
+        except (OSError, json.JSONDecodeError, TypeError, ValueError):
+            pass
     txt = html_path.read_text(encoding="utf-8", errors="replace")
     m = _META_RE.search(txt)
     if not m:

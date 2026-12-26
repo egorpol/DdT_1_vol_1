@@ -894,6 +894,12 @@ def _render_blind_workbenches(out_dir: Path, run_id: str, mutated: dict[str, Pat
             for spoiler in SPOILER_STRINGS:
                 if spoiler in html_text:
                     raise RuntimeError(f"Spoiler {spoiler!r} leaked into {out_html}")
+            sidecar = out_html.with_suffix(".meta.json")
+            if sidecar.is_file():
+                sidecar_text = sidecar.read_text(encoding="utf-8")
+                for spoiler in SPOILER_STRINGS:
+                    if spoiler in sidecar_text:
+                        raise RuntimeError(f"Spoiler {spoiler!r} leaked into {sidecar}")
             pages_meta.append(out_html)
     index_html = out_dir / "index.html"
     works_out = []
@@ -1122,6 +1128,12 @@ def generate_calibration(
                 for spoiler in SPOILER_STRINGS:
                     if spoiler in text:
                         raise RuntimeError(f"Spoiler {spoiler!r} leaked into {html_path}")
+                sidecar = html_path.with_suffix(".meta.json")
+                if sidecar.is_file():
+                    sidecar_text = sidecar.read_text(encoding="utf-8")
+                    for spoiler in SPOILER_STRINGS:
+                        if spoiler in sidecar_text:
+                            raise RuntimeError(f"Spoiler {spoiler!r} leaked into {sidecar}")
         renders = out_dir / "renders"
         if renders.is_dir():
             for rendered in renders.rglob("*"):
