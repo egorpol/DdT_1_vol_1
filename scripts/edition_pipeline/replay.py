@@ -41,6 +41,14 @@ def apply_and_record_ledger_ops(
     """Stage an edit and record only the ops applied to the committed MEI."""
     ensure_c_locale()
     from ai_editorial_loop import patch_ops
+    from ai_editorial_loop.op_registry import OpValidationError, validate_ops
+
+    try:
+        validate_ops(ops, scope=target_scope)
+    except OpValidationError as exc:
+        raise LedgerError(str(exc)) from exc
+    if "enforce_conservation" in patch_options and patch_options["enforce_conservation"] is not True:
+        raise LedgerError("Ledger writes require strict conservation")
 
     mei_in = Path(mei_in)
     target = Path(mei_out or mei_in)
@@ -70,12 +78,15 @@ def apply_and_record_ledger_ops(
             def measure_id(op):
                 return patch_ops._op_target_measure_id(op, by_id, parents)
 
+            def measure_ids_for(op):
+                return patch_ops._op_target_measure_ids(op, by_id, parents)
+
             position = result.get("position_gate") or {}
             held = set(position.get("held_measure_ids", []))
             if position.get("decision") == "hold":
                 accepted = []
             else:
-                accepted = [op for op in ops if measure_id(op) not in held]
+                accepted = [op for op in ops if not (measure_ids_for(op) & held)]
             if len(accepted) != result["ops_applied"]:
                 raise LedgerError("Accepted ops do not match the patch result")
 
@@ -106,7 +117,9 @@ def apply_and_record_ledger_ops(
                 "stage": stage, "classification": classification, "author": author,
                 "model_revision": model_revision, "expected_input_sha256": expected_hash,
                 "output_sha256": sha256_bytes(after), "ops": accepted,
-                "measure_ids": sorted({mid for op in accepted if (mid := measure_id(op))}),
+                "measure_ids": sorted({mid for op in accepted for mid in measure_ids_for(op)}
+                                     | {str(entry["measure_id"]) for entry in (result.get("log") or [])
+                                        if isinstance(entry, dict) and entry.get("measure_id")}),
                 "evidence": {} if evidence is None else evidence,
                 "validation_result": {
                     "validation": validation_result,
@@ -133,18 +146,24 @@ def _scratch_mei():
     """MEI path for legacy libraries that read and rewrite their input through a file API."""
     if hasattr(os, "memfd_create") and Path("/proc/self/fd").is_dir():
         fd = os.memfd_create("edition-replay", os.MFD_CLOEXEC)
+        proc_path = Path(f"/proc/self/fd/{fd}")
         try:
-            class MemoryPath(type(Path())):
-                def resolve(self, strict=False):
-                    # Consumers reopen this descriptor by name, including during accidental regeneration.
-                    return self
-
-            yield MemoryPath(f"/proc/self/fd/{fd}")
-        finally:
+            proc_path.write_bytes(b"")
+        except OSError:
             os.close(fd)
-    else:
-        with tempfile.TemporaryDirectory(prefix="edition-replay-") as tmp:
-            yield Path(tmp) / "replay.mei"
+        else:
+            try:
+                class MemoryPath(type(Path())):
+                    def resolve(self, strict=False):
+                        # Consumers reopen this descriptor by name, including during accidental regeneration.
+                        return self
+
+                yield MemoryPath(str(proc_path))
+            finally:
+                os.close(fd)
+            return
+    with tempfile.TemporaryDirectory(prefix="edition-replay-") as tmp:
+        yield Path(tmp) / "replay.mei"
 
 
 def _patch_bytes(mei: bytes, ops: list[dict], **options) -> bytes:
@@ -317,7 +336,7 @@ def inspect_legacy_stage3_unit(
         candidates["standalone"] = standalone_ops
     for name, ops in candidates.items():
         try:
-            patched = _patch_bytes(before, ops) if ops else before
+            patched = _patch_bytes(before, ops, enforce_conservation=False) if ops else before
             diffs = _comparison(patched, target)
             if diffs and fix_rests:
                 ensure_c_locale()

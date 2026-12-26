@@ -31,6 +31,7 @@ import argparse
 import json
 import sys
 import xml.etree.ElementTree as ET
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -307,6 +308,180 @@ def _strip_edge_whitespace_on_tree(root: ET.Element) -> int:
     return fixed
 
 
+def _local_tag(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def _key_alters(sig: str | None) -> dict[str, int] | None:
+    import re
+    match = re.fullmatch(r"(0)([sf]?)|([1-7])([sf])", sig or "")
+    if not match:
+        return None
+    if match.group(1) is not None:
+        return {}
+    count, accidental = int(match.group(3)), match.group(4)
+    letters = "fcgdaeb" if accidental == "s" else "beadgcf"
+    return {letter: (1 if accidental == "s" else -1) for letter in letters[:count]}
+
+
+def _element_key_sig(element: ET.Element) -> dict[str, int] | None:
+    signature = element.find(f"{MEI}keySig")
+    if signature is not None:
+        parsed = _key_alters(signature.get("sig"))
+        if parsed is not None:
+            return parsed
+    for attr in ("keysig", "key.sig"):
+        parsed = _key_alters(element.get(attr))
+        if parsed is not None:
+            return parsed
+    return None
+
+
+def _measure_event_onsets(measure: ET.Element) -> dict[str, Fraction]:
+    onsets: dict[str, Fraction] = {}
+
+    def duration(el: ET.Element) -> Fraction:
+        tag = _local_tag(el.tag)
+        durs = {
+            "long": Fraction(16), "breve": Fraction(8), "1": Fraction(4), "2": Fraction(2),
+            "4": Fraction(1), "8": Fraction(1, 2), "16": Fraction(1, 4), "32": Fraction(1, 8),
+            "64": Fraction(1, 16),
+        }
+        if el.get("grace") is not None:
+            return Fraction(0)
+        dur = el.get("dur") or ("1" if tag in {"mRest", "mSpace"} else "4")
+        if tag == "chord" and not el.get("dur"):
+            member = el.find(f"{MEI}note")
+            dur = (member.get("dur") if member is not None else None) or "4"
+        dots = int(el.get("dots") or 0) if str(el.get("dots") or "0").isdigit() else 0
+        return durs.get(dur, Fraction(0)) * (2 - Fraction(1, 2 ** dots))
+
+    def walk(container: ET.Element, onset: Fraction, scale: Fraction, in_grace: bool = False) -> Fraction:
+        for child in container:
+            tag = _local_tag(child.tag)
+            if tag == "graceGrp":
+                onset = walk(child, onset, scale, True)
+            elif tag in {"beam", "bTrem"}:
+                onset = walk(child, onset, scale, in_grace)
+            elif tag == "fTrem":
+                event_children = sum(1 for c in child if _local_tag(c.tag) in {"note", "chord"})
+                trem_scale = scale * Fraction(1, 2) if event_children == 2 else scale
+                onset = walk(child, onset, trem_scale, in_grace)
+            elif tag == "tuplet":
+                try:
+                    numbase, num = int(child.get("numbase") or "2"), int(child.get("num") or "3")
+                    ratio = Fraction(numbase, num) if numbase > 0 and num > 0 else Fraction(1)
+                except (TypeError, ValueError, ZeroDivisionError):
+                    ratio = Fraction(1)
+                onset = walk(child, onset, scale * ratio, in_grace)
+            elif tag in {"note", "chord", "rest", "space", "mRest", "mSpace"}:
+                xid = child.get(XML_ID)
+                if xid:
+                    onsets[xid] = onset
+                if tag == "chord":
+                    for note in child.findall(f"{MEI}note"):
+                        nid = note.get(XML_ID)
+                        if nid:
+                            onsets[nid] = onset
+                grace = in_grace or child.get("grace") is not None
+                if tag == "chord" and not grace:
+                    members = child.findall(f"{MEI}note")
+                    grace = bool(members) and all(n.get("grace") is not None for n in members)
+                if not grace:
+                    onset += duration(child) * scale
+        return onset
+
+    for staff in measure.findall(f"{MEI}staff"):
+        for layer in staff.findall(f"{MEI}layer"):
+            walk(layer, Fraction(0), Fraction(1))
+    return onsets
+
+
+def _has_opening_tempo(measure: ET.Element) -> bool:
+    onsets = _measure_event_onsets(measure)
+    for tempo in measure.findall(f"{MEI}tempo"):
+        tstamp = tempo.get("tstamp")
+        if tstamp is None:
+            startid = (tempo.get("startid") or "").removeprefix("#")
+            if startid and startid in onsets:
+                if onsets[startid] == 0:
+                    return True
+                continue
+            return True
+        try:
+            if Fraction(tstamp) <= 1:
+                return True
+        except (TypeError, ValueError, ZeroDivisionError):
+            pass
+    return False
+
+
+def normalize_internal_end_barlines(root: ET.Element) -> int:
+    """Normalize internal raw-OMR right=\"end\" barlines using musical_lint movement rules."""
+    music = root.find(f"{MEI}music")
+    if music is None:
+        return 0
+    parents = {child: parent for parent in music.iter() for child in parent}
+
+    def enclosing_id(element: ET.Element, tag_name: str) -> int | None:
+        cur = element
+        while cur in parents:
+            cur = parents[cur]
+            if _local_tag(cur.tag) == tag_name:
+                return id(cur)
+        return None
+
+    all_staves = (
+        {d.get("n") for d in music.iter(f"{MEI}staffDef") if d.get("n")}
+        | {s.get("n") for s in music.iter(f"{MEI}staff") if s.get("n")}
+    )
+    count, unit = 4, 4
+    keys = {staff: {} for staff in all_staves}
+    measures: list[tuple[ET.Element, int, int, dict[str, dict[str, int]], tuple[int | None, int | None, int | None]]] = []
+    for element in music.iter():
+        tag = _local_tag(element.tag)
+        if tag in {"scoreDef", "staffDef"}:
+            meter = element.find(f"{MEI}meterSig")
+            for source in (element, meter):
+                if source is None:
+                    continue
+                mc = source.get("meter.count") or source.get("count")
+                mu = source.get("meter.unit") or source.get("unit")
+                if mc and mu and str(mc).isdigit() and str(mu).isdigit():
+                    count, unit = int(mc), int(mu)
+            sig = _element_key_sig(element)
+            if tag == "scoreDef" and sig is not None:
+                for staff in all_staves | set(keys):
+                    keys[staff] = dict(sig)
+            elif tag == "staffDef" and sig is not None and element.get("n"):
+                keys[element.get("n")] = dict(sig)
+        elif tag == "measure":
+            measures.append((
+                element, count, unit, {n: dict(k) for n, k in keys.items()},
+                (enclosing_id(element, "mdiv"), enclosing_id(element, "section")),
+            ))
+
+    normalized = 0
+    for index, (measure, m_count, m_unit, m_keys, containers) in enumerate(measures):
+        if index >= len(measures) - 1:
+            continue
+        if measure.get("right") != "end":
+            continue
+        held = measure.find(f".//{MEI}fermata") is not None or any(el.get("fermata") for el in measure.iter())
+        nxt, next_count, next_unit, next_keys, next_containers = measures[index + 1]
+        closes_movement = (
+            containers != next_containers
+            or (m_count, m_unit) != (next_count, next_unit)
+            or m_keys != next_keys
+            or _has_opening_tempo(nxt)
+        )
+        if held or closes_movement:
+            continue
+        measure.set("right", "dbl")
+        normalized += 1
+    return normalized
+
+
 def preprocess_page_mei(
     raw_mei_path: Path,
     ann_path: Path,
@@ -577,6 +752,9 @@ def preprocess_page_mei(
     last_right = measures[-1].get("right") if measures else None
     outgoing_meter = None if last_right in ("end", "dbl") else dict(active_meter)
 
+    # Normalize internal raw-OMR right="end" barlines that are not movement boundaries.
+    normalized_internal_end_barlines = normalize_internal_end_barlines(root)
+
     # 6. Drop raw OMR metcon="false" (artifact of mis-encoded 2/2 vs 4/2 meter) and strip edge whitespace
     stripped_metcon = 0
     for m in measures:
@@ -640,6 +818,7 @@ def preprocess_page_mei(
         "ending_meter": active_meter,
         "outgoing_meter_for_next_page": outgoing_meter,
         "stripped_metcon": stripped_metcon,
+        "normalized_internal_end_barlines": normalized_internal_end_barlines,
         "stripped_sameas_clefs": stripped_sameas_clefs,
         "stripped_mid_keysigs": stripped_mid_keysigs,
         "stripped_hairpins": stripped_hairpins,

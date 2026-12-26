@@ -29,7 +29,12 @@ _ACCID_NORM = {
     "n": "n",
 }
 _ACCID_DSL = {"x": "x", "s": "#", "f": "b", "ff": "bb", "n": "n", "": ""}
-_NON_DSL_TAGS = ("dir", "slur", "fing", "dynam")
+_NON_DSL_TAGS = (
+    "dir", "slur", "fing", "dynam", "beamSpan", "arpeg", "repeatMark",
+    "harm", "tempo", "ornam", "trill", "mordent", "turn",
+)
+_TSTAMP_PRESERVE_TAGS = frozenset({"dir", "dynam", "tempo", "harm", "repeatMark"})
+_TUPLET_VIS_ATTRS = ("bracket.visible", "num.visible", "num.place", "bracket.place", "num.format")
 _PITCH_ORDER = {"c": 0, "d": 1, "e": 2, "f": 3, "g": 4, "a": 5, "b": 6}
 
 
@@ -139,12 +144,47 @@ def _measure_ids_and_notes(root: ET.Element) -> tuple[dict[str, str], dict[str, 
     return id_to_measure, notes_by_measure
 
 
-def index_page_non_dsl_controls(root: ET.Element) -> dict[str, list[dict[str, str]]]:
+def index_page_non_dsl_controls(root: ET.Element) -> dict[str, list[dict[str, Any]]]:
     """Map measure_id -> non-DSL controls that live in or point into that measure."""
     id_to_measure, _notes = _measure_ids_and_notes(root)
-    by_measure: dict[str, list[dict[str, str]]] = {}
+    parents = {child: parent for parent in root.iter() for child in parent}
+    id_to_layer: dict[str, str] = {}
+    for measure in root.iter(f"{MEI}measure"):
+        for staff in measure.findall(f"{MEI}staff"):
+            sn = staff.get("n") or ""
+            if not sn:
+                continue
+            for layer in staff.findall(f"{MEI}layer"):
+                ln = layer.get("n") or ""
+                if not ln:
+                    continue
+                layer_key = f"{sn}.{ln}"
+                for el in layer.iter():
+                    xid = el.get(XML_ID)
+                    if xid:
+                        id_to_layer[xid] = layer_key
 
-    def _add(mid: str, rec: dict[str, str]) -> None:
+    def _layers_for_refs(refs: list[str]) -> list[str]:
+        return sorted({id_to_layer[r] for r in refs if r in id_to_layer})
+
+    def _enclosing_staff_layer(el: ET.Element) -> tuple[str, str]:
+        sn = ""
+        ln = ""
+        cur: ET.Element | None = el
+        while cur is not None:
+            tag = _local(cur.tag)
+            if tag == "layer" and not ln:
+                ln = cur.get("n") or ""
+            elif tag == "staff" and not sn:
+                sn = cur.get("n") or ""
+            elif tag == "measure":
+                break
+            cur = parents.get(cur)
+        return sn, ln
+
+    by_measure: dict[str, list[dict[str, Any]]] = {}
+
+    def _add(mid: str, rec: dict[str, Any]) -> None:
         bucket = by_measure.setdefault(mid, [])
         key = (rec.get("tag"), rec.get("xml_id"), rec.get("startid"), rec.get("endid"))
         if any((item.get("tag"), item.get("xml_id"), item.get("startid"), item.get("endid")) == key for item in bucket):
@@ -153,24 +193,79 @@ def index_page_non_dsl_controls(root: ET.Element) -> dict[str, list[dict[str, st
 
     for tag in _NON_DSL_TAGS:
         for el in root.iter(f"{MEI}{tag}"):
-            rec = {
+            startid = (el.get("startid") or "").removeprefix("#")
+            endid = (el.get("endid") or "").removeprefix("#")
+            plist = el.get("plist") or ""
+            refs = [
+                tok for tok in (
+                    startid,
+                    endid,
+                    *(t.removeprefix("#") for t in str(plist).split() if t),
+                )
+                if tok
+            ]
+            rec: dict[str, Any] = {
                 "tag": tag,
                 "xml_id": el.get(XML_ID, ""),
                 "staff": el.get("staff") or "",
-                "startid": (el.get("startid") or "").removeprefix("#"),
-                "endid": (el.get("endid") or "").removeprefix("#"),
+                "startid": startid,
+                "endid": endid,
+                "auto_preserved": bool(tag in _TSTAMP_PRESERVE_TAGS and el.get("tstamp") and not refs),
+                "layers": _layers_for_refs(refs),
             }
             host_mid = None
-            for mid, ids in _notes.items():
-                if rec["xml_id"] and rec["xml_id"] in ids:
-                    host_mid = mid
+            parent_measure = None
+            # Resolve the host measure by ancestry so ID-less controls still index.
+            cur = el
+            while cur is not None:
+                if _local(cur.tag) == "measure":
+                    parent_measure = cur
                     break
+                cur = parents.get(cur)
+            if parent_measure is not None:
+                host_mid = parent_measure.get(XML_ID) or None
             if host_mid:
                 _add(host_mid, rec)
-            for ref in (rec["startid"], rec["endid"]):
+            for ref in refs:
                 target_mid = id_to_measure.get(ref)
                 if target_mid:
                     _add(target_mid, rec)
+    for measure in root.iter(f"{MEI}measure"):
+        mid = measure.get(XML_ID)
+        if not mid:
+            continue
+        for tup in measure.iter(f"{MEI}tuplet"):
+            vis = {attr: tup.get(attr) for attr in _TUPLET_VIS_ATTRS if tup.get(attr)}
+            if vis:
+                sn, ln = _enclosing_staff_layer(tup)
+                _add(mid, {
+                    "tag": "tuplet_visibility",
+                    "xml_id": tup.get(XML_ID, ""),
+                    "staff": sn,
+                    "startid": "",
+                    "endid": "",
+                    "auto_preserved": False,
+                    "layers": [f"{sn}.{ln}"] if (sn and ln) else [],
+                })
+        for tie in measure.findall(f"{MEI}tie"):
+            if tie.get("curvedir"):
+                startid = (tie.get("startid") or "").removeprefix("#")
+                endid = (tie.get("endid") or "").removeprefix("#")
+                refs = [r for r in (startid, endid) if r]
+                rec = {
+                    "tag": "tie_curvedir",
+                    "xml_id": tie.get(XML_ID, ""),
+                    "staff": tie.get("staff") or "",
+                    "startid": startid,
+                    "endid": endid,
+                    "auto_preserved": False,
+                    "layers": _layers_for_refs(refs),
+                }
+                _add(mid, rec)
+                for ref in refs:
+                    target_mid = id_to_measure.get(ref)
+                    if target_mid:
+                        _add(target_mid, rec)
     return by_measure
 
 

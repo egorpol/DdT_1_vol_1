@@ -14,6 +14,8 @@ Syntax summary (one string per layer, or layers separated by ``//``):
   Whole rest: ``mRest[@fermata]``
   Space:      ``s:<dur>[dots]`` or ``mSpace``
   Beam:       ``[ <item> <item> ... ]`` (e.g. ``[c4:8 d4:8 e4:8 f4:8]``)
+              Optional secondary beam break: ``|`` (breaksec=1) or ``|N`` between beamed notes/chords.
+              Optional trailing modifiers after ``]``: ``@s<n>``, ``~``, ``@fermata`` in any order.
   Tuplet:     ``tuplet(3:2)[ <item> ... ]``
   Mid-bar clef: ``clef(G2)``, ``clef(F4)``, ``clef(C3)``, ``clef(C4)``, ``clef(C1)``
 """
@@ -75,6 +77,8 @@ _CHORD_SUFFIX_HEAD_RE = re.compile(
 )
 _TUPLET_RE = re.compile(r"^tuplet\((\d+):(\d+)\)$")
 _CROSS_STAFF_PREFIX_RE = re.compile(r"^@s([1-9]\d*)")
+_BREAKSEC_RE = re.compile(r"^\|([1-9]\d*)?$")
+_GROUP_MOD_TOKEN_RE = re.compile(r"^(?:@s[1-9]\d*|~|@fermata)+$")
 
 
 def _parse_event_modifiers(tail: str, tok: str) -> tuple[bool, bool, str | None, str | None]:
@@ -165,6 +169,7 @@ class NoteSpec:
     fermata: bool = False
     stem_dir: str | None = None
     cross_staff: str | None = None
+    breaksec: int | None = None
 
 
 @dataclass
@@ -176,6 +181,7 @@ class ChordSpec:
     fermata: bool = False
     stem_dir: str | None = None
     cross_staff: str | None = None
+    breaksec: int | None = None
 
 
 @dataclass
@@ -227,6 +233,13 @@ def _tokenize(text: str) -> list[str]:
             tokens.append(ch)
             i += 1
             continue
+        if ch == "|":
+            j = i + 1
+            while j < n and text[j].isdigit():
+                j += 1
+            tokens.append(text[i:j])
+            i = j
+            continue
         if ch == "(" or (ch == "~" and i + 1 < n and text[i + 1] == "("):
             # Chord (optionally prefixed with '~' for incoming cross-bar tie):
             # read up to matching ')' plus immediate suffix (:dur...).
@@ -235,14 +248,14 @@ def _tokenize(text: str) -> list[str]:
             if end < 0:
                 raise DSLSyntaxError(f"Unclosed '(' in DSL: {text!r}")
             j = end + 1
-            while j < n and not text[j].isspace() and text[j] not in "[](),":
+            while j < n and not text[j].isspace() and text[j] not in "[](),|":
                 j += 1
             tokens.append(text[i:j])
             i = j
             continue
         # Ordinary token (may include clef(...) or tuplet(3:2))
         j = i
-        while j < n and not text[j].isspace() and text[j] not in "[],":
+        while j < n and not text[j].isspace() and text[j] not in "[],|":
             if text[j] == "(":
                 close = text.find(")", j + 1)
                 if close < 0:
@@ -342,7 +355,7 @@ def parse_layer_dsl(text: str) -> list[Any]:
     if not text:
         return []
     tokens = _tokenize(text)
-    items, pos = _parse_sequence(tokens, 0, stop_bracket=False)
+    items, pos = _parse_sequence(tokens, 0, stop_bracket=False, in_beam=False)
     if pos != len(tokens):
         raise DSLSyntaxError(f"Unexpected trailing token {tokens[pos]!r} in {text!r}")
     return items
@@ -378,44 +391,193 @@ def _mark_trailing_fermata(node: Any) -> None:
         raise DSLSyntaxError(f"Trailing '@fermata' cannot attach to {type(node).__name__}")
 
 
-def _parse_sequence(tokens: list[str], pos: int, *, stop_bracket: bool) -> tuple[list[Any], int]:
+def _distribute_cross_staff(node: Any, staff_n: str) -> None:
+    if isinstance(node, (NoteSpec, ChordSpec, RestSpec)):
+        if node.cross_staff is None:
+            node.cross_staff = staff_n
+        return
+    if isinstance(node, (BeamSpec, TupletSpec)):
+        for child in node.items:
+            _distribute_cross_staff(child, staff_n)
+
+
+def _trailing_pitched(node: Any) -> NoteSpec | ChordSpec | None:
+    if isinstance(node, (NoteSpec, ChordSpec)):
+        return node
+    if isinstance(node, (BeamSpec, TupletSpec)):
+        for sub in reversed(node.items):
+            found = _trailing_pitched(sub)
+            if found is not None:
+                return found
+        return None
+    return None
+
+
+def _final_timed_child(node: Any) -> Any:
+    if isinstance(node, (NoteSpec, ChordSpec, RestSpec)):
+        return node
+    if isinstance(node, (BeamSpec, TupletSpec)):
+        for sub in reversed(node.items):
+            if isinstance(sub, ClefSpec):
+                continue
+            found = _final_timed_child(sub)
+            return found if found is not None else sub
+        return None
+    return None
+
+
+def _modifier_flags(node: Any) -> tuple[bool, bool, bool]:
+    tie = False
+    fermata = False
+    staff = False
+    target = node if isinstance(node, (NoteSpec, ChordSpec, RestSpec)) else _final_timed_child(node)
+    if isinstance(target, (NoteSpec, ChordSpec)):
+        tie = bool(target.tie_out)
+        fermata = bool(target.fermata)
+        staff = target.cross_staff is not None
+    elif isinstance(target, RestSpec):
+        fermata = bool(target.fermata)
+        staff = target.cross_staff is not None
+    return tie, fermata, staff
+
+
+def _apply_group_modifiers(
+    node: Any,
+    tok: str,
+    *,
+    seen_tie: bool = False,
+    seen_fermata: bool = False,
+    seen_staff: bool = False,
+) -> tuple[bool, bool, bool]:
+    rem = tok
+    already_tie, already_ferm, already_staff = _modifier_flags(node)
+    seen_tie = seen_tie or already_tie
+    seen_fermata = seen_fermata or already_ferm
+    if isinstance(node, (NoteSpec, ChordSpec, RestSpec)):
+        seen_staff = seen_staff or already_staff
+    while rem:
+        if rem.startswith("~"):
+            if seen_tie:
+                raise DSLSyntaxError(f"Duplicate '~' modifier in DSL token: {tok!r}")
+            _mark_trailing_tie(node)
+            seen_tie = True
+            rem = rem[1:]
+        elif rem.startswith("@fermata"):
+            if seen_fermata:
+                raise DSLSyntaxError(f"Duplicate '@fermata' modifier in DSL token: {tok!r}")
+            _mark_trailing_fermata(node)
+            seen_fermata = True
+            rem = rem[len("@fermata"):]
+        elif (cs_m := _CROSS_STAFF_PREFIX_RE.match(rem)) is not None:
+            if seen_staff:
+                raise DSLSyntaxError(f"Duplicate cross-staff modifier in DSL token: {tok!r}")
+            if not isinstance(node, (BeamSpec, TupletSpec, NoteSpec, ChordSpec, RestSpec)):
+                raise DSLSyntaxError(f"Cross-staff modifier cannot attach to {type(node).__name__}")
+            _distribute_cross_staff(node, cs_m.group(1))
+            seen_staff = True
+            rem = rem[cs_m.end():]
+        else:
+            raise DSLSyntaxError(f"Unrecognized DSL token: {tok!r}")
+    return seen_tie, seen_fermata, seen_staff
+
+
+def _apply_group_modifier_run(node: Any, tokens: list[str], pos: int) -> int:
+    seen_tie = seen_fermata = seen_staff = False
+    while pos < len(tokens) and _GROUP_MOD_TOKEN_RE.fullmatch(tokens[pos]):
+        seen_tie, seen_fermata, seen_staff = _apply_group_modifiers(
+            node, tokens[pos], seen_tie=seen_tie, seen_fermata=seen_fermata, seen_staff=seen_staff,
+        )
+        pos += 1
+    return pos
+
+
+def _attach_breaksec(items: list[Any], tok: str, *, in_beam: bool) -> None:
+    match = _BREAKSEC_RE.fullmatch(tok)
+    if match is None:
+        raise DSLSyntaxError(f"Invalid breaksec token {tok!r}")
+    if not in_beam:
+        raise DSLSyntaxError(f"Break token {tok!r} is only allowed inside a beam '[ ... ]'")
+    if not items:
+        raise DSLSyntaxError(f"Break token {tok!r} cannot appear at the start of a beam")
+    prev = items[-1]
+    if isinstance(prev, (NoteSpec, ChordSpec)):
+        target = prev
+    else:
+        final = _final_timed_child(prev)
+        if isinstance(final, RestSpec):
+            raise DSLSyntaxError(f"Break token {tok!r} cannot follow a rest")
+        target = final if isinstance(final, (NoteSpec, ChordSpec)) else None
+    if target is None:
+        raise DSLSyntaxError(f"Break token {tok!r} must follow a note or chord, not {type(prev).__name__}")
+    if target.breaksec is not None:
+        raise DSLSyntaxError(f"Consecutive break tokens after {prev!r}")
+    target.breaksec = int(match.group(1) or "1")
+
+
+def _parse_sequence(
+    tokens: list[str],
+    pos: int,
+    *,
+    stop_bracket: bool,
+    in_beam: bool,
+) -> tuple[list[Any], int]:
     items: list[Any] = []
     while pos < len(tokens):
         tok = tokens[pos]
         if tok == "]":
             if stop_bracket:
+                last_timed = next((it for it in reversed(items) if not isinstance(it, ClefSpec)), None)
+                trailing = _trailing_pitched(last_timed) if last_timed is not None else None
+                if trailing is not None and trailing.breaksec is not None:
+                    raise DSLSyntaxError("Break token cannot appear at the end of a beam")
                 return items, pos + 1
             raise DSLSyntaxError("Unexpected ']' without matching '['")
-        if tok in ("~", "@fermata", "~@fermata", "@fermata~"):
+        if tok.startswith("|"):
+            _attach_breaksec(items, tok, in_beam=in_beam)
+            pos += 1
+            if pos >= len(tokens) or tokens[pos] == "]":
+                raise DSLSyntaxError("Break token cannot appear at the end of a beam")
+            if tokens[pos].startswith("|"):
+                raise DSLSyntaxError("Consecutive break tokens '| |' are not allowed")
+            continue
+        if tok in ("~", "@fermata", "~@fermata", "@fermata~") or (
+            items and _GROUP_MOD_TOKEN_RE.fullmatch(tok) and isinstance(items[-1], (BeamSpec, TupletSpec, NoteSpec, ChordSpec, RestSpec))
+            and (tok.startswith("@s") or "@s" in tok)
+        ):
             if not items:
                 raise DSLSyntaxError(f"Standalone {tok!r} without a preceding note/chord/beam")
-            if "~" in tok:
-                _mark_trailing_tie(items[-1])
-            if "@fermata" in tok:
-                _mark_trailing_fermata(items[-1])
-            pos += 1
+            pos = _apply_group_modifier_run(items[-1], tokens, pos)
             continue
         if tok == "[":
-            sub, pos = _parse_sequence(tokens, pos + 1, stop_bracket=True)
+            sub, pos = _parse_sequence(tokens, pos + 1, stop_bracket=True, in_beam=True)
             if not sub:
                 raise DSLSyntaxError("Empty beam group '[]' is not allowed")
-            items.append(BeamSpec(items=sub))
+            beam = BeamSpec(items=sub)
+            items.append(beam)
+            pos = _apply_group_modifier_run(beam, tokens, pos)
             continue
         tm = _TUPLET_RE.fullmatch(tok)
         if tm:
             if pos + 1 >= len(tokens) or tokens[pos + 1] != "[":
                 raise DSLSyntaxError(f"{tok} must be immediately followed by '[ ... ]'")
-            sub, pos = _parse_sequence(tokens, pos + 2, stop_bracket=True)
+            sub, pos = _parse_sequence(tokens, pos + 2, stop_bracket=True, in_beam=in_beam)
             if not sub:
                 raise DSLSyntaxError(f"Empty tuplet group in {tok}")
             num = int(tm.group(1))
             numbase = int(tm.group(2))
             if num <= 0 or numbase <= 0:
                 raise DSLSyntaxError(f"Tuplet ratio must use positive integers, got {tok!r}")
-            items.append(TupletSpec(num=num, numbase=numbase, items=sub))
+            tup = TupletSpec(num=num, numbase=numbase, items=sub)
+            items.append(tup)
+            pos = _apply_group_modifier_run(tup, tokens, pos)
             continue
         items.append(_parse_single_token(tok))
         pos += 1
+        if pos < len(tokens) and _GROUP_MOD_TOKEN_RE.fullmatch(tokens[pos]) and tokens[pos] not in (
+            "~", "@fermata", "~@fermata", "@fermata~",
+        ):
+            # Standalone @s<n> after a note/rest/chord (rare; modifiers usually glued).
+            pos = _apply_group_modifier_run(items[-1], tokens, pos)
     if stop_bracket:
         raise DSLSyntaxError("Unclosed '[' in DSL")
     return items, pos
@@ -560,6 +722,8 @@ def _emit_items(
                 attrs["staff"] = item.cross_staff
             if item.stem_dir:
                 attrs["stem.dir"] = item.stem_dir
+            if item.breaksec is not None:
+                attrs["breaksec"] = str(item.breaksec)
             note_el = ET.SubElement(parent, f"{MEI}note", attrs)
             if item.accid:
                 ET.SubElement(note_el, f"{MEI}accid", {XML_ID: alloc.next_id("a"), "accid": item.accid})
@@ -598,6 +762,8 @@ def _emit_items(
                 cattrs["staff"] = item.cross_staff
             if item.stem_dir:
                 cattrs["stem.dir"] = item.stem_dir
+            if item.breaksec is not None:
+                cattrs["breaksec"] = str(item.breaksec)
             chord_el = ET.SubElement(parent, f"{MEI}chord", cattrs)
             next_pending: dict[tuple[str, int], str] = {}
             for member in item.notes:
@@ -719,48 +885,93 @@ def _xml_event_quarters(el: ET.Element) -> Fraction:
     return Fraction(0)
 
 
-def sync_staff_midbar_clefs(staff_el: ET.Element, used_ids: set[str]) -> int:
-    """Mirror mid-bar primary <clef> elements across sibling layers via @sameas.
+def _clef_shape_line(clef: ET.Element, by_id: dict[str, ET.Element]) -> tuple[str, str] | None:
+    if clef.get("shape") and clef.get("line"):
+        return str(clef.get("shape")), str(clef.get("line"))
+    target_id = (clef.get("sameas") or "").removeprefix("#")
+    target = by_id.get(target_id)
+    if target is not None and target.get("shape") and target.get("line"):
+        return str(target.get("shape")), str(target.get("line"))
+    return None
 
-    Verovio scopes an inline <clef> inside <layer n="1"> to that layer only for the
-    remainder of the measure unless sibling layers carry <clef sameas="#primary_id"/>
-    at the same onset (which renders zero duplicate clef glyphs while switching clef
-    interpretation for all subsequent notes in the sibling layer).
+
+def _alloc_sameas_id(cid: str, ly_n: str, used_ids: set[str]) -> str:
+    cand = f"{cid}_sameas_l{ly_n}"
+    suffix = 2
+    while cand in used_ids:
+        cand = f"{cid}_sameas_l{ly_n}_{suffix}"
+        suffix += 1
+    used_ids.add(cand)
+    return cand
+
+
+def _layer_has_timed_after(layer: ET.Element, child_idx: int) -> bool:
+    for ch in list(layer)[child_idx + 1:]:
+        tag = ch.tag.rsplit("}", 1)[-1]
+        if tag in ("note", "chord", "rest", "space", "mRest", "mSpace", "beam", "tuplet"):
+            return True
+        if any(el.tag.rsplit("}", 1)[-1] in ("note", "chord", "rest") for el in ch.iter()):
+            return True
+    return False
+
+
+def sync_staff_midbar_clefs(staff_el: ET.Element, used_ids: set[str]) -> int:
+    """Mirror mid-bar and trailing primary <clef> elements across sibling layers via @sameas.
+
+    Verovio scopes an inline <clef> inside one layer to that layer only unless sibling
+    layers carry <clef sameas="#primary_id"/>. Trailing end-of-bar clefs are mirrored
+    unconditionally so the next measure/system inherits the exit staff state.
     """
     layers = staff_el.findall(f"{MEI}layer")
     if len(layers) <= 1:
         return 0
 
-    # Remove stale sameas-only clefs first so repeated calls stay idempotent.
     for ly in layers:
         for ch in list(ly):
             if ch.tag == f"{MEI}clef" and ch.get("sameas") and not ch.get("shape"):
-                ly.remove(ch)
-
-    primary_clefs: list[tuple[Fraction, str, ET.Element]] = []
-    for ly in layers:
-        pos = Fraction(0)
-        for ch in ly:
-            if ch.tag == f"{MEI}clef" and ch.get("shape") and ch.get("line"):
                 cid = ch.get(XML_ID)
+                ly.remove(ch)
                 if cid:
-                    primary_clefs.append((pos, cid, ly))
+                    used_ids.discard(cid)
+
+    def _ensure_clef_id(clef_el: ET.Element, src_ly: ET.Element, layer_idx: int, child_idx: int) -> str:
+        existing = clef_el.get(XML_ID)
+        if existing:
+            used_ids.add(existing)
+            return existing
+        staff_part = staff_el.get(XML_ID) or f"st{staff_el.get('n') or '1'}"
+        ly_part = src_ly.get("n") or str(layer_idx + 1)
+        base = f"{staff_part}_l{ly_part}_cl{child_idx + 1}"
+        cand = base
+        n = 2
+        while cand in used_ids:
+            cand = f"{base}_{n}"
+            n += 1
+        used_ids.add(cand)
+        clef_el.set(XML_ID, cand)
+        return cand
+
+    primary_clefs: list[tuple[Fraction, int, int, ET.Element, ET.Element, str, str]] = []
+    for layer_idx, ly in enumerate(layers):
+        pos = Fraction(0)
+        for child_idx, ch in enumerate(ly):
+            if ch.tag == f"{MEI}clef" and ch.get("shape") and ch.get("line"):
+                primary_clefs.append((pos, layer_idx, child_idx, ch, ly, str(ch.get("shape")), str(ch.get("line"))))
             else:
                 pos += _xml_event_quarters(ch)
 
     if not primary_clefs:
         return 0
 
+    primary_clefs.sort(key=lambda item: (item[0], item[1], item[2]))
     inserted = 0
-    for onset, cid, src_ly in primary_clefs:
+    for onset, layer_idx, child_idx, clef_el, src_ly, _shape, _line in primary_clefs:
         for other_ly in layers:
             if other_ly is src_ly:
                 continue
             children = list(other_ly)
-            # Skip full-bar rest/space layers with no pitched content.
-            if all(ch.tag in (f"{MEI}mRest", f"{MEI}mSpace") for ch in children):
+            if children and all(ch.tag in (f"{MEI}mRest", f"{MEI}mSpace") for ch in children):
                 continue
-            # Find the first child boundary at or after `onset`.
             pos = Fraction(0)
             target_idx: int | None = None
             for idx, ch in enumerate(children):
@@ -770,8 +981,6 @@ def sync_staff_midbar_clefs(staff_el: ET.Element, used_ids: set[str]) -> int:
                 pos += _xml_event_quarters(ch)
             if target_idx is None:
                 continue
-            # Only insert if there is at least one musical event at/after target_idx
-            # and no clef already sits at target_idx.
             tail = children[target_idx:]
             if not any(
                 el.tag in (f"{MEI}note", f"{MEI}chord")
@@ -781,15 +990,62 @@ def sync_staff_midbar_clefs(staff_el: ET.Element, used_ids: set[str]) -> int:
                 continue
             if tail[0].tag == f"{MEI}clef":
                 continue
+            cid = _ensure_clef_id(clef_el, src_ly, layer_idx, child_idx)
             ly_n = other_ly.get("n") or "x"
-            cand = f"{cid}_sameas_l{ly_n}"
-            suffix = 2
-            while cand in used_ids:
-                cand = f"{cid}_sameas_l{ly_n}_{suffix}"
-                suffix += 1
-            used_ids.add(cand)
+            cand = _alloc_sameas_id(cid, ly_n, used_ids)
             other_ly.insert(target_idx, ET.Element(f"{MEI}clef", {XML_ID: cand, "sameas": f"#{cid}"}))
             inserted += 1
+
+    _onset, final_li, final_child_idx, final_clef_el, final_src_ly, final_shape, final_line = primary_clefs[-1]
+    live_idx = list(final_src_ly).index(final_clef_el) if final_clef_el in list(final_src_ly) else final_child_idx
+    trailing = not _layer_has_timed_after(final_src_ly, live_idx)
+    by_id = {el.get(XML_ID): el for el in staff_el.iter() if el.get(XML_ID)}
+    for other_ly in layers:
+        if other_ly is final_src_ly:
+            continue
+        children = list(other_ly)
+        final_cid = final_clef_el.get(XML_ID)
+        already = bool(final_cid) and any(
+            ch.tag == f"{MEI}clef" and (ch.get("sameas") or "").removeprefix("#") == final_cid
+            for ch in children
+        )
+        last_clef = next((ch for ch in reversed(children) if ch.tag == f"{MEI}clef"), None)
+        last_resolved = _clef_shape_line(last_clef, by_id) if last_clef is not None else None
+        final_child = children[-1] if children else None
+        already_final = (
+            final_child is not None
+            and final_child.tag == f"{MEI}clef"
+            and (
+                (bool(final_cid) and (final_child.get("sameas") or "").removeprefix("#") == final_cid)
+                or (final_child.get("shape") == final_shape and final_child.get("line") == final_line)
+            )
+        )
+        needs_exit = False
+        if trailing:
+            needs_exit = not already_final
+        elif last_clef is not None and last_resolved != (final_shape, final_line):
+            needs_exit = True
+        if already and last_clef is not None and (last_clef.get("sameas") or "").removeprefix("#") == final_cid:
+            needs_exit = False
+        if already_final:
+            needs_exit = False
+        if not needs_exit:
+            continue
+        final_cid = _ensure_clef_id(final_clef_el, final_src_ly, final_li, final_child_idx)
+        by_id[final_cid] = final_clef_el
+        ly_n = other_ly.get("n") or "x"
+        cand = _alloc_sameas_id(final_cid, ly_n, used_ids)
+        other_ly.append(ET.Element(f"{MEI}clef", {XML_ID: cand, "sameas": f"#{final_cid}"}))
+        inserted += 1
+    return inserted
+
+
+def sync_measure_clefs(measure_el: ET.Element, used_ids: set[str] | None = None) -> int:
+    """Run ``sync_staff_midbar_clefs`` on every staff in ``measure_el``."""
+    used = used_ids if used_ids is not None else {el.get(XML_ID) for el in measure_el.iter() if el.get(XML_ID)}
+    inserted = 0
+    for staff in measure_el.findall(f"{MEI}staff"):
+        inserted += sync_staff_midbar_clefs(staff, used)
     return inserted
 
 
@@ -888,6 +1144,24 @@ def _format_note_pitch(note_el: ET.Element, *, include_dur: bool, tie_starts: se
     return f"{prefix}{pname}{acc_sym}{oct_s}:{dur}{'.' * dots_n}{suffix_tie}"
 
 
+def _timed_events_in(container: ET.Element) -> list[ET.Element]:
+    events: list[ET.Element] = []
+    for child in container:
+        tag = child.tag.rsplit("}", 1)[-1]
+        if tag in ("beam", "tuplet"):
+            events.extend(_timed_events_in(child))
+        elif tag in ("note", "chord", "rest", "space", "mRest", "mSpace"):
+            events.append(child)
+    return events
+
+
+def _breaksec_marker(el: ET.Element) -> str | None:
+    raw = el.get("breaksec")
+    if not raw or not str(raw).isdigit() or int(raw) < 1:
+        return None
+    return "|" if int(raw) == 1 else f"|{int(raw)}"
+
+
 def _serialize_container(
     container: ET.Element,
     *,
@@ -895,25 +1169,44 @@ def _serialize_container(
     tie_ends: set[str],
     fermata_ids: set[str],
     include_ids: bool = False,
+    in_beam: bool = False,
+    beam_last_timed: ET.Element | None = None,
 ) -> list[str]:
     out: list[str] = []
+    local_last = beam_last_timed
+    if in_beam and local_last is None:
+        timed = _timed_events_in(container)
+        local_last = timed[-1] if timed else None
     for child in container:
         tag = child.tag.rsplit("}", 1)[-1]
         cid = child.get(XML_ID, "")
         fm = "@fermata" if cid in fermata_ids else ""
         id_tag = f"{{{cid}}}" if include_ids and cid else ""
         if tag == "beam":
+            timed = _timed_events_in(child)
             inner = _serialize_container(
-                child, tie_starts=tie_starts, tie_ends=tie_ends, fermata_ids=fermata_ids, include_ids=include_ids
+                child, tie_starts=tie_starts, tie_ends=tie_ends, fermata_ids=fermata_ids,
+                include_ids=include_ids, in_beam=True, beam_last_timed=timed[-1] if timed else None,
             )
             out.append("[" + " ".join(inner) + "]")
         elif tag == "tuplet":
             num = child.get("num") or "3"
             numbase = child.get("numbase") or "2"
             inner = _serialize_container(
-                child, tie_starts=tie_starts, tie_ends=tie_ends, fermata_ids=fermata_ids, include_ids=include_ids
+                child, tie_starts=tie_starts, tie_ends=tie_ends, fermata_ids=fermata_ids,
+                include_ids=include_ids, in_beam=in_beam, beam_last_timed=local_last,
             )
-            out.append(f"tuplet({num}:{numbase})[" + " ".join(inner) + "]")
+            trailing_marker = None
+            timed = _timed_events_in(child)
+            last_timed = timed[-1] if timed else None
+            if in_beam and last_timed is not None and last_timed is not local_last:
+                trailing_marker = _breaksec_marker(last_timed)
+                if trailing_marker and inner and inner[-1] == trailing_marker:
+                    inner = inner[:-1]
+            tup_id = f"{{{cid}}}" if include_ids and cid else ""
+            out.append(f"tuplet({num}:{numbase}){tup_id}[" + " ".join(inner) + "]")
+            if trailing_marker:
+                out.append(trailing_marker)
         elif tag == "clef":
             if not child.get("shape") and child.get("sameas"):
                 continue
@@ -929,7 +1222,11 @@ def _serialize_container(
         elif tag == "note":
             cs = f"@s{child.get('staff')}" if child.get("staff") else ""
             sd = f":{child.get('stem.dir')}" if child.get("stem.dir") in ("up", "down") else ""
-            out.append(_format_note_pitch(child, include_dur=True, tie_starts=tie_starts, tie_ends=tie_ends) + cs + sd + fm + id_tag)
+            token = _format_note_pitch(child, include_dur=True, tie_starts=tie_starts, tie_ends=tie_ends) + cs + sd + fm + id_tag
+            out.append(token)
+            marker = _breaksec_marker(child)
+            if in_beam and marker and child is not local_last:
+                out.append(marker)
         elif tag == "chord":
             dur = child.get("dur") or "?"
             dots_n = int(child.get("dots")) if (child.get("dots") or "").isdigit() else 0
@@ -941,6 +1238,9 @@ def _serialize_container(
                 for n in child.findall(f"{MEI}note")
             ]
             out.append(f"({' '.join(members)}):{dur}{'.' * dots_n}{cs}{sd}{fm}{id_tag}")
+            marker = _breaksec_marker(child)
+            if in_beam and marker and child is not local_last:
+                out.append(marker)
     return out
 
 

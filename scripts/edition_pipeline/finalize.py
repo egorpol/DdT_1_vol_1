@@ -1155,13 +1155,22 @@ def finalize_work(
             assembled_sha = sha256_file(staged_work)
             if work_ops:
                 from ai_editorial_loop import patch_ops
+                import xml.etree.ElementTree as ET
 
+                pre_root = ET.parse(staged_work).getroot()
+                by_id, parents, _used = patch_ops._build_indexes(pre_root)
+                measure_ids: set[str] = set()
+                for op in work_ops:
+                    measure_ids.update(patch_ops._op_target_measure_ids(op, by_id, parents))
                 patch_result = patch_ops.apply_patch_file(
                     staged_work, work_ops, mei_out=staged_work, regen_accid_ges=True,
                 )
                 position = patch_result.get("position_gate") or {}
                 if position.get("held_measure_ids") or position.get("decision") in {"hold", "partial_hold"}:
                     raise RuntimeError(f"Work-level ops were held: {position}")
+                for entry in patch_result.get("log") or []:
+                    if isinstance(entry, dict) and entry.get("measure_id"):
+                        measure_ids.add(str(entry["measure_id"]))
                 staged_ledger_entry = {
                     "work_key": work_key,
                     "unit_id": work_key,
@@ -1172,7 +1181,7 @@ def finalize_work(
                     "expected_input_sha256": assembled_sha,
                     "output_sha256": sha256_file(staged_work),
                     "ops": work_ops,
-                    "measure_ids": [],
+                    "measure_ids": sorted(measure_ids),
                     "evidence": {"ops_applied": patch_result.get("ops_applied")},
                     "validation_result": {"ok": True},
                 }

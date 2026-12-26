@@ -555,6 +555,121 @@ def lint(work, *, page_mode=False):
             add('work_end_barline', measure, '', [measure.get(ID, '')],
                 f'the last measure ends with right={right or "single"!r}, not a final or repeat barline')
 
+    def _clef_pair(clef, by_clef_id):
+        if clef.get('shape') and clef.get('line'):
+            return str(clef.get('shape')), str(clef.get('line'))
+        target = by_clef_id.get((clef.get('sameas') or '').removeprefix('#'))
+        if target is not None and target.get('shape') and target.get('line'):
+            return str(target.get('shape')), str(target.get('line'))
+        return None
+
+    def _tuplet_scale(element, scale):
+        try:
+            numbase, num = int(element.get('numbase') or '2'), int(element.get('num') or '3')
+            ratio = Fraction(numbase, num) if numbase > 0 and num > 0 else Fraction(1)
+        except (TypeError, ValueError, ZeroDivisionError):
+            ratio = Fraction(1)
+        return scale * ratio
+
+    def _event_duration(element, scale):
+        tag = local(element.tag)
+        notes = [element] if tag == 'note' else element.findall(MEI + 'note') if tag == 'chord' else []
+        is_grace = element.get('grace') is not None or (
+            tag == 'chord' and bool(notes) and all(n.get('grace') is not None for n in notes)
+        )
+        if is_grace:
+            return Fraction(0)
+        dur = element.get('dur') or ('1' if tag in {'mRest', 'mSpace'} else '4')
+        if tag == 'chord' and not element.get('dur'):
+            member = element.find(MEI + 'note')
+            dur = (member.get('dur') if member is not None else None) or '4'
+        dots = int(element.get('dots') or 0) if str(element.get('dots') or '0').isdigit() else 0
+        return DURATIONS.get(dur, Fraction(0)) * (2 - Fraction(1, 2 ** dots)) * scale
+
+    def _layer_clef_onsets(layer):
+        onset = Fraction(0)
+        found = []
+
+        def _container_scale(element, scale, tag):
+            if tag == 'tuplet':
+                return _tuplet_scale(element, scale)
+            if tag == 'fTrem':
+                event_children = sum(1 for c in element if local(c.tag) in {'note', 'chord'})
+                return scale * Fraction(1, 2) if event_children == 2 else scale
+            return scale
+
+        def walk(container, start, scale, in_grace=False):
+            pos = start
+            items = []
+            for nested in container:
+                ntag = local(nested.tag)
+                if ntag == 'clef':
+                    items.append((pos, nested))
+                elif ntag == 'graceGrp':
+                    items.extend(walk(nested, pos, scale, True))
+                elif ntag in {'beam', 'tuplet', 'bTrem', 'fTrem'}:
+                    nscale = _container_scale(nested, scale, ntag)
+                    items.extend(walk(nested, pos, nscale, in_grace))
+                    pos += dur_of(nested, scale, in_grace)
+                elif ntag in {'note', 'chord', 'rest', 'space', 'mRest', 'mSpace'}:
+                    if not in_grace:
+                        pos += _event_duration(nested, scale)
+            return items
+
+        def dur_of(container, scale, in_grace=False):
+            if local(container.tag) == 'graceGrp' or in_grace:
+                return Fraction(0)
+            total = Fraction(0)
+            for nested in container:
+                ntag = local(nested.tag)
+                if ntag == 'graceGrp':
+                    continue
+                if ntag in {'beam', 'tuplet', 'bTrem', 'fTrem'}:
+                    nscale = _container_scale(nested, scale, ntag)
+                    total += dur_of(nested, nscale, in_grace)
+                elif ntag in {'note', 'chord', 'rest', 'space', 'mRest', 'mSpace'}:
+                    total += _event_duration(nested, scale)
+            return total
+
+        for child in layer:
+            tag = local(child.tag)
+            if tag == 'clef':
+                found.append((onset, child))
+            elif tag == 'graceGrp':
+                found.extend(walk(child, onset, Fraction(1), True))
+            elif tag in {'beam', 'tuplet', 'bTrem', 'fTrem'}:
+                nscale = _container_scale(child, Fraction(1), tag)
+                found.extend(walk(child, onset, nscale))
+                onset += dur_of(child, Fraction(1))
+            elif tag in {'note', 'chord', 'rest', 'space', 'mRest', 'mSpace'}:
+                onset += _event_duration(child, Fraction(1))
+        return found
+
+    by_clef_id = {el.get(ID): el for el in work.root.iter(MEI + 'clef') if el.get(ID)}
+    for measure, _count, _unit, _keys, _page in work.measures:
+        for staff in measure.findall(MEI + 'staff'):
+            layers = staff.findall(MEI + 'layer')
+            if len(layers) < 2:
+                continue
+            primary = []
+            doc_clefs = []
+            for layer_idx, layer in enumerate(layers):
+                for onset, clef in _layer_clef_onsets(layer):
+                    doc_clefs.append(clef)
+                    if clef.get('shape') and clef.get('line'):
+                        primary.append((onset, layer_idx, clef))
+            if not primary:
+                continue
+            primary.sort(key=lambda item: (item[0], item[1]))
+            latest = primary[-1][2]
+            latest_pair = (str(latest.get('shape')), str(latest.get('line')))
+            last_clef = doc_clefs[-1] if doc_clefs else None
+            last_pair = _clef_pair(last_clef, by_clef_id) if last_clef is not None else None
+            if last_pair is not None and last_pair != latest_pair:
+                add('exit_clef_conflict', measure, staff.get('n') or '',
+                    [latest.get(ID, ''), last_clef.get(ID, '')],
+                    f'last staff clef resolves to {last_pair[0]}{last_pair[1]} but temporally latest primary clef is {latest_pair[0]}{latest_pair[1]}')
+
     for note, measure, staff in work.unpitched:
         add('missing_pitch', measure, staff, [note.get(ID, '')],
             f'note with pname={note.get("pname")!r} oct={note.get("oct")!r}')

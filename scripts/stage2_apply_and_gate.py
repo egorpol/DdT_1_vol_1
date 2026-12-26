@@ -31,6 +31,7 @@ from ai_editorial_loop.context_bundle import build_page_system_bundles
 from ai_editorial_loop.dsl import DSLSyntaxError, MEI, XML_ID, mei_measure_to_dsl
 from ai_editorial_loop.gate import run_deterministic_gate
 from ai_editorial_loop.locale_guard import ensure_c_locale
+from ai_editorial_loop.op_registry import OpValidationError, validate_ops
 from ai_editorial_loop.patch_ops import PatchError, apply_patch_file, apply_patch_ops
 
 
@@ -184,6 +185,10 @@ def measure_ops_or_error(measure: dict[str, Any]) -> tuple[list[dict[str, Any]] 
     for op in raw_ops:
         if not isinstance(op, dict) or not isinstance(op.get("op"), str) or not str(op.get("op")).strip():
             return None, _MALFORMED_OPS_ERROR
+    try:
+        validate_ops(raw_ops, stage="stage2")
+    except OpValidationError as exc:
+        return None, f"{_MALFORMED_OPS_ERROR}: {exc}"
     return list(raw_ops), None
 
 
@@ -517,7 +522,7 @@ def main() -> int:
                 continue
             trial = copy.deepcopy(working_root)
             try:
-                trial, _applied = apply_patch_ops(trial, m_ops)
+                trial, _applied = apply_patch_ops(trial, m_ops, enforce_conservation="stage2")
             except (PatchError, DSLSyntaxError, ValueError, KeyError) as exc:
                 err = f"{type(exc).__name__}: {exc}"
                 measure_patch_errors.append({
@@ -538,13 +543,13 @@ def main() -> int:
     # Combined apply on the original base so cross-measure tie reconciliation cannot crash later.
     if valid_ops:
         try:
-            apply_patch_ops(copy.deepcopy(base_root), valid_ops)
+            apply_patch_ops(copy.deepcopy(base_root), valid_ops, enforce_conservation="stage2")
         except (PatchError, DSLSyntaxError, ValueError, KeyError):
             rebuilt_ops: list[dict[str, Any]] = []
             rebuilt_batches: list[tuple[int, str, list[dict[str, Any]]]] = []
             for sys_no, mid, m_ops in valid_measure_batches:
                 try:
-                    apply_patch_ops(copy.deepcopy(base_root), rebuilt_ops + m_ops)
+                    apply_patch_ops(copy.deepcopy(base_root), rebuilt_ops + m_ops, enforce_conservation="stage2")
                 except (PatchError, DSLSyntaxError, ValueError, KeyError) as exc:
                     err = f"{type(exc).__name__}: {exc}"
                     measure_patch_errors.append({
@@ -567,6 +572,7 @@ def main() -> int:
         mei_out=out_mei,
         strip_ppq=True,
         regen_accid_ges=True,
+        enforce_conservation="stage2",
     )
 
     # Step 3: Run deterministic gate + render updated Verovio PNG system/measure crops.

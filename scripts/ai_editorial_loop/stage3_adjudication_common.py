@@ -15,6 +15,13 @@ from pathlib import Path
 from typing import Any
 
 from ai_editorial_loop.dsl import DSLSyntaxError, compile_layer_dsl, compile_measure_dsl
+from ai_editorial_loop.op_registry import (
+    KNOWN_PATCH_OPS,
+    OpValidationError,
+    build_ops_workflow_schema,
+    render_ops_prompt_reference,
+    validate_ops,
+)
 from edition_pipeline.fingerprints import sha256_json
 from edition_pipeline.receipts import (
     REPO_ROOT,
@@ -24,18 +31,13 @@ from edition_pipeline.receipts import (
     verify_stage3a_receipt,
     write_receipt,
 )
+from edition_pipeline.work_spec import validate_cross_page_ties
 
 VALID_BARLINES = {
     "single", "dbl", "end", "rptstart", "rptend", "rptboth", "invis", "dashed", "dotted", None, "",
 }
 VALID_METCON = {"true", "false", None, ""}
-KNOWN_PATCH_OPS = frozenset({
-    "set_pitch", "set_dur", "set_accid", "add_tie", "remove_tie", "add_slur", "remove_slur",
-    "add_dir", "insert_breve_rest", "remove_space", "replace_with_mrest", "set_clef",
-    "move_note_layer", "delete_event", "set_barline", "set_meter", "add_fermata",
-    "add_editorial_annot", "remove_editorial_annot", "set_cross_staff",
-    "replace_layer_dsl", "replace_measure_dsl",
-})
+# Derived from the typed operation registry (includes update_editorial_annot and Track C2 ops).
 
 ADJUDICATION_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -62,10 +64,7 @@ ADJUDICATION_SCHEMA: dict[str, Any] = {
                     "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
                     "evidence": {"type": "string"},
                     "layer_duration_check": {"type": "string"},
-                    "ops": {
-                        "type": "array",
-                        "items": {"type": "object"},
-                    },
+                    "ops": build_ops_workflow_schema(stage="stage3b"),
                 },
                 "required": [
                     "measure_id",
@@ -94,7 +93,7 @@ ROLE & ISOLATION:
 DECISION RULES:
 1. For EVERY measure in your batch, call `read_file` on its zoomed `facs_measure_png` AND `verovio_measure_png` (plus `facs_system_png` and any listed `neighbor_crops` for tie/clef/cross-bar findings).
 2. Choose one `verdict` per measure:
-   - `"confirmed"`: The BSB facsimile unequivocally proves Stage 2 MEI has a real discrepancy. Emit exact, complete, ready-to-apply `ops` matching the Stage 2 `patch_ops` JSON schema (`replace_measure_dsl`, `replace_layer_dsl`, `set_pitch`, `set_dur`, `set_accid`, `set_cross_staff`, `add_tie`, `remove_tie`, `add_slur`, `remove_slur`, `add_dir`, `add_fermata`, `delete_event`).
+   - `"confirmed"`: The BSB facsimile unequivocally proves Stage 2 MEI has a real discrepancy. Emit exact, complete, ready-to-apply `ops` matching the typed patch-ops schema, including `add_cross_page_tie` for page-boundary ties.
    - `"false_positive"`: The Stage 2 MEI already matches the 1892 BSB print faithfully; emit `ops: []`.
    - `"editorial_note"`: The printed 1892 DdT score has an intentional quirk (e.g. Kritische Bemerkung, diplomatic `<space>`, split bar, fingering/heading handled during assembly) requiring an editorial `<annot>` or assembly flag rather than altering the notation; emit `ops: []` (unless a notation fix is also needed) and state the exact note in `evidence`.
    - `"needs_coordinator_review"`: Scan ink is genuinely illegible/ambiguous or requires a multi-bar cross-page/structural decision; emit `ops: []` and explain exactly what the coordinator must inspect.
@@ -106,6 +105,8 @@ DECISION RULES:
    - C3: lines f3,a3,c4,e4,g4; spaces g3,b3,d4,f4.
    - C4: lines d3,f3,a3,c4,e4; spaces e3,g3,b3,d4.
 5. Keep `evidence` concise (1–3 sentences citing exact staff/layer/beat/line-or-space seen in the zoomed BSB crop).
+
+""" + render_ops_prompt_reference(stage="stage3b") + """
 """
 
 BLIND_ADJUDICATION_SCHEMA: dict[str, Any] = {
@@ -583,6 +584,26 @@ def build_adjudication_batches(
                                 rec["verovio_measure_png"] = nb.get("verovio_measure_png")
                             neighbors.append(rec)
                     item["neighbor_crops"] = neighbors
+            if not blind:
+                ordered_ids = [rec.get("measure_id") for rec in ordered]
+                is_first = bool(ordered_ids) and item.get("measure_id") == ordered_ids[0]
+                is_last = bool(ordered_ids) and item.get("measure_id") == ordered_ids[-1]
+                if is_first or is_last:
+                    edges = []
+                    if is_first:
+                        prev_edge = _adjacent_page_edge(
+                            stem, bundle_index, edge="last", direction="prev",
+                        )
+                        if prev_edge:
+                            edges.append(prev_edge)
+                    if is_last:
+                        next_edge = _adjacent_page_edge(
+                            stem, bundle_index, edge="first", direction="next",
+                        )
+                        if next_edge:
+                            edges.append(next_edge)
+                    if edges:
+                        item["adjacent_page_edge"] = edges if len(edges) > 1 or (is_first and is_last) else edges[0]
 
     batches: list[dict[str, Any]] = []
     chunk_size = max(1, int(batch_size))
@@ -666,6 +687,8 @@ def build_adjudication_prompt(batch: dict[str, Any], work_context: str) -> str:
         lines.append(f"- Stage-2 Verovio System PNG: `{item.get('verovio_system_png')}`")
         if item.get("neighbor_crops"):
             lines.append(f"- Neighbor tie crops: `{json.dumps(item['neighbor_crops'], ensure_ascii=False)}`")
+        if item.get("adjacent_page_edge"):
+            lines.append(f"- Adjacent page edge: `{json.dumps(item['adjacent_page_edge'], ensure_ascii=False)}`")
         lines.append(f"- Meter: `{json.dumps(item.get('meter', {}), ensure_ascii=False)}` | "
                      f"Clefs entering: `{json.dumps(item.get('clefs_entering', {}), ensure_ascii=False)}` | "
                      f"Right barline: `{item.get('right_barline')}`")
@@ -740,6 +763,235 @@ def _compile_staff_dsl(staff_dsl: Any, *, measure_id: str, measure_n: str, meter
     )
 
 
+_STEM_PAGE_RE = re.compile(r"^(.*_)(\d+)$")
+
+
+def _stem_page_number(stem: str) -> int | None:
+    match = _STEM_PAGE_RE.fullmatch(stem)
+    return int(match.group(2)) if match else None
+
+
+def _adjacent_stem(stem: str, delta: int) -> str | None:
+    match = _STEM_PAGE_RE.fullmatch(stem)
+    if match is None:
+        return None
+    width = len(match.group(2))
+    page = int(match.group(2)) + delta
+    if page < 0:
+        return None
+    return f"{match.group(1)}{page:0{width}d}"
+
+
+def _discover_work_page_stems(stem: str, bundle_index: dict[str, dict[str, Any]]) -> list[str]:
+    stems = {stem, *[str(key) for key in bundle_index]}
+    current = bundle_index.get(stem) or {}
+    roots: list[Path] = []
+    for key in ("stage2_mei", "stage3_mei"):
+        raw = current.get(key)
+        if raw:
+            roots.append(Path(str(raw)).parent)
+    for root in roots:
+        for folder in (root, root.parent / "stage2", root.parent / "stage3"):
+            if not folder.is_dir():
+                continue
+            for path in folder.glob("*.mei"):
+                match = re.match(r"(bsb\d+_\d{5})", path.name)
+                if match:
+                    stems.add(match.group(1))
+    ranked = []
+    for candidate in stems:
+        page = _stem_page_number(candidate)
+        if page is not None:
+            ranked.append((page, candidate))
+    ranked.sort()
+    return [candidate for _page, candidate in ranked]
+
+
+def _edge_measure_notes(mei_path: Path, *, edge: str) -> dict[str, Any] | None:
+    if not mei_path.is_file():
+        return None
+    try:
+        import xml.etree.ElementTree as ET
+        root = ET.parse(mei_path).getroot()
+    except (OSError, ValueError):
+        return None
+    mei = "{http://www.music-encoding.org/ns/mei}"
+    xml_id = "{http://www.w3.org/XML/1998/namespace}id"
+    measures = list(root.iter(f"{mei}measure"))
+    if not measures:
+        return None
+    measure = measures[-1] if edge == "last" else measures[0]
+    from edition_pipeline.cross_page_ties import _flatten_layer_events
+
+    notes = []
+    for staff in measure.findall(f"{mei}staff"):
+        staff_n = staff.get("n") or ""
+        events = []
+        for layer in staff.findall(f"{mei}layer"):
+            timed = _flatten_layer_events(layer)
+            if not timed:
+                continue
+            events.append(timed[-1] if edge == "last" else timed[0])
+        for el in events:
+            tag = el.tag.rsplit("}", 1)[-1]
+            if tag in {"rest", "space", "mRest", "mSpace"}:
+                continue
+            if tag == "note":
+                notes.append({
+                    "xml_id": el.get(xml_id, ""),
+                    "pname": el.get("pname") or "",
+                    "oct": el.get("oct") or "",
+                    "staff": el.get("staff") or staff_n,
+                    "tag": "note",
+                })
+            elif tag == "chord":
+                notes.append({
+                    "xml_id": el.get(xml_id, ""),
+                    "staff": el.get("staff") or staff_n,
+                    "tag": "chord",
+                    "notes": [
+                        {
+                            "xml_id": note.get(xml_id, ""),
+                            "pname": note.get("pname") or "",
+                            "oct": note.get("oct") or "",
+                            "staff": note.get("staff") or el.get("staff") or staff_n,
+                        }
+                        for note in el.findall(f"{mei}note")
+                    ],
+                })
+    return {
+        "measure_id": measure.get(xml_id, ""),
+        "measure_n": measure.get("n", ""),
+        "notes": notes,
+    }
+
+
+def _adjacent_page_edge(
+    stem: str,
+    bundle_index: dict[str, dict[str, Any]],
+    *,
+    edge: str,
+    direction: str,
+) -> dict[str, Any] | None:
+    ordered_stems = _discover_work_page_stems(stem, bundle_index)
+    adj = None
+    if stem in ordered_stems:
+        idx = ordered_stems.index(stem)
+        nidx = idx - 1 if direction == "prev" else idx + 1
+        if 0 <= nidx < len(ordered_stems):
+            adj = ordered_stems[nidx]
+    if not adj:
+        adj = _adjacent_stem(stem, -1 if direction == "prev" else 1)
+    if not adj:
+        return None
+    adj_entry = bundle_index.get(adj) or {}
+    ordered = adj_entry.get("ordered") or []
+    mei_raw = adj_entry.get("stage2_mei")
+    current = bundle_index.get(stem) or {}
+    if not mei_raw and current.get("stage2_mei"):
+        parent = Path(str(current["stage2_mei"])).parent
+        for cand in (parent / f"{adj}_stage2.mei", parent / f"{adj}.mei"):
+            if cand.is_file():
+                mei_raw = str(cand)
+                break
+        if not adj_entry:
+            stage3_guess = parent.parent / "stage3" / f"{adj}_stage3.mei"
+            if not mei_raw and stage3_guess.is_file():
+                mei_raw = str(stage3_guess)
+    payload = _edge_measure_notes(Path(str(mei_raw)), edge=edge) if mei_raw else None
+    if payload is None and ordered:
+        rec = ordered[-1] if edge == "last" else ordered[0]
+        payload = {
+            "measure_id": rec.get("measure_id"),
+            "measure_n": rec.get("measure_n"),
+            "notes": [],
+        }
+        crop = rec.get("facs_measure_png")
+    else:
+        rec = None
+        if ordered:
+            rec = ordered[-1] if edge == "last" else ordered[0]
+        crop = rec.get("facs_measure_png") if rec else None
+    if payload is None:
+        return None
+    page = _stem_page_number(adj)
+    return {
+        "adjacent_stem": adj,
+        "bsb_page": page,
+        "relation": direction,
+        "edge_measure_id": payload.get("measure_id"),
+        "edge_measure_n": payload.get("measure_n"),
+        "edge_notes": payload.get("notes") or [],
+        "facs_measure_png": crop,
+    }
+
+
+def _cross_page_record(op: dict[str, Any]) -> dict[str, Any]:
+    rec = {key: value for key, value in op.items() if key != "op" and value is not None}
+    rec["startid"] = str(rec.get("startid") or "").removeprefix("#")
+    rec["endid"] = str(rec.get("endid") or "").removeprefix("#")
+    rec["from_page"] = int(rec["from_page"])
+    rec["to_page"] = int(rec["to_page"])
+    return rec
+
+
+def _cross_page_key(rec: dict[str, Any]) -> tuple[int, str, int, str]:
+    return (int(rec["from_page"]), str(rec["startid"]), int(rec["to_page"]), str(rec["endid"]))
+
+
+def _cross_page_attrs(rec: dict[str, Any]) -> tuple[Any, ...]:
+    return (rec.get("curvedir"), rec.get("staff"), rec.get("id"), rec.get("from_measure_local"),
+            rec.get("to_measure_local"), rec.get("note"))
+
+
+def _partition_cross_page_ops(ops: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    page_ops: list[dict[str, Any]] = []
+    cross_ops: list[dict[str, Any]] = []
+    for op in ops:
+        if op.get("op") == "add_cross_page_tie":
+            cross_ops.append(_cross_page_record(op))
+        else:
+            page_ops.append(op)
+    return page_ops, cross_ops
+
+
+def _dedupe_cross_page_ties(
+    records: list[dict[str, Any]],
+    *,
+    keep_conflicts: bool = False,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    by_key: dict[tuple[int, str, int, str], dict[str, Any]] = {}
+    by_id: dict[str, dict[str, Any]] = {}
+    conflicts: list[dict[str, Any]] = []
+    for rec in records:
+        key = _cross_page_key(rec)
+        prev = by_key.get(key)
+        if prev is None:
+            by_key[key] = rec
+        elif _cross_page_attrs(prev) != _cross_page_attrs(rec):
+            conflicts.append(prev)
+            conflicts.append(rec)
+        declared = rec.get("id")
+        if declared:
+            prev_id = by_id.get(str(declared))
+            if prev_id is None:
+                by_id[str(declared)] = rec
+            elif _cross_page_key(prev_id) != key:
+                conflicts.append(prev_id)
+                conflicts.append(rec)
+    conflict_keys = {_cross_page_key(c) for c in conflicts}
+    conflict_ids = {str(c.get("id")) for c in conflicts if c.get("id")}
+    if keep_conflicts:
+        kept = list(records)
+    else:
+        kept = [
+            rec for rec in by_key.values()
+            if _cross_page_key(rec) not in conflict_keys and str(rec.get("id") or "") not in conflict_ids
+        ]
+    kept.sort(key=_cross_page_key)
+    return kept, conflicts
+
+
 def _validate_anchored_ops(
     ops: list[dict[str, Any]],
     *,
@@ -747,10 +999,16 @@ def _validate_anchored_ops(
     measure_n: str,
     meter: dict[str, Any] | None,
 ) -> str | None:
+    try:
+        validate_ops(ops, stage="stage3b")
+    except OpValidationError:
+        return "unknown_or_invalid_op"
     for op in ops:
         name = op.get("op")
         if name not in KNOWN_PATCH_OPS:
             return "unknown_or_invalid_op"
+        if name == "add_cross_page_tie":
+            continue
         if "measure_id" in op and op.get("measure_id") not in (None, "") and str(op.get("measure_id")) != str(measure_id):
             return "op_measure_id_mismatch"
         if name == "replace_measure_dsl":
@@ -842,6 +1100,84 @@ def _replace_op(
     return op
 
 
+def _discover_work_pages(stage3_dir: Path, work_pages: list[int] | None) -> list[int]:
+    if work_pages is not None:
+        return [int(p) for p in work_pages]
+    manifest_path = stage3_dir.parent / "stage0" / "stage0_manifest.json"
+    if manifest_path.is_file():
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError):
+            manifest = None
+        if isinstance(manifest, dict) and isinstance(manifest.get("pages"), list):
+            ordered: list[int] = []
+            for entry in manifest["pages"]:
+                if isinstance(entry, int):
+                    ordered.append(entry)
+                elif isinstance(entry, dict):
+                    if isinstance(entry.get("bsb_image_number"), int):
+                        ordered.append(int(entry["bsb_image_number"]))
+                    elif isinstance(entry.get("page"), int):
+                        ordered.append(int(entry["page"]))
+                    else:
+                        m = re.search(r"bsb\d+_(\d{5})", str(entry.get("bsb_stem") or entry.get("stem") or ""))
+                        if m:
+                            ordered.append(int(m.group(1)))
+            if len(ordered) >= 2:
+                return ordered
+    stage2_dir = stage3_dir.parent / "stage2"
+    if stage2_dir.is_dir():
+        found: set[int] = set()
+        for path in stage2_dir.glob("*_stage2.mei"):
+            m = re.search(r"bsb\d+_(\d{5})", path.name)
+            if m:
+                found.add(int(m.group(1)))
+        if len(found) >= 2:
+            return sorted(found)
+    return []
+
+
+def _replacement_would_drop_controls(ops: list[dict[str, Any]], meta: dict[str, Any]) -> bool:
+    rep_ops = [op for op in ops if isinstance(op, dict) and op.get("op") in ("replace_measure_dsl", "replace_layer_dsl")]
+    if not rep_ops:
+        return False
+    controls = meta.get("stage2_non_dsl_controls")
+    if isinstance(controls, list) and controls:
+        for op in rep_ops:
+            name = op.get("op")
+            if name == "replace_measure_dsl":
+                rebuilt = {str(k) for k in (op.get("staff_dsl") or {})} if isinstance(op.get("staff_dsl"), dict) else set()
+                for ctrl in controls:
+                    if not isinstance(ctrl, dict):
+                        return True
+                    if ctrl.get("auto_preserved"):
+                        staffs = [s for s in str(ctrl.get("staff") or "").split() if s]
+                        if staffs and rebuilt and any(s not in rebuilt for s in staffs):
+                            return True
+                        continue
+                    return True
+            elif name == "replace_layer_dsl":
+                target_staff = str(op.get("staff_n") or "1")
+                target_layer = str(op.get("layer_n") or "1")
+                target_key = f"{target_staff}.{target_layer}"
+                for ctrl in controls:
+                    if not isinstance(ctrl, dict):
+                        return True
+                    if ctrl.get("auto_preserved"):
+                        continue
+                    ctrl_layers = ctrl.get("layers")
+                    if isinstance(ctrl_layers, list) and ctrl_layers:
+                        if target_key in {str(x) for x in ctrl_layers}:
+                            return True
+                        continue
+                    staffs = [s for s in str(ctrl.get("staff") or "").split() if s]
+                    if staffs and target_staff not in staffs:
+                        continue
+                    return True
+        return False
+    return bool(meta.get("stage2_has_non_dsl_controls"))
+
+
 def aggregate_adjudications(
     batch_results: list[dict[str, Any]],
     *,
@@ -854,6 +1190,7 @@ def aggregate_adjudications(
     model: str | None = None,
     prompt_sha256: str | None = None,
     audited_stems: list[str] | set[str] | None = None,
+    work_pages: list[int] | None = None,
 ) -> dict[str, Any]:
     """Persist full adjudications + ready-to-apply patch plan and return a compact coordinator summary."""
     receipt_path = stage3_dir / "stage3b_adjudication_receipt.json"
@@ -897,6 +1234,8 @@ def aggregate_adjudications(
     }
     counts_by_tier = {"accepted": 0, "proposed": 0, "rejected": 0}
     ops_by_unit: dict[str, list[dict[str, Any]]] = {}
+    accepted_cross_page_ties: list[dict[str, Any]] = []
+    proposed_cross_page_ties: list[dict[str, Any]] = []
     proposed_ops_by_unit: dict[str, list[dict[str, Any]]] = {}
     rejected_decisions: list[dict[str, Any]] = []
     compact_decisions: list[dict[str, Any]] = []
@@ -910,7 +1249,8 @@ def aggregate_adjudications(
             meta = meta_lookup.get((stem, str(dec.get("measure_id") or "")), {})
             confidence = dec.get("confidence") or "low"
             evidence = dec.get("evidence") or ""
-            ops = [op for op in dec.get("ops", []) if isinstance(op, dict) and op.get("op")]
+            raw_ops = dec.get("ops", [])
+            ops = raw_ops if isinstance(raw_ops, list) else raw_ops
             verdict = dec.get("verdict")
             policy_violation = None
             escalation_reason = None
@@ -980,16 +1320,21 @@ def aggregate_adjudications(
                     ops = []
 
             if not chosen and verdict in ("confirmed", "editorial_note"):
-                invalid = _validate_anchored_ops(
-                    ops,
-                    measure_id=str(dec.get("measure_id") or ""),
-                    measure_n=str(dec.get("measure_n") or ""),
-                    meter=meta.get("meter"),
-                )
+                if not isinstance(ops, list):
+                    invalid = "unknown_or_invalid_op"
+                else:
+                    invalid = _validate_anchored_ops(
+                        ops,
+                        measure_id=str(dec.get("measure_id") or ""),
+                        measure_n=str(dec.get("measure_n") or ""),
+                        meter=meta.get("meter"),
+                    )
                 if invalid:
                     verdict = "needs_coordinator_review"
                     ops = []
                     escalation_reason = invalid
+            if not isinstance(ops, list):
+                ops = []
 
             if verdict not in counts_by_verdict:
                 verdict = "needs_coordinator_review"
@@ -1000,23 +1345,28 @@ def aggregate_adjudications(
                 policy_violation = "editorial_note_forbidden_for_pitch_dispute"
                 ops = []
 
-            if verdict == "confirmed" and any(op.get("op") == "replace_measure_dsl" for op in ops):
-                if meta.get("stage2_has_non_dsl_controls"):
-                    escalation_reason = "replace_measure_dsl_would_drop_non_dsl_controls"
+            if verdict == "confirmed" and _replacement_would_drop_controls(ops, meta):
+                escalation_reason = "replace_measure_dsl_would_drop_non_dsl_controls"
 
-            counts_by_verdict[verdict] = counts_by_verdict.get(verdict, 0) + 1
-
+            page_ops: list[dict[str, Any]] = []
+            cross_ops: list[dict[str, Any]] = []
+            raw_proposed_ops: list[dict[str, Any]] = []
             if verdict == "confirmed" and ops and confidence in ("high", "medium") and not escalation_reason:
                 tier = "accepted"
-                ops_by_unit.setdefault(stem, []).extend(ops)
+                page_ops, cross_ops = _partition_cross_page_ops(ops)
+                ops = page_ops
             elif verdict == "confirmed" and (confidence == "low" or escalation_reason):
                 tier = "proposed"
                 if ops:
-                    proposed_ops_by_unit.setdefault(stem, []).extend(ops)
+                    raw_proposed_ops = list(ops)
+                    page_ops, cross_ops = _partition_cross_page_ops(ops)
+                    ops = page_ops
             elif verdict == "editorial_note":
                 tier = "proposed"
                 if ops:
-                    proposed_ops_by_unit.setdefault(stem, []).extend(ops)
+                    raw_proposed_ops = list(ops)
+                    page_ops, cross_ops = _partition_cross_page_ops(ops)
+                    ops = page_ops
             elif verdict in ("false_positive", "needs_coordinator_review"):
                 tier = "rejected"
                 ops = []
@@ -1024,7 +1374,6 @@ def aggregate_adjudications(
                 tier = "rejected"
                 ops = []
 
-            counts_by_tier[tier] = counts_by_tier.get(tier, 0) + 1
             compact = {
                 "stem": stem,
                 "system": dec.get("system"),
@@ -1033,7 +1382,7 @@ def aggregate_adjudications(
                 "verdict": verdict,
                 "confidence": confidence,
                 "decision_tier": tier,
-                "op_count": len(ops) if tier == "accepted" else 0,
+                "op_count": (len(page_ops) + len(cross_ops)) if tier == "accepted" else 0,
                 "evidence": evidence,
             }
             if policy_violation:
@@ -1042,11 +1391,15 @@ def aggregate_adjudications(
                 compact["escalation_reason"] = escalation_reason
             if resolved_source:
                 compact["resolved_source"] = resolved_source
+            compact["_page_ops"] = list(page_ops) if tier == "accepted" else []
+            compact["_cross_ops"] = list(cross_ops)
+            compact["_proposed_page_ops"] = list(page_ops) if tier == "proposed" else []
             compact_decisions.append(compact)
             persisted_decisions.append({
-                **compact,
+                **{k: v for k, v in compact.items() if not str(k).startswith("_")},
                 "accepted_ops": list(ops) if tier == "accepted" else [],
-                "proposed_ops": list(ops) if tier == "proposed" else [],
+                "proposed_ops": list(raw_proposed_ops) if tier == "proposed" else [],
+                "accepted_cross_page_ties": list(cross_ops) if tier == "accepted" else [],
                 "raw_decision": dict(dec),
             })
 
@@ -1082,6 +1435,139 @@ def aggregate_adjudications(
             "decisions": persisted_decisions,
         })
 
+    ordered_work_pages = _discover_work_pages(stage3_dir, work_pages)
+    if ordered_work_pages and (work_pages is not None or len(ordered_work_pages) >= 2):
+        for compact in compact_decisions:
+            if compact.get("decision_tier") != "accepted" or not compact.get("_cross_ops"):
+                continue
+            bad_msg: str | None = None
+            for rec in compact.get("_cross_ops") or []:
+                try:
+                    validate_cross_page_ties([rec], pages=ordered_work_pages)
+                except ValueError as exc:
+                    bad_msg = str(exc)
+                    break
+            if bad_msg is not None:
+                compact["verdict"] = "needs_coordinator_review"
+                compact["decision_tier"] = "rejected"
+                compact["op_count"] = 0
+                compact["escalation_reason"] = "invalid_cross_page_tie_seam"
+                compact["_retained_proposed"] = list(compact.get("_cross_ops") or [])
+                compact["_page_ops"] = []
+                compact["_cross_ops"] = []
+                for batch in persisted_batches:
+                    for persisted in batch["decisions"]:
+                        if persisted.get("stem") == compact.get("stem") and persisted.get("measure_id") == compact.get("measure_id"):
+                            persisted["verdict"] = "needs_coordinator_review"
+                            persisted["decision_tier"] = "rejected"
+                            persisted["op_count"] = 0
+                            persisted["accepted_ops"] = []
+                            persisted["accepted_cross_page_ties"] = []
+                            persisted["escalation_reason"] = "invalid_cross_page_tie_seam"
+                escalations.append({
+                    "stem": compact.get("stem"),
+                    "system": compact.get("system"),
+                    "measure_n": compact.get("measure_n"),
+                    "measure_id": compact.get("measure_id"),
+                    "verdict": "needs_coordinator_review",
+                    "confidence": compact.get("confidence"),
+                    "decision_tier": "rejected",
+                    "evidence": bad_msg,
+                    "escalation_reason": "invalid_cross_page_tie_seam",
+                })
+
+    accepted_tagged: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    proposed_tagged: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    for compact in compact_decisions:
+        for rec in compact.get("_cross_ops") or []:
+            tagged = dict(rec)
+            if compact.get("decision_tier") == "accepted":
+                accepted_tagged.append((compact, tagged))
+            else:
+                proposed_tagged.append((compact, tagged))
+    _kept_accepted, accepted_conflicts = _dedupe_cross_page_ties([rec for _src, rec in accepted_tagged])
+    conflict_sources = []
+    if accepted_conflicts:
+        conflict_keys = {_cross_page_key(rec) for rec in accepted_conflicts}
+        conflict_ids = {str(rec.get("id")) for rec in accepted_conflicts if rec.get("id")}
+        for compact, rec in accepted_tagged:
+            if _cross_page_key(rec) in conflict_keys or (rec.get("id") and str(rec.get("id")) in conflict_ids):
+                conflict_sources.append((compact, rec))
+        seen_sources: set[tuple[str, str]] = set()
+        for compact, rec in conflict_sources:
+            source_key = (str(compact.get("stem")), str(compact.get("measure_id")))
+            if source_key in seen_sources:
+                continue
+            seen_sources.add(source_key)
+            compact["verdict"] = "needs_coordinator_review"
+            compact["decision_tier"] = "rejected"
+            compact["op_count"] = 0
+            compact["escalation_reason"] = "conflicting_cross_page_tie"
+            compact["_retained_proposed"] = list(compact.get("_cross_ops") or [])
+            compact["_page_ops"] = []
+            compact["_cross_ops"] = []
+            for batch in persisted_batches:
+                for persisted in batch["decisions"]:
+                    if persisted.get("stem") == compact.get("stem") and persisted.get("measure_id") == compact.get("measure_id"):
+                        persisted["verdict"] = "needs_coordinator_review"
+                        persisted["decision_tier"] = "rejected"
+                        persisted["op_count"] = 0
+                        persisted["accepted_ops"] = []
+                        persisted["accepted_cross_page_ties"] = []
+                        persisted["escalation_reason"] = "conflicting_cross_page_tie"
+            escalations.append({
+                "stem": compact.get("stem"),
+                "system": compact.get("system"),
+                "measure_n": compact.get("measure_n"),
+                "measure_id": compact.get("measure_id"),
+                "verdict": "needs_coordinator_review",
+                "confidence": compact.get("confidence"),
+                "decision_tier": "rejected",
+                "evidence": f"conflicting add_cross_page_tie attributes for {_cross_page_key(rec)}",
+                "escalation_reason": "conflicting_cross_page_tie",
+            })
+
+    counts_by_verdict = {
+        "confirmed": 0,
+        "false_positive": 0,
+        "editorial_note": 0,
+        "needs_coordinator_review": 0,
+    }
+    counts_by_tier = {"accepted": 0, "proposed": 0, "rejected": 0}
+    ops_by_unit = {}
+    proposed_ops_by_unit = {}
+    rejected_decisions = []
+    accepted_cross_page_ties = []
+    proposed_cross_page_ties = []
+    for compact in compact_decisions:
+        verdict = compact.get("verdict")
+        if verdict not in counts_by_verdict:
+            verdict = "needs_coordinator_review"
+            compact["verdict"] = verdict
+        counts_by_verdict[verdict] = counts_by_verdict.get(verdict, 0) + 1
+        tier = compact.get("decision_tier") or "rejected"
+        counts_by_tier[tier] = counts_by_tier.get(tier, 0) + 1
+        stem = str(compact.get("stem"))
+        if tier == "accepted":
+            page_ops = list(compact.get("_page_ops") or [])
+            cross_ops = list(compact.get("_cross_ops") or [])
+            if page_ops:
+                ops_by_unit.setdefault(stem, []).extend(page_ops)
+            accepted_cross_page_ties.extend(cross_ops)
+        elif tier == "proposed":
+            page_ops = list(compact.get("_proposed_page_ops") or [])
+            if page_ops:
+                proposed_ops_by_unit.setdefault(stem, []).extend(page_ops)
+            proposed_cross_page_ties.extend(compact.get("_cross_ops") or [])
+        if compact.get("_retained_proposed"):
+            proposed_cross_page_ties.extend(compact.get("_retained_proposed") or [])
+        if tier == "rejected":
+            rejected_decisions.append({k: v for k, v in compact.items() if not str(k).startswith("_")})
+        compact.pop("_page_ops", None)
+        compact.pop("_cross_ops", None)
+        compact.pop("_proposed_page_ops", None)
+        compact.pop("_retained_proposed", None)
+
     stage3_dir.mkdir(parents=True, exist_ok=True)
     adjudications_path = stage3_dir / out_filename
     atomic_write_json(adjudications_path, persisted_batches)
@@ -1100,6 +1586,54 @@ def aggregate_adjudications(
             stale = stage3_dir / f"stage3_ops_{stem}.json"
             stale.unlink(missing_ok=True)
 
+    audited_pages: set[int] = set()
+    for cleanup_stem in cleanup_stems:
+        page_match = re.search(r"bsb\d+_(\d{5})", str(cleanup_stem))
+        if page_match:
+            audited_pages.add(int(page_match.group(1)))
+    preserved_cross_page_ties: list[dict[str, Any]] = []
+    existing_ties_path = stage3_dir / "cross_page_ties.json"
+    if existing_ties_path.is_file():
+        try:
+            existing_records = json.loads(existing_ties_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError):
+            existing_records = []
+        if isinstance(existing_records, list):
+            for rec in existing_records:
+                if not isinstance(rec, dict):
+                    continue
+                try:
+                    from_page = int(rec["from_page"])
+                    to_page = int(rec["to_page"])
+                except (KeyError, TypeError, ValueError):
+                    continue
+                if audited_pages and from_page not in audited_pages and to_page not in audited_pages:
+                    preserved_cross_page_ties.append(rec)
+    cross_page_ties, _cross_conflicts = _dedupe_cross_page_ties(
+        [*preserved_cross_page_ties, *accepted_cross_page_ties],
+    )
+    proposed_cross_page_ties, proposed_conflicts = _dedupe_cross_page_ties(
+        proposed_cross_page_ties, keep_conflicts=True,
+    )
+    if proposed_conflicts:
+        for rec in proposed_conflicts:
+            escalations.append({
+                "stem": None,
+                "system": None,
+                "measure_n": None,
+                "measure_id": None,
+                "verdict": "needs_coordinator_review",
+                "confidence": "low",
+                "decision_tier": "proposed",
+                "evidence": f"conflicting proposed add_cross_page_tie for {_cross_page_key(rec)}",
+                "escalation_reason": "conflicting_cross_page_tie",
+            })
+    cross_page_ties_path = stage3_dir / "cross_page_ties.json"
+    if cross_page_ties:
+        atomic_write_json(cross_page_ties_path, cross_page_ties)
+    else:
+        cross_page_ties_path.unlink(missing_ok=True)
+
     schema = BLIND_ADJUDICATION_SCHEMA if blind_mode else ADJUDICATION_SCHEMA
     patch_plan = {
         "adjudications_json": str(adjudications_path),
@@ -1112,19 +1646,25 @@ def aggregate_adjudications(
         "rejected_decisions": rejected_decisions,
         "per_unit_ops_files": per_unit_ops_files,
         "escalations": escalations,
+        "cross_page_ties": cross_page_ties,
+        "proposed_cross_page_ties": proposed_cross_page_ties,
     }
     patch_plan_path = stage3_dir / "stage3_patch_plan.json"
     atomic_write_json(patch_plan_path, patch_plan)
+    receipt_artifacts = {
+        "adjudications": adjudications_path, "patch_plan": patch_plan_path,
+        **{f"ops_{stem}": Path(path) for stem, path in per_unit_ops_files.items()},
+        **{f"findings_{i}": path for i, path in enumerate(findings_paths or [], start=1)},
+    }
+    if cross_page_ties:
+        receipt_artifacts["cross_page_ties"] = cross_page_ties_path
     receipt = build_stage3b_receipt(
         root=root,
-        artifacts={
-            "adjudications": adjudications_path, "patch_plan": patch_plan_path,
-            **{f"ops_{stem}": Path(path) for stem, path in per_unit_ops_files.items()},
-            **{f"findings_{i}": path for i, path in enumerate(findings_paths or [], start=1)},
-        },
+        artifacts=receipt_artifacts,
         context={"model": model, "prompt_sha256": prompt_sha256,
                  "schema_sha256": sha256_json(schema),
-                 "ops_sha256": sha256_json(ops_by_unit)},
+                 "ops_sha256": sha256_json(ops_by_unit),
+                 "cross_page_ties_sha256": sha256_json(cross_page_ties)},
     )
     write_receipt(receipt_path, receipt)
 
@@ -1142,4 +1682,6 @@ def aggregate_adjudications(
         "per_unit_ops_files": per_unit_ops_files,
         "escalations": escalations,
         "decisions": compact_decisions,
+        "cross_page_ties": cross_page_ties,
+        "proposed_cross_page_ties": proposed_cross_page_ties,
     }

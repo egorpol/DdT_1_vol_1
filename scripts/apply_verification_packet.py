@@ -497,7 +497,18 @@ def _apply_locked(root, packet_path, decisions_path, packet, manifest, by_work, 
                 position_records[position["unit_id"], mid] = position
                 resolved_claims.update(op["annot_id"] for op in typed_ops if op["op"] == "remove_editorial_annot")
             reopen_header = reopen and key == REOPEN_103
-            changed, _ = patch_ops.apply_patch_ops(mei, row["ops"])
+            try:
+                changed, _ = patch_ops.apply_patch_ops(mei, row["ops"])
+            except patch_ops.PatchError:
+                try:
+                    unfiltered, _ = patch_ops.apply_patch_ops(mei, row["ops"], enforce_conservation=False)
+                except patch_ops.PatchError:
+                    unfiltered = None
+                if unfiltered is not None:
+                    row["tie_issues"] = tie_pitch_issues(unfiltered) + _dropped_cross_bar_ties(mei, unfiltered, row["ops"])
+                    if row["tie_issues"]:
+                        raise PacketApplyError("; ".join(row["tie_issues"]))
+                raise
             row["tie_issues"] = tie_pitch_issues(changed) + _dropped_cross_bar_ties(mei, changed, row["ops"])
             if row["tie_issues"]:
                 raise PacketApplyError("; ".join(row["tie_issues"]))

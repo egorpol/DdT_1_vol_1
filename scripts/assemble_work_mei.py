@@ -28,11 +28,15 @@ if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
 
 import regenerate_accid_ges  # noqa: E402
+from edition_pipeline.cross_page_ties import (  # noqa: E402
+    _effective_staff,
+    _flatten_layer_events,
+    _match_note_pairs,
+    _require_temporal_edge,
+    emit_cross_page_tie_elements,
+    existing_tie_pairs,
+)
 from edition_pipeline.work_spec import load_json_strict, require_assembly_date, validate_cross_page_ties  # noqa: E402
-
-_TIME_CONSUMING_TAGS = frozenset({"note", "chord", "rest", "mRest", "space", "mSpace"})
-_TIME_CONTAINER_TAGS = frozenset({"beam", "tuplet", "bTrem", "fTrem", "ligature"})
-_NON_TIME_TAGS = frozenset({"clef", "custos", "sb", "pb", "barLine"})
 
 MEI_NS = "http://www.music-encoding.org/ns/mei"
 MEI = f"{{{MEI_NS}}}"
@@ -126,21 +130,6 @@ def _enclosing(el: ET.Element, parents: dict[ET.Element, ET.Element], tag: str) 
     return None
 
 
-def _effective_staff(el: ET.Element, parents: dict[ET.Element, ET.Element]) -> str:
-    if _local(el.tag) == "note":
-        if el.get("staff"):
-            return str(el.get("staff"))
-        chord = _enclosing(el, parents, "chord")
-        if chord is not None and chord.get("staff"):
-            return str(chord.get("staff"))
-        staff = _enclosing(el, parents, "staff")
-        return str(staff.get("n") or "") if staff is not None else ""
-    if el.get("staff"):
-        return str(el.get("staff"))
-    staff = _enclosing(el, parents, "staff")
-    return str(staff.get("n") or "") if staff is not None else ""
-
-
 def _pitch_set(el: ET.Element) -> set[tuple[str, str]]:
     tag = _local(el.tag)
     if tag == "note":
@@ -151,110 +140,6 @@ def _pitch_set(el: ET.Element) -> set[tuple[str, str]]:
             for note in el.findall(f"{MEI}note")
         }
     return set()
-
-
-def _flatten_layer_events(layer: ET.Element) -> list[ET.Element]:
-    events: list[ET.Element] = []
-
-    def _walk(container: ET.Element) -> None:
-        for child in container:
-            if not isinstance(child.tag, str):
-                continue
-            tag = _local(child.tag)
-            if tag in _NON_TIME_TAGS:
-                continue
-            if tag in _TIME_CONTAINER_TAGS:
-                _walk(child)
-                continue
-            if tag in _TIME_CONSUMING_TAGS:
-                events.append(child)
-
-    _walk(layer)
-    return events
-
-
-def _time_unit(el: ET.Element, parents: dict[ET.Element, ET.Element]) -> ET.Element:
-    chord = _enclosing(el, parents, "chord")
-    return chord if chord is not None else el
-
-
-def _require_temporal_edge(
-    el: ET.Element,
-    *,
-    parents: dict[ET.Element, ET.Element],
-    edge: str,
-    index: int,
-    label: str,
-) -> None:
-    layer = _enclosing(el, parents, "layer")
-    if layer is None:
-        raise ValueError(f"cross_page_ties[{index}]: {label} is not inside a <layer>")
-    events = _flatten_layer_events(layer)
-    if not events:
-        raise ValueError(f"cross_page_ties[{index}]: {label} layer has no time-consuming events")
-    unit = _time_unit(el, parents)
-    expected = events[-1] if edge == "last" else events[0]
-    if unit is not expected:
-        raise ValueError(
-            f"cross_page_ties[{index}]: {label} is not the {edge} time-consuming event in its layer"
-        )
-
-
-def _child_notes(el: ET.Element, parents: dict[ET.Element, ET.Element]) -> list[tuple[ET.Element, str, str, str]]:
-    if _local(el.tag) == "note":
-        return [(el, _effective_staff(el, parents), str(el.get("pname") or ""), str(el.get("oct") or ""))]
-    return [
-        (note, _effective_staff(note, parents), str(note.get("pname") or ""), str(note.get("oct") or ""))
-        for note in el.findall(f"{MEI}note")
-    ]
-
-
-def _match_note_pairs(
-    start_el: ET.Element,
-    end_el: ET.Element,
-    parents: dict[ET.Element, ET.Element],
-    index: int,
-) -> list[tuple[ET.Element, ET.Element]]:
-    start_notes = _child_notes(start_el, parents)
-    end_notes = _child_notes(end_el, parents)
-    start_tag = _local(start_el.tag)
-    end_tag = _local(end_el.tag)
-    if start_tag == "note" and end_tag == "note":
-        if (start_notes[0][1], start_notes[0][2], start_notes[0][3]) != (end_notes[0][1], end_notes[0][2], end_notes[0][3]) and (
-            start_notes[0][2], start_notes[0][3]
-        ) != (end_notes[0][2], end_notes[0][3]):
-            raise ValueError(f"cross_page_ties[{index}]: pitch mismatch")
-        if start_notes[0][1] != end_notes[0][1]:
-            raise ValueError(
-                f"cross_page_ties[{index}]: staff mismatch {start_notes[0][1]!r} vs {end_notes[0][1]!r}"
-            )
-        if (start_notes[0][2], start_notes[0][3]) != (end_notes[0][2], end_notes[0][3]):
-            raise ValueError(f"cross_page_ties[{index}]: pitch mismatch")
-        return [(start_notes[0][0], end_notes[0][0])]
-    if start_tag == "note" or end_tag == "note":
-        note = start_notes[0] if start_tag == "note" else end_notes[0]
-        others = end_notes if start_tag == "note" else start_notes
-        matches = [item for item in others if item[1:] == note[1:]]
-        if len(matches) != 1:
-            raise ValueError(
-                f"cross_page_ties[{index}]: expected exactly one matching chord note for {note[1:]}, found {len(matches)}"
-            )
-        return [(note[0], matches[0][0])] if start_tag == "note" else [(matches[0][0], note[0])]
-    used: set[int] = set()
-    pairs: list[tuple[ET.Element, ET.Element]] = []
-    for start_note in start_notes:
-        matches = [i for i, end_note in enumerate(end_notes) if i not in used and end_note[1:] == start_note[1:]]
-        if len(matches) != 1:
-            raise ValueError(
-                f"cross_page_ties[{index}]: chord endpoints are not a 1-to-1 match on (staff, pname, oct)"
-            )
-        used.add(matches[0])
-        pairs.append((start_note[0], end_notes[matches[0]][0]))
-    if len(used) != len(end_notes):
-        raise ValueError(
-            f"cross_page_ties[{index}]: chord endpoints are not a 1-to-1 match on (staff, pname, oct)"
-        )
-    return pairs
 
 
 def _apply_cross_page_ties(
@@ -273,16 +158,12 @@ def _apply_cross_page_ties(
     applied: list[str] = []
     seam_counts: dict[tuple[int, int, str], int] = {}
     scan_root = music_el if music_el is not None else next(iter(id_index.values()), None)
-    existing_pairs = set()
+    existing_pairs: set[tuple[str | None, str | None]] = set()
     if scan_root is not None:
         root_for_scan = scan_root
         while parents.get(root_for_scan) is not None:
             root_for_scan = parents[root_for_scan]
-        existing_pairs = {
-            (el.get("startid"), el.get("endid"))
-            for el in root_for_scan.iter()
-            if isinstance(el.tag, str) and _local(el.tag) == "tie"
-        }
+        existing_pairs = existing_tie_pairs(root_for_scan)
     for index, raw in enumerate(ties):
         from_page = raw["from_page"]
         to_page = raw["to_page"]
@@ -342,46 +223,21 @@ def _apply_cross_page_ties(
                     "(use individual note IDs for partial/mixed-staff chord ties)"
                 )
             pair_staves.append(s_staff)
-        for pair_index, ((start_note, end_note), pair_staff) in enumerate(zip(note_pairs, pair_staves)):
-            start_note_id = start_note.get(XML_ID)
-            end_note_id = end_note.get(XML_ID)
-            if not start_note_id or not end_note_id:
-                raise ValueError(f"cross_page_ties[{index}]: matched notes must have xml:id values")
-            pair = (f"#{start_note_id}", f"#{end_note_id}")
-            if pair in existing_pairs:
-                raise ValueError(f"cross_page_ties[{index}]: a <tie> with startid/endid {pair} already exists")
-            if raw.get("id") and pair_index == 0 and len(note_pairs) == 1:
-                tie_id = str(raw["id"])
-                if tie_id in used_ids:
-                    raise ValueError(f"cross_page_ties[{index}]: id {tie_id!r} already exists")
-            else:
-                seam = (from_page, to_page, pair_staff)
-                seam_counts[seam] = seam_counts.get(seam, 0) + 1
-                base = f"tie_crosspage_p{from_page}_p{to_page}_s{pair_staff}"
-                tie_id = base if seam_counts[seam] == 1 else f"{base}_{seam_counts[seam]}"
-                if tie_id in used_ids:
-                    n = seam_counts[seam]
-                    while f"{base}_{n}" in used_ids:
-                        n += 1
-                    tie_id = f"{base}_{n}"
-                if raw.get("id") and (pair_index > 0 or len(note_pairs) > 1):
-                    # Keep the declared id on the first emitted note-level tie, then suffix.
-                    if pair_index == 0:
-                        tie_id = str(raw["id"])
-                        if tie_id in used_ids:
-                            raise ValueError(f"cross_page_ties[{index}]: id {tie_id!r} already exists")
-                    else:
-                        tie_id = f"{raw['id']}_{pair_index + 1}"
-                        if tie_id in used_ids:
-                            raise ValueError(f"cross_page_ties[{index}]: id {tie_id!r} already exists")
-            attrs = {XML_ID: tie_id, "startid": f"#{start_note_id}", "endid": f"#{end_note_id}"}
-            if raw.get("curvedir"):
-                attrs["curvedir"] = str(raw["curvedir"])
-            start_measure.append(ET.Element(f"{MEI}tie", attrs))
-            used_ids.add(tie_id)
-            existing_pairs.add(pair)
-            applied.append(tie_id)
-            id_index[tie_id] = start_measure[-1]
+        applied.extend(
+            emit_cross_page_tie_elements(
+                start_measure=start_measure,
+                note_pairs=note_pairs,
+                pair_staves=pair_staves,
+                from_page=from_page,
+                to_page=to_page,
+                raw=raw,
+                used_ids=used_ids,
+                existing_pairs=existing_pairs,
+                seam_counts=seam_counts,
+                index=index,
+                id_index=id_index,
+            )
+        )
     return applied
 
 

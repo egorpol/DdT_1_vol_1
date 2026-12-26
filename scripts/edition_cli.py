@@ -716,9 +716,18 @@ def cmd_patch(args: argparse.Namespace) -> dict[str, Any]:
     mei = Path(args.mei)
     ops_payload = load_json_strict(args.ops)
     if isinstance(ops_payload, dict):
-        ops = ops_payload.get("ops") or []
-    else:
+        if "ops" not in ops_payload or not isinstance(ops_payload["ops"], list):
+            raise RuntimeError("ops payload object must contain an 'ops' list")
+        ops = ops_payload["ops"]
+    elif isinstance(ops_payload, list):
         ops = ops_payload
+    else:
+        raise RuntimeError("ops payload must be a list or an object with an 'ops' list")
+    from ai_editorial_loop.op_registry import OpValidationError, validate_ops
+    try:
+        validate_ops(ops, scope=args.target_scope)
+    except OpValidationError as exc:
+        raise RuntimeError(str(exc)) from exc
     if args.patch_cmd == "validate":
         import tempfile
         before = mei.read_bytes()

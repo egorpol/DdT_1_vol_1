@@ -8,12 +8,20 @@ from __future__ import annotations
 import copy
 import re
 import xml.etree.ElementTree as ET
-from collections import defaultdict
+from collections import Counter, defaultdict
 from fractions import Fraction
 from pathlib import Path
 from statistics import fmean
 from typing import Any
 
+from edition_pipeline.cross_page_ties import (
+    _effective_staff as _cpt_effective_staff,
+    _flatten_layer_events as _cpt_flatten_layer_events,
+    _match_note_pairs,
+    _require_temporal_edge,
+    emit_cross_page_tie_elements,
+    existing_tie_pairs,
+)
 from .dsl import (
     ACCID_TO_MEI,
     MEI,
@@ -27,6 +35,7 @@ from .dsl import (
     sync_staff_midbar_clefs,
     validate_staff_key,
 )
+from .op_registry import CONSERVATION_CATEGORIES, OpValidationError, validate_ops
 
 VALID_CLEF_SHAPES = {"G", "F", "C"}
 VALID_CLEF_LINES = {"1", "2", "3", "4", "5"}
@@ -101,8 +110,30 @@ def _cleanup_empty_containers(
     return removed_ids
 
 
+_DANGLING_CONTROL_TAGS = frozenset({
+    "tie", "slur", "fermata", "beamSpan", "fing", "arpeg", "dynam", "dir", "harm",
+    "tempo", "repeatMark", "ornam", "trill", "mordent", "turn",
+})
+_TSTAMP_PRESERVE_TAGS = frozenset({"dir", "dynam", "tempo", "harm", "repeatMark"})
+_IDREF_ATTRS = ("startid", "endid", "plist", "synch", "sameas")
+_TUPLET_VIS_ATTRS = ("bracket.visible", "num.visible", "num.place", "bracket.place", "num.format")
+
+
+def _idref_tokens(el: ET.Element) -> set[str]:
+    tokens: set[str] = set()
+    for attr in _IDREF_ATTRS:
+        raw = el.get(attr)
+        if not raw:
+            continue
+        for tok in str(raw).split():
+            xid = tok.removeprefix("#")
+            if xid:
+                tokens.add(xid)
+    return tokens
+
+
 def _cleanup_dangling_controls(root: ET.Element, removed_ids: set[str]) -> int:
-    """Remove <tie>, <slur>, <fermata> elements whose startid/endid pointed to removed IDs."""
+    """Remove musical controls whose startid/endid/plist pointed to removed IDs."""
     if not removed_ids:
         return 0
     removed = 0
@@ -110,11 +141,8 @@ def _cleanup_dangling_controls(root: ET.Element, removed_ids: set[str]) -> int:
         to_drop: list[ET.Element] = []
         for ch in parent:
             tag = _local(ch.tag)
-            if tag in ("tie", "slur", "fermata"):
-                sid = (ch.get("startid") or "").removeprefix("#")
-                eid = (ch.get("endid") or "").removeprefix("#")
-                if (sid and sid in removed_ids) or (eid and eid in removed_ids):
-                    to_drop.append(ch)
+            if tag in _DANGLING_CONTROL_TAGS and (_idref_tokens(ch) & removed_ids):
+                to_drop.append(ch)
         for ch in to_drop:
             parent.remove(ch)
             removed += 1
@@ -303,15 +331,28 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
         end_el = by_id.get(eid)
         if start_el is None or end_el is None:
             raise PatchError(f"add_tie: startid={sid!r} or endid={eid!r} not found")
+        incoming_curvedir = op_spec.get("curvedir")
         for existing in root.iter(f"{MEI}tie"):
             if (existing.get("startid") or "").removeprefix("#") == sid and (existing.get("endid") or "").removeprefix("#") == eid:
-                return {"op": op, "tie_id": existing.get(XML_ID, ""), "duplicate": True}
+                existing_cd = existing.get("curvedir")
+                if incoming_curvedir in (None, "") or incoming_curvedir == existing_cd:
+                    return {"op": op, "tie_id": existing.get(XML_ID, ""), "duplicate": True}
+                if not existing_cd:
+                    existing.set("curvedir", str(incoming_curvedir))
+                    return {"op": op, "tie_id": existing.get(XML_ID, ""), "curvedir_updated": True}
+                raise PatchError(
+                    f"add_tie: existing tie {existing.get(XML_ID)!r} already has curvedir={existing_cd!r}; "
+                    f"use set_curvedir to change it to {incoming_curvedir!r}"
+                )
         mid = op_spec.get("measure_id")
         measure = by_id.get(str(mid)) if mid else _enclosing(start_el, parents, "measure")
         if measure is None or _local(measure.tag) != "measure":
             raise PatchError(f"add_tie: enclosing measure not found for {sid!r}")
         tid = alloc.next_id("tie")
-        ET.SubElement(measure, f"{MEI}tie", {XML_ID: tid, "startid": f"#{sid}", "endid": f"#{eid}"})
+        attrs = {XML_ID: tid, "startid": f"#{sid}", "endid": f"#{eid}"}
+        if incoming_curvedir in ("above", "below"):
+            attrs["curvedir"] = str(incoming_curvedir)
+        ET.SubElement(measure, f"{MEI}tie", attrs)
         return {"op": op, "tie_id": tid, "startid": sid, "endid": eid}
 
     if op == "remove_tie":
@@ -588,8 +629,8 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
         count = str(op_spec.get("count", ""))
         unit = str(op_spec.get("unit", ""))
         sym = op_spec.get("sym")
-        if not count.isdigit() or not unit.isdigit():
-            raise PatchError(f"set_meter: count={count!r}, unit={unit!r} must be digits")
+        if not re.fullmatch(r"[1-9][0-9]*", count) or not re.fullmatch(r"[1-9][0-9]*", unit):
+            raise PatchError(f"set_meter: count={count!r}, unit={unit!r} must be positive digits")
         if sym not in (None, "", "cut", "common"):
             raise PatchError(f"set_meter: invalid sym={sym!r} (never use form='sym')")
         mid = op_spec.get("measure_id")
@@ -740,6 +781,7 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
             staff_n = None
         else:
             staff_n = _require_staff_n(op_spec.get("staff_n"), op="set_cross_staff")
+        has_stem_dir = "stem_dir" in op_spec
         stem_dir = op_spec.get("stem_dir")
         if stem_dir is not None and stem_dir not in ("up", "down", ""):
             raise PatchError(f"set_cross_staff: invalid stem_dir {stem_dir!r}")
@@ -759,8 +801,8 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
                 raise PatchError(f"set_cross_staff: event_id {eid!r} not found or unsupported")
             if staff_n is not None:
                 el.set("staff", str(staff_n))
-            if stem_dir is not None and _local(el.tag) in ("note", "chord"):
-                if stem_dir == "":
+            if has_stem_dir and _local(el.tag) in ("note", "chord"):
+                if stem_dir in (None, ""):
                     el.attrib.pop("stem.dir", None)
                 else:
                     el.set("stem.dir", stem_dir)
@@ -838,6 +880,25 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
             raise PatchError(f"replace_measure_dsl: measure {mid!r} has no parent")
         removed_ids = _collect_subtree_ids(measure) - {mid}
         preserved_annots = [copy.deepcopy(a) for a in measure.findall(f"{MEI}annot")]
+        rebuilt_staff_ns = {str(k) for k in staff_dsl}
+        preserved_controls: list[ET.Element] = []
+        for ch in list(measure):
+            if _local(ch.tag) not in _TSTAMP_PRESERVE_TAGS:
+                continue
+            if not ch.get("tstamp"):
+                continue
+            if _idref_tokens(ch) & removed_ids:
+                continue
+            staff_attr = ch.get("staff")
+            if staff_attr:
+                staffs = [tok for tok in str(staff_attr).split() if tok]
+                if not staffs or any(s not in rebuilt_staff_ns for s in staffs):
+                    continue
+            preserved_controls.append(copy.deepcopy(ch))
+        preserved_ids: set[str] = set()
+        for el in (*preserved_annots, *preserved_controls):
+            preserved_ids.update(_collect_subtree_ids(el))
+        removed_ids -= preserved_ids
         idx = list(sec).index(measure)
         sec.remove(measure)
         # Clean dangling controls across the rest of the score BEFORE inserting the
@@ -861,6 +922,8 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
             raise PatchError(f"replace_measure_dsl: invalid metcon={metcon_val!r}")
         for annot in preserved_annots:
             res.measure.append(annot)
+        for ctrl in preserved_controls:
+            res.measure.append(ctrl)
         sec.insert(idx, res.measure)
         return {
             "op": op,
@@ -870,7 +933,710 @@ def _apply_one_op(root: ET.Element, op_spec: dict[str, Any], op_idx: int) -> dic
             "open_ties_in": res.open_ties_in,
         }
 
+    if op == "set_breaksec":
+        eid = str(op_spec.get("event_id") or op_spec.get("note_id") or "")
+        el = by_id.get(eid)
+        if el is None or _local(el.tag) not in ("note", "chord"):
+            raise PatchError(f"set_breaksec: event_id {eid!r} is not a <note> or <chord>")
+        if _enclosing(el, parents, "beam") is None:
+            raise PatchError(f"set_breaksec: {eid!r} is not inside a <beam>")
+        value = op_spec.get("breaksec")
+        if value is None:
+            el.attrib.pop("breaksec", None)
+        else:
+            el.set("breaksec", str(value))
+        return {"op": op, "event_id": eid, "breaksec": value}
+
+    if op == "set_tuplet_visibility":
+        tid = str(op_spec.get("tuplet_id") or "")
+        tup = by_id.get(tid)
+        if tup is None or _local(tup.tag) != "tuplet":
+            raise PatchError(f"set_tuplet_visibility: tuplet_id {tid!r} not found")
+        mapping = {
+            "num_visible": "num.visible",
+            "bracket_visible": "bracket.visible",
+            "num_place": "num.place",
+            "bracket_place": "bracket.place",
+            "num_format": "num.format",
+        }
+        updated: dict[str, Any] = {}
+        for src, dest in mapping.items():
+            if src not in op_spec:
+                continue
+            value = op_spec.get(src)
+            if value is None:
+                tup.attrib.pop(dest, None)
+            elif src in ("num_visible", "bracket_visible"):
+                tup.set(dest, "true" if value else "false")
+            else:
+                tup.set(dest, str(value))
+            updated[src] = value
+        return {"op": op, "tuplet_id": tid, **updated}
+
+    if op == "set_curvedir":
+        target = _resolve_curvedir_target(root, by_id, op_spec)
+        value = op_spec.get("curvedir")
+        if value is None:
+            target.attrib.pop("curvedir", None)
+        else:
+            target.set("curvedir", str(value))
+        return {"op": op, "control_id": target.get(XML_ID, ""), "curvedir": value}
+
+    if op == "add_beam_span":
+        sid = str(op_spec.get("startid", "")).removeprefix("#")
+        eid = str(op_spec.get("endid", "")).removeprefix("#")
+        start_el = by_id.get(sid)
+        end_el = by_id.get(eid)
+        if start_el is None or end_el is None:
+            raise PatchError(f"add_beam_span: startid={sid!r} or endid={eid!r} not found")
+        for el, label in ((start_el, "startid"), (end_el, "endid")):
+            if _local(el.tag) not in ("note", "chord", "rest"):
+                raise PatchError(f"add_beam_span: {label} {el.get(XML_ID)!r} is not a timed layer event")
+            if _enclosing(el, parents, "layer") is None:
+                raise PatchError(f"add_beam_span: {label} is not inside a <layer>")
+            if _enclosing(el, parents, "beam") is not None:
+                raise PatchError(f"add_beam_span: {label} is already enclosed in a <beam>")
+        explicit_id = op_spec.get("beam_span_id")
+        if explicit_id:
+            if str(explicit_id) in used_ids:
+                raise PatchError(f"add_beam_span: beam_span_id {explicit_id!r} already exists")
+            bsid = str(explicit_id)
+        else:
+            bsid = None
+        plist = op_spec.get("plist")
+        plist_ids: list[str] = []
+        if plist:
+            raw_tokens = plist if isinstance(plist, list) else str(plist).split()
+            for tok in raw_tokens:
+                pid = str(tok).removeprefix("#")
+                if pid not in by_id:
+                    raise PatchError(f"add_beam_span: plist target {pid!r} not found")
+                plist_ids.append(pid)
+        staff_val = _require_staff_n(op_spec.get("staff_n"), op="add_beam_span") if op_spec.get("staff_n") not in (None, "") else None
+        layer_val = str(op_spec.get("layer_n")) if op_spec.get("layer_n") not in (None, "") else None
+        wanted_plist = " ".join("#" + pid for pid in plist_ids) if plist_ids else None
+        for existing in root.iter(f"{MEI}beamSpan"):
+            if (existing.get("startid") or "").removeprefix("#") != sid or (existing.get("endid") or "").removeprefix("#") != eid:
+                continue
+            existing_plist = existing.get("plist")
+            existing_staff = existing.get("staff")
+            existing_layer = existing.get("layer")
+            existing_id = existing.get(XML_ID, "")
+            conflict = False
+            def _norm_plist(raw: str | None) -> tuple[str, ...]:
+                if not raw:
+                    return ()
+                return tuple("#" + tok.removeprefix("#") for tok in str(raw).split() if tok)
+
+            if wanted_plist is not None and _norm_plist(existing_plist) != _norm_plist(wanted_plist):
+                conflict = True
+            if staff_val is not None and existing_staff != staff_val:
+                conflict = True
+            if layer_val is not None and existing_layer != layer_val:
+                conflict = True
+            if explicit_id and existing_id != str(explicit_id):
+                conflict = True
+            if conflict:
+                raise PatchError(
+                    f"add_beam_span: existing beamSpan {existing_id!r} from {sid!r} to {eid!r} "
+                    "conflicts with supplied plist/staff/layer/id"
+                )
+            return {"op": op, "beam_span_id": existing_id, "duplicate": True}
+        if bsid is None:
+            bsid = alloc.next_id("bspan")
+        mid = op_spec.get("measure_id")
+        measure = by_id.get(str(mid)) if mid else _enclosing(start_el, parents, "measure")
+        if measure is None or _local(measure.tag) != "measure":
+            raise PatchError(f"add_beam_span: enclosing measure not found for {sid!r}")
+        attrs = {XML_ID: bsid, "startid": f"#{sid}", "endid": f"#{eid}"}
+        if wanted_plist:
+            attrs["plist"] = wanted_plist
+        if staff_val:
+            attrs["staff"] = staff_val
+        if layer_val:
+            attrs["layer"] = layer_val
+        ET.SubElement(measure, f"{MEI}beamSpan", attrs)
+        return {"op": op, "beam_span_id": bsid, "startid": sid, "endid": eid}
+
+    if op == "remove_beam_span":
+        bsid = op_spec.get("beam_span_id")
+        if bsid:
+            span = by_id.get(str(bsid))
+            if span is None or _local(span.tag) != "beamSpan":
+                raise PatchError(f"remove_beam_span: beam_span_id {bsid!r} not found")
+            parents[span].remove(span)
+            return {"op": op, "removed": [str(bsid)]}
+        sid = str(op_spec.get("startid", "")).removeprefix("#")
+        eid = str(op_spec.get("endid", "")).removeprefix("#")
+        removed_ids: list[str] = []
+        for parent in root.iter():
+            for ch in list(parent):
+                if _local(ch.tag) == "beamSpan":
+                    if (ch.get("startid") or "").removeprefix("#") == sid and (ch.get("endid") or "").removeprefix("#") == eid:
+                        removed_ids.append(ch.get(XML_ID, ""))
+                        parent.remove(ch)
+        if not removed_ids:
+            raise PatchError(f"remove_beam_span: no beamSpan found from {sid!r} to {eid!r}")
+        return {"op": op, "removed": removed_ids}
+
+    if op == "add_cross_page_tie":
+        return _apply_cross_page_tie(root, op_spec, by_id, parents, used_ids)
+
     raise PatchError(f"Unknown patch operation: {op!r}")
+
+
+def _resolve_curvedir_target(
+    root: ET.Element,
+    by_id: dict[str, ET.Element],
+    op_spec: dict[str, Any],
+) -> ET.Element:
+    for key, expected in (("control_id", None), ("tie_id", "tie"), ("slur_id", "slur")):
+        raw = op_spec.get(key)
+        if raw:
+            el = by_id.get(str(raw).removeprefix("#"))
+            if el is None or _local(el.tag) not in ("tie", "slur"):
+                raise PatchError(f"set_curvedir: {key} {raw!r} is not a <tie> or <slur>")
+            if expected and _local(el.tag) != expected:
+                raise PatchError(f"set_curvedir: {key} {raw!r} is not a <{expected}>")
+            return el
+    sid = str(op_spec.get("startid", "")).removeprefix("#")
+    eid = str(op_spec.get("endid", "")).removeprefix("#")
+    tags = (op_spec.get("target_tag"),) if op_spec.get("target_tag") in ("tie", "slur") else ("tie", "slur")
+    matches: list[ET.Element] = []
+    for tag in tags:
+        for el in root.iter(f"{MEI}{tag}"):
+            if (el.get("startid") or "").removeprefix("#") == sid and (el.get("endid") or "").removeprefix("#") == eid:
+                matches.append(el)
+    if not matches:
+        raise PatchError(f"set_curvedir: no tie/slur found from {sid!r} to {eid!r}")
+    if len(matches) > 1:
+        raise PatchError(
+            f"set_curvedir: ambiguous endpoints {sid!r}->{eid!r} match {len(matches)} controls; supply target_tag or control_id"
+        )
+    return matches[0]
+
+
+_BSB_PAGE_RE = re.compile(r"bsb\d+_(\d{5})")
+_CANVAS_PAGE_RE = re.compile(r"/canvas/(\d+)")
+
+
+def _surface_bsb_page(surface: ET.Element) -> int | None:
+    graphic = surface.find(f"{MEI}graphic")
+    blob = " ".join(
+        part for part in (
+            graphic.get("target") if graphic is not None else "",
+            surface.get("corresp") or "",
+            surface.get(XML_ID) or "",
+        ) if part
+    )
+    bsb = _BSB_PAGE_RE.search(blob)
+    canvas = _CANVAS_PAGE_RE.search(blob)
+    if bsb and canvas and int(bsb.group(1)) != int(canvas.group(1)):
+        raise PatchError(
+            f"facsimile surface page mismatch: BSB {int(bsb.group(1))} vs canvas {int(canvas.group(1))}"
+        )
+    if bsb:
+        return int(bsb.group(1))
+    if canvas:
+        return int(canvas.group(1))
+    return None
+
+
+def _apply_cross_page_tie(
+    root: ET.Element,
+    op_spec: dict[str, Any],
+    by_id: dict[str, ET.Element],
+    parents: dict[ET.Element, ET.Element],
+    used_ids: set[str],
+) -> dict[str, Any]:
+    sid = str(op_spec.get("startid", "")).removeprefix("#")
+    eid = str(op_spec.get("endid", "")).removeprefix("#")
+    start_el = by_id.get(sid)
+    end_el = by_id.get(eid)
+    if start_el is None or end_el is None:
+        raise PatchError(f"add_cross_page_tie: startid={sid!r} or endid={eid!r} not found")
+    if _local(start_el.tag) not in ("note", "chord") or _local(end_el.tag) not in ("note", "chord"):
+        raise PatchError("add_cross_page_tie: endpoints must be <note> or <chord>")
+    start_measure = _enclosing(start_el, parents, "measure")
+    end_measure = _enclosing(end_el, parents, "measure")
+    if start_measure is None or end_measure is None:
+        raise PatchError("add_cross_page_tie: endpoints must sit inside <measure> elements")
+    owners_by_el = _measure_surface_by_element(root)
+    start_surf = owners_by_el.get(id(start_measure))
+    end_surf = owners_by_el.get(id(end_measure))
+    if start_surf is None or end_surf is None:
+        raise PatchError("add_cross_page_tie: could not resolve facsimile surfaces for both endpoints")
+    if end_surf != start_surf + 1:
+        raise PatchError(
+            f"add_cross_page_tie: endpoints are not on consecutive page surfaces ({start_surf} -> {end_surf})"
+        )
+    all_measures = list(root.iter(f"{MEI}measure"))
+    try:
+        start_idx = all_measures.index(start_measure)
+        end_idx = all_measures.index(end_measure)
+    except ValueError as exc:
+        raise PatchError("add_cross_page_tie: endpoint measures are not in score order") from exc
+    if end_idx != start_idx + 1:
+        raise PatchError(
+            "add_cross_page_tie: start and end measures are not adjacent in forward score order"
+        )
+    start_page_measures = [m for m in all_measures if owners_by_el.get(id(m)) == start_surf]
+    end_page_measures = [m for m in all_measures if owners_by_el.get(id(m)) == end_surf]
+    if not start_page_measures or start_measure is not start_page_measures[-1]:
+        raise PatchError("add_cross_page_tie: startid is not in the last measure of its page surface")
+    if not end_page_measures or end_measure is not end_page_measures[0]:
+        raise PatchError("add_cross_page_tie: endid is not in the first measure of the next page surface")
+    surfaces = root.findall(f".//{MEI}facsimile/{MEI}surface")
+    if 1 <= start_surf <= len(surfaces) and 1 <= end_surf <= len(surfaces):
+        from_bsb = _surface_bsb_page(surfaces[start_surf - 1])
+        to_bsb = _surface_bsb_page(surfaces[end_surf - 1])
+        if from_bsb is not None and from_bsb != int(op_spec["from_page"]):
+            raise PatchError(
+                f"add_cross_page_tie: from_page {op_spec['from_page']} does not match surface BSB page {from_bsb}"
+            )
+        if to_bsb is not None and to_bsb != int(op_spec["to_page"]):
+            raise PatchError(
+                f"add_cross_page_tie: to_page {op_spec['to_page']} does not match surface BSB page {to_bsb}"
+            )
+    if op_spec.get("from_measure_local") not in (None, ""):
+        supplied = str(op_spec["from_measure_local"])
+        local_pos = str(len(start_page_measures))
+        if supplied not in {local_pos, str(start_measure.get("n") or "")}:
+            raise PatchError(
+                f"add_cross_page_tie: from_measure_local {op_spec['from_measure_local']!r} "
+                f"does not match page-local {local_pos!r} or start measure n={start_measure.get('n')!r}"
+            )
+    if op_spec.get("to_measure_local") not in (None, ""):
+        supplied = str(op_spec["to_measure_local"])
+        if supplied not in {"1", str(end_measure.get("n") or "")}:
+            raise PatchError(
+                f"add_cross_page_tie: to_measure_local {op_spec['to_measure_local']!r} "
+                f"does not match page-local '1' or end measure n={end_measure.get('n')!r}"
+            )
+    try:
+        _require_temporal_edge(start_el, parents=parents, edge="last", index=0, label="startid")
+        _require_temporal_edge(end_el, parents=parents, edge="first", index=0, label="endid")
+        note_pairs = _match_note_pairs(start_el, end_el, parents, 0)
+    except ValueError as exc:
+        raise PatchError(str(exc)) from exc
+    declared_staff = str(op_spec["staff"]) if op_spec.get("staff") not in (None, "") else None
+    pair_staves: list[str] = []
+    for start_note, end_note in note_pairs:
+        s_staff = _cpt_effective_staff(start_note, parents)
+        e_staff = _cpt_effective_staff(end_note, parents)
+        if s_staff != e_staff:
+            raise PatchError(f"add_cross_page_tie: staff mismatch {s_staff!r} vs {e_staff!r}")
+        if declared_staff is not None and declared_staff != s_staff:
+            raise PatchError(
+                f"add_cross_page_tie: declared staff {declared_staff!r} does not match effective staff {s_staff!r}"
+            )
+        pair_staves.append(s_staff)
+    existing_pairs = existing_tie_pairs(root)
+    try:
+        applied_ids = emit_cross_page_tie_elements(
+            start_measure=start_measure,
+            note_pairs=note_pairs,
+            pair_staves=pair_staves,
+            from_page=int(op_spec["from_page"]),
+            to_page=int(op_spec["to_page"]),
+            raw=op_spec,
+            used_ids=used_ids,
+            existing_pairs=existing_pairs,
+            seam_counts={},
+            index=0,
+            id_index=by_id,
+        )
+    except ValueError as exc:
+        raise PatchError(str(exc)) from exc
+    return {
+        "op": "add_cross_page_tie",
+        "tie_ids": applied_ids,
+        "startid": sid,
+        "endid": eid,
+        "measure_id": start_measure.get(XML_ID, ""),
+        "from_page": op_spec["from_page"],
+        "to_page": op_spec["to_page"],
+    }
+
+
+_CONSERVATION_CONTROL_TAGS = (
+    "slur", "fing", "beamSpan", "arpeg", "dynam", "dir", "harm",
+    "tempo", "repeatMark", "ornam", "trill", "mordent", "turn",
+)
+
+
+def _measure_staff_ns(measure: ET.Element) -> set[str]:
+    return {str(st.get("n")) for st in measure.findall(f"{MEI}staff") if st.get("n")}
+
+
+def _layer_scope_ids(measure: ET.Element, staff_n: str | None, layer_n: str | None) -> set[str]:
+    ids: set[str] = set()
+    for staff in measure.findall(f"{MEI}staff"):
+        if staff_n and staff.get("n") != str(staff_n):
+            continue
+        for layer in staff.findall(f"{MEI}layer"):
+            if layer_n and layer.get("n") != str(layer_n):
+                continue
+            ids.update(_collect_subtree_ids(layer))
+            if layer.get(XML_ID):
+                ids.add(layer.get(XML_ID))
+    if not staff_n and not layer_n:
+        ids.update(_collect_subtree_ids(measure))
+    return ids
+
+
+def _endpoint_notes(el: ET.Element | None) -> list[ET.Element]:
+    if el is None:
+        return []
+    if _local(el.tag) == "note":
+        return [el]
+    if _local(el.tag) == "chord":
+        return list(el.findall(f"{MEI}note"))
+    return [n for n in el.iter(f"{MEI}note")]
+
+
+def _tie_identity(
+    tie: ET.Element,
+    by_id: dict[str, ET.Element],
+    parents: dict[ET.Element, ET.Element],
+) -> list[tuple[str, str, str, str, str]]:
+    sid = (tie.get("startid") or "").removeprefix("#")
+    eid = (tie.get("endid") or "").removeprefix("#")
+    start_el, end_el = by_id.get(sid), by_id.get(eid)
+    start_m = _enclosing(start_el, parents, "measure") if start_el is not None else None
+    end_m = _enclosing(end_el, parents, "measure") if end_el is not None else None
+    if start_m is None or end_m is None:
+        return []
+    identities: list[tuple[str, str, str, str, str]] = []
+    start_notes = _endpoint_notes(start_el)
+    end_notes = _endpoint_notes(end_el)
+    for sn in start_notes:
+        staff = _cpt_effective_staff(sn, parents)
+        pname, octv = str(sn.get("pname") or ""), str(sn.get("oct") or "")
+        if any(
+            _cpt_effective_staff(en, parents) == staff
+            and str(en.get("pname") or "") == pname
+            and str(en.get("oct") or "") == octv
+            for en in end_notes
+        ) or not end_notes:
+            identities.append((start_m.get(XML_ID, ""), end_m.get(XML_ID, ""), staff, pname, octv))
+    return identities
+
+
+def _collect_breaksec_values(measure: ET.Element, staff_n: str | None, layer_n: str | None) -> list[str]:
+    values: list[str] = []
+    for staff in measure.findall(f"{MEI}staff"):
+        if staff_n and staff.get("n") != str(staff_n):
+            continue
+        for layer in staff.findall(f"{MEI}layer"):
+            if layer_n and layer.get("n") != str(layer_n):
+                continue
+            for el in layer.iter():
+                if _local(el.tag) in ("note", "chord") and el.get("breaksec"):
+                    values.append(str(el.get("breaksec")))
+    return values
+
+
+def _collect_tuplet_vis(measure: ET.Element, staff_n: str | None, layer_n: str | None) -> list[tuple[str, str]]:
+    found: list[tuple[str, str]] = []
+    for staff in measure.findall(f"{MEI}staff"):
+        if staff_n and staff.get("n") != str(staff_n):
+            continue
+        for layer in staff.findall(f"{MEI}layer"):
+            if layer_n and layer.get("n") != str(layer_n):
+                continue
+            for tup in layer.iter(f"{MEI}tuplet"):
+                for attr in _TUPLET_VIS_ATTRS:
+                    if tup.get(attr):
+                        found.append((attr, str(tup.get(attr))))
+    return found
+
+
+def _allow_drop_of(op: dict[str, Any]) -> bool | set[str]:
+    flag = op.get("allow_drop_controls")
+    if flag is True:
+        return True
+    if isinstance(flag, list):
+        return set(flag)
+    return set()
+
+
+def _category_allowed(category: str, allowed: bool | set[str], mode: bool | str) -> bool:
+    if allowed is True:
+        return True
+    if isinstance(allowed, set) and category in allowed:
+        return True
+    if mode == "stage2" and category != "dropped_staves":
+        return True
+    return False
+
+
+def _tstamp_control_key(el: ET.Element) -> tuple[str, str, str, str]:
+    return (
+        _local(el.tag),
+        str(el.get("tstamp") or ""),
+        str(el.get("staff") or ""),
+        "".join(el.itertext()).strip(),
+    )
+
+
+def _match_tstamp_controls(
+    orig_ctrls: list[ET.Element],
+    work_m: ET.Element,
+) -> set[int]:
+    """Return indexes of orig tstamp-only controls that survive 1-to-1 in ``work_m``."""
+    work_ctrls = [
+        ch for ch in work_m
+        if _local(ch.tag) in _TSTAMP_PRESERVE_TAGS and ch.get("tstamp") and not _idref_tokens(ch)
+    ]
+    used: set[int] = set()
+    matched: set[int] = set()
+    for idx, ctrl in enumerate(orig_ctrls):
+        cid = ctrl.get(XML_ID)
+        if not cid:
+            continue
+        for widx, ch in enumerate(work_ctrls):
+            if widx in used:
+                continue
+            if ch.get(XML_ID) == cid and _local(ch.tag) == _local(ctrl.tag):
+                used.add(widx)
+                matched.add(idx)
+                break
+    remaining_work = Counter(
+        _tstamp_control_key(ch) for widx, ch in enumerate(work_ctrls) if widx not in used
+    )
+    for idx, ctrl in enumerate(orig_ctrls):
+        if idx in matched:
+            continue
+        key = _tstamp_control_key(ctrl)
+        if remaining_work[key] > 0:
+            remaining_work[key] -= 1
+            matched.add(idx)
+    return matched
+
+
+def _tie_endpoint_pair(tie: ET.Element) -> tuple[str, str]:
+    return (
+        (tie.get("startid") or "").removeprefix("#"),
+        (tie.get("endid") or "").removeprefix("#"),
+    )
+
+
+def _replacement_scope_ids(original: ET.Element, op: dict[str, Any]) -> set[str]:
+    mid = str(op.get("measure_id") or "")
+    measure = next((m for m in original.iter(f"{MEI}measure") if m.get(XML_ID) == mid), None)
+    if measure is None:
+        return set()
+    if op.get("op") == "replace_layer_dsl":
+        return _layer_scope_ids(measure, str(op.get("staff_n") or "1"), str(op.get("layer_n") or "1"))
+    return _layer_scope_ids(measure, None, None)
+
+
+def _reserved_untouched_ties(
+    original: ET.Element,
+    tree: ET.Element,
+    replaced_ids: set[str],
+) -> set[int]:
+    orig_ties = {
+        tie.get(XML_ID): _tie_endpoint_pair(tie)
+        for tie in original.iter(f"{MEI}tie")
+        if tie.get(XML_ID)
+    }
+    reserved: set[int] = set()
+    for tie in tree.iter(f"{MEI}tie"):
+        xid = tie.get(XML_ID)
+        endpoints = _tie_endpoint_pair(tie)
+        if not xid or orig_ties.get(xid) != endpoints:
+            continue
+        if endpoints[0] in replaced_ids or endpoints[1] in replaced_ids:
+            continue
+        reserved.add(id(tie))
+    return reserved
+
+
+def _tie_pool(
+    tree: ET.Element,
+    reserved: set[int],
+) -> tuple[list[ET.Element], dict[str, ET.Element], dict[ET.Element, ET.Element]]:
+    by_id, parents, _ = _build_indexes(tree)
+    pool = [tie for tie in tree.iter(f"{MEI}tie") if id(tie) not in reserved]
+    return pool, by_id, parents
+
+
+def _consume_tie_match(
+    pool: list[ET.Element],
+    used: set[int],
+    identities: list[tuple[str, str, str, str, str]],
+    by_id: dict[str, ET.Element],
+    parents: dict[ET.Element, ET.Element],
+    *,
+    curvedir: str | None = None,
+) -> ET.Element | None:
+    for tie in pool:
+        if id(tie) in used:
+            continue
+        if curvedir is not None and str(tie.get("curvedir") or "") != curvedir:
+            continue
+        cand = _tie_identity(tie, by_id, parents)
+        if any(ident in cand for ident in identities):
+            used.add(id(tie))
+            return tie
+    return None
+
+
+def _enforce_conservation(
+    snapshots: list[tuple[ET.Element, dict[str, Any], ET.Element]],
+    working: ET.Element,
+    *,
+    mode: bool | str,
+) -> None:
+    if not snapshots:
+        return
+    pre_batch = snapshots[0][0]
+    replaced_ids: set[str] = set()
+    for original, op, _after in snapshots:
+        replaced_ids.update(_replacement_scope_ids(original, op))
+
+    final_reserved = _reserved_untouched_ties(pre_batch, working, replaced_ids)
+    final_pool, final_by_id, final_parents = _tie_pool(working, final_reserved)
+    final_used: set[int] = set()
+    final_curve_used: set[int] = set()
+
+    losses: list[str] = []
+    for original, op, after in snapshots:
+        orig_by_id, orig_parents, _ = _build_indexes(original)
+        after_by_id, after_parents, _ = _build_indexes(after)
+        orig_measures = {m.get(XML_ID): m for m in original.iter(f"{MEI}measure") if m.get(XML_ID)}
+        after_measures = {m.get(XML_ID): m for m in after.iter(f"{MEI}measure") if m.get(XML_ID)}
+        mid = str(op.get("measure_id") or "")
+        if not mid:
+            continue
+        orig_m = orig_measures.get(mid)
+        after_m = after_measures.get(mid)
+        if orig_m is None or after_m is None:
+            continue
+        if orig_m.get("type") == "omr-placeholder":
+            continue
+        allowed = _allow_drop_of(op)
+        lost: dict[str, list[str]] = defaultdict(list)
+        if op.get("op") == "replace_layer_dsl":
+            staff_n, layer_n, kind = str(op.get("staff_n") or "1"), str(op.get("layer_n") or "1"), "layer"
+            full_measure = False
+        else:
+            staff_n = layer_n = None
+            kind = "measure"
+            full_measure = True
+        if full_measure:
+            dropped = sorted(_measure_staff_ns(orig_m) - _measure_staff_ns(after_m), key=lambda s: int(s) if s.isdigit() else 999)
+            if dropped:
+                lost["dropped_staves"].extend(dropped)
+        scoped_ids = _layer_scope_ids(
+            orig_m,
+            staff_n if kind == "layer" else None,
+            layer_n if kind == "layer" else None,
+        )
+
+        tstamp_orig: list[ET.Element] = []
+        for tag in _CONSERVATION_CONTROL_TAGS:
+            for ctrl in original.iter(f"{MEI}{tag}"):
+                refs = _idref_tokens(ctrl)
+                host_m = _enclosing(ctrl, orig_parents, "measure")
+                in_scope = bool(refs & scoped_ids) or (host_m is orig_m and (full_measure or bool(refs & scoped_ids)))
+                if tag in _TSTAMP_PRESERVE_TAGS and ctrl.get("tstamp") and not refs and host_m is orig_m:
+                    staff_attr = ctrl.get("staff") or ""
+                    staffs = [tok for tok in staff_attr.split() if tok]
+                    if full_measure and (not staffs or any(s in _measure_staff_ns(orig_m) for s in staffs)):
+                        tstamp_orig.append(ctrl)
+                        continue
+                    if kind == "layer" and staffs and staff_n not in staffs:
+                        in_scope = False
+                if not in_scope:
+                    continue
+                cid = ctrl.get(XML_ID, "")
+                still_present = False
+                if cid and cid in after_by_id and _local(after_by_id[cid].tag) == tag:
+                    still_present = True
+                else:
+                    startid = (ctrl.get("startid") or "").removeprefix("#")
+                    endid = (ctrl.get("endid") or "").removeprefix("#")
+                    if startid or endid:
+                        still_present = any(
+                            _local(el.tag) == tag
+                            and (el.get("startid") or "").removeprefix("#") == startid
+                            and (el.get("endid") or "").removeprefix("#") == endid
+                            for el in after.iter(f"{MEI}{tag}")
+                        )
+                if not still_present:
+                    lost[tag].append(cid or tag)
+
+        matched_tstamp = _match_tstamp_controls(tstamp_orig, after_m)
+        for idx, ctrl in enumerate(tstamp_orig):
+            if idx not in matched_tstamp:
+                lost[_local(ctrl.tag)].append(ctrl.get(XML_ID, "") or _local(ctrl.tag))
+
+        sn = staff_n if kind == "layer" else None
+        ln = layer_n if kind == "layer" else None
+        before_bs = _collect_breaksec_values(orig_m, sn, ln)
+        after_bs = _collect_breaksec_values(after_m, sn, ln)
+        if Counter(before_bs) - Counter(after_bs):
+            lost["breaksec"].extend(before_bs)
+        before_vis = _collect_tuplet_vis(orig_m, sn, ln)
+        after_vis = _collect_tuplet_vis(after_m, sn, ln)
+        if Counter(before_vis) - Counter(after_vis):
+            lost["tuplet_visibility"].extend(f"{a}={v}" for a, v in before_vis)
+
+        after_reserved = _reserved_untouched_ties(pre_batch, after, replaced_ids)
+        after_pool, _, _ = _tie_pool(after, after_reserved)
+        after_used: set[int] = set()
+        after_curve_used: set[int] = set()
+        for tie in original.iter(f"{MEI}tie"):
+            sid, eid = _tie_endpoint_pair(tie)
+            if sid not in scoped_ids and eid not in scoped_ids:
+                continue
+            identities = _tie_identity(tie, orig_by_id, orig_parents)
+            start_el, end_el = orig_by_id.get(sid), orig_by_id.get(eid)
+            start_m = _enclosing(start_el, orig_parents, "measure") if start_el is not None else None
+            end_m = _enclosing(end_el, orig_parents, "measure") if end_el is not None else None
+            cross = start_m is not None and end_m is not None and start_m is not end_m
+            if cross:
+                kept = _consume_tie_match(after_pool, after_used, identities, after_by_id, after_parents)
+                if kept is None:
+                    kept = _consume_tie_match(final_pool, final_used, identities, final_by_id, final_parents)
+                if kept is None:
+                    lost["cross_bar_tie"].append(tie.get(XML_ID, "") or f"{sid}->{eid}")
+            if tie.get("curvedir"):
+                curve = str(tie.get("curvedir"))
+                preserved = _consume_tie_match(
+                    after_pool, after_curve_used, identities, after_by_id, after_parents, curvedir=curve,
+                )
+                if preserved is None:
+                    preserved = _consume_tie_match(
+                        final_pool, final_curve_used, identities, final_by_id, final_parents, curvedir=curve,
+                    )
+                if preserved is None:
+                    cid = tie.get(XML_ID)
+                    if cid and cid in after_by_id and after_by_id[cid].get("curvedir") == curve:
+                        preserved = after_by_id[cid]
+                    elif cid and cid in final_by_id and id(final_by_id[cid]) not in final_reserved and final_by_id[cid].get("curvedir") == curve:
+                        preserved = final_by_id[cid]
+                if preserved is None:
+                    lost["tie_curvedir"].append(tie.get(XML_ID, "") or f"{sid}->{eid}")
+
+        blocked = {
+            cat: details for cat, details in lost.items()
+            if details and not _category_allowed(cat, allowed, mode)
+        }
+        if blocked:
+            detail_bits = []
+            for cat, details in sorted(blocked.items()):
+                uniq = list(dict.fromkeys(details))
+                detail_bits.append(f"{cat}={uniq}")
+            losses.append(
+                f"measure {mid}: semantic loss {', '.join(detail_bits)}; "
+                "use surgical ops or allow_drop_controls"
+            )
+    if losses:
+        raise PatchError("replace_measure_dsl/replace_layer_dsl conservation failed: " + " | ".join(losses))
 
 
 _TIME_CONSUMING_TAGS = frozenset({"note", "chord", "rest", "mRest", "space", "mSpace"})
@@ -1051,7 +1817,12 @@ def _reconcile_cross_bar_ties(
             entry["linked_cross_bar_ties"] = linked
 
 
-def apply_patch_ops(root: ET.Element, ops: list[dict[str, Any]]) -> tuple[ET.Element, list[dict[str, Any]]]:
+def apply_patch_ops(
+    root: ET.Element,
+    ops: list[dict[str, Any]],
+    *,
+    enforce_conservation: bool | str = True,
+) -> tuple[ET.Element, list[dict[str, Any]]]:
     """Transactionally apply a list of typed patch ops to an MEI root element.
 
     Returns ``(new_root, applied_log)``. Automatically reconciles open cross-bar
@@ -1059,12 +1830,22 @@ def apply_patch_ops(root: ET.Element, ops: list[dict[str, Any]]) -> tuple[ET.Ele
     adjacent measures (including across ``<sb/>`` and ``<pb/>``). On any error,
     raises ``PatchError`` without mutating the input ``root``.
     """
+    try:
+        validate_ops(ops)
+    except OpValidationError as exc:
+        raise PatchError(str(exc)) from exc
     working = copy.deepcopy(root)
     log: list[dict[str, Any]] = []
+    snapshots: list[tuple[ET.Element, dict[str, Any], ET.Element]] = []
     for idx, op_spec in enumerate(ops, start=1):
+        before = copy.deepcopy(working) if op_spec.get("op") in ("replace_measure_dsl", "replace_layer_dsl") else None
         entry = _apply_one_op(working, op_spec, idx)
+        if before is not None:
+            snapshots.append((before, op_spec, copy.deepcopy(working)))
         log.append(entry)
     _reconcile_cross_bar_ties(working, log)
+    if enforce_conservation is not False:
+        _enforce_conservation(snapshots, working, mode=enforce_conservation)
     return working, log
 
 
@@ -1084,26 +1865,67 @@ def serialize_mei_with_pis(root: ET.Element, *, original_text: str | None = None
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + "\n".join(pis) + "\n" + body + "\n"
 
 
+def _op_target_measure_ids(
+    op_spec: dict[str, Any],
+    by_id: dict[str, ET.Element],
+    parents: dict[ET.Element, ET.Element],
+) -> set[str]:
+    """Collect every enclosing measure ID touched by a typed patch op."""
+    found: set[str] = set()
+
+    def _add_ref(raw: Any) -> None:
+        if raw in (None, ""):
+            return
+        if isinstance(raw, (list, tuple)):
+            for item in raw:
+                _add_ref(item)
+            return
+        for tok in str(raw).split():
+            xid = tok.removeprefix("#")
+            if not xid:
+                continue
+            el = by_id.get(xid)
+            if el is None:
+                if xid in by_id:
+                    el = by_id[xid]
+                elif tok in by_id:
+                    el = by_id[tok]
+            if el is None:
+                continue
+            if _local(el.tag) == "measure" and el.get(XML_ID):
+                found.add(str(el.get(XML_ID)))
+                continue
+            m_el = _enclosing(el, parents, "measure")
+            if m_el is not None and m_el.get(XML_ID):
+                found.add(str(m_el.get(XML_ID)))
+
+    mid = op_spec.get("measure_id")
+    if mid:
+        found.add(str(mid))
+        _add_ref(mid)
+    for key in (
+        "note_id", "target_id", "event_id", "id", "startid", "endid", "element_id",
+        "annot_id", "tuplet_id", "control_id", "tie_id", "slur_id", "beam_span_id",
+        "event_ids", "plist", "before_id", "after_id",
+    ):
+        if key in op_spec:
+            _add_ref(op_spec.get(key))
+    return found
+
+
 def _op_target_measure_id(
     op_spec: dict[str, Any],
     by_id: dict[str, ET.Element],
     parents: dict[ET.Element, ET.Element],
 ) -> str | None:
-    """Resolve the enclosing ``<measure @xml:id>`` affected by a typed patch op."""
+    """Resolve one enclosing ``<measure @xml:id>`` affected by a typed patch op."""
+    ids = _op_target_measure_ids(op_spec, by_id, parents)
+    if not ids:
+        return None
     mid = op_spec.get("measure_id")
-    if mid:
+    if mid and str(mid) in ids:
         return str(mid)
-    for key in ("note_id", "target_id", "event_id", "id", "startid", "endid", "element_id", "annot_id"):
-        val = op_spec.get(key)
-        if not val:
-            continue
-        xid = str(val).removeprefix("#")
-        el = by_id.get(xid)
-        if el is not None:
-            m_el = _enclosing(el, parents, "measure")
-            if m_el is not None and m_el.get(XML_ID):
-                return str(m_el.get(XML_ID))
-    return None
+    return sorted(ids)[0]
 
 
 def measure_surface_indices(root: ET.Element) -> dict[str, int]:
@@ -1122,6 +1944,25 @@ def measure_surface_indices(root: ET.Element) -> dict[str, int]:
             owner = zone_ids.get(links[0].removeprefix("#"), active) if links else active
             if owner is not None:
                 owners[mid] = owner
+    return owners
+
+
+def _measure_surface_by_element(root: ET.Element) -> dict[int, int]:
+    """Map ``id(<measure>)`` to 1-based facsimile surfaces, including ID-less measures."""
+    surfaces = root.findall(f".//{MEI}facsimile/{MEI}surface")
+    surface_ids = {s.get(XML_ID): i for i, s in enumerate(surfaces, 1) if s.get(XML_ID)}
+    zone_ids = {z.get(XML_ID): i for i, s in enumerate(surfaces, 1)
+                for z in s.iter(f"{MEI}zone") if z.get(XML_ID)}
+    active = 1 if len(surfaces) == 1 else None
+    owners: dict[int, int] = {}
+    for element in root.iter():
+        if element.tag == f"{MEI}pb":
+            active = surface_ids.get(element.get("facs", "").removeprefix("#"), active)
+        elif element.tag == f"{MEI}measure":
+            links = element.get("facs", "").split()
+            owner = zone_ids.get(links[0].removeprefix("#"), active) if links else active
+            if owner is not None:
+                owners[id(element)] = owner
     return owners
 
 
@@ -1254,6 +2095,7 @@ def apply_patch_file(
     position_threshold: float | None = None,
     position_breve_threshold: float | None = None,
     position_override_measure_ids: set[str] | None = None,
+    enforce_conservation: bool | str = True,
 ) -> dict[str, Any]:
     """Load an MEI file, apply typed ops transactionally, optionally gate pitch edits optically, and write out.
 
@@ -1264,7 +2106,7 @@ def apply_patch_file(
     """
     original_text = mei_in.read_text(encoding="utf-8")
     root = ET.fromstring(original_text.encode("utf-8"))
-    new_root, applied = apply_patch_ops(root, ops)
+    new_root, applied = apply_patch_ops(root, ops, enforce_conservation=enforce_conservation)
 
     target = mei_out or mei_in
     gate_summary: dict[str, Any] | None = None
@@ -1345,14 +2187,15 @@ def apply_patch_file(
             accepted_ops: list[dict[str, Any]] = []
             held_ops_by_mid: dict[str, list[dict[str, Any]]] = {}
             for op_spec in ops:
-                t_mid = _op_target_measure_id(op_spec, by_id, parents)
-                if t_mid and t_mid in held_mids:
-                    held_ops_by_mid.setdefault(t_mid, []).append(op_spec)
+                t_mids = _op_target_measure_ids(op_spec, by_id, parents)
+                held_hit = sorted(t_mids & held_mids)
+                if held_hit:
+                    held_ops_by_mid.setdefault(held_hit[0], []).append(op_spec)
                 else:
                     accepted_ops.append(op_spec)
 
             # Re-apply only accepted ops cleanly onto original root
-            new_root, applied = apply_patch_ops(root, accepted_ops)
+            new_root, applied = apply_patch_ops(root, accepted_ops, enforce_conservation=enforce_conservation)
 
             # Safety fallback: if a cross-measure op still mutated a held measure, hold the entire batch
             batch_fallback = False

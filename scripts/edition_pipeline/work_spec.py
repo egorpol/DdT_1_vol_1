@@ -154,6 +154,12 @@ def validate_work_level_ops(ops: Any, *, label: str = "work_level_ops") -> list[
         raise ValueError(f"{label} must be a list")
     if not all(isinstance(op, dict) and isinstance(op.get("op"), str) and op.get("op") for op in ops):
         raise ValueError(f"{label}: every work-level op must be an object with a non-empty string 'op' field")
+    from ai_editorial_loop.op_registry import OpValidationError, validate_ops
+
+    try:
+        validate_ops(ops, scope="work")
+    except OpValidationError as exc:
+        raise ValueError(f"{label}: {exc}") from exc
     return ops
 
 

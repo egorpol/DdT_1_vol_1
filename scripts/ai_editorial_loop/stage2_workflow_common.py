@@ -18,6 +18,7 @@ from edition_pipeline.receipts import (
     REPO_ROOT, atomic_write_bytes, atomic_write_json, build_stage2_receipt,
     inspect_legacy_stage2_unit, verify_stage2_receipt, verify_stage2_round_receipt, write_receipt,
 )
+from ai_editorial_loop.op_registry import build_ops_workflow_schema, render_ops_prompt_reference
 
 STAGE2_WORKFLOW_VERSION = "1"
 
@@ -36,10 +37,7 @@ SYSTEM_REPAIR_SCHEMA: dict[str, Any] = {
                     "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
                     "issues_found": {"type": "array", "items": {"type": "string"}},
                     "doubts": {"type": "array", "items": {"type": "string"}},
-                    "ops": {
-                        "type": "array",
-                        "items": {"type": "object"},
-                    },
+                    "ops": build_ops_workflow_schema(stage="stage2"),
                 },
                 "required": ["measure_id", "measure_n", "edit_mode", "confidence", "issues_found", "doubts", "ops"],
             },
@@ -111,31 +109,19 @@ METER & VOICE-LEADING CONVENTIONS (DdT 1892 faithful edition):
 - Stray OMR `<artic>` (hallucinated `>` accents): Remove them (either via `replace_measure_dsl`, which outputs clean notation with zero stray artics, or via `delete_event`).
 
 ALLOWED PATCH OPERATIONS (exact JSON schemas):
-1. PREFERRED for any bar with >2 errors, swapped voices, missing voice layers, phantom `<space>`/`<mSpace>`, or stray `<artic>`:
-   `{"op": "replace_measure_dsl", "measure_id": "<mid>", "staff_dsl": {"1": ["<L1 DSL>", "<L2 DSL>"], "2": ["<L1 DSL>", "<L2 DSL>"]}}`
-   (Use a 1-element list like `["mRest"]` when a staff has only 1 layer. Optional `"right": "dbl"|"end"|"rptend"|"rptboth"|"single"|"invis"` and/or `"left": "rptstart"|"single"` only if changing barlines — `"end"` only on the final measure of a work or a movement-closing bar as defined above; optional `"metcon": "false"` on intentional incomplete anacrusis/closing bars, split-across-system-break bars, or final `dur="long"` bars.)
-   Every measure entry MUST include `"doubts": [...]` listing remaining uncertainties that are SEPARATE from `issues_found`: uncertain pitches, clefs, ink smudges, ambiguous accidentals or ties. Use `doubts: []` when the bar is clear. Do not hide unresolved questions only inside `issues_found`.
-2. Single-layer rewrite:
-   `{"op": "replace_layer_dsl", "measure_id": "<mid>", "staff_n": "1", "layer_n": "2", "dsl": "<DSL>"}`
-3. Surgical typed ops (use ONLY when the bar already has clean layers, zero `<space>`, zero stray `<artic>`, and needs <=2 pinpoint fixes):
-   - `{"op": "set_pitch", "note_id": "<id>", "pname": "f", "oct": 4}` (optional `"accid": "s"|"f"|"n"|null`)
-   - `{"op": "set_dur", "event_id": "<id>", "dur": "2", "dots": 0}`
-   - `{"op": "set_accid", "note_id": "<id>", "accid": "s"|"f"|"n"|null}`
-   - `{"op": "set_cross_staff", "event_ids": ["<id1>", "<id2>"], "staff_n": "2", "stem_dir": "up"}` (optional `"ploc"`, `"oloc"` for rests)
-   - `{"op": "replace_with_mrest", "measure_id": "<mid>", "staff_n": "2"}`
-   - `{"op": "add_tie", "startid": "<id1>", "endid": "<id2>"}`
-   - `{"op": "remove_tie", "startid": "<id1>", "endid": "<id2>"}`
-   - `{"op": "delete_event", "event_id": "<id>"}`
-   - `{"op": "add_slur", "startid": "<id1>", "endid": "<id2>", "staff_n": "1", "curvedir": "above"|"below"}`
-   - `{"op": "remove_slur", "slur_id": "<id>"}`
-   - `{"op": "add_dir", "measure_id": "<mid>", "staff_n": "1", "tstamp": "1", "place": "above"|"below", "text": "Imitatio Violistica."}`
-   - `{"op": "add_fermata", "measure_id": "<mid>", "staff_n": "1", "startid": "<id>"}`
+PREFERRED for any bar with >2 errors, swapped voices, missing voice layers, phantom `<space>`/`<mSpace>`, or stray `<artic>`: `replace_measure_dsl`.
+Use a 1-element list like `["mRest"]` when a staff has only 1 layer. Optional `"right": "dbl"|"end"|"rptend"|"rptboth"|"single"|"invis"` and/or `"left": "rptstart"|"single"` only if changing barlines — `"end"` only on the final measure of a work or a movement-closing bar as defined above; optional `"metcon": "false"` on intentional incomplete anacrusis/closing bars, split-across-system-break bars, or final `dur="long"` bars.
+Every measure entry MUST include `"doubts": [...]` listing remaining uncertainties that are SEPARATE from `issues_found`: uncertain pitches, clefs, ink smudges, ambiguous accidentals or ties. Use `doubts: []` when the bar is clear. Do not hide unresolved questions only inside `issues_found`.
+Use surgical typed ops ONLY when the bar already has clean layers, zero `<space>`, zero stray `<artic>`, and needs <=2 pinpoint fixes.
+
+""" + render_ops_prompt_reference(stage="stage2") + """
 
 DSL TOKEN SYNTAX QUICK REFERENCE:
 - Note: `[~]<a-g>[#|b|n|##|bb]<0-8>:<dur>[.|..][~][@s1|@s2][@fermata][:up|:down]`
   Valid `<dur>`: `long`, `breve`, `1`, `2`, `4`, `8`, `16`, `32`, `64`.
 - Rest: `r:<dur>[.|..][@s1|@s2][@fermata]` or `mRest[@fermata]`
-- Beam: `[c4:8 d4:8 e4:8 f4:8]`
+- Beam: `[c4:8 d4:8 e4:8 f4:8]`; secondary beam break `|` / `|N` between beamed notes; cross-staff beam `[a3:8 b3:8]@s2`
+
 - Tuplet: `[tuplet(3:2)[a4:8 bb4:8 c5:8]]` (beamed triplet = 1 quarter), `[tuplet(6:4)[d5:16 c5:16 d5:16 c5:16 b4:16 c5:16]]` (beamed sextuplet = 1 quarter), or unbeamed sesquialtera/quarter-note triplets where each half-bar (= 2.0 quarters) holds 3 triplet quarters: `tuplet(3:2)[r:4 c4:4 d4:4]`, `tuplet(3:2)[a4:2 d4:4]`, or a single dotted half occupying a triplet half-bar `tuplet(3:2)[d3:2.]` (note: a resting half-bar uses normal `r:2`, while a sounding dotted half against triplets uses `tuplet(3:2)[d3:2.]` so the bar sums to exact 4.0 quarters). When a bar prints `3` on beat 1 and continues in triplets/sextuplets, encode EVERY triplet group with `tuplet(3:2)` or `tuplet(6:4)` so the bar sums to exact 4.0 quarters!
 - Chord: `(d4 f#4):2`
 - Mid-bar clef: `clef(G2)`, `clef(F4)`, `clef(C3)`, `clef(C4)`

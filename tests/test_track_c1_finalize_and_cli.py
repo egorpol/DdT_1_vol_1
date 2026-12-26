@@ -576,7 +576,7 @@ def test_documentation_markers_and_changelog(tmp_path):
         replace_marked_block(nested, "README_SUMMARY", "x")
 
     repo = tmp_path / "docsrepo"
-    shutil.copytree(ROOT / "validation", repo / "validation")
+    shutil.copytree(ROOT / "validation", repo / "validation", ignore=shutil.ignore_patterns("runs"))
     (repo / "01_scheidt_tabulatura_nova_final").symlink_to(ROOT / "01_scheidt_tabulatura_nova_final")
     (repo / "README.md").write_text(
         "<!-- GENERATED:README_SUMMARY:START -->\n\n<!-- GENERATED:README_SUMMARY:END -->\n"
@@ -1191,7 +1191,7 @@ def test_round3_guards_cli_docs_provenance_and_receipts(tmp_path, monkeypatch):
     assert "fresh" in updated
 
     docs_repo = tmp_path / "dupdocs"
-    shutil.copytree(ROOT / "validation", docs_repo / "validation")
+    shutil.copytree(ROOT / "validation", docs_repo / "validation", ignore=shutil.ignore_patterns("runs"))
     (docs_repo / "01_scheidt_tabulatura_nova_final").symlink_to(ROOT / "01_scheidt_tabulatura_nova_final")
     (docs_repo / "README.md").write_text(
         "<!-- GENERATED:README_SUMMARY:START -->\n\n<!-- GENERATED:README_SUMMARY:END -->\n"
