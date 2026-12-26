@@ -64,6 +64,34 @@ from .documentation import (
     sync_docs,
     upsert_changelog_stub,
 )
+from .telemetry import (
+    aggregate_telemetry_records,
+    build_child_call_record,
+    compact_telemetry_summary,
+    count_prompt_images,
+    enrich_telemetry_model_revisions,
+    extract_markdown_png_paths,
+    extract_packet_image_map,
+    normalize_token_usage,
+    read_agent_tokens,
+    subtract_token_usage,
+)
+from .checkpoints import (
+    assert_unique_checkpoint_keys,
+    load_valid_stage_checkpoint,
+    sanitize_checkpoint_key,
+    write_stage_checkpoint,
+)
+from .benchmark import (
+    clopper_pearson_upper,
+    evaluate_hypotheses,
+    load_benchmark_protocol,
+    mcnemar_exact,
+    page_clustered_bootstrap_ci,
+    score_arm_predictions,
+    score_spotcheck_responses,
+    validate_benchmark_protocol,
+)
 from .audit_trail import export_corpus_provenance, export_work_provenance, verify_tracked_provenance_offline
 from .review_status import (
     ACCEPTANCE_STATES,

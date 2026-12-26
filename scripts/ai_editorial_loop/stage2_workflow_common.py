@@ -18,6 +18,7 @@ from edition_pipeline.receipts import (
     REPO_ROOT, atomic_write_bytes, atomic_write_json, build_stage2_receipt,
     inspect_legacy_stage2_unit, verify_stage2_receipt, verify_stage2_round_receipt, write_receipt,
 )
+from edition_pipeline.telemetry import compact_telemetry_summary
 from ai_editorial_loop.op_registry import build_ops_workflow_schema, render_ops_prompt_reference
 
 STAGE2_WORKFLOW_VERSION = "1"
@@ -568,6 +569,7 @@ def finalize_page_stage2(
     root: Path = REPO_ROOT,
     expected_context: dict[str, str] | None = None,
     position_check: dict[str, Any] | None = None,
+    telemetry: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Commit the unit report and mark completed and incomplete MEIs distinctly."""
     out_dir = out_dir.absolute()
@@ -640,6 +642,12 @@ def finalize_page_stage2(
     }
     if position_check is not None:
         final_report["position_check"] = position_check
+    telemetry_path = None
+    if telemetry is not None:
+        telemetry_path = out_dir / f"{unit_stem}_stage2_telemetry.json"
+        atomic_write_json(telemetry_path, telemetry)
+        final_report["telemetry_json"] = str(telemetry_path)
+        final_report["telemetry"] = compact_telemetry_summary(telemetry)
     report_path = out_dir / f"{unit_stem}_stage2_report.json"
     atomic_write_json(report_path, final_report)
     context = expected_context if expected_context is not None else stage2_context_fingerprints(stage0_mei, model, root=root)
@@ -650,6 +658,8 @@ def finalize_page_stage2(
         artifacts["gate"] = Path(last_summary["gate_json"])
     if position_check and position_check.get("flags_json"):
         artifacts["position_flags"] = Path(position_check["flags_json"])
+    if telemetry_path is not None:
+        artifacts["telemetry"] = telemetry_path
     status = {
         "clean": "verified", "noop_stop": "completed_with_review",
         "max_rounds": "incomplete", "page_blocking_error": "failed",
@@ -701,4 +711,8 @@ def compact_page_outcome(report: dict[str, Any], *, skipped: bool = False) -> di
     if pos_chk:
         out["position_flagged_count"] = pos_chk.get("flagged_measure_count", 0)
         out["position_flagged_ids"] = pos_chk.get("flagged_measure_ids", [])
+    if report.get("telemetry") is not None:
+        out["telemetry"] = report["telemetry"]
+    if report.get("telemetry_json"):
+        out["telemetry_json"] = report["telemetry_json"]
     return out

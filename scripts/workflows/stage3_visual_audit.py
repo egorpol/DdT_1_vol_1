@@ -16,10 +16,13 @@ Optional `slices` arg overrides automatic balanced half-page splitting:
 Default ``mode="blind"`` asks the auditor to transcribe every bar independently from
 the BSB facsimile. ``mode="anchored"`` preserves the legacy Stage-2-aware findings audit.
 """
+import asyncio
+import inspect
 import json
 import math
 import re
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(WORKSPACES[0])
@@ -27,8 +30,25 @@ if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
 
 from build_stage3_audit_packet import validate_blind_audit_packet
-from edition_pipeline.fingerprints import sha256_file, sha256_json, sha256_text
+from edition_pipeline.checkpoints import (
+    assert_unique_checkpoint_keys,
+    checkpoint_path_for,
+    load_valid_stage_checkpoint,
+    slice_checkpoint_key,
+    write_stage_checkpoint,
+)
+from edition_pipeline.fingerprints import normalize_repo_path, sha256_file, sha256_json, sha256_text
 from edition_pipeline.receipts import atomic_write_json, build_stage3a_receipt, write_receipt
+from edition_pipeline.telemetry import (
+    aggregate_telemetry_records,
+    build_child_call_record,
+    compact_telemetry_summary,
+    count_prompt_images,
+    extract_markdown_png_paths,
+    extract_packet_image_map,
+    read_agent_tokens,
+    utc_now,
+)
 
 STAGE3_DIR = ROOT / args["stage3_dir"]
 PAGES = [int(p) for p in args.get("pages", [])]
@@ -40,8 +60,29 @@ if MODE not in ("blind", "anchored"):
 _DEFAULT_OUT = "stage3_blind_readings.json" if MODE == "blind" else "stage3_audit_findings.json"
 OUT_FILENAME = str(args.get("out_filename", _DEFAULT_OUT))
 MODEL = str(args.get("model", "inherit"))
+MODEL_REVISION = args.get("model_revision")
 EXPLICIT_SLICES = args.get("slices")
 STAGE2_DIR = (ROOT / args["stage2_dir"]) if args.get("stage2_dir") else None
+RESUME = bool(args.get("resume", True))
+MAX_PARALLEL_SLICES = int(args.get("max_parallel_slices", 0))
+TELEMETRY_FILENAME = str(args.get("telemetry_filename", "stage3a_telemetry.json"))
+try:
+    TOKENS_USED_FN = tokens_used
+except NameError:
+    TOKENS_USED_FN = None
+try:
+    PARENT_CONVERSATION_ID = CONVERSATION_ID
+except NameError:
+    PARENT_CONVERSATION_ID = None
+try:
+    PARENT_STEP_INDEX = STEP_INDEX
+except NameError:
+    PARENT_STEP_INDEX = None
+try:
+    BudgetExceeded
+except NameError:
+    class BudgetExceeded(Exception):
+        pass
 
 AUDIT_SCHEMA = {
     "type": "object",
@@ -349,47 +390,353 @@ def audit_prompt(sl: dict) -> str:
 
 receipt_path = STAGE3_DIR / "stage3a_audit_receipt.json"
 receipt_path.unlink(missing_ok=True)
+CHECKPOINT_DIR = STAGE3_DIR / str(args.get("checkpoint_dir") or "checkpoints/stage3a")
+CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
 packet_paths = sorted({packet_for(sl) for sl in SLICES})
 if MODE == "blind":
     for path in packet_paths:
         validate_blind_audit_packet(path.read_text(encoding="utf-8"))
 packet_hashes = {path: sha256_file(path) for path in packet_paths}
 prompts = [audit_prompt(sl) for sl in SLICES]
+workflow_t0 = time.monotonic()
+
+SLICE_KEYS = []
+for sl in SLICES:
+    stem = sl.get("unit") or f"bsb00023110_{int(sl['page']):05d}"
+    SLICE_KEYS.append(slice_checkpoint_key(stem, sl["systems"]))
+assert_unique_checkpoint_keys(SLICE_KEYS)
+
+REQUIRED_RESULT_KEYS = set(ACTIVE_SCHEMA["required"])
+_MEASURE_ID_RE = re.compile(r"^### m\.[^\n]*\(`([^`]+)`", re.M)
+
+
+def slice_stem(sl: dict) -> str:
+    return sl.get("unit") or f"bsb00023110_{int(sl['page']):05d}"
+
+
+def slice_markdown(sl: dict) -> str:
+    return extract_systems_from_packet(packet_for(sl).read_text(encoding="utf-8"), sl["systems"])
+
+
+def slice_image_paths(sl: dict) -> list[str]:
+    image_map = extract_packet_image_map(slice_markdown(sl))
+    paths = []
+    for values in image_map.values():
+        paths.extend(values)
+    if not paths:
+        paths = extract_markdown_png_paths(slice_markdown(sl))
+    return paths
+
+
+def image_hashes_for(paths: list[str]) -> dict:
+    out = {}
+    for raw in paths:
+        path = Path(raw)
+        if not path.is_absolute():
+            path = (ROOT / raw)
+        norm = normalize_repo_path(path, ROOT)
+        if path.is_file():
+            out[norm] = sha256_file(path)
+        else:
+            out[norm] = {"missing": norm}
+    return out
+
+
+def expected_slice_measure_ids(sl: dict) -> list[str]:
+    return _MEASURE_ID_RE.findall(slice_markdown(sl))
+
+
+def validate_stage3a_result(result: dict, sl: dict) -> None:
+    if not isinstance(result, dict):
+        raise RuntimeError("Stage 3a child result is not an object")
+    expected_stem = slice_stem(sl)
+    if result.get("bsb_stem") != expected_stem:
+        raise RuntimeError(f"Stage 3a result bsb_stem {result.get('bsb_stem')!r} != {expected_stem!r}")
+    if sorted(int(s) for s in (result.get("systems_audited") or [])) != sorted(int(s) for s in sl["systems"]):
+        raise RuntimeError("Stage 3a result systems_audited does not match the slice")
+    if MODE == "blind":
+        expected = expected_slice_measure_ids(sl)
+        got = [str(m.get("measure_id") or "") for m in (result.get("measures") or []) if isinstance(m, dict)]
+        missing = [mid for mid in expected if mid not in got]
+        if missing:
+            raise RuntimeError(f"Stage 3a blind result missing measure_id(s): {missing}")
+
+
+async def invoke_child(handle, prompt: str):
+    if inspect.isawaitable(handle):
+        return await handle
+    if callable(handle):
+        inner = handle(prompt)
+        if inspect.isawaitable(inner):
+            return await inner
+        return inner
+    raise TypeError("child agent handle is neither awaitable nor callable")
+
+
+fingerprints = []
+slice_image_hash_maps = []
+for i, sl in enumerate(SLICES):
+    packet_path = packet_for(sl)
+    hashes = image_hashes_for(slice_image_paths(sl))
+    slice_image_hash_maps.append(hashes)
+    fp = {
+        "mode": MODE,
+        "model": MODEL,
+        "work_context": WORK_CONTEXT,
+        "slice": {
+            "page": sl["page"],
+            "unit": sl.get("unit"),
+            "printed_page": sl["printed_page"],
+            "systems": sl["systems"],
+            "label": sl["label"],
+        },
+        "prompt_sha256": sha256_text(prompts[i]),
+        "schema_sha256": sha256_json(ACTIVE_SCHEMA),
+        "packet_path": normalize_repo_path(packet_path, ROOT),
+        "packet_sha256": packet_hashes[packet_path],
+        "image_hashes": hashes,
+    }
+    if MODEL_REVISION is not None:
+        fp["model_revision"] = MODEL_REVISION
+    fingerprints.append(fp)
+
+results_by_index: dict[int, dict] = {}
+telemetry_by_index: dict[int, dict] = {}
+pending_indices: list[int] = []
+slices_resumed = 0
+if RESUME:
+    for i, key in enumerate(SLICE_KEYS):
+        ckpt, reason = load_valid_stage_checkpoint(
+            checkpoint_path_for(CHECKPOINT_DIR, key),
+            stage="stage3a",
+            key=key,
+            expected_fingerprint=fingerprints[i],
+            required_result_keys=REQUIRED_RESULT_KEYS,
+        )
+        if ckpt is not None:
+            try:
+                validate_stage3a_result(ckpt["result"], SLICES[i])
+            except Exception as exc:
+                log(f"Invalidated checkpoint {SLICE_KEYS[i]}: {exc}")
+                pending_indices.append(i)
+                continue
+            results_by_index[i] = ckpt["result"]
+            original = ckpt["telemetry"]
+            telemetry_by_index[i] = build_child_call_record(
+                stage="stage3a",
+                unit_id=SLICE_KEYS[i],
+                scope_id=SLICE_KEYS[i],
+                round_label="slice",
+                role=original.get("role") or f"Stage 3 Auditor ({SLICES[i]['label']})",
+                model=original.get("model") or MODEL,
+                model_revision=original.get("model_revision"),
+                conversation_id=original.get("conversation_id"),
+                parent_conversation_id=original.get("parent_conversation_id") or PARENT_CONVERSATION_ID,
+                parent_step_index=original.get("parent_step_index") if original.get("parent_step_index") is not None else PARENT_STEP_INDEX,
+                tokens={"input_tokens": 0, "cache_read_tokens": 0, "output_tokens": 0, "total_tokens": 0, "tokens_recorded": False},
+                image_count=0,
+                image_breakdown={},
+                wall_seconds=0.0,
+                started_utc=original.get("started_utc"),
+                finished_utc=original.get("finished_utc"),
+                status="resumed",
+                resumed_from_checkpoint=True,
+                original_telemetry=original,
+            )
+            slices_resumed += 1
+            log(f"Resumed slice {SLICE_KEYS[i]} from checkpoint")
+        else:
+            if reason and reason != "checkpoint file missing":
+                log(f"Invalidated checkpoint {SLICE_KEYS[i]}: {reason}")
+            pending_indices.append(i)
+else:
+    pending_indices = list(range(len(SLICES)))
+    log("resume=False; re-running every slice")
+
+slices_executed = 0
 
 
 async def audit_slice(index: int) -> dict:
     sl = SLICES[index]
-    return await agent(
-        prompts[index],
-        schema=ACTIVE_SCHEMA,
-        role=f"Stage 3 Auditor ({sl['label']})",
-        model=MODEL,
-    )
+    handle = None
+    started = utc_now()
+    t0 = time.monotonic()
+    before = None
+    try:
+        handle = agent(
+            prompts[index],
+            schema=ACTIVE_SCHEMA,
+            role=f"Stage 3 Auditor ({sl['label']})",
+            model=MODEL,
+        )
+        before = read_agent_tokens(handle, tokens_used_fn=TOKENS_USED_FN)
+        result = await invoke_child(handle, prompts[index])
+        validate_stage3a_result(result, sl)
+        wall = time.monotonic() - t0
+        after = read_agent_tokens(handle, tokens_used_fn=TOKENS_USED_FN)
+        conversation_id = getattr(handle, "conversation_id", None)
+        images = count_prompt_images(extract_packet_image_map(slice_markdown(sl)))
+        if after is None:
+            tokens = {"input_tokens": 0, "cache_read_tokens": 0, "output_tokens": 0, "total_tokens": 0, "tokens_recorded": False}
+        elif before is None:
+            tokens = after
+        else:
+            tokens = {
+                "input_tokens": max(0, int(after.get("input_tokens") or 0) - int(before.get("input_tokens") or 0)),
+                "cache_read_tokens": max(0, int(after.get("cache_read_tokens") or 0) - int(before.get("cache_read_tokens") or 0)),
+                "output_tokens": max(0, int(after.get("output_tokens") or 0) - int(before.get("output_tokens") or 0)),
+                "total_tokens": max(0, int(after.get("total_tokens") or 0) - int(before.get("total_tokens") or 0)),
+                "tokens_recorded": bool(after.get("tokens_recorded")),
+            }
+        record = build_child_call_record(
+            stage="stage3a",
+            unit_id=SLICE_KEYS[index],
+            scope_id=SLICE_KEYS[index],
+            round_label="slice",
+            role=f"Stage 3 Auditor ({sl['label']})",
+            model=MODEL,
+            model_revision=MODEL_REVISION,
+            conversation_id=conversation_id,
+            parent_conversation_id=PARENT_CONVERSATION_ID,
+            parent_step_index=PARENT_STEP_INDEX,
+            tokens=tokens,
+            image_count=images["image_count"],
+            image_breakdown=images["image_breakdown"],
+            wall_seconds=wall,
+            started_utc=started,
+            finished_utc=utc_now(),
+            status="ok",
+            agent_handle=handle,
+        )
+        write_stage_checkpoint(
+            checkpoint_path_for(CHECKPOINT_DIR, SLICE_KEYS[index]),
+            stage="stage3a",
+            key=SLICE_KEYS[index],
+            fingerprint=fingerprints[index],
+            result=result,
+            telemetry=record,
+        )
+        telemetry_by_index[index] = record
+        return result
+    except asyncio.CancelledError:
+        raise
+    except BudgetExceeded:
+        raise
+    except Exception as exc:
+        wall = time.monotonic() - t0
+        after = read_agent_tokens(handle, tokens_used_fn=TOKENS_USED_FN)
+        images = count_prompt_images(extract_packet_image_map(slice_markdown(sl)))
+        if after is None:
+            tokens = {"input_tokens": 0, "cache_read_tokens": 0, "output_tokens": 0, "total_tokens": 0, "tokens_recorded": False}
+        elif before is None:
+            tokens = after
+        else:
+            tokens = {
+                "input_tokens": max(0, int(after.get("input_tokens") or 0) - int(before.get("input_tokens") or 0)),
+                "cache_read_tokens": max(0, int(after.get("cache_read_tokens") or 0) - int(before.get("cache_read_tokens") or 0)),
+                "output_tokens": max(0, int(after.get("output_tokens") or 0) - int(before.get("output_tokens") or 0)),
+                "total_tokens": max(0, int(after.get("total_tokens") or 0) - int(before.get("total_tokens") or 0)),
+                "tokens_recorded": bool(after.get("tokens_recorded")),
+            }
+        record = build_child_call_record(
+            stage="stage3a",
+            unit_id=SLICE_KEYS[index],
+            scope_id=SLICE_KEYS[index],
+            round_label="slice",
+            role=f"Stage 3 Auditor ({sl['label']})",
+            model=MODEL,
+            model_revision=MODEL_REVISION,
+            conversation_id=getattr(handle, "conversation_id", None),
+            parent_conversation_id=PARENT_CONVERSATION_ID,
+            parent_step_index=PARENT_STEP_INDEX,
+            tokens=tokens,
+            image_count=images["image_count"],
+            image_breakdown=images["image_breakdown"],
+            wall_seconds=wall,
+            started_utc=started,
+            finished_utc=utc_now(),
+            status="error",
+            agent_handle=handle,
+        )
+        telemetry_by_index[index] = record
+        return {"_wave_error": str(exc), "_exc": exc, "_index": index}
 
 
-results = await parallel(list(range(len(SLICES))), audit_slice)
+wave_size = len(pending_indices) if MAX_PARALLEL_SLICES <= 0 else max(1, MAX_PARALLEL_SLICES)
+waves = [pending_indices[i:i + wave_size] for i in range(0, len(pending_indices), wave_size)] if pending_indices else []
+failed_attempts = []
+first_wave_error = None
+for wave in waves:
+    wave_results = await parallel(wave, audit_slice)
+    for index, result in zip(wave, wave_results):
+        if isinstance(result, dict) and "_wave_error" in result:
+            failed_attempts.append({
+                "index": index,
+                "key": SLICE_KEYS[index],
+                "error": result["_wave_error"],
+                "telemetry": telemetry_by_index.get(index),
+            })
+            if first_wave_error is None:
+                first_wave_error = result.get("_exc") or RuntimeError(result["_wave_error"])
+        else:
+            results_by_index[index] = result
+            slices_executed += 1
+    if first_wave_error is not None:
+        atomic_write_json(STAGE3_DIR / "stage3a_attempts.json", {
+            "schema_version": 1,
+            "stage": "stage3a",
+            "failures": failed_attempts,
+        })
+        raise first_wave_error
+
+results = [results_by_index[i] for i in range(len(SLICES))]
 
 out_path = STAGE3_DIR / OUT_FILENAME
 atomic_write_json(out_path, results)
 if any(sha256_file(path) != digest for path, digest in packet_hashes.items()):
     raise RuntimeError("Stage 3a audit packets changed during review")
+for i, sl in enumerate(SLICES):
+    live_hashes = image_hashes_for(slice_image_paths(sl))
+    if live_hashes != slice_image_hash_maps[i]:
+        raise RuntimeError(f"Stage 3a image hashes changed during review for {SLICE_KEYS[i]}")
 
 artifacts = {path.stem: path for path in packet_paths}
 findings_path = None
+local_phases = []
 if MODE == "blind":
     artifacts = {"readings": out_path, **artifacts}
     if STAGE2_DIR is not None:
         from compare_readings import compare_readings_files
         findings_path = STAGE3_DIR / "stage3_comparison_findings.json"
+        cmp_t0 = time.monotonic()
         compare_readings_files(
             stage2_dir=STAGE2_DIR,
             stage3_dir=STAGE3_DIR,
             readings_path=out_path,
             out_path=findings_path,
         )
+        local_phases.append({"name": "compare_readings_files", "wall_seconds": time.monotonic() - cmp_t0})
         artifacts["findings"] = findings_path
 else:
     artifacts = {"findings": out_path, **artifacts}
+
+telemetry_doc = aggregate_telemetry_records(
+    [telemetry_by_index[i] for i in range(len(SLICES))],
+    local_phases=local_phases,
+    workflow_wall_seconds=time.monotonic() - workflow_t0,
+    stage="stage3a",
+    metadata={"mode": MODE, "model": MODEL, "model_revision": MODEL_REVISION},
+)
+telemetry_path = STAGE3_DIR / TELEMETRY_FILENAME
+atomic_write_json(telemetry_path, telemetry_doc)
+artifacts["telemetry"] = telemetry_path
+
+if any(sha256_file(path) != digest for path, digest in packet_hashes.items()):
+    raise RuntimeError("Stage 3a audit packets changed during review")
+for i, sl in enumerate(SLICES):
+    live_hashes = image_hashes_for(slice_image_paths(sl))
+    if live_hashes != slice_image_hash_maps[i]:
+        raise RuntimeError(f"Stage 3a image hashes changed during review for {SLICE_KEYS[i]}")
 
 receipt = build_stage3a_receipt(
     root=ROOT,
@@ -401,6 +748,10 @@ receipt = build_stage3a_receipt(
         "prompt_sha256": sha256_json([sha256_text(prompt) for prompt in prompts]),
     },
 )
+for path, digest in packet_hashes.items():
+    art = (receipt.get("artifacts") or {}).get(path.stem) or {}
+    if art.get("sha256") != digest:
+        raise RuntimeError(f"Stage 3a receipt packet hash mismatch for {path.name}")
 write_receipt(receipt_path, receipt)
 
 total_bars = 0
@@ -430,6 +781,10 @@ if MODE == "blind":
         "total_bars_checked": total_bars,
         "total_measures_read": total_measures,
         "comparison_findings": str(findings_path) if findings_path else None,
+        "slices_resumed": slices_resumed,
+        "slices_executed": slices_executed,
+        "telemetry_json": str(telemetry_path),
+        "telemetry": compact_telemetry_summary(telemetry_doc),
         "slices": summary_rows,
     }, indent=2))
 else:
@@ -465,5 +820,9 @@ else:
         "total_bars_checked": total_bars,
         "total_findings": total_findings,
         "by_severity": by_sev,
+        "slices_resumed": slices_resumed,
+        "slices_executed": slices_executed,
+        "telemetry_json": str(telemetry_path),
+        "telemetry": compact_telemetry_summary(telemetry_doc),
         "slices": summary_rows,
     }, indent=2))

@@ -45,6 +45,16 @@ from edition_pipeline.review_status import (  # noqa: E402
 )
 from edition_pipeline.site_catalog import SITE_CATALOG_REL  # noqa: E402
 from edition_pipeline.work_spec import load_json_strict  # noqa: E402
+from edition_pipeline.benchmark import (  # noqa: E402
+    load_benchmark_protocol,
+    protocol_readiness_counts,
+    validate_benchmark_protocol,
+)
+from edition_pipeline.telemetry import (  # noqa: E402
+    aggregate_directory_telemetry,
+    compact_telemetry_summary,
+    enrich_telemetry_model_revisions,
+)
 
 _TIME_CONSUMING_TAGS = frozenset({"note", "chord", "rest", "mRest", "space", "mSpace"})
 _TIME_CONTAINER_TAGS = frozenset({"beam", "tuplet", "bTrem", "fTrem", "ligature"})
@@ -936,6 +946,56 @@ def _git_paths(root: Path, base: str | None, staged: bool) -> list[str]:
     return out
 
 
+def cmd_telemetry(args: argparse.Namespace) -> dict[str, Any]:
+    root = _resolve_root(args.root)
+    if bool(args.work) == bool(args.dir):
+        raise ValueError("telemetry requires exactly one of --work or --dir")
+    if args.dir:
+        directory = Path(args.dir)
+        if not directory.is_absolute():
+            directory = (root / directory).resolve()
+    else:
+        directory = _run_dir(str(args.work), root)
+    rolled = aggregate_directory_telemetry(directory)
+    summary = compact_telemetry_summary(rolled)
+    return {
+        "ok": True,
+        "dir": str(directory),
+        "fresh_tokens": summary["fresh_tokens"],
+        "resumed_tokens": summary["resumed_tokens"],
+        "effective_tokens": summary["effective_tokens"],
+        "fresh_total_tokens": summary["fresh_total_tokens"],
+        "resumed_total_tokens": summary["resumed_total_tokens"],
+        "effective_total_tokens": summary["effective_total_tokens"],
+        "total_calls": summary["total_calls"],
+        "image_count": summary["image_count"],
+        "child_wall_seconds_sum": summary["child_wall_seconds_sum"],
+        "local_wall_seconds_sum": summary["local_wall_seconds_sum"],
+        "models": summary["models"],
+        "model_revisions": summary["model_revisions"],
+        "telemetry": summary,
+    }
+
+
+def cmd_telemetry_enrich(args: argparse.Namespace) -> dict[str, Any]:
+    path = Path(args.file)
+    if not path.is_file():
+        raise FileNotFoundError(f"Telemetry file not found: {path}")
+    return enrich_telemetry_model_revisions(path)
+
+
+def cmd_benchmark_status(args: argparse.Namespace) -> dict[str, Any]:
+    root = _resolve_root(args.root)
+    protocol_path = Path(args.protocol) if args.protocol else (root / "validation" / "benchmark_protocol.json")
+    if not protocol_path.is_absolute():
+        protocol_path = (root / protocol_path).resolve()
+    protocol = load_benchmark_protocol(protocol_path)
+    validate_benchmark_protocol(protocol)
+    payload = protocol_readiness_counts(protocol)
+    payload["protocol"] = str(protocol_path)
+    return payload
+
+
 def cmd_verify_plan(args: argparse.Namespace) -> dict[str, Any]:
     root = _resolve_root(args.root)
     files = _git_paths(root, args.base, args.staged)
@@ -1036,6 +1096,18 @@ def build_parser() -> argparse.ArgumentParser:
     vp.add_argument("--base")
     vp.add_argument("--staged", action="store_true")
     vp.add_argument("--root")
+
+    tel = sub.add_parser("telemetry")
+    tel.add_argument("--work")
+    tel.add_argument("--dir")
+    tel.add_argument("--root")
+
+    ten = sub.add_parser("telemetry-enrich")
+    ten.add_argument("--file", required=True)
+
+    bs = sub.add_parser("benchmark-status")
+    bs.add_argument("--protocol", default="validation/benchmark_protocol.json")
+    bs.add_argument("--root")
     return ap
 
 
@@ -1078,6 +1150,12 @@ def main(argv: list[str] | None = None) -> int:
             payload = cmd_docs(args)
         elif args.cmd == "verify-plan":
             payload = cmd_verify_plan(args)
+        elif args.cmd == "telemetry":
+            payload = cmd_telemetry(args)
+        elif args.cmd == "telemetry-enrich":
+            payload = cmd_telemetry_enrich(args)
+        elif args.cmd == "benchmark-status":
+            payload = cmd_benchmark_status(args)
         else:
             raise ValueError(f"Unknown command {args.cmd}")
         return _emit(payload, pretty=pretty, ok=bool(payload.get("ok", True)))

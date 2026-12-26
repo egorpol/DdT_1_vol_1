@@ -1,0 +1,1254 @@
+{
+  "arms": {
+    "A0": {
+      "description": "Anchored Stage 3a packet (legacy Stage-2-aware findings audit).",
+      "kind": "audit"
+    },
+    "A1": {
+      "description": "Blind Stage 3a transcription compared against Stage 2.",
+      "kind": "audit"
+    },
+    "A2": {
+      "description": "Second-vendor blind Stage 3a transcription.",
+      "kind": "audit"
+    },
+    "A3": {
+      "description": "Deterministic CV notehead_geometry position check, zero LLM cost.",
+      "kind": "audit"
+    },
+    "A4": {
+      "description": "Blind Stage 3a plus deterministic position-check flags.",
+      "kind": "audit"
+    },
+    "R0": {
+      "description": "Current Stage 2 reading model on the registered dataset.",
+      "kind": "reading"
+    },
+    "R1": {
+      "description": "Cheaper Stage 2 reading model (token-cost alternative to R0).",
+      "kind": "reading"
+    },
+    "R2": {
+      "description": "External-vendor Stage 2 reading via isolated blind vision adapter.",
+      "kind": "reading"
+    },
+    "R3": {
+      "description": "Stage 2 reading with neutral staff-ruler facsimile crops (H4).",
+      "kind": "reading"
+    }
+  },
+  "clean_991": {
+    "c_clef_inventory": {
+      "any_staff_bars": 190,
+      "mutable_note_bars": 189,
+      "note": "190 inventory C-clef bars; 189 with mutable notes; o1vt7mw7 has rests only under C clef.",
+      "rests_only_measure_id": "o1vt7mw7"
+    },
+    "expected": {
+      "bars": 991,
+      "pages": 30,
+      "systems": 188,
+      "works": 12
+    },
+    "ground_truth_prerequisites": {
+      "blind_spot_check": {
+        "max_allowed_discrepancies": 1,
+        "sample_size": 120,
+        "zero_diff_upper_95_bound": 0.024655
+      },
+      "sswv_102_103_repaired_commit": "7843ece",
+      "unsettled_cv_extra_bars": [
+        [
+          "part1_01_wir_glaeuben_all",
+          "bsb00023110_00025",
+          "25",
+          "z15ao9wx"
+        ],
+        [
+          "part1_01_wir_glaeuben_all",
+          "bsb00023110_00025",
+          "28",
+          "u1i8p1gt"
+        ],
+        [
+          "part1_01_wir_glaeuben_all",
+          "bsb00023110_00026",
+          "38",
+          "t1nbdo08"
+        ],
+        [
+          "part1_01_wir_glaeuben_all",
+          "bsb00023110_00027",
+          "121",
+          "xmz75wo"
+        ],
+        [
+          "part1_01_wir_glaeuben_all",
+          "bsb00023110_00028",
+          "166",
+          "mbx15yo"
+        ],
+        [
+          "part1_02_io_son_ferito",
+          "bsb00023110_00032",
+          "56",
+          "u13wwex9"
+        ],
+        [
+          "part1_02_io_son_ferito",
+          "bsb00023110_00034",
+          "110",
+          "j1tbnra0"
+        ],
+        [
+          "part1_02_io_son_ferito",
+          "bsb00023110_00034",
+          "123",
+          "a106tg5j"
+        ],
+        [
+          "part1_14_canon_04",
+          "bsb00023110_00098",
+          "9",
+          "part1_14_canon_04_m9_ph"
+        ],
+        [
+          "part2_06_fantasia",
+          "bsb00023110_00139",
+          "172",
+          "f11f3phd"
+        ]
+      ]
+    },
+    "works": [
+      "part1_01_wir_glaeuben_all",
+      "part1_02_io_son_ferito",
+      "part1_07_wehe_windgen_wehe",
+      "part1_08_courante",
+      "part1_09_courante",
+      "part1_14_canon_01",
+      "part1_14_canon_02",
+      "part1_14_canon_03",
+      "part1_14_canon_04",
+      "part1_14_canon_05",
+      "part1_14_canon_06",
+      "part2_06_fantasia"
+    ]
+  },
+  "hypotheses": {
+    "H1": {
+      "accept_if": "A1.recall - A0.recall >= 0.15",
+      "comparison": "A1 vs A0",
+      "dataset": "planted_400",
+      "fallback": "keep anchored Stage 3a packet",
+      "min_delta_recall": 0.15
+    },
+    "H2": {
+      "accept_if": "A2.recall - A1.recall >= 0.20",
+      "comparison": "A2 vs A1",
+      "dataset": "known_79",
+      "fallback": "do not pay for a second vendor on music",
+      "min_delta_recall": 0.2
+    },
+    "H3": {
+      "accept_if": "(R1.wrong_bars - R0.wrong_bars) < 10 AND R1.total_tokens <= 0.50 * R0.total_tokens (including child agents)",
+      "comparison": "R1 vs R0",
+      "dataset": "clean_991",
+      "fallback": "keep current model for reading",
+      "max_token_ratio": 0.5,
+      "max_wrong_bars_delta": 10
+    },
+    "H4": {
+      "accept_if": "R3.wrong_bars <= 0.50 * R0.wrong_bars",
+      "comparison": "R3 vs R0",
+      "dataset": "known_79",
+      "fallback": "drop the staff ruler",
+      "max_wrong_ratio": 0.5,
+      "power_caveat": "if R0.error_rate < 0.40"
+    },
+    "H5": {
+      "accept_if": "recall >= 0.65 on planted pitch errors AND flag_rate <= 0.035",
+      "comparison": "A3 position check",
+      "dataset": "first_20_pages_band_2",
+      "fallback": "re-tune position check before using it as a gate",
+      "max_flag_rate": 0.035,
+      "min_recall": 0.65
+    }
+  },
+  "known_79": {
+    "control_matching": {
+      "backfill_rule": "bsb00023110_00102 has 23 bars total (part1_14_canon_10: 6 clean; part1_14_canon_11: 8 clean + 9 errors) = 14 clean vs 18 needed; backfill 4 controls from adjacent Known-79 canon page bsb00023110_00103 (24 clean bars), tagged control_match_scope=adjacent_known79_page_backfill.",
+      "controls_per_error_bar": 2,
+      "match_feature": "note_count_density",
+      "same_page_preferred": true
+    },
+    "error_bars": [
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00030",
+        "c_clef_any_staff": false,
+        "item_id": "part1_01_wir_glaeuben_all__u86ykkl",
+        "measure_id": "u86ykkl",
+        "measure_n": "241",
+        "printed_page": 10,
+        "work_key": "part1_01_wir_glaeuben_all"
+      },
+      {
+        "active_clefs": [
+          "C3",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00032",
+        "c_clef_any_staff": true,
+        "item_id": "part1_02_io_son_ferito__recxnc0",
+        "measure_id": "recxnc0",
+        "measure_n": "65",
+        "printed_page": 12,
+        "work_key": "part1_02_io_son_ferito"
+      },
+      {
+        "active_clefs": [
+          "C3",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00033",
+        "c_clef_any_staff": true,
+        "item_id": "part1_02_io_son_ferito__uabs9ds",
+        "measure_id": "uabs9ds",
+        "measure_n": "85",
+        "printed_page": 13,
+        "work_key": "part1_02_io_son_ferito"
+      },
+      {
+        "active_clefs": [
+          "C3",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00033",
+        "c_clef_any_staff": true,
+        "item_id": "part1_02_io_son_ferito__nl01irz",
+        "measure_id": "nl01irz",
+        "measure_n": "86",
+        "printed_page": 13,
+        "work_key": "part1_02_io_son_ferito"
+      },
+      {
+        "active_clefs": [
+          "C3",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00033",
+        "c_clef_any_staff": true,
+        "item_id": "part1_02_io_son_ferito__gro7hv4",
+        "measure_id": "gro7hv4",
+        "measure_n": "91",
+        "printed_page": 13,
+        "work_key": "part1_02_io_son_ferito"
+      },
+      {
+        "active_clefs": [
+          "C3",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00035",
+        "c_clef_any_staff": true,
+        "item_id": "part1_02_io_son_ferito__y1cfxcpj",
+        "measure_id": "y1cfxcpj",
+        "measure_n": "147",
+        "printed_page": 15,
+        "work_key": "part1_02_io_son_ferito"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00037",
+        "c_clef_any_staff": false,
+        "item_id": "part1_03_vater_unser__jveatdd",
+        "measure_id": "jveatdd",
+        "measure_n": "45",
+        "printed_page": 17,
+        "work_key": "part1_03_vater_unser"
+      },
+      {
+        "active_clefs": [
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00038",
+        "c_clef_any_staff": false,
+        "item_id": "part1_03_vater_unser__m1ipro3e",
+        "measure_id": "m1ipro3e",
+        "measure_n": "112",
+        "printed_page": 18,
+        "work_key": "part1_03_vater_unser"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00039",
+        "c_clef_any_staff": false,
+        "item_id": "part1_03_vater_unser__w7eyp5s",
+        "measure_id": "w7eyp5s",
+        "measure_n": "152",
+        "printed_page": 19,
+        "work_key": "part1_03_vater_unser"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00040",
+        "c_clef_any_staff": false,
+        "item_id": "part1_03_vater_unser__f17tmwne",
+        "measure_id": "f17tmwne",
+        "measure_n": "179",
+        "printed_page": 20,
+        "work_key": "part1_03_vater_unser"
+      },
+      {
+        "active_clefs": [
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00045",
+        "c_clef_any_staff": false,
+        "item_id": "part1_04_ut_re_mi_fa_sol_la__t1w34eu0",
+        "measure_id": "t1w34eu0",
+        "measure_n": "15",
+        "printed_page": 25,
+        "work_key": "part1_04_ut_re_mi_fa_sol_la"
+      },
+      {
+        "active_clefs": [
+          "C3",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00046",
+        "c_clef_any_staff": true,
+        "item_id": "part1_04_ut_re_mi_fa_sol_la__w1m7vkn6",
+        "measure_id": "w1m7vkn6",
+        "measure_n": "74",
+        "printed_page": 26,
+        "work_key": "part1_04_ut_re_mi_fa_sol_la"
+      },
+      {
+        "active_clefs": [
+          "C3",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00047",
+        "c_clef_any_staff": true,
+        "item_id": "part1_04_ut_re_mi_fa_sol_la__e5vt20j",
+        "measure_id": "e5vt20j",
+        "measure_n": "96",
+        "printed_page": 27,
+        "work_key": "part1_04_ut_re_mi_fa_sol_la"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00067",
+        "c_clef_any_staff": false,
+        "item_id": "part1_06_passamezzo__rbj6224",
+        "measure_id": "rbj6224",
+        "measure_n": "261",
+        "printed_page": 47,
+        "work_key": "part1_06_passamezzo"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00067",
+        "c_clef_any_staff": false,
+        "item_id": "part1_06_passamezzo__ejgaoue",
+        "measure_id": "ejgaoue",
+        "measure_n": "263",
+        "printed_page": 47,
+        "work_key": "part1_06_passamezzo"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00067",
+        "c_clef_any_staff": false,
+        "item_id": "part1_06_passamezzo__wp0768m",
+        "measure_id": "wp0768m",
+        "measure_n": "264",
+        "printed_page": 47,
+        "work_key": "part1_06_passamezzo"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00067",
+        "c_clef_any_staff": false,
+        "item_id": "part1_06_passamezzo__e1bq5ng7",
+        "measure_id": "e1bq5ng7",
+        "measure_n": "275",
+        "printed_page": 47,
+        "work_key": "part1_06_passamezzo"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00067",
+        "c_clef_any_staff": false,
+        "item_id": "part1_06_passamezzo__w19yg6bk",
+        "measure_id": "w19yg6bk",
+        "measure_n": "276",
+        "printed_page": 47,
+        "work_key": "part1_06_passamezzo"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00068",
+        "c_clef_any_staff": false,
+        "item_id": "part1_06_passamezzo__rvce9kn",
+        "measure_id": "rvce9kn",
+        "measure_n": "293",
+        "printed_page": 48,
+        "work_key": "part1_06_passamezzo"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00068",
+        "c_clef_any_staff": false,
+        "item_id": "part1_06_passamezzo__c1wzto3c",
+        "measure_id": "c1wzto3c",
+        "measure_n": "298",
+        "printed_page": 48,
+        "work_key": "part1_06_passamezzo"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00080",
+        "c_clef_any_staff": false,
+        "item_id": "part1_10_ach_du_feiner_reiter__x1i8vl5m",
+        "measure_id": "x1i8vl5m",
+        "measure_n": "76",
+        "printed_page": 60,
+        "work_key": "part1_10_ach_du_feiner_reiter"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00085",
+        "c_clef_any_staff": false,
+        "item_id": "part1_11_est_ce_mars__f1o1uvxv",
+        "measure_id": "f1o1uvxv",
+        "measure_n": "34",
+        "printed_page": 65,
+        "work_key": "part1_11_est_ce_mars"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00086",
+        "c_clef_any_staff": false,
+        "item_id": "part1_11_est_ce_mars__lnax84l",
+        "measure_id": "lnax84l",
+        "measure_n": "50",
+        "printed_page": 66,
+        "work_key": "part1_11_est_ce_mars"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00087",
+        "c_clef_any_staff": false,
+        "item_id": "part1_11_est_ce_mars__ns0o8rv",
+        "measure_id": "ns0o8rv",
+        "measure_n": "83",
+        "printed_page": 67,
+        "work_key": "part1_11_est_ce_mars"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00095",
+        "c_clef_any_staff": false,
+        "item_id": "part1_13_ich_ruf_zu_dir__z1hicyqt",
+        "measure_id": "z1hicyqt",
+        "measure_n": "86",
+        "printed_page": 75,
+        "work_key": "part1_13_ich_ruf_zu_dir"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00096",
+        "c_clef_any_staff": false,
+        "item_id": "part1_13_ich_ruf_zu_dir__ltw35jo",
+        "measure_id": "ltw35jo",
+        "measure_n": "191",
+        "printed_page": 76,
+        "work_key": "part1_13_ich_ruf_zu_dir"
+      },
+      {
+        "active_clefs": [
+          "C1",
+          "C4"
+        ],
+        "bsb_stem": "bsb00023110_00102",
+        "c_clef_any_staff": true,
+        "item_id": "part1_14_canon_11__uaz32p0",
+        "measure_id": "uaz32p0",
+        "measure_n": "9",
+        "printed_page": 82,
+        "work_key": "part1_14_canon_11"
+      },
+      {
+        "active_clefs": [
+          "C1",
+          "C4"
+        ],
+        "bsb_stem": "bsb00023110_00102",
+        "c_clef_any_staff": true,
+        "item_id": "part1_14_canon_11__i1mjuh15",
+        "measure_id": "i1mjuh15",
+        "measure_n": "10",
+        "printed_page": 82,
+        "work_key": "part1_14_canon_11"
+      },
+      {
+        "active_clefs": [
+          "C1",
+          "C4"
+        ],
+        "bsb_stem": "bsb00023110_00102",
+        "c_clef_any_staff": true,
+        "item_id": "part1_14_canon_11__v4ry5sy",
+        "measure_id": "v4ry5sy",
+        "measure_n": "11",
+        "printed_page": 82,
+        "work_key": "part1_14_canon_11"
+      },
+      {
+        "active_clefs": [
+          "C1",
+          "C4"
+        ],
+        "bsb_stem": "bsb00023110_00102",
+        "c_clef_any_staff": true,
+        "item_id": "part1_14_canon_11__ilmi41a",
+        "measure_id": "ilmi41a",
+        "measure_n": "12",
+        "printed_page": 82,
+        "work_key": "part1_14_canon_11"
+      },
+      {
+        "active_clefs": [
+          "C1",
+          "C4"
+        ],
+        "bsb_stem": "bsb00023110_00102",
+        "c_clef_any_staff": true,
+        "item_id": "part1_14_canon_11__v1mok8pf",
+        "measure_id": "v1mok8pf",
+        "measure_n": "13",
+        "printed_page": 82,
+        "work_key": "part1_14_canon_11"
+      },
+      {
+        "active_clefs": [
+          "C1",
+          "C4"
+        ],
+        "bsb_stem": "bsb00023110_00102",
+        "c_clef_any_staff": true,
+        "item_id": "part1_14_canon_11__j1bbzkw8",
+        "measure_id": "j1bbzkw8",
+        "measure_n": "14",
+        "printed_page": 82,
+        "work_key": "part1_14_canon_11"
+      },
+      {
+        "active_clefs": [
+          "C1",
+          "C4"
+        ],
+        "bsb_stem": "bsb00023110_00102",
+        "c_clef_any_staff": true,
+        "item_id": "part1_14_canon_11__w1i124wa",
+        "measure_id": "w1i124wa",
+        "measure_n": "15",
+        "printed_page": 82,
+        "work_key": "part1_14_canon_11"
+      },
+      {
+        "active_clefs": [
+          "C1",
+          "C4"
+        ],
+        "bsb_stem": "bsb00023110_00102",
+        "c_clef_any_staff": true,
+        "item_id": "part1_14_canon_11__jxx6owt",
+        "measure_id": "jxx6owt",
+        "measure_n": "16",
+        "printed_page": 82,
+        "work_key": "part1_14_canon_11"
+      },
+      {
+        "active_clefs": [
+          "C1",
+          "C4"
+        ],
+        "bsb_stem": "bsb00023110_00102",
+        "c_clef_any_staff": true,
+        "item_id": "part1_14_canon_11__w1j78elc",
+        "measure_id": "w1j78elc",
+        "measure_n": "17",
+        "printed_page": 82,
+        "work_key": "part1_14_canon_11"
+      },
+      {
+        "active_clefs": [
+          "C1",
+          "C4"
+        ],
+        "bsb_stem": "bsb00023110_00103",
+        "c_clef_any_staff": true,
+        "item_id": "part1_14_canon_12__p9x60u9",
+        "measure_id": "p9x60u9",
+        "measure_n": "4",
+        "printed_page": 83,
+        "work_key": "part1_14_canon_12"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00110",
+        "c_clef_any_staff": false,
+        "item_id": "part2_01_fuga_contraria__k1ydq39j",
+        "measure_id": "k1ydq39j",
+        "measure_n": "67",
+        "printed_page": 90,
+        "work_key": "part2_01_fuga_contraria"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00111",
+        "c_clef_any_staff": false,
+        "item_id": "part2_01_fuga_contraria__c1hs2ega",
+        "measure_id": "c1hs2ega",
+        "measure_n": "79",
+        "printed_page": 91,
+        "work_key": "part2_01_fuga_contraria"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00111",
+        "c_clef_any_staff": false,
+        "item_id": "part2_01_fuga_contraria__pr6oq59",
+        "measure_id": "pr6oq59",
+        "measure_n": "80",
+        "printed_page": 91,
+        "work_key": "part2_01_fuga_contraria"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00111",
+        "c_clef_any_staff": false,
+        "item_id": "part2_01_fuga_contraria__i1y5ri4e",
+        "measure_id": "i1y5ri4e",
+        "measure_n": "95",
+        "printed_page": 91,
+        "work_key": "part2_01_fuga_contraria"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00111",
+        "c_clef_any_staff": false,
+        "item_id": "part2_01_fuga_contraria__yn5l9uo",
+        "measure_id": "yn5l9uo",
+        "measure_n": "100",
+        "printed_page": 91,
+        "work_key": "part2_01_fuga_contraria"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00112",
+        "c_clef_any_staff": false,
+        "item_id": "part2_01_fuga_contraria__p9qiwfh",
+        "measure_id": "p9qiwfh",
+        "measure_n": "139",
+        "printed_page": 92,
+        "work_key": "part2_01_fuga_contraria"
+      },
+      {
+        "active_clefs": [
+          "C3",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00117",
+        "c_clef_any_staff": true,
+        "item_id": "part2_02_echo_ad_manuale_duplex__hohev2p",
+        "measure_id": "hohev2p",
+        "measure_n": "79",
+        "printed_page": 97,
+        "work_key": "part2_02_echo_ad_manuale_duplex"
+      },
+      {
+        "active_clefs": [
+          "C3",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00117",
+        "c_clef_any_staff": true,
+        "item_id": "part2_02_echo_ad_manuale_duplex__i73cojn",
+        "measure_id": "i73cojn",
+        "measure_n": "81",
+        "printed_page": 97,
+        "work_key": "part2_02_echo_ad_manuale_duplex"
+      },
+      {
+        "active_clefs": [
+          "C3",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00117",
+        "c_clef_any_staff": true,
+        "item_id": "part2_02_echo_ad_manuale_duplex__p1h3r6em",
+        "measure_id": "p1h3r6em",
+        "measure_n": "83",
+        "printed_page": 97,
+        "work_key": "part2_02_echo_ad_manuale_duplex"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00122",
+        "c_clef_any_staff": false,
+        "item_id": "part2_03_fuga__s1qyhaj2",
+        "measure_id": "s1qyhaj2",
+        "measure_n": "129",
+        "printed_page": 102,
+        "work_key": "part2_03_fuga"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00123",
+        "c_clef_any_staff": false,
+        "item_id": "part2_03_fuga__i1a7ovia",
+        "measure_id": "i1a7ovia",
+        "measure_n": "148",
+        "printed_page": 103,
+        "work_key": "part2_03_fuga"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00124",
+        "c_clef_any_staff": false,
+        "item_id": "part2_04_herzlich_lieb__hf11gnr",
+        "measure_id": "hf11gnr",
+        "measure_n": "8",
+        "printed_page": 104,
+        "work_key": "part2_04_herzlich_lieb"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00124",
+        "c_clef_any_staff": false,
+        "item_id": "part2_04_herzlich_lieb__v1hsy6fi",
+        "measure_id": "v1hsy6fi",
+        "measure_n": "19",
+        "printed_page": 104,
+        "work_key": "part2_04_herzlich_lieb"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00124",
+        "c_clef_any_staff": false,
+        "item_id": "part2_04_herzlich_lieb__ih2m19s",
+        "measure_id": "ih2m19s",
+        "measure_n": "25",
+        "printed_page": 104,
+        "work_key": "part2_04_herzlich_lieb"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00125",
+        "c_clef_any_staff": false,
+        "item_id": "part2_04_herzlich_lieb__emh7y03",
+        "measure_id": "emh7y03",
+        "measure_n": "43",
+        "printed_page": 105,
+        "work_key": "part2_04_herzlich_lieb"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00131",
+        "c_clef_any_staff": false,
+        "item_id": "part2_05_christ_lag_in_todesbanden__ijpb9za",
+        "measure_id": "ijpb9za",
+        "measure_n": "155",
+        "printed_page": 111,
+        "work_key": "part2_05_christ_lag_in_todesbanden"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00158",
+        "c_clef_any_staff": false,
+        "item_id": "part2_10_allemande_soll_es_sein__njudhxo",
+        "measure_id": "njudhxo",
+        "measure_n": "129",
+        "printed_page": 138,
+        "work_key": "part2_10_allemande_soll_es_sein"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00158",
+        "c_clef_any_staff": false,
+        "item_id": "part2_10_allemande_soll_es_sein__k1gpvm45",
+        "measure_id": "k1gpvm45",
+        "measure_n": "139",
+        "printed_page": 138,
+        "work_key": "part2_10_allemande_soll_es_sein"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00158",
+        "c_clef_any_staff": false,
+        "item_id": "part2_10_allemande_soll_es_sein__a1u0pe1s",
+        "measure_id": "a1u0pe1s",
+        "measure_n": "142",
+        "printed_page": 138,
+        "work_key": "part2_10_allemande_soll_es_sein"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00158",
+        "c_clef_any_staff": false,
+        "item_id": "part2_10_allemande_soll_es_sein__pr65i5b",
+        "measure_id": "pr65i5b",
+        "measure_n": "143",
+        "printed_page": 138,
+        "work_key": "part2_10_allemande_soll_es_sein"
+      },
+      {
+        "active_clefs": [
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00162",
+        "c_clef_any_staff": false,
+        "item_id": "part2_11_allemande_also_gehts__w9aijz0",
+        "measure_id": "w9aijz0",
+        "measure_n": "12",
+        "printed_page": 142,
+        "work_key": "part2_11_allemande_also_gehts"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00162",
+        "c_clef_any_staff": false,
+        "item_id": "part2_11_allemande_also_gehts__l1npqklq",
+        "measure_id": "l1npqklq",
+        "measure_n": "13",
+        "printed_page": 142,
+        "work_key": "part2_11_allemande_also_gehts"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00162",
+        "c_clef_any_staff": false,
+        "item_id": "part2_11_allemande_also_gehts__bzc7s85",
+        "measure_id": "bzc7s85",
+        "measure_n": "34",
+        "printed_page": 142,
+        "work_key": "part2_11_allemande_also_gehts"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00162",
+        "c_clef_any_staff": false,
+        "item_id": "part2_11_allemande_also_gehts__a1ff8aof",
+        "measure_id": "a1ff8aof",
+        "measure_n": "38",
+        "printed_page": 142,
+        "work_key": "part2_11_allemande_also_gehts"
+      },
+      {
+        "active_clefs": [
+          "C3",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00163",
+        "c_clef_any_staff": true,
+        "item_id": "part2_11_allemande_also_gehts__aj8xt4d",
+        "measure_id": "aj8xt4d",
+        "measure_n": "73",
+        "printed_page": 143,
+        "work_key": "part2_11_allemande_also_gehts"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00163",
+        "c_clef_any_staff": true,
+        "item_id": "part2_11_allemande_also_gehts__rg2twkr",
+        "measure_id": "rg2twkr",
+        "measure_n": "76",
+        "printed_page": 143,
+        "work_key": "part2_11_allemande_also_gehts"
+      },
+      {
+        "active_clefs": [
+          "C3",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00165",
+        "c_clef_any_staff": true,
+        "item_id": "part2_11_allemande_also_gehts__s1ers1ku",
+        "measure_id": "s1ers1ku",
+        "measure_n": "117",
+        "printed_page": 145,
+        "work_key": "part2_11_allemande_also_gehts"
+      },
+      {
+        "active_clefs": [
+          "C3",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00179",
+        "c_clef_any_staff": true,
+        "item_id": "part3_01_kyrie_dominicale__e1ymatjl",
+        "measure_id": "e1ymatjl",
+        "measure_n": "93",
+        "printed_page": 159,
+        "work_key": "part3_01_kyrie_dominicale"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00182",
+        "c_clef_any_staff": false,
+        "item_id": "part3_02_magnificat_1_toni__ifyu04b",
+        "measure_id": "ifyu04b",
+        "measure_n": "9",
+        "printed_page": 162,
+        "work_key": "part3_02_magnificat_1_toni"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00187",
+        "c_clef_any_staff": false,
+        "item_id": "part3_03_magnificat_2_toni__rckmnnj",
+        "measure_id": "rckmnnj",
+        "measure_n": "82",
+        "printed_page": 167,
+        "work_key": "part3_03_magnificat_2_toni"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00187",
+        "c_clef_any_staff": false,
+        "item_id": "part3_03_magnificat_2_toni__y1r590fn",
+        "measure_id": "y1r590fn",
+        "measure_n": "83",
+        "printed_page": 167,
+        "work_key": "part3_03_magnificat_2_toni"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00190",
+        "c_clef_any_staff": false,
+        "item_id": "part3_04_magnificat_3_toni__c16wx8s5",
+        "measure_id": "c16wx8s5",
+        "measure_n": "79",
+        "printed_page": 170,
+        "work_key": "part3_04_magnificat_3_toni"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00194",
+        "c_clef_any_staff": false,
+        "item_id": "part3_05_magnificat_4_toni__l1k1xwr",
+        "measure_id": "l1k1xwr",
+        "measure_n": "85",
+        "printed_page": 174,
+        "work_key": "part3_05_magnificat_4_toni"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00198",
+        "c_clef_any_staff": false,
+        "item_id": "part3_07_magnificat_6_toni__s1m9wnub",
+        "measure_id": "s1m9wnub",
+        "measure_n": "35",
+        "printed_page": 178,
+        "work_key": "part3_07_magnificat_6_toni"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00201",
+        "c_clef_any_staff": false,
+        "item_id": "part3_08_magnificat_7_toni__j1rbsfv3",
+        "measure_id": "j1rbsfv3",
+        "measure_n": "7",
+        "printed_page": 181,
+        "work_key": "part3_08_magnificat_7_toni"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00206",
+        "c_clef_any_staff": false,
+        "item_id": "part3_09_magnificat_8_toni__pxbitbd",
+        "measure_id": "pxbitbd",
+        "measure_n": "74",
+        "printed_page": 186,
+        "work_key": "part3_09_magnificat_8_toni"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00216",
+        "c_clef_any_staff": false,
+        "item_id": "part3_12_a_solis_ortus_cardine__mjqfxbr",
+        "measure_id": "mjqfxbr",
+        "measure_n": "93",
+        "printed_page": 196,
+        "work_key": "part3_12_a_solis_ortus_cardine"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00216",
+        "c_clef_any_staff": false,
+        "item_id": "part3_12_a_solis_ortus_cardine__srbvtvo",
+        "measure_id": "srbvtvo",
+        "measure_n": "106",
+        "printed_page": 196,
+        "work_key": "part3_12_a_solis_ortus_cardine"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00234",
+        "c_clef_any_staff": false,
+        "item_id": "part3_16_o_lux_beata_trinitas__w2a7674",
+        "measure_id": "w2a7674",
+        "measure_n": "174",
+        "printed_page": 214,
+        "work_key": "part3_16_o_lux_beata_trinitas"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00234",
+        "c_clef_any_staff": false,
+        "item_id": "part3_16_o_lux_beata_trinitas__x1d4empr",
+        "measure_id": "x1d4empr",
+        "measure_n": "175",
+        "printed_page": 214,
+        "work_key": "part3_16_o_lux_beata_trinitas"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00239",
+        "c_clef_any_staff": false,
+        "item_id": "part3_18_jesus_christus_unser_heiland__m_placeholder_bsb00023110_00239_zone_a9b5dd2576a04a7e94",
+        "measure_id": "m_placeholder_bsb00023110_00239_zone_a9b5dd2576a04a7e94",
+        "measure_n": "118",
+        "printed_page": 219,
+        "work_key": "part3_18_jesus_christus_unser_heiland"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00240",
+        "c_clef_any_staff": false,
+        "item_id": "part3_18_jesus_christus_unser_heiland__n140c836",
+        "measure_id": "n140c836",
+        "measure_n": "147",
+        "printed_page": 220,
+        "work_key": "part3_18_jesus_christus_unser_heiland"
+      },
+      {
+        "active_clefs": [
+          "F4",
+          "G2"
+        ],
+        "bsb_stem": "bsb00023110_00241",
+        "c_clef_any_staff": false,
+        "item_id": "part3_18_jesus_christus_unser_heiland__p16o66v",
+        "measure_id": "p16o66v",
+        "measure_n": "201",
+        "printed_page": 221,
+        "work_key": "part3_18_jesus_christus_unser_heiland"
+      }
+    ],
+    "expected_control_bars": 158,
+    "expected_error_bars": 79,
+    "expected_pages": 47,
+    "expected_total_bars": 237,
+    "expected_works": 28,
+    "non_opus79_priority_item_ids": [
+      "part1_06_passamezzo__b1yaojbb",
+      "part1_14_canon_09__c139fb98",
+      "part2_11_allemande_also_gehts__wcs1gfb"
+    ],
+    "uncorrected_git_rev": "41cea34"
+  },
+  "pilot_policy": {
+    "note": "Run 1 page per arm first to measure token cost before launching full arms.",
+    "one_page_first": true
+  },
+  "planted_400": {
+    "min_c_clef_bars": 100,
+    "missing_or_extra_split": {
+      "extra_note": 25,
+      "missing_note": 25
+    },
+    "one_change_per_bar": true,
+    "quotas": {
+      "accidental": 50,
+      "duration": 50,
+      "missing_or_extra_note": 50,
+      "pitch_step": 200,
+      "tie": 50
+    },
+    "seed": 20261226,
+    "source_set": "clean_991",
+    "total_bars": 400
+  },
+  "power_limits": {
+    "clean_991_separation": "991 bars cannot separate 1.0% vs 0.5% error rates.",
+    "h2_power": "H2 borderline power is approximately 67-90%.",
+    "h3_discordant_limit": "A net difference of 10 bars is significant only if there are <= 20 discordant bars.",
+    "spot_check_upper_bound": "0/120 spot-check Clopper-Pearson upper 95% bound is <= 2.5%."
+  },
+  "protocol_id": "ddt_vol1_h1_h5_v1",
+  "registered_before_first_run": true,
+  "schema_version": 1
+}

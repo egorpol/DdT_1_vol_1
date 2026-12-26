@@ -12,7 +12,7 @@ import json
 import re
 from fractions import Fraction
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from ai_editorial_loop.dsl import DSLSyntaxError, compile_layer_dsl, compile_measure_dsl
 from ai_editorial_loop.op_registry import (
@@ -22,7 +22,7 @@ from ai_editorial_loop.op_registry import (
     render_ops_prompt_reference,
     validate_ops,
 )
-from edition_pipeline.fingerprints import sha256_json
+from edition_pipeline.fingerprints import sha256_file, sha256_json
 from edition_pipeline.receipts import (
     REPO_ROOT,
     ReceiptVerificationError,
@@ -206,6 +206,41 @@ def load_stage3_findings(
         else:
             raise ValueError(f"Unsupported Stage 3 findings JSON shape in {path}")
     return slices
+
+
+def infer_stage3b_mode(
+    stage3_dir: Path,
+    findings_paths: list[Path] | None = None,
+    explicit_mode: str | None = None,
+    root: Path = REPO_ROOT,
+) -> str:
+    """Resolve Stage 3b mode from the caller, findings documents, or a verified Stage 3a receipt."""
+    if explicit_mode in {"anchored", "blind_comparison"}:
+        return explicit_mode
+    if explicit_mode == "blind":
+        return "blind_comparison"
+    for path in findings_paths or []:
+        if not path.is_file():
+            continue
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(raw, dict):
+            mode = raw.get("mode")
+            if mode in {"blind_comparison", "blind"}:
+                return "blind_comparison"
+            if mode == "anchored":
+                return "anchored"
+    receipt_path = Path(stage3_dir) / "stage3a_audit_receipt.json"
+    if receipt_path.is_file():
+        try:
+            receipt = verify_stage3a_receipt(receipt_path, root=root)
+        except ReceiptVerificationError:
+            receipt = None
+        if isinstance(receipt, dict) and receipt.get("mode") == "blind":
+            return "blind_comparison"
+    return "anchored"
 
 
 def select_stage3_findings_json(
@@ -603,6 +638,9 @@ def build_adjudication_batches(
                         if next_edge:
                             edges.append(next_edge)
                     if edges:
+                        if blind:
+                            for edge_rec in edges:
+                                edge_rec.pop("verovio_measure_png", None)
                         item["adjacent_page_edge"] = edges if len(edges) > 1 or (is_first and is_last) else edges[0]
 
     batches: list[dict[str, Any]] = []
@@ -907,15 +945,17 @@ def _adjacent_page_edge(
             "notes": [],
         }
         crop = rec.get("facs_measure_png")
+        vrv_crop = rec.get("verovio_measure_png")
     else:
         rec = None
         if ordered:
             rec = ordered[-1] if edge == "last" else ordered[0]
         crop = rec.get("facs_measure_png") if rec else None
+        vrv_crop = rec.get("verovio_measure_png") if rec else None
     if payload is None:
         return None
     page = _stem_page_number(adj)
-    return {
+    payload_out = {
         "adjacent_stem": adj,
         "bsb_page": page,
         "relation": direction,
@@ -924,6 +964,9 @@ def _adjacent_page_edge(
         "edge_notes": payload.get("notes") or [],
         "facs_measure_png": crop,
     }
+    if vrv_crop:
+        payload_out["verovio_measure_png"] = vrv_crop
+    return payload_out
 
 
 def _cross_page_record(op: dict[str, Any]) -> dict[str, Any]:
@@ -1191,14 +1234,21 @@ def aggregate_adjudications(
     prompt_sha256: str | None = None,
     audited_stems: list[str] | set[str] | None = None,
     work_pages: list[int] | None = None,
+    telemetry_path: Path | None = None,
+    finalize_telemetry: Callable[[float], Path] | None = None,
+    mode: str | None = None,
+    expected_findings_hashes: dict[str, str] | None = None,
+    expected_image_hashes: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Persist full adjudications + ready-to-apply patch plan and return a compact coordinator summary."""
+    import time as _time
+    agg_t0 = _time.monotonic()
     receipt_path = stage3_dir / "stage3b_adjudication_receipt.json"
     receipt_path.unlink(missing_ok=True)
     meta_lookup: dict[tuple[str, str], dict[str, Any]] = {}
     requested: list[tuple[str, str]] = []
     scoped_stems: set[str] = set()
-    blind_mode = False
+    blind_mode = mode == "blind_comparison"
     for b in batches:
         scoped_stems.add(str(b["stem"]))
         if b.get("mode") == "blind_comparison":
@@ -1658,6 +1708,34 @@ def aggregate_adjudications(
     }
     if cross_page_ties:
         receipt_artifacts["cross_page_ties"] = cross_page_ties_path
+    elapsed = _time.monotonic() - agg_t0
+    if finalize_telemetry is not None:
+        finalized = finalize_telemetry(elapsed)
+        if finalized is not None:
+            telemetry_path = Path(finalized)
+    if expected_findings_hashes:
+        for raw_path, digest in expected_findings_hashes.items():
+            path = Path(raw_path)
+            if not path.is_file():
+                path = Path(root) / raw_path
+            if sha256_file(path) != digest:
+                raise RuntimeError("Stage 3a findings changed during adjudication")
+    elif findings_paths:
+        # Caller may pass live hashes via expected_findings_hashes; otherwise leave verification to the workflow.
+        pass
+    if expected_image_hashes:
+        for raw_path, digest in expected_image_hashes.items():
+            path = Path(raw_path)
+            if not path.is_file():
+                path = Path(root) / raw_path
+            if isinstance(digest, dict):
+                if path.is_file():
+                    raise RuntimeError(f"Stage 3b image hashes changed during adjudication for {raw_path}")
+                continue
+            if (not path.is_file()) or sha256_file(path) != digest:
+                raise RuntimeError(f"Stage 3b image hashes changed during adjudication for {raw_path}")
+    if telemetry_path is not None:
+        receipt_artifacts["telemetry"] = Path(telemetry_path)
     receipt = build_stage3b_receipt(
         root=root,
         artifacts=receipt_artifacts,
@@ -1666,6 +1744,24 @@ def aggregate_adjudications(
                  "ops_sha256": sha256_json(ops_by_unit),
                  "cross_page_ties_sha256": sha256_json(cross_page_ties)},
     )
+    if expected_findings_hashes:
+        artifacts = receipt.get("artifacts") or {}
+        recorded = {}
+        for key, art in artifacts.items():
+            if str(key).startswith("findings_") and isinstance(art, dict) and art.get("sha256"):
+                recorded[str(art.get("path") or "")] = art.get("sha256")
+                recorded[Path(str(art.get("path") or "")).name] = art.get("sha256")
+        for raw_path, digest in expected_findings_hashes.items():
+            path = Path(raw_path)
+            got = recorded.get(str(path)) or recorded.get(path.name)
+            if got is None:
+                # receipts store repo-normalized paths
+                for rec_path, rec_digest in recorded.items():
+                    if rec_path.endswith(path.name) and rec_digest == digest:
+                        got = rec_digest
+                        break
+            if got != digest:
+                raise RuntimeError(f"Stage 3b receipt findings hash mismatch for {path.name}")
     write_receipt(receipt_path, receipt)
 
     return {
