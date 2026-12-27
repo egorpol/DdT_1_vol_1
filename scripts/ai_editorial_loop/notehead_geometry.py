@@ -35,7 +35,8 @@ import math
 import os
 import re
 import xml.etree.ElementTree as ET
-from collections import OrderedDict
+from collections import OrderedDict, defaultdict
+from collections.abc import Collection, Iterator
 from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
@@ -45,6 +46,8 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, maximum_filter, median_filter
 from scipy.signal import fftconvolve, find_peaks
+
+from edition_pipeline.edition_config import EditionConfig, edition_root_for, load_edition_config
 
 from .dsl import MEI, XML_ID
 
@@ -2625,6 +2628,136 @@ def learn_templates(
 # Staff ruler crop rendering helper (for human verification & Workbench)
 # ---------------------------------------------------------------------------
 
+def _iter_ruler_clef_plans(
+    root: ET.Element,
+) -> Iterator[tuple[str, dict[int, tuple[str, int]], list[int], dict[str, str]]]:
+    """Track entering and exiting clefs once per measure, including sibling layers."""
+    clef_nodes = {el.get(XML_ID): el for el in root.iter(f"{MEI}clef") if el.get(XML_ID)}
+    resolved: dict[str, tuple[str, int, int] | None] = {}
+
+    def resolve(el: ET.Element) -> tuple[str, int, int] | None:
+        seen = set()
+        while True:
+            clef = _parse_clef_attrs(el)
+            ref = (el.get("sameas") or "").removeprefix("#")
+            if clef is not None or ref not in clef_nodes or ref in seen:
+                break
+            if ref in resolved:
+                clef = resolved[ref]
+                break
+            seen.add(ref)
+            el = clef_nodes[ref]
+        resolved.update(dict.fromkeys(seen, clef))
+        return clef
+
+    active: dict[int, tuple[str, int]] = {}
+
+    def apply_scoredef(scoredef: ET.Element) -> None:
+        for staffdef in scoredef.iter(f"{MEI}staffDef"):
+            n = staffdef.get("n", "")
+            if not n.isdigit():
+                continue
+            node = staffdef.find(f"{MEI}clef")
+            clef = (resolve(node) if node is not None else None) or _parse_clef_attrs(staffdef, prefix="clef.")
+            if clef is not None:
+                active[int(n)] = clef[:2]
+
+    def visit(parent: ET.Element) -> Iterator[ET.Element]:
+        for child in parent:
+            if child.tag == f"{MEI}scoreDef":
+                apply_scoredef(child)
+            elif child.tag in (f"{MEI}section", f"{MEI}ending"):
+                yield from visit(child)
+            elif child.tag == f"{MEI}measure":
+                yield child
+
+    score = root if root.tag == f"{MEI}score" else root.find(f".//{MEI}score")
+    parent = score if score is not None else root
+    for measure in visit(parent):
+        entering = {str(n): f"{shape}{line}" for n, (shape, line) in active.items()}
+        labels = dict(active)
+        mixed = []
+        notes: dict[int, list[Fraction]] = defaultdict(list)
+        changes: dict[int, list[tuple[Fraction, tuple[str, int], ET.Element]]] = defaultdict(list)
+        staffs = set()
+
+        def walk_layer(container: ET.Element, staff: int, t: Fraction, ratio: Fraction) -> Fraction:
+            for event in container:
+                if not isinstance(event.tag, str):
+                    continue
+                tag = _local(event.tag)
+                if tag == "clef":
+                    clef = resolve(event)
+                    if clef is not None:
+                        changes[staff].append((t, clef[:2], event))
+                elif tag == "tuplet":
+                    raw_num = str(event.get("num") or "").strip()
+                    raw_numbase = str(event.get("numbase") or "").strip()
+                    num = int(raw_num) if raw_num.isdigit() and int(raw_num) > 0 else 3
+                    numbase = int(raw_numbase) if raw_numbase.isdigit() and int(raw_numbase) > 0 else 2
+                    t = walk_layer(event, staff, t, ratio * Fraction(numbase, num))
+                elif tag in {"beam", "bTrem", "fTrem", "ligature"}:
+                    t = walk_layer(event, staff, t, ratio)
+                elif tag in {"note", "chord", "rest", "space", "mRest", "mSpace"}:
+                    if tag in {"note", "chord"}:
+                        sounding = event.findall(f"{MEI}note") if tag == "chord" else []
+                        for note in sounding or [event]:
+                            visual_staff = note.get("staff") or event.get("staff") or str(staff)
+                            notes[int(visual_staff) if visual_staff.isdigit() else staff].append(t)
+                    dt = _event_duration_quarters(event, ratio)
+                    if not dt and tag == "chord":
+                        first_note = event.find(f"{MEI}note")
+                        if first_note is not None:
+                            dt = _event_duration_quarters(first_note, ratio)
+                    if event.get("grace") is None:
+                        t += dt or ratio
+            return t
+
+        for staff in measure.findall(f"{MEI}staff"):
+            n = staff.get("n", "")
+            if not n.isdigit():
+                continue
+            staff_n = int(n)
+            staffs.add(staff_n)
+            layers = staff.findall(f"{MEI}layer")
+            for layer in layers or [staff]:
+                walk_layer(layer, staff_n, Fraction(), Fraction(1))
+
+        for n in sorted(staffs | notes.keys()):
+            labels.setdefault(n, ("G", 2) if n == 1 else ("F", 4))
+            local_clefs = {node.get(XML_ID) for _, _, node in changes[n] if node.get(XML_ID)}
+            events = [(t, clef) for t, clef, node in changes[n]
+                      if (node.get("sameas") or "").removeprefix("#") not in local_clefs]
+            if not events:
+                continue
+            # Keep document order for simultaneous clefs and carry the last clef
+            # forward even when it follows the last sounding event in this bar.
+            active[n] = max(reversed(events), key=lambda event: event[0])[1]
+            if notes[n]:
+                first, last = min(notes[n]), max(notes[n])
+                if any(first < t <= last for t, _ in events):
+                    mixed.append(n)
+                leading = [event for event in events if event[0] <= first]
+                if leading:
+                    labels[n] = max(reversed(leading), key=lambda event: event[0])[1]
+        yield measure.get(XML_ID, ""), labels, mixed, entering
+
+
+def plan_page_ruler_clefs(mei: Path | str | ET.Element) -> dict[str, tuple[dict[int, tuple[str, int]], list[int]]]:
+    """Return display clefs and pitchless staff numbers by measure ID."""
+    return {mid: (labels, mixed) for mid, labels, mixed, _ in _iter_ruler_clef_plans(_load_mei_root(mei)) if mid}
+
+
+def plan_measure_ruler_clefs(
+    mei: Path | str | ET.Element, measure_id: str,
+) -> tuple[dict[int, tuple[str, int]], list[int], dict[str, str]]:
+    """Return display clefs, mixed staves, and entering clef tokens for one bar."""
+    for mid, labels, mixed, entering in _iter_ruler_clef_plans(_load_mei_root(mei)):
+        if mid == measure_id:
+            return labels, mixed, entering
+    raise ValueError(f"Measure {measure_id!r} not found in MEI")
+
+
 def render_staff_ruler_overlay(
     scan: Path | str | Image.Image,
     page: PageGeometry,
@@ -2632,6 +2765,8 @@ def render_staff_ruler_overlay(
     *,
     clefs_by_staff: dict[int, tuple[str, int]] | None = None,
     measure_score: MeasureScore | None = None,
+    pitchless_staves: Collection[int] | None = None,
+    neutral: bool = False,
     scale: float = 2.0,
     pad_x: int = 36,
     pad_y: int = 56,
@@ -2644,7 +2779,7 @@ def render_staff_ruler_overlay(
         raise ValueError(f"Measure {measure_id!r} not found in PageGeometry")
 
     if isinstance(scan, Image.Image):
-        im = scan.convert("RGB")
+        im = scan if scan.mode == "RGB" else scan.convert("RGB")
     else:
         with Image.open(scan) as src:
             im = src.convert("RGB")
@@ -2659,23 +2794,23 @@ def render_staff_ruler_overlay(
         crop = crop.resize((int(round(crop.width * scale)), int(round(crop.height * scale))), Image.Resampling.BICUBIC)
 
     draw = ImageDraw.Draw(crop, "RGBA")
-    # Draw warped 5 staff lines + ledger lines (-2, 10) for each staff
+    # Draw the five measured staff lines, with optional pitch labels.
     xm_rel = 0.5 * ((zone["ulx"] - sys_geom.crop_ulx) + (zone["lrx"] - sys_geom.crop_ulx))
     for st in sys_geom.staves:
         clef_shape, clef_line = (clefs_by_staff or {}).get(st.staff_n, ("G", 2) if st.staff_n == 1 else ("F", 4))
         for k in range(5):
             pts = []
-            for x_abs in range(ulx, lrx, 16):
+            for x_abs in (*range(ulx, lrx - 1, 16), lrx - 1):
                 xr = int(np.clip(x_abs - sys_geom.crop_ulx, 0, sys_geom.bw.shape[1] - 1))
                 y_abs = sys_geom.crop_uly + float(st.y_top[xr] + k * st.spacing[xr])
                 pts.append(((x_abs - ulx) * scale, (y_abs - uly) * scale))
             if len(pts) >= 2:
                 draw.line(pts, fill=(37, 99, 235, 110), width=max(1, int(round(scale * 0.75))))
-            # Label line pitch at left margin
-            pos = 8 - 2 * k
-            lbl = staff_pos_to_pitch_label(pos, clef_shape, clef_line)
-            y_lbl = (sys_geom.crop_uly + st.pos_to_y(float(pos), xm_rel) - uly) * scale
-            draw.text((4, y_lbl - 6), lbl, fill=(37, 99, 235, 220))
+            if not neutral and st.staff_n not in (pitchless_staves or ()):
+                pos = 8 - 2 * k
+                lbl = staff_pos_to_pitch_label(pos, clef_shape, clef_line)
+                y_lbl = (sys_geom.crop_uly + st.pos_to_y(float(pos), xm_rel) - uly) * scale
+                draw.text((4, y_lbl - 6), lbl, fill=(37, 99, 235, 220))
 
         # Highlight flagged notes if MeasureScore provided
         if measure_score is not None:
@@ -2699,6 +2834,61 @@ def render_staff_ruler_overlay(
     return crop
 
 
+def render_page_staff_ruler_crops(
+    img_path: Path,
+    mei_path: Path,
+    zone_systems: list[list[dict[str, Any]]],
+    out_dir: Path,
+    *,
+    prefix: str = "ruler",
+    scale: float = 2.0,
+    pad_x: int = 36,
+    pad_y: int = 56,
+    neutral: bool = False,
+) -> dict[str, Any]:
+    """Render Stage 0 ruler crops, skipping bars without usable scan geometry."""
+    zones = {z["measure_id"]: z for system in zone_systems for z in system if z.get("measure_id")}
+    pngs: dict[str, str] = {}
+    mixed: dict[str, list[int]] = {}
+    errors: dict[str, str] = {}
+    result = {
+        "measure_pngs": pngs, "mixed_clef_measures": mixed,
+        "scale": scale, "pad_x": pad_x, "pad_y": pad_y, "neutral": neutral,
+        "source": "stage0_mei",
+    }
+    try:
+        plans = plan_page_ruler_clefs(mei_path)
+        mixed.update({mid: plans[mid][1] for mid in zones if mid in plans and plans[mid][1]})
+        with Image.open(img_path) as source:
+            scan = source.convert("RGB")
+        page = load_page(scan, zone_systems)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        for index, (mid, zone) in enumerate(zones.items(), start=1):
+            system, _ = page.system_for_measure(mid)
+            if mid not in plans or system is None or not system.staves:
+                continue
+            x0, x1 = max(0, zone["ulx"] - system.crop_ulx), min(system.bw.shape[1], zone["lrx"] - system.crop_ulx)
+            y0, y1 = max(0, zone["uly"] - system.crop_uly), min(system.bw.shape[0], zone["lry"] - system.crop_uly)
+            if x1 <= x0 or y1 <= y0 or not system.bw[y0:y1, x0:x1].any():
+                continue
+            clefs, pitchless = plans[mid]
+            try:
+                crop = render_staff_ruler_overlay(
+                    scan, page, mid, clefs_by_staff=clefs, pitchless_staves=pitchless,
+                    scale=scale, pad_x=pad_x, pad_y=pad_y, neutral=neutral,
+                )
+                destination = out_dir / f"{prefix}_{index:03d}.png"
+                crop.save(destination)
+                pngs[mid] = str(destination.absolute())
+            except Exception as exc:
+                errors[mid] = str(exc)
+    except Exception as exc:
+        result["error"] = str(exc)
+    if errors:
+        result["measure_errors"] = errors
+    return {**result, "rendered_count": len(pngs), "fallback_measure_ids": [mid for mid in zones if mid not in pngs]}
+
+
 # ---------------------------------------------------------------------------
 # Pipeline & Workbench integration helpers
 # ---------------------------------------------------------------------------
@@ -2709,6 +2899,7 @@ def resolve_scan_for_mei(
     surface_index: int = 1,
     explicit_scan: Path | None = None,
     corpus_root: Path | None = None,
+    edition_config: EditionConfig | None = None,
 ) -> Path | None:
     """Resolve the local BSB scan JPEG for an MEI surface if available on disk."""
     if explicit_scan is not None and Path(explicit_scan).is_file():
@@ -2719,12 +2910,16 @@ def resolve_scan_for_mei(
     surf = surfaces[surface_index - 1]
     g = surf.find(f"{MEI}graphic")
     target = g.get("target", "") if g is not None else ""
-    m = re.search(r"(bsb\d+_\d{5})", target)
-    if not m:
-        return None
-    stem = m.group(1)
     repo_root = corpus_root or Path(__file__).resolve().parents[2]
-    cand = repo_root / "01_scheidt_tabulatura_nova_bsb00023110" / "img" / f"{stem}.jpg"
+    cfg = edition_config or load_edition_config(repo_root)
+    number = cfg.parse_page_number(target)
+    if number is None:
+        number = cfg.parse_page_number(surf.get(XML_ID, ""))
+    if number is None:
+        number = cfg.parse_page_number(surf.get("corresp", ""))
+    if number is None:
+        return None
+    cand = cfg.img_path(repo_root, cfg.page_stem(number))
     return cand if cand.is_file() else None
 
 
@@ -2740,6 +2935,8 @@ def load_page_for_mei(
 ) -> PageGeometry | None:
     """Load ``PageGeometry`` for one page/surface of an MEI file, or return ``None`` if scan is unavailable."""
     root = _load_mei_root(mei)
+    if corpus_root is None and (isinstance(mei, Path) or isinstance(mei, str) and not mei.lstrip().startswith("<")):
+        corpus_root = edition_root_for(Path(mei))
     scan = resolve_scan_for_mei(root, surface_index=surface_index, explicit_scan=scan_path, corpus_root=corpus_root)
     if scan is None:
         return None

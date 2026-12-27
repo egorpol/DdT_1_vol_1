@@ -228,7 +228,7 @@ def test_stage0_cli_override_bypasses_review_after_validation(tmp_path):
     out = tmp_path / "stage0"
     args = ["--pages", "74", "--out", str(out), "--skip-renders", "--skip-gate"]
     manifest = out / "stage0_manifest.json"
-    assert stage0_prepass.main(args) == 0
+    assert stage0_prepass.main([*args, "--no-default-alignment-overrides"]) == 0
     before = json.loads(manifest.read_text())["pages"][0]
     assert before["alignment_status"] == "needs_review"
     assert before["stage2_ready"] is False
@@ -246,18 +246,23 @@ def test_stage0_cli_override_bypasses_review_after_validation(tmp_path):
             specs.append(("dropped", None))
     override_path = tmp_path / "override.json"
     override_path.write_text(json.dumps({stem: _override(systems, specs)}))
-    assert stage0_prepass.main([*args, "--alignment-override", str(override_path)]) == 0
+    assert stage0_prepass.main([*args, "--no-default-alignment-overrides", "--alignment-override", str(override_path)]) == 0
     after = json.loads(manifest.read_text())["pages"][0]
     assert after["alignment_status"] == "aligned_override"
     assert after["stage2_ready"] is True
     assert after["measure_count"] == 26
     assert after["placeholder_count"] == 3
 
+    assert stage0_prepass.main(args) == 0
+    tracked = json.loads(manifest.read_text())["pages"][0]
+    assert tracked["alignment_status"] == "aligned_override"
+    assert tracked["stage2_ready"] is True
+
 
 def test_needs_review_strips_untrusted_raw_measure_facs(tmp_path):
     """Opus review guard: needs_review pages from prefix-zipped facs_zones must not leak stale @facs."""
     manifest = stage0_prepass.run_stage0_on_pages(
-        [84], out_dir=tmp_path / "stage0_84", render_crops=False, run_gate=False,
+        [84], out_dir=tmp_path / "stage0_84", render_crops=False, run_gate=False, alignment_overrides={},
     )
     p84 = manifest["pages"][0]
     assert p84["alignment_status"] == "needs_review"

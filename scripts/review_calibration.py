@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
 
+from edition_pipeline.edition_config import load_edition_config
 from edition_pipeline.fingerprints import sha256_file, sha256_json
 from edition_pipeline.receipts import atomic_write_json
 from edition_pipeline.review_status import (
@@ -34,15 +35,16 @@ MEI = f"{{{MEI_NS}}}"
 XML_ID = "{http://www.w3.org/XML/1998/namespace}id"
 ERROR_TYPES = ("pitch_step", "accidental", "duration", "tie", "missing_note")
 PITCHES = ("c", "d", "e", "f", "g", "a", "b")
+_DEFAULT_PATHS = load_edition_config(ROOT).paths
 FORBIDDEN_OUT_PARTS = (
-    "01_scheidt_tabulatura_nova_final",
+    _DEFAULT_PATHS.final_dir,
     "validation/provenance",
     "validation/remediation",
 )
 TRACKED_MANIFESTS = {
-    "validation/editorial-works.json",
-    "validation/works.json",
-    "validation/profile.json",
+    _DEFAULT_PATHS.editorial_works,
+    _DEFAULT_PATHS.works_manifest,
+    _DEFAULT_PATHS.profile,
     "validation/review_status.json",
 }
 SPOILER_STRINGS = ("calibration_key", "planted", "error_type")
@@ -101,11 +103,12 @@ def _refuse_out_dir(out_dir: Path, root: Path) -> None:
         if any(out_dir.iterdir()):
             raise SystemExit(f"Calibration --out-dir must not already exist or must be empty: {out_dir}")
     resolved = out_dir.resolve()
-    for part in FORBIDDEN_OUT_PARTS:
+    paths = load_edition_config(root_resolved).paths
+    for part in (*FORBIDDEN_OUT_PARTS, paths.final_dir):
         forbidden = (root_resolved / part).resolve()
         if resolved == forbidden or forbidden in resolved.parents or resolved == root_resolved:
             raise SystemExit(f"Refusing calibration --out-dir inside protected path: {resolved}")
-    for manifest in TRACKED_MANIFESTS:
+    for manifest in TRACKED_MANIFESTS | {paths.editorial_works, paths.works_manifest, paths.profile}:
         if resolved == (root_resolved / manifest).resolve():
             raise SystemExit(f"Refusing to overwrite tracked manifest {manifest}")
 
@@ -838,6 +841,7 @@ def _render_blind_workbenches(out_dir: Path, run_id: str, mutated: dict[str, Pat
     workbench.mkdir(parents=True, exist_ok=True)
     prefix = f"{CALIBRATION_STORAGE_PREFIX_BASE}{run_id}:"
     api_path = f"/api/calibration-state?run={run_id}"
+    cfg = load_edition_config(root)
     pages_meta = []
     for work_key, mei_path in mutated.items():
         render_dir = out_dir / "renders" / work_key
@@ -848,15 +852,15 @@ def _render_blind_workbenches(out_dir: Path, run_id: str, mutated: dict[str, Pat
         for page_idx, surf in enumerate(surfaces, start=1):
             graphic = surf.find(f"{MEI}graphic")
             target = graphic.get("target", "") if graphic is not None else ""
-            match = re.search(r"(bsb\d+_(\d{5}))", target)
-            bsb_stem = match.group(1) if match else f"{work_key}_p{page_idx}"
-            printed = int(match.group(2)) - 20 if match else page_idx
+            number = cfg.parse_page_number(target)
+            bsb_stem = cfg.page_stem(number) if number is not None else f"{work_key}_p{page_idx}"
+            printed = cfg.printed_page(number) if number is not None else page_idx
             zone_systems = bri._extract_surface_zone_systems(mei_root, surf, page_idx)
             page_sys = [dict(s) for s in edited.get("systems", []) if int(s.get("page", 1)) == page_idx]
             for local_idx, system in enumerate(page_sys, start=1):
                 system["system"] = local_idx
             facs_crops = None
-            local_scan = root / "01_scheidt_tabulatura_nova_bsb00023110" / "img" / f"{bsb_stem}.jpg"
+            local_scan = cfg.img_path(root, bsb_stem)
             if local_scan.is_file() and zone_systems:
                 facs_crops = r3._crop_surface(surf, local_scan, zone_systems, render_dir, bsb_stem)
             bundles = build_page_system_bundles(
@@ -1168,7 +1172,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     gen.add_argument("--count", type=int, default=40)
     gen.add_argument("--seed", type=int, default=20261225)
     gen.add_argument("--works", action="append", default=None)
-    gen.add_argument("--manifest", type=Path, default=ROOT / "validation" / "editorial-works.json")
+    gen.add_argument("--manifest", type=Path, default=None)
     gen.add_argument("--out-dir", type=Path, default=None)
     gen.add_argument("--no-render", action="store_true")
     gen.add_argument("--root", type=Path, default=ROOT)
@@ -1189,7 +1193,7 @@ def main(argv: list[str] | None = None) -> int:
             count=args.count,
             seed=args.seed,
             works=args.works,
-            manifest=args.manifest,
+            manifest=args.manifest or args.root / load_edition_config(args.root).paths.editorial_works,
             out_dir=out_dir,
             root=args.root.resolve(),
             render=not args.no_render,

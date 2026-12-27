@@ -19,6 +19,8 @@ SCRIPTS = ROOT / "scripts"
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
+from edition_pipeline.edition_config import EditionConfig, edition_root_for, load_edition_config
+from edition_pipeline.work_spec import WORK_ID_RE
 from edition_pipeline.audit_trail import _run_dir  # noqa: E402
 from edition_pipeline.documentation import (  # noqa: E402
     check_docs,
@@ -43,7 +45,6 @@ from edition_pipeline.review_status import (  # noqa: E402
     _parse_mei,
     _surface_stem,
 )
-from edition_pipeline.site_catalog import SITE_CATALOG_REL  # noqa: E402
 from edition_pipeline.work_spec import load_json_strict  # noqa: E402
 from edition_pipeline.benchmark import (  # noqa: E402
     load_benchmark_protocol,
@@ -75,6 +76,8 @@ CODE_MARKERS = (
 )
 CODE_NAMES = {"requirements.txt", "package.json"}
 MANIFEST_NAMES = {
+    "edition.toml",
+    "validation/alignment_overrides.json",
     "validation/works.json",
     "validation/editorial-works.json",
     "validation/site-works.json",
@@ -99,7 +102,7 @@ def _load_json(path: Path) -> dict[str, Any]:
 
 
 def _resolve_root(value: str | None) -> Path:
-    return Path(value).resolve() if value else ROOT
+    return Path(value).resolve() if value else edition_root_for(Path.cwd())
 
 
 def _resolve_mei(mei_or_work: str, root: Path) -> Path:
@@ -109,10 +112,15 @@ def _resolve_mei(mei_or_work: str, root: Path) -> Path:
     candidate = root / mei_or_work
     if candidate.is_file():
         return candidate.resolve()
-    editorial = _load_json(root / "validation" / "editorial-works.json")
+    cfg = load_edition_config(root)
+    editorial = _load_json(root / cfg.paths.editorial_works)
     for work in editorial.get("works") or []:
         if work.get("key") == mei_or_work and work.get("file"):
             return (root / work["file"]).resolve()
+    if WORK_ID_RE.fullmatch(mei_or_work):
+        candidate = root / cfg.final_mei_rel(mei_or_work)
+        if candidate.is_file():
+            return candidate.resolve()
     raise FileNotFoundError(f"Could not resolve MEI or work key {mei_or_work!r}")
 
 
@@ -168,9 +176,9 @@ def _finalization_receipt_for_work(run_dir: Path, work_key: str, root: Path) -> 
 
 def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
     root = _resolve_root(args.root)
-    editorial = _load_json(root / "validation" / "editorial-works.json")
-    works_manifest = _load_json(root / "validation" / "works.json")
-    site = _load_json(root / SITE_CATALOG_REL)
+    editorial = _load_json(root / load_edition_config(root).paths.editorial_works)
+    works_manifest = _load_json(root / load_edition_config(root).paths.works_manifest)
+    site = _load_json(root / load_edition_config(root).paths.site_works)
     review = _load_json(root / "validation" / "review_status.json")
     review_by_key = {w.get("key"): w for w in review.get("works") or []}
     site_by_key = {w.get("key"): w for w in site.get("works") or []}
@@ -213,8 +221,8 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _printed_range_for_mei(mei_path: Path, root: Path) -> dict[str, str] | None:
-    editorial = _load_json(root / "validation" / "editorial-works.json")
-    site = _load_json(root / SITE_CATALOG_REL)
+    editorial = _load_json(root / load_edition_config(root).paths.editorial_works)
+    site = _load_json(root / load_edition_config(root).paths.site_works)
     resolved = mei_path.resolve()
     for work in editorial.get("works") or []:
         rel = work.get("file")
@@ -232,7 +240,8 @@ def _printed_range_for_mei(mei_path: Path, root: Path) -> dict[str, str] | None:
     return None
 
 
-def _walk_measures(mei_path: Path, *, printed_range: dict[str, str] | None = None) -> list[dict[str, Any]]:
+def _walk_measures(mei_path: Path, *, printed_range: dict[str, str] | None = None, edition_config: EditionConfig | None = None) -> list[dict[str, Any]]:
+    cfg = edition_config or load_edition_config(edition_root_for(mei_path))
     root, _raw = _parse_mei(mei_path)
     music = _music_element(root)
     if music is None:
@@ -241,8 +250,8 @@ def _walk_measures(mei_path: Path, *, printed_range: dict[str, str] | None = Non
     surfaces = list(facsimile.findall(f"{MEI}surface")) if facsimile is not None else []
     pages = []
     for index, surf in enumerate(surfaces, start=1):
-        stem, page_no = _surface_stem(surf)
-        printed_page = (page_no - 20) if page_no is not None else index
+        stem, page_no = _surface_stem(surf, cfg)
+        printed_page = cfg.printed_page(page_no) if page_no is not None else index
         if printed_range and printed_range.get("from") is not None:
             try:
                 start = int(printed_range["from"])
@@ -388,7 +397,7 @@ def _measure_payload(row: dict[str, Any], staff_filter: str | None = None) -> di
 def cmd_inspect_measure(args: argparse.Namespace) -> dict[str, Any]:
     root = _resolve_root(args.root)
     mei = _resolve_mei(args.mei_or_work, root)
-    rows = _walk_measures(mei, printed_range=_printed_range_for_mei(mei, root))
+    rows = _walk_measures(mei, printed_range=_printed_range_for_mei(mei, root), edition_config=load_edition_config(root))
     match = None
     for row in rows:
         if args.measure_id and row["measure_id"] == args.measure_id:
@@ -569,7 +578,7 @@ def _resolve_ledger(value: str, root: Path) -> Path:
             return found
         if value and not Path(value).exists() and run != path:
             raise FileNotFoundError(f"Could not resolve ledger {value!r} under canonical run directory {run}")
-    editorial = _load_json(root / "validation" / "editorial-works.json")
+    editorial = _load_json(root / load_edition_config(root).paths.editorial_works)
     for work in editorial.get("works") or []:
         if work.get("key") == value:
             run = _run_dir(value, root)
@@ -587,7 +596,7 @@ def cmd_inspect_history(args: argparse.Namespace) -> dict[str, Any]:
     work_filter = None
     unit_filter = args.unit
     raw = args.ledger_or_work
-    editorial = _load_json(root / "validation" / "editorial-works.json")
+    editorial = _load_json(root / load_edition_config(root).paths.editorial_works)
     if any(work.get("key") == raw for work in editorial.get("works") or []):
         work_filter = raw
     if work_filter:
@@ -637,7 +646,7 @@ def cmd_crop(args: argparse.Namespace) -> dict[str, Any]:
     ensure_c_locale()
     root = _resolve_root(args.root)
     mei = _resolve_mei(args.mei_or_work, root)
-    rows = _walk_measures(mei, printed_range=_printed_range_for_mei(mei, root))
+    rows = _walk_measures(mei, printed_range=_printed_range_for_mei(mei, root), edition_config=load_edition_config(root))
     match = None
     for row in rows:
         if args.measure_id and row["measure_id"] == args.measure_id:
@@ -667,7 +676,8 @@ def cmd_crop(args: argparse.Namespace) -> dict[str, Any]:
                 break
     if zone is None:
         raise ValueError(f"No facsimile zone for measure {match['measure_id']}")
-    pad_x, pad_y = 36, 56
+    stage0 = load_edition_config(root).stage0
+    pad_x, pad_y = stage0.staff_ruler_pad_x, stage0.staff_ruler_pad_y
     with Image.open(scan) as im:
         im = im.convert("RGB")
         ulx = max(0, int(float(zone.get("ulx") or 0)) - pad_x)
@@ -676,18 +686,15 @@ def cmd_crop(args: argparse.Namespace) -> dict[str, Any]:
         lry = min(im.height, int(float(zone.get("lry") or im.height)) + pad_y)
         box = [ulx, uly, lrx, lry]
         if args.with_ruler:
-            from ai_editorial_loop.notehead_geometry import load_page_for_mei, render_staff_ruler_overlay
+            from ai_editorial_loop.notehead_geometry import load_page_for_mei, plan_measure_ruler_clefs, render_staff_ruler_overlay
             geom = load_page_for_mei(mei, scan_path=Path(scan), surface_index=surface_index, corpus_root=root)
             if geom is None:
                 raise RuntimeError("Could not load page geometry for ruler overlay")
-            clefs = {}
-            entering = match["entering_context"]
-            if isinstance(entering, dict):
-                for sn, state in entering.items():
-                    token = state.get("clef") or ""
-                    if len(token) >= 2 and token[0] in "GFC" and token[1].isdigit():
-                        clefs[int(sn)] = (token[0], int(token[1]))
-            crop = render_staff_ruler_overlay(Path(scan), geom, match["measure_id"], clefs_by_staff=clefs or None, scale=float(args.scale))
+            clefs, mixed_staves, _ = plan_measure_ruler_clefs(mei_root, match["measure_id"])
+            crop = render_staff_ruler_overlay(
+                im, geom, match["measure_id"], clefs_by_staff=clefs, pitchless_staves=mixed_staves,
+                scale=float(args.scale), pad_x=pad_x, pad_y=pad_y,
+            )
         else:
             crop = im.crop((ulx, uly, lrx, lry))
             scale = float(args.scale)
@@ -800,11 +807,13 @@ def _strip_stage_suffix(stem: str) -> str:
 def _infer_work_key(mei: Path, ledger: Path | None) -> str:
     mei = mei.resolve()
     # Manifest match by assembled filename.
-    for manifest_name in ("editorial-works.json", "works.json"):
-        data = _load_json(ROOT / "validation" / manifest_name)
+    root = edition_root_for(mei)
+    paths = load_edition_config(root).paths
+    for manifest_name in (paths.editorial_works, paths.works_manifest):
+        data = _load_json(root / manifest_name)
         for work in data.get("works") or []:
             rel = work.get("file")
-            if rel and (ROOT / rel).resolve() == mei:
+            if rel and (root / rel).resolve() == mei:
                 return str(work["key"])
             if work.get("key") and mei.stem in {str(work["key"]), f"{work['key']}_corr"}:
                 return str(work["key"])
@@ -819,7 +828,7 @@ def _infer_work_key(mei: Path, ledger: Path | None) -> str:
             "Ambiguous work_key for shared run directory part1_14_canones_aliquot; pass --work-key"
         )
     for parent in parents:
-        editorial = _load_json(ROOT / "validation" / "editorial-works.json")
+        editorial = _load_json(root / paths.editorial_works)
         keys = {str(w.get("key")) for w in editorial.get("works") or []}
         if parent.name in keys:
             return parent.name
@@ -856,7 +865,8 @@ def cmd_docs(args: argparse.Namespace) -> dict[str, Any]:
     raise ValueError(f"Unknown docs command {action}")
 
 
-def _classify(path: str) -> str:
+def _classify(path: str, edition_config: EditionConfig | None = None) -> str:
+    paths = (edition_config or load_edition_config(ROOT)).paths
     posix = path.replace("\\", "/")
     name = Path(posix).name
     suffix = Path(posix).suffix
@@ -864,16 +874,17 @@ def _classify(path: str) -> str:
         posix.startswith("site/")
         or posix.startswith("schemas/")
         or posix.startswith(".github/")
-        or posix in {"validation/rules.py", "validation/profile.json"}
+        or posix in {"validation/rules.py", paths.profile}
         or name in CODE_NAMES
         or suffix in CODE_MARKERS
     ):
         return "code"
-    if posix.startswith("01_scheidt_tabulatura_nova_final/") and suffix == ".mei":
+    if posix.startswith(f"{paths.final_dir.rstrip('/')}/") and suffix == ".mei":
         return "mei"
     if name.endswith("_consistency_report.csv") or posix == "validation/editorial-reports.json":
         return "reports"
-    if posix in MANIFEST_NAMES or posix.startswith("validation/provenance/"):
+    if posix in MANIFEST_NAMES | {paths.works_manifest, paths.editorial_works, paths.site_works,
+                                     paths.kritische_bemerkungen, paths.zone_overrides, paths.alignment_overrides} or posix.startswith("validation/provenance/"):
         return "manifests"
     if suffix == ".md":
         return "docs"
@@ -1000,8 +1011,9 @@ def cmd_verify_plan(args: argparse.Namespace) -> dict[str, Any]:
     root = _resolve_root(args.root)
     files = _git_paths(root, args.base, args.staged)
     categories: dict[str, list[str]] = {k: [] for k in ("code", "mei", "reports", "manifests", "docs", "unknown")}
+    cfg = load_edition_config(root)
     for path in files:
-        kind = _classify(path)
+        kind = _classify(path, cfg)
         categories[kind].append(path)
     full = bool(categories["code"] or categories["unknown"])
     commands = [

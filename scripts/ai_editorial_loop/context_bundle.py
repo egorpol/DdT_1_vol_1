@@ -19,13 +19,17 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
+from edition_pipeline.edition_config import edition_root_for, load_edition_config
+
 from .dsl import MEI, VALID_DURS, XML_ID, mei_measure_to_dsl
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_KB_PATH = ROOT / "validation" / "kritische_bemerkungen.json"
+DEFAULT_KB_PATH = load_edition_config(ROOT).kb_path(ROOT)
 
 
 def load_kritische_bemerkungen(kb_path: Path = DEFAULT_KB_PATH) -> list[dict[str, Any]]:
+    if not Path(kb_path).is_file():
+        return []
     data = json.loads(Path(kb_path).read_text(encoding="utf-8"))
     return list(data.get("entries", []))
 
@@ -139,7 +143,8 @@ def build_page_system_bundles(
     if sec is None:
         raise ValueError(f"MEI missing <section>: {mei_path}")
 
-    kb = kb_entries if kb_entries is not None else load_kritische_bemerkungen()
+    repo_root = edition_root_for(mei_path)
+    kb = kb_entries if kb_entries is not None else load_kritische_bemerkungen(load_edition_config(repo_root).kb_path(repo_root))
     all_ties = list(root.findall(f".//{MEI}tie"))
 
     # Map note_id -> (measure_id, staff_n, layer_n, pname, oct) for cross-bar tie tracking.
@@ -235,6 +240,8 @@ def build_page_system_bundles(
 
     per_measure_findings = (gate_report or {}).get("per_measure_findings", {})
     facs_sys_by_num = {s["system"]: s for s in (facs_crops or {}).get("systems", [])}
+    unruled_meas_pngs = (facs_crops or {}).get("unruled_measure_pngs")
+    ruler_meas_pngs = (facs_crops or {}).get("ruler_measure_pngs") or {}
     facs_meas_pngs = (facs_crops or {}).get("measure_pngs", {})
     verovio_sys_by_num = {s["system"]: s for s in (verovio_crops or {}).get("systems", [])}
     verovio_meas_pngs = (verovio_crops or {}).get("measure_pngs", {})
@@ -326,6 +333,9 @@ def build_page_system_bundles(
                 "crops": {
                     "facs_measure_png": facs_meas_pngs.get(mid) or facs_meas_pngs.get(z["zone_id"]),
                     "verovio_measure_png": verovio_meas_pngs.get(mid),
+                    "facs_measure_has_ruler": mid in ruler_meas_pngs,
+                    **({"facs_measure_unruled_png": unruled_meas_pngs.get(mid) or unruled_meas_pngs.get(z["zone_id"])}
+                       if unruled_meas_pngs is not None else {}),
                 },
             })
 

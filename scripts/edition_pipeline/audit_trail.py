@@ -7,6 +7,7 @@ from collections import Counter
 from pathlib import Path, PurePosixPath
 from typing import Callable
 
+from .edition_config import load_edition_config
 from .exceptions import LedgerError, ReceiptVerificationError
 from .fingerprints import normalize_repo_path, sha256_file, sha256_json
 from .ledger import LEDGER_FILENAME, verify_ledger_chain
@@ -15,7 +16,7 @@ from .receipts import (
     verify_stage0_receipt, verify_stage2_receipt, verify_stage3a_receipt, verify_stage3b_receipt,
 )
 
-WORKS_PATH = Path("validation/works.json")
+WORKS_PATH = Path(load_edition_config().paths.works_manifest)
 A2_PATH = Path("validation/remediation/band1_a2_ops.json")
 PROVENANCE_DIR = Path("validation/provenance")
 RUNS_DIR = Path("validation/runs")
@@ -212,7 +213,7 @@ def export_work_provenance(
         refs = {}
         for role in ("stage0_mei", "raw_mei", "annotations_xml", "bundles_json"):
             if page.get(role):
-                path = _rebase_legacy_path(page[role], root, RUNS_DIR.as_posix(), "01_scheidt_tabulatura_nova_bsb00023110")
+                path = _rebase_legacy_path(page[role], root, RUNS_DIR.as_posix(), load_edition_config(root).paths.corpus_dir)
                 _record_file(refs, f"stage0_{role}" if not role.startswith("stage0_") else role, path, root)
         receipt0 = stage0 / "receipts" / f"{unit_id}_stage0_receipt.json"
         if receipt0.is_file():
@@ -352,7 +353,7 @@ def export_corpus_provenance(
         raise ReceiptVerificationError("Provenance output must be outside validation/runs")
     if not (root / RUNS_DIR).is_dir():
         raise ReceiptVerificationError("Local validation/runs is required for export. Use offline verification for tracked records.")
-    manifest = _json(root / WORKS_PATH)
+    manifest = _json(root / load_edition_config(root).paths.works_manifest)
     a2 = {work["work_key"]: work for work in _optional_json(root / A2_PATH, {"works": []})["works"]}
     records = [
         export_work_provenance(work, root=root, band1_a2=a2.get(work["key"]),
@@ -368,7 +369,7 @@ def export_corpus_provenance(
         if not path.is_file() or path.read_bytes() != data:
             atomic_write_json(path, record)
         rows.append(_index_row(record, path))
-    artifacts = {"works_manifest": _reference(root / WORKS_PATH, root)}
+    artifacts = {"works_manifest": _reference(root / load_edition_config(root).paths.works_manifest, root)}
     _record_file(artifacts, "band1_a2", root / A2_PATH, root)
     index = {"schema_version": 1, **_counts(records), "artifacts": artifacts, "works": rows}
     index_path = out_dir / "index.json"
@@ -415,7 +416,7 @@ def verify_tracked_provenance_offline(*, root: Path = REPO_ROOT, out_dir: Path |
         if index["schema_version"] != 1:
             raise ReceiptVerificationError("Unsupported provenance index")
         _verify_refs(index["artifacts"], root)
-        manifest = {work["key"]: work for work in _json(root / WORKS_PATH)["works"]}
+        manifest = {work["key"]: work for work in _json(root / load_edition_config(root).paths.works_manifest)["works"]}
         a2 = {work["work_key"]: work for work in _optional_json(root / A2_PATH, {"works": []})["works"]}
         keys = [row["work_key"] for row in index["works"]]
         if keys != sorted(manifest):

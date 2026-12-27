@@ -28,6 +28,7 @@ if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
 
 import regenerate_accid_ges  # noqa: E402
+from edition_pipeline.edition_config import EditionConfig, edition_root_for, load_edition_config
 from edition_pipeline.cross_page_ties import (  # noqa: E402
     _effective_staff,
     _flatten_layer_events,
@@ -298,6 +299,52 @@ def _extract_opening_staffgrp_symbol(first_root: ET.Element) -> str:
     return "brace"
 
 
+def _configure_work_header(
+    mei: ET.Element, cfg: EditionConfig, profile: dict[str, Any], work_key: str,
+) -> None:
+    edition = cfg.edition
+    head = mei.find(f"{MEI}meiHead")
+    default = EditionConfig()
+    for composer in head.findall(f".//{MEI}composer/{MEI}persName"):
+        if (composer.text or "").strip() != edition.composer:
+            composer.attrib.clear()
+            composer.text = edition.composer
+    source = head.find(f".//{MEI}source[@type='printed-edition']")
+    if source is not None:
+        source.set(XML_ID, edition.base_source_id)
+        bibl = source.find(f"{MEI}bibl")
+        if bibl is not None and (cfg.source.scan_prefix, edition.source_label) != (
+            default.source.scan_prefix, default.edition.source_label,
+        ):
+            for tag in ("title", "composer", "editor", "imprint", "physLoc", "ref", "availability"):
+                for element in bibl.findall(f"{MEI}{tag}"):
+                    bibl.remove(element)
+            title = ET.Element(f"{MEI}title")
+            title.text = edition.source_label
+            composer = ET.Element(f"{MEI}composer")
+            composer.text = edition.composer
+            bibl[:0] = [title, composer]
+            decl = head.find(f".//{MEI}editorialDecl/{MEI}p")
+            if decl is not None:
+                decl.text = f"Digital encoding of {edition.source_label}."
+            init = head.find(f".//{MEI}revisionDesc/{MEI}change/{MEI}changeDesc/{MEI}p")
+            if init is not None:
+                init.text = f"Initialized the {edition.id} work header."
+        if bibl is not None:
+            urn = bibl.find(f"{MEI}identifier[@type='URN']")
+            if urn is not None and not edition.base_source_urn:
+                bibl.remove(urn)
+            elif urn is not None:
+                urn.text = edition.base_source_urn
+    public_base = profile.get("public_base_url")
+    if edition.id != default.edition.id and profile.get("id") != edition.id:
+        public_base = None
+    uri = head.find(f".//{MEI}pubStmt/{MEI}identifier[@type='URI']")
+    if uri is not None:
+        rel = cfg.final_mei_rel(work_key).as_posix()
+        uri.text = f"{public_base.rstrip('/')}/{rel}" if public_base else rel
+
+
 def assemble_work(
     *,
     work_key: str,
@@ -315,19 +362,31 @@ def assemble_work(
     assembly_date: str | None = None,
     printed_from: str | None = None,
     printed_to: str | None = None,
-    page_offset: int = 20,
+    page_offset: int | None = None,
+    root: Path | None = None,
+    edition_config: EditionConfig | None = None,
 ) -> dict[str, Any]:
     ET.register_namespace("", MEI_NS)
-    profile = json.loads((ROOT / "validation" / "profile.json").read_text(encoding="utf-8"))
+    root = root or edition_root_for(out_path, fallback=edition_root_for(stage3_dir))
+    cfg = edition_config or load_edition_config(root)
+    profile_path = root / cfg.paths.profile
+    if not profile_path.is_file() and cfg.paths.profile == load_edition_config(ROOT).paths.profile:
+        profile_path = ROOT / cfg.paths.profile
+    profile = json.loads(profile_path.read_text(encoding="utf-8"))
     event_tags = set(profile["event_elements"])
 
+    if page_offset is None:
+        page_offset = cfg.source.page_offset
     if type(page_offset) is not int:
         raise ValueError(f"page_offset must be an integer, got {page_offset!r}")
     from_page = str(printed_from) if printed_from is not None else str(pages[0] - page_offset)
     to_page = str(printed_to) if printed_to is not None else str(pages[-1] - page_offset)
     today = require_assembly_date(assembly_date) if assembly_date is not None else dt.date.today().isoformat()
 
-    tpl_text = (ROOT / "docs" / "templates" / "mei-header-template.xml").read_text(encoding="utf-8")
+    template = root / "docs/templates/mei-header-template.xml"
+    if not template.is_file():
+        template = ROOT / "docs/templates/mei-header-template.xml"
+    tpl_text = template.read_text(encoding="utf-8")
     tpl_text = (
         tpl_text.replace("WORK_KEY", work_key)
         .replace("WORK_TITLE", title)
@@ -336,6 +395,7 @@ def assemble_work(
         .replace("TO_PAGE", to_page)
     )
     out_root = ET.fromstring(tpl_text.encode("utf-8"))
+    _configure_work_header(out_root, cfg, profile, work_key)
     if from_page == to_page:
         for bscope in out_root.findall(f".//{MEI}biblScope[@unit='page']"):
             bscope.text = f"p. {from_page}"
@@ -351,7 +411,7 @@ def assemble_work(
         cdesc = ET.SubElement(change, f"{MEI}changeDesc")
         p_el = ET.SubElement(cdesc, f"{MEI}p")
         page_span = f"p. {from_page}" if from_page == to_page else f"pp. {from_page}–{to_page}"
-        img_span = f"{pages[0]:05d}" if len(pages) == 1 else f"{pages[0]:05d}–{pages[-1]:05d}"
+        img_span = f"{pages[0]:0{cfg.source.page_digits}d}" if len(pages) == 1 else f"{pages[0]:0{cfg.source.page_digits}d}–{pages[-1]:0{cfg.source.page_digits}d}"
         p_el.text = revision_note or (
             f"Assembled {catalogue} ({page_span}, BSB image{'s' if len(pages) > 1 else ''} {img_span}) "
             "from Stage 2 closed-loop vision repair and Stage 3 independent visual audit."
@@ -380,7 +440,7 @@ def assemble_work(
             raise ValueError(f"--input-mei count ({len(input_meis)}) must match --pages count ({len(pages)})")
         page_files = list(zip(pages, input_meis))
     else:
-        page_files = [(p, stage3_dir / f"bsb00023110_{p:05d}_stage3.mei") for p in pages]
+        page_files = [(p, stage3_dir / f"{cfg.page_stem(p)}_stage3.mei") for p in pages]
     for p, mei_file in page_files:
         if not mei_file.is_file():
             raise FileNotFoundError(f"Missing Stage 3 MEI: {mei_file}")
@@ -535,7 +595,7 @@ def assemble_work(
                         if not ann.get("resp"):
                             ann.set("resp", "#resp.ai_loop")
                         if ann.get("label") == "source-reading" and not ann.get("source"):
-                            ann.set("source", "#src.ddt1892")
+                            ann.set("source", f"#{cfg.edition.base_source_id}")
             section_el.append(ch)
 
     # Strip any leftover ppq attributes and ensure every addressable event element has an xml:id.
@@ -593,10 +653,11 @@ def main() -> int:
     ap.add_argument("--title", required=True)
     ap.add_argument("--catalogue", required=True)
     ap.add_argument("--pages", nargs="+", type=int, required=True)
-    ap.add_argument("--stage3-dir", type=Path, default=Path("validation/runs/pilot_a/stage3"))
+    ap.add_argument("--stage3-dir", type=Path)
     ap.add_argument("--input-mei", action="append", type=Path, default=None, help="Explicit Stage 3 MEI path(s), matching --pages order")
     ap.add_argument("--staffgrp-symbol", default=None, choices=("brace", "bracket", "bracketsq", "line", "none"), help="Override opening <staffGrp @symbol>")
-    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--out", type=Path)
+    ap.add_argument("--edition-config", type=Path)
     ap.add_argument(
         "--versus-heading",
         action="append",
@@ -618,7 +679,7 @@ def main() -> int:
     ap.add_argument("--assembly-date", default=None, help="Deterministic YYYY-MM-DD assembly date")
     ap.add_argument("--printed-from", default=None, help="Printed page range start for meiHead/revisionDesc")
     ap.add_argument("--printed-to", default=None, help="Printed page range end for meiHead/revisionDesc")
-    ap.add_argument("--page-offset", type=int, default=20, help="BSB image minus printed page (default 20)")
+    ap.add_argument("--page-offset", type=int, default=None, help="Override the edition page offset")
     args = ap.parse_args()
 
     headings: dict[tuple[int, str], str] = {}
@@ -638,13 +699,17 @@ def main() -> int:
             d["sym"] = parts[1]
         meters[(int(p_s), m_s)] = d
 
+    root = args.edition_config.absolute().parent if args.edition_config else edition_root_for(Path.cwd())
+    cfg = load_edition_config(root, args.edition_config)
     res = assemble_work(
         work_key=args.work_key,
         title=args.title,
         catalogue=args.catalogue,
         pages=args.pages,
-        stage3_dir=args.stage3_dir,
-        out_path=args.out,
+        stage3_dir=args.stage3_dir or root / "validation/runs/pilot_a/stage3",
+        out_path=args.out or root / cfg.final_mei_rel(args.work_key),
+        root=root,
+        edition_config=cfg,
         input_meis=args.input_mei,
         staffgrp_symbol=args.staffgrp_symbol,
         versus_headings=headings,
@@ -654,7 +719,7 @@ def main() -> int:
         assembly_date=args.assembly_date,
         printed_from=getattr(args, "printed_from", None),
         printed_to=getattr(args, "printed_to", None),
-        page_offset=getattr(args, "page_offset", 20),
+        page_offset=args.page_offset,
     )
     print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0

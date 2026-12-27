@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
 
+from edition_pipeline.edition_config import EditionConfig, edition_root_for, load_edition_config
 from ai_editorial_loop.context_bundle import build_page_system_bundles
 from ai_editorial_loop.dsl import MEI, XML_ID, mei_measure_to_dsl
 from ai_editorial_loop.gate import run_deterministic_gate
@@ -140,13 +141,14 @@ def _stage_page_facs(
     if (links == {mid: z["zone_id"] for mid, z in prior_by_measure.items()}
             and geometry(zones) == geometry(prior_by_zone)):
         return cached
+    repo_root = edition_root_for(args.stage0_dir)
     scan_path = page_entry.get("facs_image")
     candidates = [
         args.facs_image,
         Path(scan_path) if scan_path else None,
         args.stage0_dir / scan_path if scan_path else None,
         (page_entry.get("facs_crops") or {}).get("source_image"),
-        ROOT / "01_scheidt_tabulatura_nova_bsb00023110" / "img" / f"{page_entry['bsb_stem']}.jpg",
+        load_edition_config(repo_root).img_path(repo_root, page_entry["bsb_stem"]),
     ]
     scan = next((Path(p) for p in candidates if p and Path(p).is_file()), None)
     if scan is None:
@@ -209,8 +211,11 @@ def shared_work_render_dir(base_dir: Path, work_key: str) -> Path:
     return Path(base_dir) / f"{work_key}_work_edited_renders"
 
 
-def canonical_work_review_html_name(work_key: str, page_idx: int, page_no: int) -> str:
-    return f"review_{work_key}_p{page_idx:02d}_{page_no:05d}.html"
+def canonical_work_review_html_name(
+    work_key: str, page_idx: int, page_no: int, *, edition_config: EditionConfig | None = None,
+) -> str:
+    digits = (edition_config or load_edition_config(ROOT)).source.page_digits
+    return f"review_{work_key}_p{page_idx:02d}_{page_no:0{digits}d}.html"
 
 
 def plan_work_review_outputs(
@@ -218,6 +223,7 @@ def plan_work_review_outputs(
     *,
     work_key: str,
     out_dir: Path,
+    edition_config: EditionConfig | None = None,
 ) -> list[dict[str, Any]]:
     """Return the canonical HTML/sidecar paths ``--all-pages`` will write for ``mei_path``."""
     mei_path = Path(mei_path)
@@ -226,10 +232,11 @@ def plan_work_review_outputs(
     surfaces = mei_root.findall(f".//{MEI}facsimile/{MEI}surface")
     if not surfaces:
         raise ValueError(f"No <surface> found in {mei_path}")
+    cfg = edition_config or load_edition_config(edition_root_for(mei_path))
     planned: list[dict[str, Any]] = []
     for page_idx, surf in enumerate(surfaces, start=1):
-        meta = _surface_page_meta(mei_path, surf, page_idx)
-        html_name = canonical_work_review_html_name(work_key, page_idx, int(meta["page_no"]))
+        meta = _surface_page_meta(mei_path, surf, page_idx, edition_config=cfg)
+        html_name = canonical_work_review_html_name(work_key, page_idx, int(meta["page_no"]), edition_config=cfg)
         html_path = out_dir / html_name
         planned.append({
             "page_idx": page_idx,
@@ -249,7 +256,8 @@ def _canonical_staff_roles(staff_roles: dict[str, Any] | None) -> dict[str, str]
 
 def _manifest_staff_roles(work_mei: Path, work_key: str, root: Path) -> dict[str, str] | None:
     names = {work_mei.name, f"{work_key}.mei", f"{work_key}_corr.mei"}
-    for rel in ("validation/editorial-works.json", "validation/works.json"):
+    paths = load_edition_config(root).paths
+    for rel in (paths.editorial_works, paths.works_manifest):
         path = root / rel
         if not path.is_file():
             continue
@@ -374,14 +382,16 @@ def detect_system_offset(
     """Auto-detect 0-based printed-page system offset for split works (e.g. Canones aliquot)."""
     if not zone_systems:
         return 0
-    ann_xml = root / "01_scheidt_tabulatura_nova_bsb00023110" / f"{bsb_stem}_measure_annotations.xml"
+    cfg = load_edition_config(root)
+    ann_xml = cfg.corpus_path(root) / f"{bsb_stem}_measure_annotations.xml"
     if not ann_xml.is_file():
         return 0
     try:
         import stage0_prepass as s0
 
-        all_zones, _ = s0.load_annotation_zones(ann_xml, bsb_stem)
-        all_page_systems, _ = s0.cluster_zones_into_systems(all_zones)
+        overrides = s0.load_zone_overrides(root=root, edition_config=cfg)
+        all_zones, _ = s0.load_annotation_zones(ann_xml, bsb_stem, zone_overrides=overrides.get(bsb_stem, {}))
+        all_page_systems, _ = s0.cluster_zones_into_systems(all_zones, stage0=cfg.stage0)
         first_sys_zids = {z.get("zone_id", "") for z in zone_systems[0] if z.get("zone_id")}
         for idx0, p_sys in enumerate(all_page_systems):
             p_zids = {z.get("zone_id", "") for z in p_sys}
@@ -392,13 +402,14 @@ def detect_system_offset(
     return 0
 
 
-def _surface_page_meta(work_mei: Path, surf: ET.Element, page_idx: int) -> dict[str, Any]:
+def _surface_page_meta(work_mei: Path, surf: ET.Element, page_idx: int, *, edition_config: EditionConfig | None = None) -> dict[str, Any]:
     g_el = surf.find(f"{MEI}graphic")
     g_target = g_el.get("target", "") if g_el is not None else ""
-    m_stem = re.search(r"(bsb\d+_(\d{5}))", g_target)
-    bsb_stem = m_stem.group(1) if m_stem else work_mei.stem
-    page_no = int(m_stem.group(2)) if m_stem else page_idx
-    printed_page = (page_no - 20) if m_stem else page_idx
+    cfg = edition_config or load_edition_config(edition_root_for(work_mei))
+    number = cfg.parse_page_number(g_target)
+    bsb_stem = cfg.page_stem(number) if number is not None else work_mei.stem
+    page_no = number if number is not None else page_idx
+    printed_page = cfg.printed_page(number) if number is not None else page_idx
     return {
         "bsb_stem": bsb_stem,
         "page_no": page_no,
@@ -415,7 +426,7 @@ def _resolve_local_scan(
 ) -> Path | None:
     candidates = [
         Path(os.path.abspath(str(facs_image))) if facs_image is not None else None,
-        root / "01_scheidt_tabulatura_nova_bsb00023110" / "img" / f"{bsb_stem}.jpg",
+        load_edition_config(root).img_path(root, bsb_stem),
     ]
     return next((path for path in candidates if path is not None and path.is_file()), None)
 
@@ -686,13 +697,14 @@ def render_work_review_bundle(
     default_code: str = "mei",
     default_zoom: str = "m",
     default_zones: str = "view",
-    root: Path = ROOT,
+    root: Path | None = None,
 ) -> dict[str, Any]:
     """Render one or all work-mode Review Workbench pages from a shared whole-work gate/render."""
     t0 = time.monotonic()
     work_mei = Path(work_mei).resolve()
     if not work_mei.is_file():
         raise FileNotFoundError(f"Work MEI not found: {work_mei}")
+    root = root or edition_root_for(work_mei)
     work_key = work_key or default_work_key(work_mei)
     resolved_roles = resolve_work_staff_roles(work_mei, work_key=work_key, staff_roles=staff_roles, root=root)
 
@@ -793,12 +805,13 @@ def _render_work_review_bundle_locked(
     root: Path,
     t0: float,
 ) -> dict[str, Any]:
+    cfg = load_edition_config(root)
     render_prefix = f"{work_mei.stem}_work"
     page_specs: list[dict[str, Any]] = []
     facs_keys: dict[str, Any] = {}
     for page_idx in range(1, len(surfaces) + 1):
         surf = surfaces[page_idx - 1]
-        meta = _surface_page_meta(work_mei, surf, page_idx)
+        meta = _surface_page_meta(work_mei, surf, page_idx, edition_config=cfg)
         zone_systems = extract_surface_zone_systems(mei_root, surf, page_idx)
         scan = _resolve_local_scan(
             bsb_stem=meta["bsb_stem"],
@@ -924,7 +937,7 @@ def _render_work_review_bundle_locked(
 
         if all_pages or out is None:
             dest_dir = Path(out_dir) if out_dir is not None else Path(out).resolve().parent
-            out_html = dest_dir / canonical_work_review_html_name(work_key, page_idx, spec["page_no"])
+            out_html = dest_dir / canonical_work_review_html_name(work_key, page_idx, spec["page_no"], edition_config=cfg)
         else:
             out_html = Path(out)
 
@@ -934,7 +947,7 @@ def _render_work_review_bundle_locked(
         out_path = build_3pane_review_html(
             title=page_title,
             bsb_stem=spec["bsb_stem"],
-            physical_bsb_stem=spec["bsb_stem"] if re.match(r"^bsb\d+_\d{5}$", spec["bsb_stem"]) else "",
+            physical_bsb_stem=spec["bsb_stem"] if cfg.parse_page_number(spec["bsb_stem"]) is not None else "",
             unit_id=work_mei.stem,
             printed_page=spec["printed_page"],
             bundles=bundles,
@@ -1017,7 +1030,7 @@ def _render_work_review_bundle_locked(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--page", type=int, default=None, help="BSB image number (e.g. 25 for bsb00023110_00025)")
+    parser.add_argument("--page", type=int, default=None, help="Source image number")
     parser.add_argument("--unit", default=None, help="Optional unit_id key in stage0_manifest.json (for split canon units)")
     parser.add_argument("--stage0-dir", type=Path, default=None, help="Stage 0 output directory containing stage0_manifest.json")
     parser.add_argument("--edited-mei", type=Path, default=None, help="Stage 0 or AI-edited MEI file to review")
@@ -1052,6 +1065,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.stage0_dir is None or args.edited_mei is None:
         parser.error("Either --work-mei OR (--stage0-dir and --edited-mei) must be provided")
 
+    repo_root = edition_root_for(args.stage0_dir)
+    cfg = load_edition_config(repo_root)
     manifest = json.loads((args.stage0_dir / "stage0_manifest.json").read_text(encoding="utf-8"))
     if args.unit:
         page_entry = next((p for p in manifest["pages"] if p.get("unit_id") == args.unit or p["bsb_stem"] == args.unit), None)
@@ -1059,7 +1074,7 @@ def main(argv: list[str] | None = None) -> int:
             parser.error(f"Unit {args.unit} not found in {args.stage0_dir / 'stage0_manifest.json'}")
         stem = page_entry.get("unit_id") or page_entry["bsb_stem"]
     elif args.page is not None:
-        stem = f"bsb00023110_{args.page:05d}"
+        stem = cfg.page_stem(args.page)
         page_entry = next((p for p in manifest["pages"] if p["bsb_stem"] == stem), None)
         if page_entry is None:
             parser.error(f"Page {stem} not found in {args.stage0_dir / 'stage0_manifest.json'}")
@@ -1108,7 +1123,7 @@ def main(argv: list[str] | None = None) -> int:
                     args.facs_image,
                     page_entry.get("facs_image"),
                     (facs_crops or {}).get("source_image"),
-                    ROOT / "01_scheidt_tabulatura_nova_bsb00023110" / "img" / f"{page_entry['bsb_stem']}.jpg",
+                    load_edition_config(repo_root).img_path(repo_root, page_entry["bsb_stem"]),
                 )
                 if p and Path(p).is_file()
             ),
@@ -1200,6 +1215,7 @@ def _run_work_mei_mode(args: argparse.Namespace, parser: argparse.ArgumentParser
             default_code=args.default_code,
             default_zoom=args.default_zoom,
             default_zones=args.default_zones,
+            root=edition_root_for(work_mei),
         )
     except RuntimeError as exc:
         print(str(exc), file=sys.stderr)

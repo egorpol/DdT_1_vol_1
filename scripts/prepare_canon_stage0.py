@@ -34,9 +34,13 @@ from ai_editorial_loop.render import (  # noqa: E402
     crop_facsimile_systems_and_measures,
     render_raw_omr_system_strips,
 )
+from edition_pipeline.edition_config import EditionConfig, edition_root_for, load_edition_config
+
 from stage0_prepass import (  # noqa: E402
     DEFAULT_CORPUS_DIR,
     PAGE_OFFSET,
+    add_staff_ruler_crops,
+    load_zone_overrides,
     _strip_edge_whitespace_on_tree,
     cluster_zones_into_systems,
     load_annotation_zones,
@@ -302,24 +306,30 @@ def build_canon_unit(
     corpus_dir: Path,
     out_dir: Path,
     kb_entries: list[dict[str, Any]],
+    staff_ruler: bool | None = None,
+    root: Path | None = None,
+    edition_config: EditionConfig | None = None,
 ) -> dict[str, Any]:
     ensure_c_locale()
     ET.register_namespace("", MEI_NS)
 
     page = int(spec["page"])
-    printed_page = page - PAGE_OFFSET
-    bsb_stem = f"bsb00023110_{page:05d}"
+    root = root or edition_root_for(corpus_dir)
+    cfg = edition_config or load_edition_config(root)
+    printed_page = cfg.printed_page(page)
+    bsb_stem = cfg.page_stem(page)
     unit_id = spec["unit_id"]
 
     raw_mei_path = corpus_dir / f"{bsb_stem}.mei"
     ann_path = corpus_dir / f"{bsb_stem}_measure_annotations.xml"
-    img_path = corpus_dir / "img" / f"{bsb_stem}.jpg"
+    img_path = corpus_dir / cfg.paths.img_subdir / f"{bsb_stem}{cfg.source.image_ext}"
 
     with Image.open(img_path) as im:
         img_w, img_h = im.size
 
-    zones, _ = load_annotation_zones(ann_path, bsb_stem)
-    all_page_systems, _ = cluster_zones_into_systems(zones)
+    overrides = load_zone_overrides(root=root, edition_config=cfg)
+    zones, _ = load_annotation_zones(ann_path, bsb_stem, zone_overrides=overrides.get(bsb_stem, {}))
+    all_page_systems, _ = cluster_zones_into_systems(zones, stage0=cfg.stage0)
     sel_sys_indices = [int(i) for i in spec["page_systems"]]
     canon_zone_systems: list[list[dict[str, Any]]] = [
         [dict(z) for z in all_page_systems[i - 1]] for i in sel_sys_indices
@@ -363,7 +373,7 @@ def build_canon_unit(
             "uly": "0",
             "lrx": str(img_w),
             "lry": str(img_h),
-            "corresp": f"https://api.digitale-sammlungen.de/iiif/presentation/v2/bsb00023110/canvas/{page}",
+            "corresp": cfg.iiif_canvas_uri(page),
         },
     )
     ET.SubElement(
@@ -371,7 +381,7 @@ def build_canon_unit(
         f"{MEI}graphic",
         {
             XML_ID: f"graphic_{bsb_stem}",
-            "target": f"https://api.digitale-sammlungen.de/iiif/image/v2/{bsb_stem}/full/full/0/default.jpg",
+            "target": cfg.iiif_image_uri(bsb_stem),
             "width": str(img_w),
             "height": str(img_h),
         },
@@ -473,6 +483,12 @@ def build_canon_unit(
         prefix=unit_id,
     )
 
+    add_staff_ruler_crops(
+        facs_crops, img_path, stage0_mei, canon_zone_systems, unit_dir / "facs_ruler",
+        prefix=f"{unit_id}_ruler", stage0=cfg.stage0,
+        enabled=cfg.stage0.staff_ruler if staff_ruler is None else staff_ruler,
+    )
+
     # Render aligned raw OMR strips for 3-pane HTML review
     raw_dir = unit_dir / "raw_omr_crops"
     raw_sys_ids = [
@@ -550,17 +566,24 @@ def build_canon_unit(
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--corpus-dir", type=Path, default=DEFAULT_CORPUS_DIR)
-    ap.add_argument("--out-dir", type=Path, default=ROOT / "validation/runs/part1_14_canones_aliquot/stage0")
+    ap.add_argument("--corpus-dir", type=Path)
+    ap.add_argument("--edition-config", type=Path)
+    ap.add_argument("--staff-ruler", action=argparse.BooleanOptionalAction, default=None)
+    ap.add_argument("--out-dir", type=Path, default=None)
     args = ap.parse_args()
 
-    out_dir = args.out_dir.resolve()
+    root = args.edition_config.absolute().parent if args.edition_config else edition_root_for(args.corpus_dir or Path.cwd())
+    out_dir = (args.out_dir or root / "validation/runs/part1_14_canones_aliquot/stage0").resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
-    kb_entries = load_kritische_bemerkungen()
+    cfg = load_edition_config(root, args.edition_config)
+    kb_entries = load_kritische_bemerkungen(cfg.kb_path(root))
 
     units = []
     for spec in CANON_SPECS:
-        rec = build_canon_unit(spec, corpus_dir=args.corpus_dir.resolve(), out_dir=out_dir, kb_entries=kb_entries)
+        rec = build_canon_unit(
+            spec, corpus_dir=(args.corpus_dir or cfg.corpus_path(root)).resolve(), out_dir=out_dir,
+            kb_entries=kb_entries, staff_ruler=args.staff_ruler, root=root, edition_config=cfg,
+        )
         units.append(rec)
         print(
             f"{rec['unit_id']} ({rec['catalogue']}, p.{rec['printed_page']}): "

@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import xml.etree.ElementTree as ET
 from fractions import Fraction
@@ -39,6 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
 
+from edition_pipeline.edition_config import EditionConfig, Stage0, edition_root_for, load_edition_config
 from edition_pipeline.receipts import atomic_write_json, build_stage0_receipt, write_receipt
 
 from ai_editorial_loop.aligner import (
@@ -58,24 +60,11 @@ from ai_editorial_loop.render import (
     render_raw_omr_system_strips,
 )
 
-DEFAULT_CORPUS_DIR = ROOT / "01_scheidt_tabulatura_nova_bsb00023110"
-DEFAULT_ZONE_OVERRIDES_PATH = ROOT / "validation" / "zone_overrides.json"
-PAGE_OFFSET = 20  # printed_page = bsb_image_number - 20
-
-# Confirmed non-music / prefatory spurious measure boxes in *_measure_annotations.xml.
-KNOWN_SPURIOUS_ZONES: set[tuple[str, str]] = {
-    ("bsb00023110_00071", "zone_a6a4044aa6c7469483"),
-    # p. 74 prefatory 1-staff monophonic PSALMUS chorale headnote above SSWV 114 (2 partial boxes).
-    ("bsb00023110_00094", "zone_b1b092e28e9c474c9b"),
-    ("bsb00023110_00094", "zone_31901c048dbb4a759c"),
-}
-
-# Confirmed falsely split measure boxes in *_measure_annotations.xml (e.g., split
-# at a mid-bar clef), merged into the left zone's ID with their union bbox.
-KNOWN_SPLIT_ZONES: dict[str, list[tuple[str, str]]] = {
-    # p. 26 Sys 6 m. 4 (e5:1): BSB detector split one bar at mid-bar C3 clef (370+383 -> 679 px).
-    "bsb00023110_00046": [("zone_485bff1825ee46838b", "zone_7382aa8473b5427689")],
-}
+DEFAULT_EDITION_CONFIG = load_edition_config(ROOT)
+DEFAULT_CORPUS_DIR = DEFAULT_EDITION_CONFIG.corpus_path(ROOT)
+DEFAULT_ZONE_OVERRIDES_PATH = DEFAULT_EDITION_CONFIG.zone_overrides_path(ROOT)
+DEFAULT_ALIGNMENT_OVERRIDES_PATH = DEFAULT_EDITION_CONFIG.alignment_overrides_path(ROOT)
+PAGE_OFFSET = DEFAULT_EDITION_CONFIG.source.page_offset
 
 
 def parse_page_spec(spec: str) -> list[int]:
@@ -124,22 +113,74 @@ def parse_meter_overrides(specs: list[str] | None) -> dict[int, dict[str, dict[s
     return out
 
 
-def load_zone_overrides(path: Path | None = None) -> dict[str, dict[str, dict[str, Any]]]:
-    """Load optional per-page manual zone bounding-box overrides (update/add/delete)."""
-    target = path if path is not None else DEFAULT_ZONE_OVERRIDES_PATH
-    if not target.is_file():
+def _load_override_pages(path: Path | None, default: Path, label: str) -> dict:
+    target = Path(path) if path is not None else default
+    try:
+        raw = json.loads(target.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        if path is not None:
+            raise
         return {}
-    raw = json.loads(target.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
-        raise ValueError(f"Zone overrides must be a JSON object: {target}")
-    pages = raw.get("pages", raw)
-    if not isinstance(pages, dict):
-        raise ValueError(f"Zone overrides 'pages' must be a JSON object: {target}")
-    return {
-        str(stem): dict(entries)
-        for stem, entries in pages.items()
-        if isinstance(entries, dict)
-    }
+        raise ValueError(f"{label} overrides must be a JSON object: {target}")
+    pages = raw.get("pages", {stem: page for stem, page in raw.items() if stem != "format_version"})
+    version = raw.get("format_version", 1)
+    if type(version) is not int or version != 1:
+        raise ValueError(f"Unsupported {label.lower()} overrides format_version: {target}")
+    if not isinstance(pages, dict) or any(not isinstance(page, dict) for page in pages.values()):
+        raise ValueError(f"{label} overrides must contain page objects: {target}")
+    return pages
+
+
+def load_zone_overrides(
+    path: Path | None = None, *, root: Path | None = None, edition_config: EditionConfig | None = None,
+) -> dict[str, dict[str, dict[str, Any]]]:
+    """Load per-page corrections to raw measure zones."""
+    root = Path(root) if root is not None else ROOT
+    cfg = edition_config or load_edition_config(root)
+    return _load_override_pages(path, cfg.zone_overrides_path(root), "Zone")
+
+
+_ALIGNMENT_MAP_KEYS = {"zone_alignments", "drop_raw_measures"}
+_ALIGNMENT_KEYS = _ALIGNMENT_MAP_KEYS | {
+    "allow_drop_closing_barlines", "drop_scoredefs_before", "drop_leading_scoredefs", "opening_clefs", "note",
+}
+
+
+def _validate_alignment_entry(stem: str, entry: dict) -> None:
+    if not isinstance(entry, dict):
+        raise ValueError(f"{stem}: alignment override must be an object")
+    if unknown := entry.keys() - _ALIGNMENT_KEYS:
+        raise ValueError(f"{stem}: unknown alignment override keys: {sorted(unknown)}")
+    if entry.keys() & _ALIGNMENT_MAP_KEYS and not _ALIGNMENT_MAP_KEYS <= entry.keys():
+        raise ValueError(f"{stem}: alignment override needs both zone_alignments and drop_raw_measures")
+    if "drop_scoredefs_before" in entry and not (
+        isinstance(entry["drop_scoredefs_before"], list)
+        and all(
+            (type(n) is int) or (isinstance(n, str) and bool(n.strip()))
+            for n in entry["drop_scoredefs_before"]
+        )
+    ):
+        raise ValueError(f"{stem}: drop_scoredefs_before must be a list of non-empty measure numbers")
+    for flag in ("drop_leading_scoredefs", "allow_drop_closing_barlines"):
+        if flag in entry and type(entry[flag]) is not bool:
+            raise ValueError(f"{stem}: {flag} must be a boolean")
+    if "note" in entry and not isinstance(entry["note"], str):
+        raise ValueError(f"{stem}: note must be a string")
+    if "opening_clefs" in entry and not isinstance(entry["opening_clefs"], dict):
+        raise ValueError(f"{stem}: opening_clefs must be an object")
+
+
+def load_alignment_overrides(
+    path: Path | None = None, *, root: Path | None = None, edition_config: EditionConfig | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Load complete page alignments and sparse structural corrections."""
+    root = Path(root) if root is not None else ROOT
+    cfg = edition_config or load_edition_config(root)
+    pages = _load_override_pages(path, cfg.alignment_overrides_path(root), "Alignment")
+    for stem, entry in pages.items():
+        _validate_alignment_entry(stem, entry)
+    return pages
 
 
 def load_annotation_zones(
@@ -169,67 +210,63 @@ def load_annotation_zones(
             "height": lry - uly,
         })
 
+    by_id = {z["zone_id"]: z for z in raw_zones}
+    overrides = zone_overrides
+    if overrides is None:
+        overrides = load_zone_overrides(root=edition_root_for(ann_path)).get(bsb_stem, {})
+    boxes = {}
+    axes = ("ulx", "uly", "lrx", "lry")
+    for zid, override in overrides.items():
+        action = override.get("action") if isinstance(override, dict) else None
+        if action not in ("update", "add", "delete", "merge_into"):
+            raise ValueError(f"{bsb_stem}: invalid zone override action for {zid}: {action!r}")
+        if action == "add" and zid in by_id:
+            raise ValueError(f"{bsb_stem}: add collides with existing raw zone {zid}")
+        if action != "add" and zid not in by_id:
+            raise ValueError(f"{bsb_stem}: {action} references unknown raw zone {zid}")
+        if action in ("add", "update"):
+            try:
+                box = {axis: int(override[axis]) for axis in axes}
+            except (KeyError, TypeError, ValueError, OverflowError) as exc:
+                raise ValueError(f"{bsb_stem}: invalid box coordinates for {zid}") from exc
+            if box["ulx"] >= box["lrx"] or box["uly"] >= box["lry"]:
+                raise ValueError(f"{bsb_stem}: invalid box coordinates for {zid}")
+            boxes[zid] = box
+
+    for zid, override in overrides.items():
+        if override["action"] != "merge_into":
+            continue
+        target = override.get("target")
+        if (not isinstance(target, str) or target not in by_id or target == zid
+                or overrides.get(target, {}).get("action") in ("delete", "merge_into")):
+            raise ValueError(f"{bsb_stem}: invalid merge target {target!r} for {zid}")
+        dest, source = by_id[target], by_id[zid]
+        for axis, combine in zip(axes, (min, min, max, max)):
+            dest[axis] = combine(dest[axis], source[axis])
+
     kept: list[dict[str, Any]] = []
     filtered: list[dict[str, Any]] = []
-    split_pairs = KNOWN_SPLIT_ZONES.get(bsb_stem, [])
-    merge_into: dict[str, str] = {right_id: left_id for left_id, right_id in split_pairs}
-    by_id = {z["zone_id"]: z for z in raw_zones}
-    for left_id, right_id in split_pairs:
-        if left_id in by_id and right_id in by_id:
-            lz, rz = by_id[left_id], by_id[right_id]
-            lz["ulx"] = min(lz["ulx"], rz["ulx"])
-            lz["uly"] = min(lz["uly"], rz["uly"])
-            lz["lrx"] = max(lz["lrx"], rz["lrx"])
-            lz["lry"] = max(lz["lry"], rz["lry"])
-            lz["width"] = lz["lrx"] - lz["ulx"]
-            lz["height"] = lz["lry"] - lz["uly"]
-
-    overrides = load_zone_overrides().get(bsb_stem, {}) if zone_overrides is None else zone_overrides
-    for z in raw_zones:
-        zid = z["zone_id"]
-        if (bsb_stem, zid) in KNOWN_SPURIOUS_ZONES:
-            filtered.append({**z, "reason": "known_spurious_header_box"})
-            continue
-        if zid in merge_into and merge_into[zid] in by_id:
-            filtered.append({**z, "reason": f"known_split_zone_merged_into:{merge_into[zid]}"})
-            continue
-        ov = overrides.get(zid)
-        if isinstance(ov, dict):
-            action = ov.get("action", "update")
-            if action == "delete":
-                filtered.append({**z, "reason": "manual_zone_override_delete"})
-                continue
-            if action in ("update", "add"):
-                z["ulx"] = int(ov["ulx"])
-                z["uly"] = int(ov["uly"])
-                z["lrx"] = int(ov["lrx"])
-                z["lry"] = int(ov["lry"])
-                z["width"] = z["lrx"] - z["ulx"]
-                z["height"] = z["lry"] - z["uly"]
-        kept.append(z)
-
-    kept_ids = {z["zone_id"] for z in kept}
-    for zid, ov in overrides.items():
-        if zid in kept_ids or not isinstance(ov, dict):
-            continue
-        if ov.get("action") == "add":
-            ulx, uly, lrx, lry = int(ov["ulx"]), int(ov["uly"]), int(ov["lrx"]), int(ov["lry"])
-            kept.append({
-                "zone_id": zid,
-                "ulx": ulx,
-                "uly": uly,
-                "lrx": lrx,
-                "lry": lry,
-                "width": lrx - ulx,
-                "height": lry - uly,
-            })
+    for zid, zone in by_id.items():
+        override = overrides.get(zid, {})
+        action = override.get("action")
+        if action == "delete":
+            filtered.append({**zone, "reason": "manual_zone_override_delete"})
+        elif action == "merge_into":
+            filtered.append({**zone, "reason": f"zone_override_merged_into:{override['target']}"})
+        else:
+            zone.update(boxes.get(zid, {}))
+            kept.append(zone)
+    kept.extend({"zone_id": zid, **box} for zid, box in boxes.items() if overrides[zid]["action"] == "add")
+    for zone in kept:
+        zone.update(width=zone["lrx"] - zone["ulx"], height=zone["lry"] - zone["uly"])
     return kept, filtered
 
 
 def cluster_zones_into_systems(
     zones: list[dict[str, Any]],
     *,
-    filter_geometric_header: bool = True,
+    filter_geometric_header: bool | None = None,
+    stage0: Stage0 = DEFAULT_EDITION_CONFIG.stage0,
 ) -> tuple[list[list[dict[str, Any]]], list[dict[str, Any]]]:
     """Cluster measure zones into horizontal systems by y-band overlap.
 
@@ -238,6 +275,8 @@ def cluster_zones_into_systems(
     """
     if not zones:
         return [], []
+    if filter_geometric_header is None:
+        filter_geometric_header = stage0.header_filter_enabled
 
     # Sort primarily by vertical midpoint so rows cluster cleanly regardless of XML order.
     ordered = sorted(zones, key=lambda z: ((z["uly"] + z["lry"]) / 2.0, z["ulx"]))
@@ -250,7 +289,7 @@ def cluster_zones_into_systems(
             avg_y1 = sum(b["uly"] for b in sys_group) / len(sys_group)
             avg_y2 = sum(b["lry"] for b in sys_group) / len(sys_group)
             # Overlap check: midpoint lies inside the row's vertical band (with 10% tolerance).
-            tol = (avg_y2 - avg_y1) * 0.10
+            tol = (avg_y2 - avg_y1) * stage0.system_y_tolerance
             if (avg_y1 - tol) <= ymid <= (avg_y2 + tol):
                 sys_group.append(z)
                 placed = True
@@ -265,10 +304,10 @@ def cluster_zones_into_systems(
     extra_filtered: list[dict[str, Any]] = []
     if filter_geometric_header and len(raw_systems) >= 2:
         first = raw_systems[0]
-        if len(first) == 1 and first[0]["uly"] < 400 and first[0]["width"] < 900:
+        if len(first) == 1 and first[0]["uly"] < stage0.header_filter_max_uly and first[0]["width"] < stage0.header_filter_max_width:
             # Verify it is an isolated header box above a normal wide system.
             second_w = max(b["lrx"] for b in raw_systems[1]) - min(b["ulx"] for b in raw_systems[1])
-            if second_w > first[0]["width"] * 2.0:
+            if second_w > first[0]["width"] * stage0.header_filter_min_width_ratio:
                 extra_filtered.append({**first[0], "reason": "geometric_spurious_header_box"})
                 raw_systems = raw_systems[1:]
 
@@ -285,13 +324,13 @@ def _set_meter_sig(ms: ET.Element, count: str, unit: str, sym: str | None) -> No
         ms.attrib.pop("sym", None)
 
 
-def _normalize_meter_attrs(ms: ET.Element) -> dict[str, Any]:
+def _normalize_meter_attrs(ms: ET.Element, *, normalize_cut_time: bool = True) -> dict[str, Any]:
     """Normalize raw OMR meterSig: 2/2 sym='cut' -> 4/2 sym='cut', never form='sym'."""
     count = ms.get("count") or "4"
     unit = ms.get("unit") or "4"
     sym = ms.get("sym")
     ms.attrib.pop("form", None)
-    if sym == "cut" and count == "2" and unit == "2":
+    if normalize_cut_time and sym == "cut" and count == "2" and unit == "2":
         count, unit = "4", "2"
     _set_meter_sig(ms, count, unit, sym)
     return {"count": count, "unit": unit, "sym": sym}
@@ -482,6 +521,43 @@ def normalize_internal_end_barlines(root: ET.Element) -> int:
     return normalized
 
 
+def _apply_structural_override(
+    root: ET.Element, section: ET.Element, stem: str, override: dict[str, Any],
+) -> None:
+    targets = {str(n) for n in override.get("drop_scoredefs_before", [])}
+    matched = set()
+    next_measure = None
+    for child in reversed(list(section)):
+        if child.tag == f"{MEI}measure":
+            next_measure = child.get("n")
+        elif child.tag == f"{MEI}scoreDef" and next_measure in targets:
+            section.remove(child)
+            matched.add(next_measure)
+    if unmatched := targets - matched:
+        raise ValueError(f"{stem}: drop_scoredefs_before matched no preceding scoreDef for {sorted(unmatched)}")
+    if override.get("drop_leading_scoredefs"):
+        for child in list(section):
+            if child.tag == f"{MEI}measure":
+                break
+            if child.tag == f"{MEI}scoreDef":
+                section.remove(child)
+
+    staves = {sd.get("n"): sd for sd in root.findall(f".//{MEI}score/{MEI}scoreDef//{MEI}staffDef")}
+    for n, token in override.get("opening_clefs", {}).items():
+        if n not in staves or not isinstance(token, str) or not re.fullmatch(r"[GFC][1-5]", token):
+            raise ValueError(f"{stem}: invalid opening_clefs entry for staff {n!r}: {token!r}")
+        staff = staves[n]
+        if "clef.shape" in staff.attrib or "clef.line" in staff.attrib:
+            staff.set("clef.shape", token[0])
+            staff.set("clef.line", token[1])
+        clef = staff.find(f"{MEI}clef")
+        if clef is None:
+            clef = ET.Element(f"{MEI}clef", {XML_ID: f"clef_{stem}_s{n}"})
+            staff.insert(0, clef)
+        clef.set("shape", token[0])
+        clef.set("line", token[1])
+
+
 def preprocess_page_mei(
     raw_mei_path: Path,
     ann_path: Path,
@@ -498,15 +574,24 @@ def preprocess_page_mei(
     alignment_review_dir: Path | None = None,
     margin_threshold: float = DEFAULT_MARGIN_THRESHOLD,
     zone_overrides: dict[str, dict[str, Any]] | None = None,
+    edition_config: EditionConfig | None = None,
 ) -> dict[str, Any]:
     """Run all deterministic Stage 0 transforms on one page MEI and write the cleaned file."""
     ET.register_namespace("", MEI_NS)
     root = ET.parse(raw_mei_path).getroot()
     root.set("meiversion", "5.1+CMN")
 
+    repo_root = edition_root_for(raw_mei_path)
+    cfg = edition_config or load_edition_config(repo_root)
+    cleanup = cfg.stage0
+    if zone_overrides is None:
+        zone_overrides = load_zone_overrides(root=repo_root, edition_config=cfg).get(bsb_stem, {})
+    if alignment_override is not None:
+        _validate_alignment_entry(bsb_stem, alignment_override)
+
     # 1. Zones -> ground-truth systems
     zones, filtered_zones = load_annotation_zones(ann_path, bsb_stem, zone_overrides=zone_overrides)
-    zone_systems, geom_filtered = cluster_zones_into_systems(zones)
+    zone_systems, geom_filtered = cluster_zones_into_systems(zones, stage0=cleanup)
     filtered_zones.extend(geom_filtered)
     total_zones = sum(len(s) for s in zone_systems)
 
@@ -519,10 +604,12 @@ def preprocess_page_mei(
     raw_measures = sec.findall(f"{MEI}measure")
     # Inspect the original facsimile before injection and retain raw break anchors for DP.
     alignment = align_page(
-        root, sec, zone_systems, override=alignment_override, margin_threshold=margin_threshold,
+        root, sec, zone_systems, margin_threshold=margin_threshold,
+        normalize_cut_time=cleanup.normalize_cut_time_2_2_to_4_2,
+        override=alignment_override if alignment_override and _ALIGNMENT_MAP_KEYS <= alignment_override.keys() else None,
     )
     surface_id = normalize_facsimile(
-        root, ET.parse(ann_path).getroot(), zone_systems, bsb_stem, page_num,
+        root, ET.parse(ann_path).getroot(), zone_systems, bsb_stem, page_num, edition_config=cfg,
     )
     needs_review = alignment.status == "needs_review"
     zone_mismatch = (
@@ -607,11 +694,12 @@ def preprocess_page_mei(
 
     # 4b. Strip generic OMR "Piano" / "Pno." staffGrp labels (Scheidt is organ/keyboard with no printed label)
     stripped_generic_labels = 0
+    generic_labels = {label.casefold() for label in cleanup.strip_generic_labels}
     for sg in root.findall(f".//{MEI}staffGrp"):
         for tag_name in ("label", "labelAbbr"):
             for lbl in list(sg.findall(f"{MEI}{tag_name}")):
-                txt = "".join(lbl.itertext()).strip().lower()
-                if txt in ("piano", "pno.", "pno"):
+                txt = "".join(lbl.itertext()).strip().casefold()
+                if txt in generic_labels:
                     sg.remove(lbl)
                     stripped_generic_labels += 1
 
@@ -627,10 +715,14 @@ def preprocess_page_mei(
                     parent.remove(ch)
                     stripped_sameas_clefs += 1
 
+    # Apply structural overrides against post-alignment measure numbers.
+    if alignment_override is not None:
+        _apply_structural_override(root, sec, bsb_stem, alignment_override)
+
     # 4d. Strip OMR-hallucinated mid-section keySig-only <scoreDef> (accidental-after-clef misreads with no meter/staffDef)
     stripped_mid_keysigs = 0
     for ch in list(sec):
-        if ch.tag == f"{MEI}scoreDef":
+        if cleanup.strip_mid_keysigs and ch.tag == f"{MEI}scoreDef":
             kids = list(ch)
             if kids and all(k.tag == f"{MEI}keySig" for k in kids):
                 sec.remove(ch)
@@ -638,40 +730,10 @@ def preprocess_page_mei(
 
     # 4e. Strip OMR-hallucinated <hairpin> elements (Scheidt 1624 / DdT 1892 has no crescendo/decrescendo hairpins)
     stripped_hairpins = 0
-    for m in measures:
+    for m in measures if cleanup.strip_hairpins else []:
         for hp in list(m.findall(f"{MEI}hairpin")):
             m.remove(hp)
             stripped_hairpins += 1
-
-    # 4f. Optional override cleanup: drop redundant mid-section <scoreDef> and fix misread opening clefs
-    if isinstance(alignment_override, dict):
-        if alignment_override.get("drop_leading_scoredefs"):
-            for ch in list(sec):
-                if ch.tag == f"{MEI}measure":
-                    break
-                if ch.tag == f"{MEI}scoreDef":
-                    sec.remove(ch)
-        drop_sd_before = {str(x) for x in alignment_override.get("drop_scoredefs_before", [])}
-        if drop_sd_before:
-            sec_ch = list(sec)
-            for idx, ch in enumerate(sec_ch):
-                if ch.tag == f"{MEI}scoreDef":
-                    nxt_n = next((c.get("n") for c in sec_ch[idx + 1:] if c.tag == f"{MEI}measure"), None)
-                    if nxt_n in drop_sd_before:
-                        sec.remove(ch)
-        opening_clefs = alignment_override.get("opening_clefs")
-        if isinstance(opening_clefs, dict):
-            top_sd_clef = root.find(f".//{MEI}score/{MEI}scoreDef")
-            if top_sd_clef is not None:
-                for sdef in top_sd_clef.findall(f".//{MEI}staffDef"):
-                    clef_spec = opening_clefs.get(sdef.get("n") or "")
-                    if isinstance(clef_spec, str) and len(clef_spec) >= 2:
-                        c_el = sdef.find(f"{MEI}clef")
-                        if c_el is None:
-                            c_el = ET.Element(f"{MEI}clef", {XML_ID: f"clef_{bsb_stem}_s{sdef.get('n', '1')}"})
-                            sdef.insert(0, c_el)
-                        c_el.set("shape", clef_spec[0])
-                        c_el.set("line", clef_spec[1:])
 
     # 5. Normalize opening & mid-section meterSigs + keySig + propagate incoming meter on continuation pages
     top_sd = root.find(f".//{MEI}score/{MEI}scoreDef")
@@ -708,7 +770,7 @@ def preprocess_page_mei(
                 opening_meter = dict(incoming_meter)
             else:
                 for ms in top_ms_list:
-                    opening_meter = _normalize_meter_attrs(ms)
+                    opening_meter = _normalize_meter_attrs(ms, normalize_cut_time=cleanup.normalize_cut_time_2_2_to_4_2)
 
     active_meter = dict(opening_meter)
     sec_children = list(sec)
@@ -728,7 +790,7 @@ def preprocess_page_mei(
                 active_meter = dict(override)
             else:
                 for ms in ms_list:
-                    active_meter = _normalize_meter_attrs(ms)
+                    active_meter = _normalize_meter_attrs(ms, normalize_cut_time=cleanup.normalize_cut_time_2_2_to_4_2)
     # If a mid-page meter override targeted a measure without an existing preceding <scoreDef>, insert one.
     for meas_n, override in (meter_overrides or {}).items():
         if meas_n == (first_meas_n or "1") or meas_n in applied_mid_overrides:
@@ -753,12 +815,12 @@ def preprocess_page_mei(
     outgoing_meter = None if last_right in ("end", "dbl") else dict(active_meter)
 
     # Normalize internal raw-OMR right="end" barlines that are not movement boundaries.
-    normalized_internal_end_barlines = normalize_internal_end_barlines(root)
+    normalized_internal_end_barlines = normalize_internal_end_barlines(root) if cleanup.normalize_internal_end_barlines else 0
 
     # 6. Drop raw OMR metcon="false" (artifact of mis-encoded 2/2 vs 4/2 meter) and strip edge whitespace
     stripped_metcon = 0
     for m in measures:
-        if m.attrib.pop("metcon", None) is not None:
+        if cleanup.strip_metcon_false and m.attrib.pop("metcon", None) is not None:
             stripped_metcon += 1
 
     trimmed_ws = _strip_edge_whitespace_on_tree(root)
@@ -779,7 +841,7 @@ def preprocess_page_mei(
     return {
         "bsb_stem": bsb_stem,
         "bsb_image_number": page_num,
-        "printed_page": page_num - PAGE_OFFSET,
+        "printed_page": cfg.printed_page(page_num),
         "raw_mei": str(raw_mei_path.resolve()),
         "annotations_xml": str(ann_path.resolve()),
         "stage0_mei": str(out_mei_path.absolute()),
@@ -833,10 +895,33 @@ def preprocess_page_mei(
     }
 
 
+def add_staff_ruler_crops(
+    facs_crops: dict[str, Any], img_path: Path, mei_path: Path, zone_systems: list[list[dict[str, Any]]],
+    out_dir: Path, *, prefix: str, stage0: Stage0, enabled: bool,
+) -> None:
+    unruled = dict(facs_crops["measure_pngs"])
+    facs_crops["unruled_measure_pngs"] = unruled
+    facs_crops["ruler_measure_pngs"] = {}
+    facs_crops["staff_ruler"] = {"enabled": enabled}
+    if not enabled:
+        return
+
+    from ai_editorial_loop.notehead_geometry import render_page_staff_ruler_crops
+
+    result = render_page_staff_ruler_crops(
+        img_path, mei_path, zone_systems, out_dir, prefix=prefix,
+        scale=stage0.staff_ruler_scale, pad_x=stage0.staff_ruler_pad_x, pad_y=stage0.staff_ruler_pad_y,
+    )
+    ruler = result.pop("measure_pngs")
+    facs_crops["ruler_measure_pngs"] = ruler
+    facs_crops["measure_pngs"] = {**unruled, **ruler}
+    facs_crops["staff_ruler"].update(result)
+
+
 def run_stage0_on_pages(
     pages: list[int],
     *,
-    corpus_dir: Path = DEFAULT_CORPUS_DIR,
+    corpus_dir: Path | None = None,
     out_dir: Path,
     initial_meter: dict[str, Any] | None = None,
     meter_overrides: dict[int, dict[str, dict[str, Any]]] | None = None,
@@ -846,14 +931,25 @@ def run_stage0_on_pages(
     alignment_overrides: dict[str, Any] | None = None,
     margin_threshold: float = DEFAULT_MARGIN_THRESHOLD,
     zone_overrides: dict[str, dict[str, dict[str, Any]]] | None = None,
+    staff_ruler: bool | None = None,
+    root: Path | None = None,
+    edition_config: EditionConfig | None = None,
 ) -> dict[str, Any]:
     """Run Stage 0 deterministic pre-pass across a sequence of BSB image numbers."""
     ensure_c_locale()
-    corpus_dir = Path(corpus_dir).resolve()
+    root = Path(root).absolute() if root is not None else edition_root_for(corpus_dir or out_dir)
+    cfg = edition_config or load_edition_config(root)
+    corpus_dir = Path(corpus_dir or cfg.corpus_path(root)).resolve()
+    use_ruler = cfg.stage0.staff_ruler if staff_ruler is None else staff_ruler
     out_dir = Path(out_dir).absolute()
     out_dir.mkdir(parents=True, exist_ok=True)
-    kb_entries = load_kritische_bemerkungen()
-    resolved_zone_overrides = zone_overrides if zone_overrides is not None else load_zone_overrides()
+    kb_entries = load_kritische_bemerkungen(cfg.kb_path(root))
+    resolved_zone_overrides = zone_overrides if zone_overrides is not None else load_zone_overrides(root=root, edition_config=cfg)
+    if alignment_overrides is None:
+        alignment_overrides = load_alignment_overrides(root=root, edition_config=cfg)
+    else:
+        for stem, entry in alignment_overrides.items():
+            _validate_alignment_entry(stem, entry)
 
     page_results: list[dict[str, Any]] = []
     receipt_artifacts = []
@@ -861,12 +957,12 @@ def run_stage0_on_pages(
     prev_page_num: int | None = None
 
     for page_num in pages:
-        stem = f"bsb00023110_{page_num:05d}"
+        stem = cfg.page_stem(page_num)
         (out_dir / "receipts" / f"{stem}_stage0_receipt.json").unlink(missing_ok=True)
         facs_mei = corpus_dir / f"{stem}_facs_zones.mei"
         raw_mei = facs_mei if facs_mei.is_file() else (corpus_dir / f"{stem}.mei")
         ann_path = corpus_dir / f"{stem}_measure_annotations.xml"
-        img_path = corpus_dir / "img" / f"{stem}.jpg"
+        img_path = corpus_dir / cfg.paths.img_subdir / f"{stem}{cfg.source.image_ext}"
 
         if not raw_mei.is_file():
             raise FileNotFoundError(f"Missing raw MEI: {raw_mei}")
@@ -892,6 +988,7 @@ def run_stage0_on_pages(
             alignment_review_dir=out_dir / "alignment_review",
             margin_threshold=margin_threshold,
             zone_overrides=resolved_zone_overrides.get(stem, {}),
+            edition_config=cfg,
         )
         carry_meter = info["outgoing_meter_for_next_page"]
         prev_page_num = page_num
@@ -906,6 +1003,10 @@ def run_stage0_on_pages(
                     info["zone_systems"],
                     out_dir / "crops" / "facs" / stem,
                     prefix=f"{stem}_facs",
+                )
+                add_staff_ruler_crops(
+                    facs_crops, img_path, out_mei, info["zone_systems"], out_dir / "crops" / "facs_ruler" / stem,
+                    prefix=f"{stem}_ruler", stage0=cfg.stage0, enabled=bool(use_ruler and info["facs_systems_aligned"]),
                 )
             if info["facs_systems_aligned"]:
                 sys_mids = [
@@ -996,7 +1097,7 @@ def run_stage0_on_pages(
             status = "completed_with_review"
         else:
             status = "verified"
-        receipt = build_stage0_receipt(unit_id=stem, artifacts=artifacts, root=ROOT, status=status)
+        receipt = build_stage0_receipt(unit_id=stem, artifacts=artifacts, root=root, status=status)
         write_receipt(out_dir / "receipts" / f"{stem}_stage0_receipt.json", receipt)
     return manifest
 
@@ -1004,8 +1105,10 @@ def run_stage0_on_pages(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--pages", required=True, help="BSB image numbers/ranges, e.g. '25-30' or '25'")
-    parser.add_argument("--corpus-dir", type=Path, default=DEFAULT_CORPUS_DIR)
-    parser.add_argument("--out", type=Path, default=ROOT / "validation/runs/pilot_a/stage0")
+    parser.add_argument("--corpus-dir", type=Path)
+    parser.add_argument("--edition-config", type=Path)
+    parser.add_argument("--staff-ruler", action=argparse.BooleanOptionalAction, default=None)
+    parser.add_argument("--out", type=Path)
     parser.add_argument("--initial-meter", default=None, help="Optional initial meter override, e.g. '4/2:cut'")
     parser.add_argument("--key-sig", default=None, help="Optional opening key signature override for all pages, e.g. '1f'")
     parser.add_argument(
@@ -1017,22 +1120,26 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skip-renders", action="store_true", help="Skip BSB/Verovio PNG cropping")
     parser.add_argument("--skip-gate", action="store_true", help="Skip Stage 0 deterministic gate baseline")
     parser.add_argument("--alignment-override", type=Path, help="JSON with explicit page alignments keyed by BSB stem")
+    parser.add_argument("--no-default-alignment-overrides", action="store_true")
     parser.add_argument("--zone-overrides", type=Path, default=None, help="Optional JSON with manual zone bounding-box overrides")
     args = parser.parse_args(argv)
 
-    overrides = None
+    root = args.edition_config.absolute().parent if args.edition_config else edition_root_for(args.corpus_dir or Path.cwd())
+    cfg = load_edition_config(root, args.edition_config)
+    overrides = {} if args.no_default_alignment_overrides else load_alignment_overrides(root=root, edition_config=cfg)
     if args.alignment_override is not None:
-        overrides = json.loads(args.alignment_override.read_text(encoding="utf-8"))
-        if not isinstance(overrides, dict) or any(not isinstance(page, dict) for page in overrides.values()):
-            parser.error("--alignment-override requires a JSON object of page alignment objects")
-
-    zone_ov = load_zone_overrides(args.zone_overrides) if args.zone_overrides is not None else None
+        overrides.update(load_alignment_overrides(args.alignment_override, root=root, edition_config=cfg))
+    zone_ov = load_zone_overrides(args.zone_overrides, root=root, edition_config=cfg) if args.zone_overrides else None
+    out_dir = args.out or root / "validation/runs/pilot_a/stage0"
 
     pages = parse_page_spec(args.pages)
     manifest = run_stage0_on_pages(
         pages,
         corpus_dir=args.corpus_dir,
-        out_dir=args.out,
+        out_dir=out_dir,
+        root=root,
+        edition_config=cfg,
+        staff_ruler=args.staff_ruler,
         initial_meter=parse_meter_spec(args.initial_meter),
         meter_overrides=parse_meter_overrides(args.meter_override),
         key_sig=args.key_sig,
@@ -1045,7 +1152,7 @@ def main(argv: list[str] | None = None) -> int:
         f"Stage 0 complete: {manifest['page_count']} pages, "
         f"{manifest['total_measures']} measures, "
         f"{manifest['total_zone_systems']} zone-systems, "
-        f"{len(manifest['mismatch_pages'])} mismatches -> {args.out / 'stage0_manifest.json'}"
+        f"{len(manifest['mismatch_pages'])} mismatches -> {out_dir / 'stage0_manifest.json'}"
     )
     for p in manifest["pages"]:
         v_info = p["stage0_crops"]

@@ -33,6 +33,10 @@ from edition_pipeline.receipts import (
 )
 from edition_pipeline.work_spec import validate_cross_page_ties
 
+from edition_pipeline.edition_config import edition_root_for, load_edition_config
+
+_EDITION = load_edition_config().edition
+
 VALID_BARLINES = {
     "single", "dbl", "end", "rptstart", "rptend", "rptboth", "invis", "dashed", "dotted", None, "",
 }
@@ -83,7 +87,7 @@ ADJUDICATION_SCHEMA: dict[str, Any] = {
     "required": ["batch_id", "stem", "decisions", "batch_notes"],
 }
 
-ADJUDICATOR_INSTRUCTIONS = """You are an independent Stage 3b musicological adjudicator for Samuel Scheidt's Tabulatura Nova (DdT Vol. 1, ed. Max Seiffert, 1892, BSB bsb00023110).
+ADJUDICATOR_INSTRUCTIONS = """You are an independent Stage 3b musicological adjudicator for @COMPOSER@'s @TITLE@ (@SOURCE@).
 
 ROLE & ISOLATION:
 - You are READ-ONLY. Never modify any file on disk and never run shell commands.
@@ -106,7 +110,7 @@ DECISION RULES:
    - C4: lines d3,f3,a3,c4,e4; spaces e3,g3,b3,d4.
 5. Keep `evidence` concise (1–3 sentences citing exact staff/layer/beat/line-or-space seen in the zoomed BSB crop).
 
-""" + render_ops_prompt_reference(stage="stage3b") + """
+""".replace("@COMPOSER@", _EDITION.composer).replace("@TITLE@", _EDITION.title).replace("@SOURCE@", _EDITION.source_label) + render_ops_prompt_reference(stage="stage3b") + """
 """
 
 BLIND_ADJUDICATION_SCHEMA: dict[str, Any] = {
@@ -155,7 +159,7 @@ BLIND_ADJUDICATION_SCHEMA: dict[str, Any] = {
     "required": ["batch_id", "stem", "decisions", "batch_notes"],
 }
 
-BLIND_ADJUDICATOR_INSTRUCTIONS = """You are an independent Stage 3b musicological adjudicator for Samuel Scheidt's Tabulatura Nova (DdT Vol. 1, ed. Max Seiffert, 1892, BSB bsb00023110).
+BLIND_ADJUDICATOR_INSTRUCTIONS = """You are an independent Stage 3b musicological adjudicator for @COMPOSER@'s @TITLE@ (@SOURCE@).
 
 ROLE & ISOLATION:
 - You are READ-ONLY. Never modify any file on disk and never run shell commands.
@@ -173,7 +177,7 @@ DECISION RULES:
 4. `editorial_note` is forbidden for pitch, octave, or accidental disputes.
 5. Verify layer duration arithmetic in `layer_duration_check` before choosing a replacement reading.
 6. Keep `evidence` concise (1–3 sentences citing the zoomed BSB crop).
-"""
+""".replace("@COMPOSER@", _EDITION.composer).replace("@TITLE@", _EDITION.title).replace("@SOURCE@", _EDITION.source_label)
 
 _PACKET_SYS_RE = re.compile(r"^## System (\d+)\b", re.M)
 _PACKET_MEAS_RE = re.compile(r"^### m\.([^\s(]+)\s+\(`([^`]+)`", re.M)
@@ -440,9 +444,10 @@ def load_stage2_bundle_index(
                 index[rep["bsb_stem"]] = entry
 
     if allow_packet_fallback and stage3_dir is not None and stage3_dir.is_dir():
+        cfg = load_edition_config(edition_root_for(stage3_dir))
         for pkt in sorted(stage3_dir.glob("stage3_audit_packet_*.md")):
             suffix = pkt.stem.removeprefix("stage3_audit_packet_")
-            stem = f"bsb00023110_{suffix}" if suffix.isdigit() else suffix
+            stem = cfg.page_stem(int(suffix)) if suffix.isdigit() else suffix
             if stem not in index:
                 index[stem] = _parse_audit_packet_fallback(pkt)
 
@@ -829,13 +834,14 @@ def _discover_work_page_stems(stem: str, bundle_index: dict[str, dict[str, Any]]
         if raw:
             roots.append(Path(str(raw)).parent)
     for root in roots:
+        cfg = load_edition_config(edition_root_for(root))
         for folder in (root, root.parent / "stage2", root.parent / "stage3"):
             if not folder.is_dir():
                 continue
             for path in folder.glob("*.mei"):
-                match = re.match(r"(bsb\d+_\d{5})", path.name)
-                if match:
-                    stems.add(match.group(1))
+                page = cfg.parse_page_number(path.name)
+                if page is not None:
+                    stems.add(cfg.page_stem(page))
     ranked = []
     for candidate in stems:
         page = _stem_page_number(candidate)
@@ -1146,6 +1152,7 @@ def _replace_op(
 def _discover_work_pages(stage3_dir: Path, work_pages: list[int] | None) -> list[int]:
     if work_pages is not None:
         return [int(p) for p in work_pages]
+    cfg = load_edition_config(edition_root_for(stage3_dir))
     manifest_path = stage3_dir.parent / "stage0" / "stage0_manifest.json"
     if manifest_path.is_file():
         try:
@@ -1163,18 +1170,18 @@ def _discover_work_pages(stage3_dir: Path, work_pages: list[int] | None) -> list
                     elif isinstance(entry.get("page"), int):
                         ordered.append(int(entry["page"]))
                     else:
-                        m = re.search(r"bsb\d+_(\d{5})", str(entry.get("bsb_stem") or entry.get("stem") or ""))
-                        if m:
-                            ordered.append(int(m.group(1)))
+                        page = cfg.parse_page_number(str(entry.get("bsb_stem") or entry.get("stem") or ""))
+                        if page is not None:
+                            ordered.append(page)
             if len(ordered) >= 2:
                 return ordered
     stage2_dir = stage3_dir.parent / "stage2"
     if stage2_dir.is_dir():
         found: set[int] = set()
         for path in stage2_dir.glob("*_stage2.mei"):
-            m = re.search(r"bsb\d+_(\d{5})", path.name)
-            if m:
-                found.add(int(m.group(1)))
+            page = cfg.parse_page_number(path.name)
+            if page is not None:
+                found.add(page)
         if len(found) >= 2:
             return sorted(found)
     return []
@@ -1637,10 +1644,11 @@ def aggregate_adjudications(
             stale.unlink(missing_ok=True)
 
     audited_pages: set[int] = set()
+    cfg = load_edition_config(edition_root_for(stage3_dir))
     for cleanup_stem in cleanup_stems:
-        page_match = re.search(r"bsb\d+_(\d{5})", str(cleanup_stem))
-        if page_match:
-            audited_pages.add(int(page_match.group(1)))
+        page = cfg.parse_page_number(str(cleanup_stem))
+        if page is not None:
+            audited_pages.add(page)
     preserved_cross_page_ties: list[dict[str, Any]] = []
     existing_ties_path = stage3_dir / "cross_page_ties.json"
     if existing_ties_path.is_file():

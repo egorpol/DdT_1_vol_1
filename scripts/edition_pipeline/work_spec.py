@@ -12,15 +12,18 @@ from typing import Any
 
 from .fingerprints import sha256_bytes, sha256_file
 
+from .edition_config import EditionConfig, load_edition_config
+
 SPEC_SCHEMA_VERSION = 1
 CROSS_PAGE_TIES_FILENAME = "cross_page_ties.json"
 WORK_ID_RE = re.compile(r"^[a-z0-9_]+$")
 NCNAME_RE = re.compile(r"^[A-Za-z_][\w.\-]*$")
 STAFF_RE = re.compile(r"[1-9][0-9]*", re.ASCII)
-DEFAULT_COMPOSER = "Samuel Scheidt"
-DEFAULT_PAGE_OFFSET = 20
-DEFAULT_STAFF_ROLES = {"1": "organ_upper", "2": "organ_lower"}
-DEFAULT_CANVAS_PREFIX = "https://api.digitale-sammlungen.de/iiif/presentation/v2/bsb00023110/canvas/"
+_DEFAULT_CONFIG = load_edition_config()
+DEFAULT_COMPOSER = _DEFAULT_CONFIG.edition.composer
+DEFAULT_PAGE_OFFSET = _DEFAULT_CONFIG.source.page_offset
+DEFAULT_STAFF_ROLES = dict(_DEFAULT_CONFIG.defaults.staff_roles)
+DEFAULT_CANVAS_PREFIX = _DEFAULT_CONFIG.source.iiif_canvas_prefix
 
 REQUIRED_FIELDS = ("work_key", "work_id", "label", "title", "catalogue", "pages")
 
@@ -174,7 +177,10 @@ def _load_ops_file(path: Path) -> tuple[list[dict[str, Any]], str]:
     return validate_work_level_ops(ops, label=str(path)), digest
 
 
-def validate_work_spec(spec: dict[str, Any], *, skip_assemble: bool = False) -> dict[str, Any]:
+def validate_work_spec(
+    spec: dict[str, Any], *, skip_assemble: bool = False, edition_config: EditionConfig | None = None,
+) -> dict[str, Any]:
+    cfg = edition_config or _DEFAULT_CONFIG
     if not isinstance(spec, dict):
         raise ValueError("work_spec must be an object")
     schema_version = spec.get("schema_version", SPEC_SCHEMA_VERSION)
@@ -195,8 +201,7 @@ def validate_work_spec(spec: dict[str, Any], *, skip_assemble: bool = False) -> 
     explicit_offset = "page_offset" in spec and spec.get("page_offset") is not None
     if explicit_offset:
         require_int(spec["page_offset"], "page_offset")
-    explicit_printed = spec.get("printed_from") is not None or spec.get("printed_to") is not None
-    if any(p <= 20 for p in pages) and not explicit_offset:
+    if cfg.source.page_offset == 20 and not explicit_offset and any(p <= 20 for p in pages):
         # Keep publish_work.py compatibility: BSB image numbers must be > 20 unless page_offset is explicit.
         raise ValueError(f"pages must be BSB image numbers > 20, got {pages!r}")
     if not skip_assemble and not spec.get("stage3_dir") and not spec.get("input_meis"):
@@ -214,15 +219,15 @@ def validate_work_spec(spec: dict[str, Any], *, skip_assemble: bool = False) -> 
         resolved["work_level_ops"] = validate_work_level_ops(spec["work_level_ops"])
     resolved["schema_version"] = SPEC_SCHEMA_VERSION
     resolved["pages"] = pages
-    resolved["composer"] = str(spec.get("composer") or DEFAULT_COMPOSER)
-    resolved["page_offset"] = spec["page_offset"] if explicit_offset else DEFAULT_PAGE_OFFSET
+    resolved["composer"] = str(spec.get("composer") or cfg.edition.composer)
+    resolved["page_offset"] = spec["page_offset"] if explicit_offset else cfg.source.page_offset
     resolved["printed_from"] = str(spec.get("printed_from") or (pages[0] - resolved["page_offset"]))
     resolved["printed_to"] = str(spec.get("printed_to") or (pages[-1] - resolved["page_offset"]))
     resolved["staff_roles"] = {
-        str(k): str(v) for k, v in (spec.get("staff_roles") or DEFAULT_STAFF_ROLES).items()
+        str(k): str(v) for k, v in (spec.get("staff_roles") or cfg.defaults.staff_roles).items()
     }
-    resolved["consulted_sources"] = list(spec.get("consulted_sources") or ["src.ddt1892"])
-    resolved["primary_canvas_prefix"] = str(spec.get("primary_canvas_prefix") or DEFAULT_CANVAS_PREFIX)
+    resolved["consulted_sources"] = list(spec.get("consulted_sources") or [cfg.edition.base_source_id])
+    resolved["primary_canvas_prefix"] = str(spec.get("primary_canvas_prefix") or cfg.source.iiif_canvas_prefix)
     resolved.setdefault("resolved_sources", {})
     return resolved
 
@@ -328,4 +333,4 @@ def load_work_spec(
         spec["work_level_ops"] = validate_work_level_ops(spec["work_level_ops"])
 
     spec["resolved_sources"] = resolved_sources
-    return validate_work_spec(spec, skip_assemble=True)
+    return validate_work_spec(spec, skip_assemble=True, edition_config=load_edition_config(root_path))

@@ -1,0 +1,50 @@
+schema_version = 1
+
+[edition]
+id = "DdT_1_vol_1"
+title = "Tabulatura Nova"
+display_name = "Samuel Scheidt · Tabulatura Nova (DdT 1, vol. 1, BSB bsb00023110)"
+composer = "Samuel Scheidt"
+source_label = "DdT Vol. 1, ed. Max Seiffert, 1892, BSB bsb00023110"
+base_source_id = "src.ddt1892"
+base_source_urn = "urn:nbn:de:bvb:12-bsb00023110-0"
+
+[source]
+scan_prefix = "bsb00023110"
+page_digits = 5
+page_offset = 20
+iiif_canvas_prefix = "https://api.digitale-sammlungen.de/iiif/presentation/v2/bsb00023110/canvas/"
+iiif_image_prefix = "https://api.digitale-sammlungen.de/iiif/image/v2/"
+image_ext = ".jpg"
+
+[paths]
+corpus_dir = "01_scheidt_tabulatura_nova_bsb00023110"
+img_subdir = "img"
+final_dir = "01_scheidt_tabulatura_nova_final"
+zone_overrides = "validation/zone_overrides.json"
+alignment_overrides = "validation/alignment_overrides.json"
+kritische_bemerkungen = "validation/kritische_bemerkungen.json"
+works_manifest = "validation/works.json"
+editorial_works = "validation/editorial-works.json"
+site_works = "validation/site-works.json"
+profile = "validation/profile.json"
+
+[defaults]
+staff_roles = { "1" = "organ_upper", "2" = "organ_lower" }
+
+[stage0]
+staff_ruler = true
+staff_ruler_scale = 2.0
+staff_ruler_pad_x = 36
+staff_ruler_pad_y = 56
+system_y_tolerance = 0.10
+header_filter_enabled = true
+header_filter_max_uly = 400
+header_filter_max_width = 900
+header_filter_min_width_ratio = 2.0
+strip_generic_labels = ["piano", "pno.", "pno"]
+strip_mid_keysigs = true
+strip_hairpins = true
+strip_metcon_false = true
+normalize_cut_time_2_2_to_4_2 = true
+normalize_internal_end_barlines = true

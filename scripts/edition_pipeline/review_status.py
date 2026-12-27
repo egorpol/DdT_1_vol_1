@@ -17,6 +17,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
+from .edition_config import EditionConfig, edition_root_for, load_edition_config
 from .fingerprints import sha256_bytes, sha256_file, sha256_json, sha256_text
 from .receipts import atomic_write_bytes, atomic_write_json, json_bytes
 
@@ -40,7 +41,6 @@ PRODUCTION_STORAGE_PREFIX = "ddt-01-review-v2:"
 CALIBRATION_STORAGE_PREFIX_BASE = "ddt-01-calibration-v1:"
 
 EDIT_KEYS = ("measure_mei_edits", "system_mei_edits", "zone_edits", "facs_links")
-_BSB_STEM_RE = re.compile(r"(bsb\d+_(\d{5}))")
 _MUSIC_OPEN_RE = re.compile(r"<music\b")
 _REVIEW_CHANGE_RE = re.compile(
     r"<change\b[^>]*\btype\s*=\s*['\"]review-status['\"][^>]*>.*?</change>",
@@ -171,15 +171,14 @@ def _parse_mei(path: Path) -> tuple[ET.Element, bytes]:
     return root, raw
 
 
-def _surface_stem(surface: ET.Element) -> tuple[str, int | None]:
+def _surface_stem(surface: ET.Element, edition_config: EditionConfig | None = None) -> tuple[str, int | None]:
     graphic = surface.find(f"{MEI}graphic")
     target = graphic.get("target", "") if graphic is not None else ""
-    blob = " ".join(
-        part for part in (target, surface.get("corresp") or "", surface.get(XML_ID) or "") if part
-    )
-    match = _BSB_STEM_RE.search(blob)
-    if match:
-        return match.group(1), int(match.group(2))
+    cfg = edition_config or load_edition_config()
+    for locator in (target, surface.get(XML_ID, ""), surface.get("corresp", "")):
+        number = cfg.parse_page_number(locator)
+        if number is not None:
+            return cfg.page_stem(number), number
     return surface.get(XML_ID) or "", None
 
 
@@ -438,9 +437,10 @@ def _hash_system_target(measure_ids: list[str], measure_hashes: dict[str, str]) 
     return sha256_json(payload)
 
 
-def compute_mei_review_targets(mei_path: Path | str) -> dict[str, Any]:
+def compute_mei_review_targets(mei_path: Path | str, *, edition_config: EditionConfig | None = None) -> dict[str, Any]:
     """Derive work/page/system/bar topology and hash-bound review targets from MEI XML."""
     path = Path(mei_path)
+    cfg = edition_config or load_edition_config(edition_root_for(path))
     root, raw = _parse_mei(path)
     music = _music_element(root)
     if music is None:
@@ -454,8 +454,8 @@ def compute_mei_review_targets(mei_path: Path | str) -> dict[str, Any]:
 
     pages: list[dict[str, Any]] = []
     for index, surf in enumerate(surfaces, start=1):
-        stem, page_no = _surface_stem(surf)
-        printed = (page_no - 20) if page_no is not None else index
+        stem, page_no = _surface_stem(surf, cfg)
+        printed = cfg.printed_page(page_no) if page_no is not None else index
         pages.append({
             "surface_index": index,
             "surface_id": surf.get(XML_ID, ""),
@@ -605,7 +605,8 @@ def _legacy_page_pass(tracked: dict[str, Any] | None) -> bool:
 
 def load_work_review_checks(root: Path | str | None = None) -> tuple[str, ...]:
     """Load named work review checks from validation/profile.json."""
-    path = Path(root) / "validation" / "profile.json" if root is not None else Path("validation/profile.json")
+    base = Path(root) if root is not None else Path.cwd()
+    path = base / load_edition_config(base).paths.profile
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -1907,8 +1908,8 @@ def resolve_surface_index_strict(meta: dict[str, Any], pages: list[dict[str, Any
             if idx_r in valid_indices:
                 resolved.append(("review_id", idx_r))
             if match.group(2):
-                stem_r = f"bsb00023110_{match.group(2)}"
-                hits = [int(page["surface_index"]) for page in pages if str(page.get("bsb_stem") or "") == stem_r]
+                hits = [int(page["surface_index"]) for page in pages
+                        if str(page.get("bsb_stem") or "").endswith(f"_{match.group(2)}")]
                 if len(set(hits)) == 1:
                     resolved.append(("review_id_stem", hits[0]))
     if not resolved:
@@ -2057,8 +2058,8 @@ def build_corpus_review_status(
 ) -> dict[str, Any]:
     """Build deterministic tracked review status from manifests + MEI topology."""
     root = Path(root)
-    editorial_path = Path(editorial_manifest) if editorial_manifest else root / "validation" / "editorial-works.json"
-    works_path = Path(works_manifest) if works_manifest else root / "validation" / "works.json"
+    editorial_path = Path(editorial_manifest) if editorial_manifest else root / load_edition_config(root).paths.editorial_works
+    works_path = Path(works_manifest) if works_manifest else root / load_edition_config(root).paths.works_manifest
     editorial = json.loads(editorial_path.read_text(encoding="utf-8"))
     works_manifest_data = json.loads(works_path.read_text(encoding="utf-8")) if works_path.is_file() else {"works": []}
     works_by_key = {w["key"]: w for w in works_manifest_data.get("works", []) if isinstance(w, dict) and "key" in w}
@@ -2170,8 +2171,8 @@ def verify_corpus_review_status(
 ) -> dict[str, Any]:
     root = Path(root)
     status_path = Path(status_path) if status_path else root / "validation" / "review_status.json"
-    editorial_path = Path(editorial_manifest) if editorial_manifest else root / "validation" / "editorial-works.json"
-    works_path = Path(works_manifest) if works_manifest else root / "validation" / "works.json"
+    editorial_path = Path(editorial_manifest) if editorial_manifest else root / load_edition_config(root).paths.editorial_works
+    works_path = Path(works_manifest) if works_manifest else root / load_edition_config(root).paths.works_manifest
     tracked = json.loads(status_path.read_text(encoding="utf-8"))
     _assert_tracked_output_safe(tracked)
     editorial = json.loads(editorial_path.read_text(encoding="utf-8"))

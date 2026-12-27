@@ -11,8 +11,9 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
+from .edition_config import load_edition_config
 from .receipts import atomic_write_bytes
-from .site_catalog import SITE_CATALOG_REL, load_json_strict
+from .site_catalog import load_json_strict
 
 ROOT = Path(__file__).resolve().parents[2]
 MEI = "{http://www.music-encoding.org/ns/mei}"
@@ -106,8 +107,9 @@ def _read_json(path: Path) -> dict[str, Any]:
 
 
 def _load_manifests(root: Path) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any], dict[str, Any]]:
-    editorial = _read_json(root / "validation" / "editorial-works.json")
-    site = _read_json(root / SITE_CATALOG_REL)
+    cfg = load_edition_config(root)
+    editorial = _read_json(root / cfg.paths.editorial_works)
+    site = _read_json(root / cfg.paths.site_works)
     review = _read_json(root / "validation" / "review_status.json")
     site_by_key = {w["key"]: w for w in site.get("works", []) if isinstance(w, dict) and w.get("key")}
     review_by_key = {w["key"]: w for w in review.get("works", []) if isinstance(w, dict) and w.get("key")}
@@ -131,6 +133,8 @@ def _mei_fallback_stats(root: Path, rel_file: str) -> dict[str, Any]:
     stats["measures"] = len(root_el.findall(f".//{MEI}measure"))
     stats["ties"] = len(root_el.findall(f".//{MEI}tie"))
     stats["annots"] = len(root_el.findall(f".//{MEI}annot"))
+    cfg = load_edition_config(root)
+    use_legacy_ids = cfg.source.scan_prefix == load_edition_config().source.scan_prefix
     images: list[int] = []
     for surf in root_el.findall(f".//{MEI}surface"):
         graphic = surf.find(f"{MEI}graphic")
@@ -141,12 +145,15 @@ def _mei_fallback_stats(root: Path, rel_file: str) -> dict[str, Any]:
                 surf.get(XML_ID) or "",
             ) if part
         )
-        match = _BSB_RE.search(blob)
-        if match:
-            images.append(int(match.group(1)))
+        number = cfg.parse_page_number(blob)
+        if number is None and use_legacy_ids:
+            match = _BSB_RE.search(blob)
+            number = int(match[1]) if match else None
+        if number is not None:
+            images.append(number)
     if images:
-        stats["bsb_from"] = f"{min(images):05d}"
-        stats["bsb_to"] = f"{max(images):05d}"
+        stats["bsb_from"] = f"{min(images):0{cfg.source.page_digits}d}"
+        stats["bsb_to"] = f"{max(images):0{cfg.source.page_digits}d}"
     return stats
 
 
@@ -155,12 +162,12 @@ def _work_view(root: Path, work: dict[str, Any], site_by_key: dict, review_by_ke
     site = site_by_key.get(key) or {}
     review = review_by_key.get(key) or {}
     pages = list(review.get("pages") or [])
+    cfg = load_edition_config(root)
     bsb_images = []
     for page in pages:
         stem = str(page.get("bsb_stem") or "")
-        match = _BSB_RE.search(stem)
-        if match:
-            bsb_images.append(int(match.group(1)))
+        if (number := cfg.parse_page_number(stem)) is not None:
+            bsb_images.append(number)
     fallback = None
     if not bsb_images or review.get("total_bars") in (None, 0) and not pages:
         fallback = _mei_fallback_stats(root, str(work.get("file") or ""))
@@ -177,7 +184,7 @@ def _work_view(root: Path, work: dict[str, Any], site_by_key: dict, review_by_ke
     bsb_span = ""
     if bsb_images:
         lo, hi = min(bsb_images), max(bsb_images)
-        bsb_span = f"{lo:05d}" if lo == hi else f"{lo:05d}–{hi:05d}"
+        bsb_span = f"{lo:0{cfg.source.page_digits}d}" if lo == hi else f"{lo:0{cfg.source.page_digits}d}–{hi:0{cfg.source.page_digits}d}"
     printed_span = ""
     if printed.get("from") and printed.get("to"):
         printed_span = (
@@ -262,7 +269,7 @@ def render_changelog_stub(work_key: str, *, root: Path | str = ROOT, receipt: di
     _editorial, works, site_by_key, review_by_key = _load_manifests(root)
     work = next((w for w in works if w.get("key") == work_key), {"key": work_key})
     view = _work_view(root, work, site_by_key, review_by_key)
-    fallback = _mei_fallback_stats(root, str(work.get("file") or f"01_scheidt_tabulatura_nova_final/{work_key}_corr.mei"))
+    fallback = _mei_fallback_stats(root, str(work.get("file") or load_edition_config(root).final_mei_rel(work_key)))
     ties = fallback["ties"]
     annots = fallback["annots"]
     measures = view["measures"] or fallback["measures"]
@@ -326,8 +333,8 @@ def render_handoff_status(root: Path | str = ROOT) -> str:
     root = Path(root)
     editorial, works, _site, review_by_key = _load_manifests(root)
     corpus = review_by_key.get("__corpus__") or {}
-    works_manifest = _read_json(root / "validation" / "works.json")
-    site_path = root / SITE_CATALOG_REL
+    works_manifest = _read_json(root / load_edition_config(root).paths.works_manifest)
+    site_path = root / load_edition_config(root).paths.site_works
     site = _read_json(site_path) if site_path.is_file() else {}
     editorial_by_key = {str(w.get("key")): w for w in works if w.get("key")}
     works_by_key = {str(w.get("key")): w for w in (works_manifest.get("works") or []) if isinstance(w, dict) and w.get("key")}

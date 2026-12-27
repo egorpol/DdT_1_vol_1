@@ -44,6 +44,7 @@ from ai_editorial_loop.review_3pane import (  # noqa: E402
     _indent_preserving_mixed,
     group_section_measure_slices,
 )
+from edition_pipeline.edition_config import EditionConfig, edition_root_for, load_edition_config
 from edition_pipeline.review_status import (  # noqa: E402
     classify_page_review,
     classify_work_review,
@@ -53,7 +54,7 @@ from review_server import EDIT_KEYS, STORAGE_PREFIX, grade_and_note, has_review_
 
 VALID_XML_ID_RE = re.compile(r"^[A-Za-z_][\w.-]*$")
 VALID_ZONE_ACTIONS = frozenset({"update", "add", "delete"})
-PRIMARY_CANVAS_PREFIX = "https://api.digitale-sammlungen.de/iiif/presentation/v2/bsb00023110/canvas/"
+PRIMARY_CANVAS_PREFIX = load_edition_config(ROOT).source.iiif_canvas_prefix
 LEGACY_EXPORTED_SECTION_TAGS = frozenset({"measure", "scoreDef", "sb", "pb"})
 
 
@@ -364,6 +365,7 @@ def _compose_zone_overrides_data(
     if not isinstance(page_map, dict):
         raise ReviewApplyError(f"Invalid page entry for {bsb_stem} in {overrides_path}")
 
+    # Update only edited entries so notes and merge directives on other zones survive.
     for zid, rec in zone_edits.items():
         new_action = rec.get("action", "update")
         prev = page_map.get(zid)
@@ -866,7 +868,9 @@ def apply_review_export(
             gate_report = run_deterministic_gate(tmp_mei, page_mode=is_page, **gate_options)
             if not is_page:
                 staged_root = ET.parse(tmp_mei).getroot()
-                facs_rule_errors = _validate_assembled_facsimile_rules(staged_root)
+                facs_rule_errors = _validate_assembled_facsimile_rules(
+                    staged_root, primary_canvas_prefix=load_edition_config(edition_root_for(mei_in)).source.iiif_canvas_prefix,
+                )
 
         gate_ok = True
         if run_gate:
@@ -1094,8 +1098,8 @@ def _resolve_live_page(
             if page is not None:
                 resolved.append(("review_id", page))
             if match.group(2):
-                stem_from_id = f"bsb00023110_{match.group(2)}"
-                page = next((cand for cand in pages if str(cand.get("bsb_stem") or "") == stem_from_id), None)
+                page = next((cand for cand in pages
+                             if str(cand.get("bsb_stem") or "").endswith(f"_{match.group(2)}")), None)
                 if page is not None:
                     resolved.append(("review_id_stem", page))
     if not resolved:
@@ -1232,18 +1236,27 @@ def _classify_bundle_entry(
     }
 
 
-def _reviewed_printed_page(review: dict[str, Any], fallback_key: str = "") -> int | None:
+def _reviewed_printed_page(
+    review: dict[str, Any], fallback_key: str = "", *, edition_config: EditionConfig | None = None,
+) -> int | None:
     printed = _page_number(review.get("printed_page"))
     if printed is not None:
         return printed
+    cfg = edition_config or load_edition_config(ROOT)
     for value in (review.get("physical_bsb_stem"), review.get("bsb_stem"), review.get("review_id"), fallback_key):
-        match = re.fullmatch(r"(?:bsb00023110_|review_.+_p\d+_)(\d{5})", value) if isinstance(value, str) else None
-        if match:
-            return int(match.group(1)) - 20
+        if not isinstance(value, str):
+            continue
+        page = cfg.parse_page_number(value)
+        if page is None:
+            match = re.fullmatch(r"review_.+_p\d+_(\d+)", value)
+            page = int(match[1]) if match else None
+        if page is not None:
+            return cfg.printed_page(page)
     return _page_number(fallback_key)
 
 
 def _ready_works(root: Path, works: list[dict[str, Any]], summary: dict[str, Any]) -> list[str]:
+    cfg = load_edition_config(root)
     blocked = {page["work_key"] for group in BUNDLE_PAGE_GROUPS[:2] for page in summary[group]}
     for group in BUNDLE_PAGE_GROUPS:
         for page in summary[group]:
@@ -1365,7 +1378,7 @@ def _ready_works(root: Path, works: list[dict[str, Any]], summary: dict[str, Any
         if first is not None and last is not None and first <= last:
             covered = set()
             for page in reviewed:
-                printed = _reviewed_printed_page(page, page.get("tracked_key", ""))
+                printed = _reviewed_printed_page(page, page.get("tracked_key", ""), edition_config=cfg)
                 index = _page_number(page.get("surface_index"))
                 if printed is not None and first <= printed <= last:
                     covered.add(printed)
@@ -1405,7 +1418,7 @@ def _inspect_bundle(
         bundle = validate_bundle(raw_bundle)
     except ValueError as exc:
         raise ReviewApplyError(f"{bundle_path}: {exc}") from exc
-    manifest = _read_bundle_json(manifest_path or root / "validation/editorial-works.json")
+    manifest = _read_bundle_json(manifest_path or root / load_edition_config(root).paths.editorial_works)
     works = manifest.get("works") if isinstance(manifest, dict) else None
     if not isinstance(works, list) or not all(
         isinstance(w, dict) and isinstance(w.get("key"), str) and isinstance(w.get("file"), str)
@@ -1519,7 +1532,7 @@ def _apply_bundle_work(
             )
             facs_errors = _validate_assembled_facsimile_rules(
                 ET.parse(staged_mei).getroot(),
-                primary_canvas_prefix=work.get("primary_canvas_prefix") or PRIMARY_CANVAS_PREFIX,
+                primary_canvas_prefix=work.get("primary_canvas_prefix") or load_edition_config(edition_root_for(mei_path)).source.iiif_canvas_prefix,
             )
             result.update(
                 gate_blocking_errors=gate["blocking_error_count"] + len(facs_errors),
@@ -1564,7 +1577,7 @@ def apply_review_bundle(
     """Stage, gate and optionally commit all edited pages of each work together."""
     root = root.resolve()
     summary, edits_by_mei = _inspect_bundle(bundle_path, root, manifest_path, work_keys)
-    overrides = _path_under_root(root, zone_overrides_path or "validation/zone_overrides.json")
+    overrides = _path_under_root(root, zone_overrides_path or load_edition_config(root).paths.zone_overrides)
     if overrides in edits_by_mei:
         raise ReviewApplyError("Zone overrides path must differ from the target MEI")
     applied_works = summary["applied_works"] = []

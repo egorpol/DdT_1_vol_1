@@ -1,4 +1,5 @@
 """Standard-library interfaces for edition receipts, editorial history and provenance."""
+from .edition_config import EditionConfig, load_edition_config
 from .exceptions import (
     EditionPipelineError,
     LedgerError,

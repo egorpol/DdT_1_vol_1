@@ -33,6 +33,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
+from edition_pipeline.edition_config import edition_root_for, load_edition_config
+
 from .dsl import MEI, MEI_NS, XML_ID
 from .locale_guard import ensure_c_locale
 
@@ -760,11 +762,12 @@ def extract_facsimile_details(
                 measure_crops[mmid] = _image_crop_to_surface_box(mbbox)
 
     page_image = ""
-    repo_root = Path(__file__).resolve().parents[2]
+    repo_root = edition_root_for(edited_mei or out_html)
+    cfg = load_edition_config(repo_root)
     src_img = facs_crops.get("source_image")
     if src_img and Path(src_img).is_file():
         src_path = Path(src_img)
-        in_repo_cand = repo_root / "01_scheidt_tabulatura_nova_bsb00023110" / "img" / src_path.name
+        in_repo_cand = cfg.corpus_path(repo_root) / cfg.paths.img_subdir / src_path.name
         if in_repo_cand.is_file():
             try:
                 if os.path.samefile(in_repo_cand, src_path):
@@ -779,11 +782,11 @@ def extract_facsimile_details(
         if chosen_surf is not None:
             g_el = chosen_surf.find(f"{MEI}graphic")
             g_target = g_el.get("target", "") if g_el is not None else ""
-            m_stem = re.search(r"(bsb\d+_\d{5})", g_target)
-            if m_stem:
-                cand_stems.append(m_stem.group(1))
+            number = cfg.parse_page_number(g_target)
+            if number is not None:
+                cand_stems.append(cfg.page_stem(number))
         for st in cand_stems:
-            cand = repo_root / "01_scheidt_tabulatura_nova_bsb00023110" / "img" / f"{st}.jpg"
+            cand = cfg.img_path(repo_root, st)
             if cand.is_file():
                 page_image = _rel_src(cand, out_html)
                 break
@@ -1300,8 +1303,10 @@ def build_3pane_review_html(
     ed_meas_map = edited_crops.get("measure_pngs", {})
 
     total_bars = sum(len(b["measures"]) for b in bundles)
-    resolved_physical_stem = physical_bsb_stem or (bsb_stem if re.match(r"^bsb\d+_\d{5}$", bsb_stem) else "")
-    repo_root = Path(__file__).resolve().parents[2]
+    repo_root = edition_root_for(edited_mei_path or out_html)
+    cfg = load_edition_config(repo_root)
+    number = cfg.parse_page_number(bsb_stem)
+    resolved_physical_stem = physical_bsb_stem or (cfg.page_stem(number) if number is not None else "")
 
     def repo_rel(path: Path | None) -> str:
         return os.path.relpath(path.resolve(), repo_root) if path is not None else ""

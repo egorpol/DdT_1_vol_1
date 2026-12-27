@@ -1337,144 +1337,16 @@ def cmd_prepare_planted400(args: argparse.Namespace) -> dict[str, Any]:
     return {"ok": True, "bars": 991, "mutations": 400, "c_clef_bars": c_count, "xml_valid": mutated_ok}
 
 
-def _clef_tuple(token: str) -> tuple[str, int]:
-    token = (token or "").strip().upper()
-    if not token:
-        return ("G", 2)
-    shape = token[0]
-    line = int(token[1:]) if token[1:].isdigit() else 2
-    return (shape, line)
-
-
-def _sounding(node: ET.Element) -> bool:
-    return _local(node.tag) in {"note", "chord"}
-
-
 def _staff_clef_plan(mei: Path, measure_id: str) -> tuple[dict[int, tuple[str, int]], list[int], dict[str, str]]:
-    tree = ET.parse(mei)
-    root = tree.getroot()
-    clef_by_id = _index_clef_ids(root)
-    clefs = _initial_clefs(root, clef_by_id)
-    section = root.find(f".//{MEI}section")
-    entering = dict(clefs)
-    target = None
-    if section is not None:
-        for child in list(section):
-            if isinstance(child.tag, str) and _local(child.tag) == "scoreDef":
-                for staff_def in child.iter(f"{MEI}staffDef"):
-                    _apply_staff_def_clefs(staff_def, clefs, clef_by_id)
-            elif isinstance(child.tag, str) and _local(child.tag) == "measure":
-                if child.get(XML_ID) == measure_id:
-                    entering = dict(clefs)
-                    target = child
-                    break
-                _group, _active, clefs = _clef_group_for_measure(root, child, clefs, clef_by_id)
-    mixed: list[int] = []
-    labels: dict[int, tuple[str, int]] = {}
-    if target is None:
-        for staff, token in entering.items():
-            try:
-                labels[int(staff)] = _clef_tuple(token)
-            except (TypeError, ValueError):
-                continue
-        return labels, mixed, entering
-    for staff in target.findall(f"{MEI}staff"):
-        n = staff.get("n") or ""
-        try:
-            staff_n = int(n)
-        except (TypeError, ValueError):
-            continue
-        token = entering.get(n) or "G2"
-        events = []
-        for node in staff.iter():
-            kind = _local(node.tag)
-            if kind == "clef":
-                events.append(("clef", _clef_token_from_node(node, clef_by_id) or token))
-            elif kind in {"note", "chord"}:
-                events.append(("note", None))
-        in_bar_clefs = [item for item in events if item[0] == "clef"]
-        if not in_bar_clefs:
-            labels[staff_n] = _clef_tuple(token)
-            continue
-        saw_note = False
-        saw_clef_after_note = False
-        notes_before = False
-        notes_after = False
-        pending_clef = False
-        token_after = token
-        for kind, value in events:
-            if kind == "note":
-                saw_note = True
-                if pending_clef:
-                    notes_after = True
-                else:
-                    notes_before = True
-            elif kind == "clef":
-                if saw_note:
-                    saw_clef_after_note = True
-                pending_clef = True
-                if value:
-                    token_after = value
-        if notes_before and notes_after:
-            mixed.append(staff_n)
-            labels[staff_n] = _clef_tuple(entering.get(n) or "G2")
-        elif saw_clef_after_note and not notes_after:
-            labels[staff_n] = _clef_tuple(entering.get(n) or "G2")
-        elif notes_after and not notes_before:
-            labels[staff_n] = _clef_tuple(token_after)
-        else:
-            labels[staff_n] = _clef_tuple(entering.get(n) or token)
-    return labels, mixed, entering
+    """Compatibility entry point for callers of the original benchmark helper."""
+    from ai_editorial_loop.notehead_geometry import plan_measure_ruler_clefs
+
+    return plan_measure_ruler_clefs(mei, measure_id)
 
 
 def _clefs_by_staff_for_measure(mei: Path, measure_id: str) -> dict[int, tuple[str, int]]:
     labels, _mixed, _entering = _staff_clef_plan(mei, measure_id)
     return labels
-
-
-def _render_ruler_with_mixed_clefs(scan, page, measure_id, clefs_by_staff, mixed_staves, scale: float):
-    from PIL import Image, ImageDraw
-    import numpy as np
-    from ai_editorial_loop.notehead_geometry import staff_pos_to_pitch_label
-
-    sys_geom, zone = page.system_for_measure(measure_id)
-    if sys_geom is None or zone is None:
-        raise ValueError(f"Measure {measure_id!r} not found in PageGeometry")
-    if isinstance(scan, Image.Image):
-        im = scan.convert("RGB")
-    else:
-        with Image.open(scan) as src:
-            im = src.convert("RGB")
-    pad_x, pad_y = 36, 56
-    iw, ih = im.size
-    ulx = max(0, int(zone["ulx"]) - pad_x)
-    lrx = min(iw, int(zone["lrx"]) + pad_x)
-    uly = max(0, int(zone["uly"]) - pad_y)
-    lry = min(ih, int(zone["lry"]) + pad_y)
-    crop = im.crop((ulx, uly, lrx, lry))
-    if scale != 1.0:
-        crop = crop.resize((int(round(crop.width * scale)), int(round(crop.height * scale))), Image.Resampling.BICUBIC)
-    draw = ImageDraw.Draw(crop, "RGBA")
-    xm_rel = 0.5 * ((zone["ulx"] - sys_geom.crop_ulx) + (zone["lrx"] - sys_geom.crop_ulx))
-    mixed = set(mixed_staves or [])
-    for st in sys_geom.staves:
-        for k in range(5):
-            pts = []
-            for x_abs in range(ulx, lrx, 16):
-                xr = int(np.clip(x_abs - sys_geom.crop_ulx, 0, sys_geom.bw.shape[1] - 1))
-                y_abs = sys_geom.crop_uly + float(st.y_top[xr] + k * st.spacing[xr])
-                pts.append(((x_abs - ulx) * scale, (y_abs - uly) * scale))
-            if len(pts) >= 2:
-                draw.line(pts, fill=(37, 99, 235, 110), width=max(1, int(round(scale * 0.75))))
-        if st.staff_n in mixed:
-            continue
-        clef_shape, clef_line = (clefs_by_staff or {}).get(st.staff_n, ("G", 2) if st.staff_n == 1 else ("F", 4))
-        for k in range(5):
-            pos = 8 - 2 * k
-            lbl = staff_pos_to_pitch_label(pos, clef_shape, clef_line)
-            y_lbl = (sys_geom.crop_uly + st.pos_to_y(float(pos), xm_rel) - uly) * scale
-            draw.text((4, y_lbl - 6), lbl, fill=(37, 99, 235, 220))
-    return crop
 
 
 def _resolve_mei_for_bar(bar: dict[str, Any], manifest_path: Path) -> Path:
@@ -1500,7 +1372,7 @@ def cmd_render_ruler_crops(args: argparse.Namespace) -> dict[str, Any]:
     out_dir = _ensure_out_dir(Path(args.out_dir))
     manifest_path = Path(args.manifest)
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    from ai_editorial_loop.notehead_geometry import load_page_for_mei, render_staff_ruler_overlay
+    from ai_editorial_loop.notehead_geometry import load_page_for_mei, plan_measure_ruler_clefs, render_staff_ruler_overlay
     written = []
     bars = []
     if manifest.get("error_bars") or manifest.get("control_bars"):
@@ -1526,16 +1398,11 @@ def cmd_render_ruler_crops(args: argparse.Namespace) -> dict[str, Any]:
         page = load_page_for_mei(mei, scan_path=scan, surface_index=int(bar["surface_index"]), corpus_root=ROOT)
         if page is None:
             raise SystemExit(f"Unable to load page geometry for {bar['measure_id']}")
-        clefs_by_staff, mixed_staves, _entering = _staff_clef_plan(mei, bar["measure_id"])
-        if mixed_staves:
-            img = _render_ruler_with_mixed_clefs(
-                scan, page, bar["measure_id"], clefs_by_staff, mixed_staves, float(args.scale),
-            )
-        else:
-            img = render_staff_ruler_overlay(
-                scan, page, bar["measure_id"],
-                clefs_by_staff=clefs_by_staff, measure_score=None, scale=float(args.scale),
-            )
+        clefs_by_staff, mixed_staves, _entering = plan_measure_ruler_clefs(mei, bar["measure_id"])
+        img = render_staff_ruler_overlay(
+            scan, page, bar["measure_id"], clefs_by_staff=clefs_by_staff,
+            pitchless_staves=mixed_staves, scale=float(args.scale),
+        )
         dest = out_dir / f"{bar.get('bar_id') or bar['measure_id']}_ruler.png"
         _assert_dest_inside(dest, out_dir)
         img.save(dest)

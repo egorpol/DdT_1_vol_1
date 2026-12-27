@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import math
+import mimetypes
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 from dataclasses import dataclass
 from fractions import Fraction
 from statistics import median
 from typing import Any
+
+from edition_pipeline.edition_config import EditionConfig, load_edition_config
 
 from .context_bundle import _element_dur_quarters
 from .dsl import MEI, XML_ID
@@ -53,6 +56,7 @@ class _Bar:
     score_start: bool
     raw_start: bool
     closing: bool
+    raw_system_start: bool = False
 
 
 @dataclass(frozen=True)
@@ -73,7 +77,7 @@ class _Zone:
         return max(0.1, width - (0.18 if self.first else 0))
 
 
-def iter_metered_measures(root: ET.Element, section: ET.Element) -> Iterator[tuple[ET.Element, Fraction]]:
+def iter_metered_measures(root: ET.Element, section: ET.Element, *, normalize_cut_time: bool = True) -> Iterator[tuple[ET.Element, Fraction]]:
     """Yield measures and active meter in quarter notes, including raw cut-time notation."""
     meter = Fraction(4)
     opening = root.find(f".//{MEI}score/{MEI}scoreDef")
@@ -91,7 +95,7 @@ def iter_metered_measures(root: ET.Element, section: ET.Element) -> Iterator[tup
                     unit = int(attrs["unit"])
                 except ValueError:
                     continue
-                if attrs.get("sym") == "cut" and (count, unit) == (2, 2):
+                if normalize_cut_time and attrs.get("sym") == "cut" and (count, unit) == (2, 2):
                     count = 4
                 if count > 0 and unit > 0:
                     meter = Fraction(4 * count, unit)
@@ -107,25 +111,26 @@ def measure_duration(measure: ET.Element, meter: Fraction) -> float:
     ))
 
 
-def _bar_features(root: ET.Element, section: ET.Element) -> list[_Bar]:
-    starts: list[tuple[int, bool, bool]] = []
+def _bar_features(root: ET.Element, section: ET.Element, *, normalize_cut_time: bool = True) -> list[_Bar]:
+    starts: list[tuple[int, bool, bool, bool]] = []
     region = 0
-    score_start = raw_start = False
+    score_start = raw_start = raw_system_start = False
     for child in section:
         if child.tag == f"{MEI}scoreDef":
             region += 1
             score_start = True
         elif child.tag in (f"{MEI}sb", f"{MEI}pb"):
             raw_start = True
+            raw_system_start |= child.tag == f"{MEI}sb"
         elif child.tag == f"{MEI}measure":
-            starts.append((region, score_start, raw_start))
-            score_start = raw_start = False
+            starts.append((region, score_start, raw_start, raw_system_start))
+            score_start = raw_start = raw_system_start = False
 
-    metered = list(iter_metered_measures(root, section))
+    metered = list(iter_metered_measures(root, section, normalize_cut_time=normalize_cut_time))
     durations = [measure_duration(m, meter) for m, meter in metered]
     notes = [sum(1 for _ in m.iter(f"{MEI}note")) for m, _ in metered]
     bars = []
-    for i, ((m, meter), (region, score_start, raw_start)) in enumerate(zip(metered, starts)):
+    for i, ((m, meter), (region, score_start, raw_start, raw_system_start)) in enumerate(zip(metered, starts)):
         neighbors = [
             j for j in range(max(0, i - 4), min(len(metered), i + 5))
             if j != i and starts[j][0] == region
@@ -143,6 +148,7 @@ def _bar_features(root: ET.Element, section: ET.Element) -> list[_Bar]:
             score_start,
             raw_start,
             m.get("right") in CLOSING_BARLINES,
+            raw_system_start,
         ))
     return bars
 
@@ -221,6 +227,64 @@ def _top_candidates(bars: list[_Bar], zones: list[_Zone]) -> tuple[Candidate, ..
     return tuple(sorted(completed, key=lambda c: -c.score)[:2])
 
 
+def _check_exact_content_sanity(
+    bars: list[_Bar], zones: list[_Zone], candidates: tuple[Candidate, ...] | None = None,
+) -> list[str]:
+    if not bars or len(bars) != len(zones):
+        return []
+    reasons = []
+    if any(
+        bar.closing and not zone.last and not (i + 1 < len(bars) and bars[i + 1].score_start)
+        for i, (bar, zone) in enumerate(zip(bars, zones))
+    ):
+        reasons.append("exact_closing_barline_misaligned")
+    if sum(bar.empty and not bar.closing for bar in bars) / len(bars) >= 0.30:
+        reasons.append("exact_high_empty_measure_fraction")
+    expected_widths = [0.59 + 0.41 * math.sqrt(bar.notes / bar.note_baseline) for bar in bars]
+    relative_widths = [zone.relative_width for zone in zones]
+    residuals = [abs(math.log(actual / expected)) for actual, expected in zip(relative_widths, expected_widths)]
+    if sum(residuals) / len(bars) > 0.28:
+        reasons.append("exact_width_density_mismatch")
+    elif len(bars) >= 8:
+        # A repaired @facs list can hide a one-bar shift even when the average
+        # residual is modest. Compare both neighbors over the same interior
+        # bars, leaving the unpaired endpoint out of each comparison.
+        def density_loss(residual: float) -> float:
+            return residual + 2 * residual ** 2
+
+        for offset in (-1, 1):
+            pairs = range(max(0, -offset), min(len(bars), len(bars) - offset))
+            improvement = sum(
+                density_loss(residuals[i]) - density_loss(
+                    abs(math.log(relative_widths[i] / expected_widths[i + offset]))
+                )
+                for i in pairs
+            ) / len(pairs)
+            if improvement > 0.012:
+                reasons.append("exact_width_density_offset")
+                break
+        else:
+            rev_improvement = sum(
+                density_loss(residuals[i]) - density_loss(
+                    abs(math.log(relative_widths[i] / expected_widths[-1 - i]))
+                )
+                for i in range(len(bars))
+            ) / len(bars)
+            if rev_improvement > 0.012:
+                reasons.append("exact_width_density_reversed")
+    sys_starts = [i for i, zone in enumerate(zones) if i > 0 and zone.first]
+    raw_breaks = sum(bar.raw_system_start for bar in bars[1:])
+    if len(sys_starts) >= 3 and raw_breaks >= len(sys_starts) // 2:
+        overlap = sum(bars[i].raw_start for i in sys_starts)
+        if overlap / len(sys_starts) < 0.34:
+            reasons.append("exact_system_break_mismatch")
+    if candidates is None:
+        candidates = _top_candidates(bars, zones)
+    if candidates and any(step.op != "match" for step in candidates[0].steps):
+        reasons.append("exact_beaten_by_dp")
+    return reasons
+
+
 def align_page(
     root: ET.Element,
     section: ET.Element,
@@ -228,6 +292,7 @@ def align_page(
     *,
     margin_threshold: float = DEFAULT_MARGIN_THRESHOLD,
     override: dict[str, Any] | None = None,
+    normalize_cut_time: bool = True,
 ) -> Alignment:
     """Choose an exact, reviewed, or confidence-gated alignment for this page."""
     measures = section.findall(f"{MEI}measure")
@@ -239,13 +304,11 @@ def align_page(
     zone_ids = [z["zone_id"] for z in kept]
     surface = root.find(f"{MEI}music/{MEI}facsimile/{MEI}surface")
     surface_zone_ids = {z.get(XML_ID) for z in surface.iter(f"{MEI}zone")} if surface is not None else set()
-    if (surface is not None and surface.find(f"{MEI}graphic") is not None
+    exact_links = (surface is not None and surface.find(f"{MEI}graphic") is not None
             and zone_ids and len(zone_ids) == len(set(zone_ids)) and set(zone_ids) <= surface_zone_ids
-            and [m.get("facs") for m in measures] == [f"#{zid}" for zid in zone_ids]):
-        steps = tuple(Step("match", i, i) for i in range(len(measures)))
-        return Alignment("aligned_exact", (Candidate(0, steps),))
+            and [m.get("facs") for m in measures] == [f"#{zid}" for zid in zone_ids])
 
-    bars = _bar_features(root, section)
+    bars = _bar_features(root, section, normalize_cut_time=normalize_cut_time)
     zones = []
     for s, system in enumerate(zone_systems):
         if not system:
@@ -256,7 +319,14 @@ def align_page(
             for j, z in enumerate(system)
         )
     candidates = _top_candidates(bars, zones)
+    sanity_reasons = _check_exact_content_sanity(bars, zones, candidates) if exact_links else []
+    if exact_links and not sanity_reasons:
+        steps = tuple(Step("match", i, i) for i in range(len(measures)))
+        return Alignment("aligned_exact", (Candidate(0, steps),))
+
     reasons = []
+    if sanity_reasons and candidates and all(step.op == "match" for step in candidates[0].steps):
+        reasons.extend(sanity_reasons)
     delta = len(bars) - len(zones)
     if abs(delta) >= 3:
         reasons.append("absolute_measure_zone_delta_at_least_3")
@@ -277,7 +347,9 @@ def align_page(
             for step in candidates[0].steps
         ):
             reasons.append("phantom_requires_manual_review")
-    return Alignment("needs_review" if reasons else "aligned_dp", candidates, tuple(reasons))
+    return Alignment(
+        "needs_review" if reasons else "aligned_dp", candidates, tuple(dict.fromkeys([*sanity_reasons, *reasons])),
+    )
 
 
 def validate_override(
@@ -360,8 +432,11 @@ def normalize_facsimile(
     zone_systems: list[list[dict[str, Any]]],
     bsb_stem: str,
     page_num: int,
+    *,
+    edition_config: EditionConfig | None = None,
 ) -> str:
     """Use the annotation image and kept printed zones for the page's primary surface."""
+    cfg = edition_config or load_edition_config()
     music = root.find(f"{MEI}music")
     facsimile = music.find(f"{MEI}facsimile")
     if facsimile is None:
@@ -384,14 +459,14 @@ def normalize_facsimile(
     surface.attrib.update({
         XML_ID: surface_id,
         "n": "1",
-        "corresp": f"https://api.digitale-sammlungen.de/iiif/presentation/v2/bsb00023110/canvas/{page_num}",
+        "corresp": cfg.iiif_canvas_uri(page_num),
         "ulx": "0", "uly": "0",
         "lrx": str(max([width, *(z["lrx"] for z in zones)])),
         "lry": str(max([height, *(z["lry"] for z in zones)])),
     })
     graphic.attrib.update({
-        "target": f"https://api.digitale-sammlungen.de/iiif/image/v2/{bsb_stem}/full/{width},/0/default.jpg",
-        "mimetype": "image/jpeg", "width": str(width), "height": str(height),
+        "target": cfg.iiif_image_uri(bsb_stem, width),
+        "mimetype": mimetypes.guess_type(f"scan{cfg.source.image_ext}")[0] or "application/octet-stream", "width": str(width), "height": str(height),
     })
     kept_ids = {z["zone_id"] for z in zones}
     for parent in list(surface.iter()):

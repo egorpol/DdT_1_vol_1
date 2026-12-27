@@ -38,6 +38,8 @@ from ai_editorial_loop.review_3pane import (
     review_meta_sidecar_path,
 )
 import render_3pane_review as r3
+from edition_pipeline.edition_config import edition_root_for, load_edition_config
+from edition_pipeline.site_catalog import load_site_works
 from edition_pipeline.review_status import (
     PRODUCTION_STORAGE_PREFIX,
     classify_page_review,
@@ -50,7 +52,6 @@ from edition_pipeline.review_status import (
 )
 
 _META_RE = re.compile(r"window\.__REVIEW_META__\s*=\s*(\{.*?\});", re.S)
-_BSB_STEM_RE = re.compile(r"(bsb\d+_(\d{5}))")
 _PART_PREFIX_RE = re.compile(r"^(part\d+)_")
 
 PART_TITLES: dict[str, tuple[str, str]] = {
@@ -158,7 +159,7 @@ def _render_work_worker(payload: tuple[Any, ...]) -> dict[str, Any]:
 
 def cleanup_legacy_part1_htmls(root: Path = ROOT) -> dict[str, int]:
     """Remove superseded Part I page-mode ``review_*_stage3.html`` files and their render dirs."""
-    manifest = json.loads((root / "validation" / "editorial-works.json").read_text(encoding="utf-8"))
+    manifest = json.loads((root / load_edition_config(root).paths.editorial_works).read_text(encoding="utf-8"))
     run_dirs: set[Path] = set()
     for w in manifest.get("works", []):
         if w["key"].startswith("part1_"):
@@ -263,13 +264,20 @@ def collect_index_data(
     position_receipts_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Collect work catalog metadata and discovered Review Workbench v3 HTML pages."""
-    manifest_path = root / "validation" / "editorial-works.json"
+    cfg = load_edition_config(root)
+    manifest_path = root / cfg.paths.editorial_works
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     out_base = (out_html or (root / "validation" / "runs" / "index.html")).resolve().parent
 
-    import build_site
-
-    site_by_key = {w["key"]: w for w in getattr(build_site, "WORKS", [])}
+    catalog = root / cfg.paths.site_works
+    if catalog.is_file():
+        site_works = load_site_works(catalog)
+    elif cfg.edition.id == load_edition_config(ROOT).edition.id:
+        import build_site
+        site_works = getattr(build_site, "WORKS", [])
+    else:
+        site_works = []
+    site_by_key = {w["key"]: w for w in site_works}
     position_receipts = load_position_receipts(position_receipts_dir)
     work_review_checks = load_work_review_checks(root)
 
@@ -524,7 +532,7 @@ def collect_index_data(
             calibration = None
 
     return {
-        "edition": "Samuel Scheidt · Tabulatura Nova (DdT 1, vol. 1, BSB bsb00023110)",
+        "edition": cfg.edition.display_name,
         "total_works": len(works_out),
         "total_pages": total_pages,
         "total_systems": total_systems,
@@ -542,8 +550,11 @@ def build_review_index_html(
     out_html: Path,
     storage_prefix: str | None = None,
     api_path: str | None = None,
+    *,
+    root: Path | None = None,
 ) -> Path:
     """Render ``validation/runs/index.html`` with live read-only localStorage review progress."""
+    cfg = load_edition_config(root or edition_root_for(out_html))
     if storage_prefix:
         data = {**data, "storage_prefix": storage_prefix}
     if api_path:
@@ -937,8 +948,8 @@ def build_review_index_html(
 <header class="topbar">
   <div class="top-row">
     <div class="title-block">
-      <h1>MEI Review Workbench Index · Scheidt, <em>Tabulatura Nova</em></h1>
-      <div class="sub">{html.escape(data["edition"])} · Work mode (<code>01_scheidt_tabulatura_nova_final/*_corr.mei</code>)</div>
+      <h1>MEI Review Workbench Index · {html.escape(cfg.edition.composer)}, <em>{html.escape(cfg.edition.title)}</em></h1>
+      <div class="sub">{html.escape(data["edition"])} · Work mode (<code>{html.escape(cfg.paths.final_dir)}/*_corr.mei</code>)</div>
     </div>
     <div class="summary-pills">
       <span class="pill" id="sum-works">{data["total_works"]} works · {data["total_pages"]} pages</span>
@@ -1825,7 +1836,7 @@ def main(argv: list[str] | None = None) -> int:
     ensure_c_locale()
     args = build_arg_parser().parse_args(argv)
     root = args.root.resolve()
-    manifest = json.loads((root / "validation" / "editorial-works.json").read_text(encoding="utf-8"))
+    manifest = json.loads((root / load_edition_config(root).paths.editorial_works).read_text(encoding="utf-8"))
     to_render = _select_works(
         manifest.get("works", []),
         render_part=args.render_part,
@@ -1880,7 +1891,7 @@ def main(argv: list[str] | None = None) -> int:
             out_html=out_html,
             position_receipts_dir=args.position_receipts_dir,
         )
-        build_review_index_html(data, out_html=out_html)
+        build_review_index_html(data, out_html=out_html, root=root)
         print(
             f"Wrote review index: {out_html} ({out_html.stat().st_size:,} bytes; "
             f"{data['total_works']} works, {data['total_pages']} pages, {data['total_bars']} bars).",

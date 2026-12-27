@@ -37,6 +37,7 @@ from edition_pipeline.checkpoints import (
     slice_checkpoint_key,
     write_stage_checkpoint,
 )
+from edition_pipeline.edition_config import load_edition_config
 from edition_pipeline.fingerprints import normalize_repo_path, sha256_file, sha256_json, sha256_text
 from edition_pipeline.receipts import atomic_write_json, build_stage3a_receipt, write_receipt
 from edition_pipeline.telemetry import (
@@ -50,10 +51,12 @@ from edition_pipeline.telemetry import (
     utc_now,
 )
 
+EDITION_CONFIG = load_edition_config(ROOT)
+
 STAGE3_DIR = ROOT / args["stage3_dir"]
 PAGES = [int(p) for p in args.get("pages", [])]
 UNITS = list(args.get("units", []))
-WORK_CONTEXT = str(args.get("work_context", "Samuel Scheidt, Tabulatura Nova (DdT 1, Vol. 1)"))
+WORK_CONTEXT = str(args.get("work_context", EDITION_CONFIG.edition.display_name))
 MODE = str(args.get("mode", "blind"))
 if MODE not in ("blind", "anchored"):
     raise RuntimeError(f"Unsupported Stage 3a mode: {MODE!r}")
@@ -218,7 +221,7 @@ BLIND_AUDIT_SCHEMA = {
     ],
 }
 
-AUDITOR_PROTOCOL = """You are an independent, adversarial Stage 3 musicological visual auditor for a scholarly MEI 5.1 edition of Samuel Scheidt's Tabulatura Nova (DdT Vol. 1, ed. Max Seiffert, 1892, BSB bsb00023110).
+AUDITOR_PROTOCOL = """You are an independent, adversarial Stage 3 musicological visual auditor for a scholarly MEI 5.1 edition of {composer}'s {edition_title} ({source_label}).
 
 WORK CONTEXT:
 {work_context}
@@ -240,7 +243,7 @@ STRICT AUDIT PROTOCOL:
 5. For every REAL discrepancy, verify against the zoomed BSB PNG first (no false positives!), cite exact beat/staff/layer/pitch, and provide an exact verified replacement DSL or surgical fix in `suggested_dsl_or_fix` (confirming layer duration sums match the active meter). If the slice matches the 1892 BSB print faithfully, return `findings: []`.
 """
 
-BLIND_AUDITOR_PROTOCOL = """You are an independent, blind Stage 3a musicological visual auditor for a scholarly MEI 5.1 edition of Samuel Scheidt's Tabulatura Nova (DdT Vol. 1, ed. Max Seiffert, 1892, BSB bsb00023110).
+BLIND_AUDITOR_PROTOCOL = """You are an independent, blind Stage 3a musicological visual auditor for a scholarly MEI 5.1 edition of {composer}'s {edition_title} ({source_label}).
 
 WORK CONTEXT:
 {work_context}
@@ -294,14 +297,15 @@ def build_slices() -> list[dict]:
         out = []
         for sl in EXPLICIT_SLICES:
             p = int(sl["page"])
+            printed = EDITION_CONFIG.printed_page(p)
             sys_list = [int(s) for s in sl["systems"]]
             u = sl.get("unit")
             out.append({
                 "page": p,
                 "unit": u,
-                "printed_page": p - 20,
+                "printed_page": printed,
                 "systems": sys_list,
-                "label": f"{u or f'p.{p - 20}'} Sys {sys_list[0]}-{sys_list[-1]}",
+                "label": f"{u or f'p.{printed}'} Sys {sys_list[0]}-{sys_list[-1]}",
             })
         return out
 
@@ -315,8 +319,8 @@ def build_slices() -> list[dict]:
                 raise FileNotFoundError(f"Missing Stage 3 audit packet: {pkt_path}")
             pkt_text = pkt_path.read_text(encoding="utf-8")
             if p == 0:
-                m_p = re.search(r"\(p\.\s*(\d+),", pkt_text)
-                p = (int(m_p.group(1)) + 20) if m_p else 0
+                m_p = re.search(r"\(p\.\s*(-?\d+),", pkt_text)
+                p = EDITION_CONFIG.image_number_from_printed(int(m_p.group(1))) if m_p else 0
             sys_nums = parse_system_numbers(pkt_text)
             if not sys_nums:
                 raise RuntimeError(f"No systems found in {pkt_path}")
@@ -329,7 +333,7 @@ def build_slices() -> list[dict]:
                 out.append({
                     "page": p,
                     "unit": u,
-                    "printed_page": p - 20,
+                    "printed_page": EDITION_CONFIG.printed_page(p),
                     "systems": grp,
                     "label": f"{u} Sys {grp[0]}-{grp[-1]}",
                 })
@@ -340,7 +344,7 @@ def build_slices() -> list[dict]:
 
     out = []
     for p in PAGES:
-        pkt_path = STAGE3_DIR / f"stage3_audit_packet_{p:05d}.md"
+        pkt_path = STAGE3_DIR / f"stage3_audit_packet_{p:0{EDITION_CONFIG.source.page_digits}d}.md"
         if not pkt_path.is_file():
             raise FileNotFoundError(f"Missing Stage 3 audit packet: {pkt_path}")
         sys_nums = parse_system_numbers(pkt_path.read_text(encoding="utf-8"))
@@ -351,12 +355,13 @@ def build_slices() -> list[dict]:
         else:
             mid = math.ceil(len(sys_nums) / 2)
             groups = [sys_nums[:mid], sys_nums[mid:]]
+        printed = EDITION_CONFIG.printed_page(p)
         for grp in groups:
             out.append({
                 "page": p,
-                "printed_page": p - 20,
+                "printed_page": printed,
                 "systems": grp,
-                "label": f"p.{p - 20} Sys {grp[0]}-{grp[-1]}",
+                "label": f"p.{printed} Sys {grp[0]}-{grp[-1]}",
             })
     return out
 
@@ -364,7 +369,10 @@ def build_slices() -> list[dict]:
 SLICES = build_slices()
 ACTIVE_SCHEMA = BLIND_AUDIT_SCHEMA if MODE == "blind" else AUDIT_SCHEMA
 PROTOCOL = BLIND_AUDITOR_PROTOCOL if MODE == "blind" else AUDITOR_PROTOCOL
-SYSTEM_INSTRUCTIONS = PROTOCOL.format(work_context=WORK_CONTEXT)
+SYSTEM_INSTRUCTIONS = PROTOCOL.format(
+    work_context=WORK_CONTEXT, composer=EDITION_CONFIG.edition.composer,
+    edition_title=EDITION_CONFIG.edition.title, source_label=EDITION_CONFIG.edition.source_label,
+)
 
 phase(f"Stage 3 Parallel Visual Audit ({MODE}, {len(SLICES)} slice(s))")
 log("Slices: " + ", ".join(sl["label"] for sl in SLICES))
@@ -372,13 +380,13 @@ log("Slices: " + ", ".join(sl["label"] for sl in SLICES))
 
 def packet_for(sl: dict) -> Path:
     unit = sl.get("unit")
-    return STAGE3_DIR / (f"stage3_audit_packet_{unit}.md" if unit else f"stage3_audit_packet_{sl['page']:05d}.md")
+    return STAGE3_DIR / (f"stage3_audit_packet_{unit}.md" if unit else f"stage3_audit_packet_{sl['page']:0{EDITION_CONFIG.source.page_digits}d}.md")
 
 
 def audit_prompt(sl: dict) -> str:
     page = sl["page"]
     unit = sl.get("unit")
-    stem = unit or f"bsb00023110_{page:05d}"
+    stem = unit or EDITION_CONFIG.page_stem(page)
     packet_path = packet_for(sl)
     slice_md = extract_systems_from_packet(packet_path.read_text(encoding="utf-8"), sl["systems"])
     if MODE == "blind":
@@ -412,7 +420,7 @@ workflow_t0 = time.monotonic()
 
 SLICE_KEYS = []
 for sl in SLICES:
-    stem = sl.get("unit") or f"bsb00023110_{int(sl['page']):05d}"
+    stem = sl.get("unit") or EDITION_CONFIG.page_stem(int(sl["page"]))
     SLICE_KEYS.append(slice_checkpoint_key(stem, sl["systems"]))
 assert_unique_checkpoint_keys(SLICE_KEYS)
 
@@ -421,7 +429,7 @@ _MEASURE_ID_RE = re.compile(r"^### m\.[^\n]*\(`([^`]+)`", re.M)
 
 
 def slice_stem(sl: dict) -> str:
-    return sl.get("unit") or f"bsb00023110_{int(sl['page']):05d}"
+    return sl.get("unit") or EDITION_CONFIG.page_stem(int(sl["page"]))
 
 
 def slice_markdown(sl: dict) -> str:

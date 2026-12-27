@@ -12,6 +12,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from edition_pipeline.edition_config import load_edition_config
 from edition_pipeline.exceptions import ReceiptVerificationError
 from edition_pipeline.fingerprints import sha256_file, sha256_json, sha256_text
 from edition_pipeline.receipts import (
@@ -48,7 +49,9 @@ SYSTEM_REPAIR_SCHEMA: dict[str, Any] = {
     "required": ["system", "measures", "system_notes"],
 }
 
-STANDING_INSTRUCTIONS = """You are a musicological MEI 5.1 engraver & OMR proofreader for a scholarly digital edition of Samuel Scheidt's Tabulatura Nova (DdT Vol. 1, ed. Max Seiffert, 1892, BSB bsb00023110).
+_EDITION = load_edition_config().edition
+
+STANDING_INSTRUCTIONS = """You are a musicological MEI 5.1 engraver & OMR proofreader for a scholarly digital edition of {composer}'s {title} ({source_label}).
 
 CRITICAL RULES:
 1. You are READ-ONLY. Never modify any file on disk and never run shell commands. Only use `read_file` to inspect the provided PNG images, then call `finish` with your strict JSON patch proposal.
@@ -115,7 +118,7 @@ Use a 1-element list like `["mRest"]` when a staff has only 1 layer. Optional `"
 Every measure entry MUST include `"doubts": [...]` listing remaining uncertainties that are SEPARATE from `issues_found`: uncertain pitches, clefs, ink smudges, ambiguous accidentals or ties. Use `doubts: []` when the bar is clear. Do not hide unresolved questions only inside `issues_found`.
 Use surgical typed ops ONLY when the bar already has clean layers, zero `<space>`, zero stray `<artic>`, and needs <=2 pinpoint fixes.
 
-""" + render_ops_prompt_reference(stage="stage2") + """
+""".replace("{source_label}", _EDITION.source_label).replace("{title}", _EDITION.title).replace("{composer}", _EDITION.composer) + render_ops_prompt_reference(stage="stage2") + """
 
 DSL TOKEN SYNTAX QUICK REFERENCE:
 - Note: `[~]<a-g>[#|b|n|##|bb]<0-8>:<dur>[.|..][~][@s1|@s2][@fermata][:up|:down]`
@@ -144,6 +147,11 @@ def build_round1_prompt(bundle: dict[str, Any]) -> str:
     for m in bundle["measures"]:
         mc = m.get("crops", {})
         lines.append(f"- Zoomed BSB measure m.{m['measure_n']} ({m['measure_id']}): {mc.get('facs_measure_png')}")
+    if any(m.get("crops", {}).get("facs_measure_has_ruler") is True for m in bundle["measures"]):
+        lines.append(
+            "Zoomed measure crops include Stage-0 measured warped blue staff-line rulers "
+            "(pitchless blue lines on mixed-clef staves). Verify printed clefs and mid-bar clefs on the scan."
+        )
     lines.append("")
     lines.append(f"INCOMING RUNNING STATE: {json.dumps(bundle['incoming_state'])}")
     if bundle.get("kritische_bemerkungen"):
@@ -500,7 +508,7 @@ def run_post_stage2_position_check(
     compact summary dict; never triggers a Stage 2 retry. Returns ``None`` if
     the BSB scan JPEG is not present locally.
     """
-    scan_path = root / "01_scheidt_tabulatura_nova_bsb00023110" / "img" / f"{bsb_stem}.jpg"
+    scan_path = load_edition_config(root).img_path(root, bsb_stem)
     manifest_path = stage0_dir / "stage0_manifest.json"
     if not scan_path.is_file() or not manifest_path.is_file():
         return None

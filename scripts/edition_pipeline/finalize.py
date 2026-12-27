@@ -26,7 +26,8 @@ from .exceptions import LedgerError, ReplayMismatchError
 from .fingerprints import normalize_repo_path, sha256_bytes, sha256_file, sha256_json
 from .ledger import LEDGER_FILENAME, _append_locked, _lock_ledger_directory, ledger_head_sha256, verify_ledger_chain
 from .receipts import atomic_write_bytes, atomic_write_json, build_finalization_receipt, write_receipt
-from .site_catalog import SITE_CATALOG_REL, WORK_ID_RE, load_json_strict, upsert_site_work
+from .edition_config import EditionConfig, load_edition_config
+from .site_catalog import WORK_ID_RE, load_json_strict, upsert_site_work
 from .work_spec import load_work_spec, validate_work_spec
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,8 +35,9 @@ SCRIPTS = ROOT / "scripts"
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
-DEFAULT_CANVAS_PREFIX = "https://api.digitale-sammlungen.de/iiif/presentation/v2/bsb00023110/canvas/"
-DEFAULT_STAFF_ROLES = {"1": "organ_upper", "2": "organ_lower"}
+_DEFAULT_CONFIG = load_edition_config(ROOT)
+DEFAULT_CANVAS_PREFIX = _DEFAULT_CONFIG.source.iiif_canvas_prefix
+DEFAULT_STAFF_ROLES = dict(_DEFAULT_CONFIG.defaults.staff_roles)
 KNOWN_ROLE_LABELS = {
     "organ_upper", "organ_lower", "organ_pedal",
     "keyboard_upper", "keyboard_lower",
@@ -323,12 +325,15 @@ def _plan_finalize_review_outputs(
     work_key: str,
     review_dir: Path,
     spec_pages: list[Any],
+    edition_config: EditionConfig = _DEFAULT_CONFIG,
 ) -> list[dict[str, Any]]:
     """Plan review HTML/sidecar paths from MEI surfaces, falling back to spec pages."""
     if mei_path is not None and Path(mei_path).is_file():
         from render_3pane_review import plan_work_review_outputs
 
-        planned = plan_work_review_outputs(Path(mei_path), work_key=work_key, out_dir=review_dir)
+        planned = plan_work_review_outputs(
+            Path(mei_path), work_key=work_key, out_dir=review_dir, edition_config=edition_config,
+        )
         if spec_pages:
             surface_pages = [int(item["page_no"]) for item in planned]
             expected = [int(p) for p in spec_pages]
@@ -339,7 +344,7 @@ def _plan_finalize_review_outputs(
         return planned
     planned = []
     for idx, page_no in enumerate(spec_pages, start=1):
-        html = review_dir / f"review_{work_key}_p{idx:02d}_{int(page_no):05d}.html"
+        html = review_dir / f"review_{work_key}_p{idx:02d}_{int(page_no):0{edition_config.source.page_digits}d}.html"
         planned.append({
             "page_idx": idx,
             "page_no": int(page_no),
@@ -743,16 +748,17 @@ def finalize_work(
 
     ensure_c_locale()
     root = Path(root).resolve()
+    cfg = load_edition_config(root)
     t0 = time.monotonic()
 
     spec_path = None if isinstance(spec_or_path, dict) else Path(spec_or_path)
     spec = load_work_spec(spec_or_path, root=root)
-    spec = validate_work_spec(spec, skip_assemble=skip_assemble)
+    spec = validate_work_spec(spec, skip_assemble=skip_assemble, edition_config=cfg)
 
     work_key = str(spec["work_key"])
     work_id = str(spec["work_id"])
     label = str(spec["label"])
-    composer = str(spec.get("composer") or "Samuel Scheidt")
+    composer = str(spec.get("composer") or cfg.edition.composer)
     title = str(spec["title"])
     catalogue = str(spec["catalogue"])
     pages = list(spec["pages"])
@@ -761,8 +767,8 @@ def finalize_work(
     page_offset = spec["page_offset"]
     staff_roles = {str(k): str(v) for k, v in spec["staff_roles"].items()}
     staffgrp_symbol = spec.get("staffgrp_symbol")
-    consulted_sources = list(spec.get("consulted_sources") or ["src.ddt1892"])
-    primary_canvas_prefix = str(spec.get("primary_canvas_prefix") or DEFAULT_CANVAS_PREFIX)
+    consulted_sources = list(spec.get("consulted_sources") or [cfg.edition.base_source_id])
+    primary_canvas_prefix = str(spec.get("primary_canvas_prefix") or cfg.source.iiif_canvas_prefix)
     explicit_status = spec.get("editorial_status")
     revision_note = spec.get("revision_note")
     assembly_date = spec.get("assembly_date")
@@ -776,7 +782,7 @@ def finalize_work(
     if pos_decisions_path is None and spec.get("position_decisions"):
         pos_decisions_path = _resolve_path(spec.get("position_decisions"), root)
 
-    out_rel = str(spec.get("file") or f"01_scheidt_tabulatura_nova_final/{work_key}_corr.mei")
+    out_rel = str(spec.get("file") or cfg.final_mei_rel(work_key))
     out_mei = _lexical(_resolve_path(out_rel, root) or (root / out_rel), root)
     try:
         out_rel_portable = out_mei.relative_to(root).as_posix()
@@ -787,7 +793,7 @@ def finalize_work(
     if input_meis_raw:
         input_meis = [_lexical(_resolve_path(p, root) or Path(p), root) for p in input_meis_raw]
     elif stage3_dir is not None:
-        input_meis = [_lexical(stage3_dir / f"bsb00023110_{p:05d}_stage3.mei", root) for p in pages]
+        input_meis = [_lexical(stage3_dir / f"{cfg.page_stem(p)}_stage3.mei", root) for p in pages]
     else:
         input_meis = []
 
@@ -808,9 +814,9 @@ def finalize_work(
         receipt_path = root / receipt_path
     receipt_path = _lexical(receipt_path, root)
 
-    editorial_manifest = root / "validation" / "editorial-works.json"
-    works_manifest = root / "validation" / "works.json"
-    site_catalog_path = root / SITE_CATALOG_REL
+    editorial_manifest = root / cfg.paths.editorial_works
+    works_manifest = root / cfg.paths.works_manifest
+    site_catalog_path = root / cfg.paths.site_works
     build_site_path = root / "scripts" / "build_site.py"
     review_status_path = root / "validation" / "review_status.json"
     provenance_index = root / "validation" / "provenance" / "index.json"
@@ -906,6 +912,7 @@ def finalize_work(
             work_key=work_key,
             review_dir=review_dir,
             spec_pages=pages,
+            edition_config=cfg,
         )
         for item in planned_review_outputs:
             html = item["html"]
@@ -995,7 +1002,7 @@ def finalize_work(
     from ai_editorial_loop.notehead_geometry import check_unresolved_position_flags
 
     unit_stems = {p.name.removesuffix("_stage3.mei") for p in input_meis} if input_meis else {
-        f"bsb00023110_{p:05d}" for p in pages
+        cfg.page_stem(p) for p in pages
     }
     gate_stage3_dirs = _infer_stage3_dirs(stage3_dir, input_meis)
     if skip_position_gate:
@@ -1192,6 +1199,8 @@ def finalize_work(
                     printed_from=printed_from,
                     printed_to=printed_to,
                     page_offset=page_offset,
+                    root=root,
+                    edition_config=cfg,
                 )
                 result["steps"]["assemble"] = {
                     "total_measures": asm["total_measures"],
@@ -1368,6 +1377,7 @@ def finalize_work(
                     work_key=work_key,
                     review_dir=review_dir,
                     spec_pages=pages,
+                    edition_config=cfg,
                 )
                 for item in planned_review_outputs:
                     targets.append(item["html"])
@@ -1466,6 +1476,7 @@ def finalize_work(
                     work_key=work_key,
                     review_dir=review_dir,
                     spec_pages=pages,
+                    edition_config=cfg,
                 )
                 cmd = [
                     sys.executable,
