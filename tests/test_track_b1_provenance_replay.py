@@ -311,7 +311,7 @@ def test_tracked_provenance_offline_with_no_runs(tmp_path):
     result = verify_tracked_provenance_offline(root=tmp_path)
     assert result["passed"]
     assert (result["work_count"], result["unit_count"], result["corrected_work_count"]) == (57, 215, 10)
-    assert (result["band1_a2_work_count"], result["band1_a2_ops_count"]) == (29, 183)
+    assert (result["band1_a2_work_count"], result["band1_a2_ops_count"]) == (31, 183)
     for key, count in (("stage2_summary_history_mismatch", 2), ("stage2_post_round_unrecorded_diff", 17),
                        ("stage3_ops_file_diverges_from_plan", 4)):
         assert result["legacy_gap_counts"][key] == count

@@ -423,7 +423,10 @@ def _git_show(rev: str, rel: str, root: Path = ROOT) -> bytes:
 def _known79_from_decisions(root: Path = ROOT) -> list[dict[str, Any]]:
     data = json.loads((root / "validation" / "remediation" / "band1_position_decisions.json").read_text(encoding="utf-8"))
     skip = set(NON_OPUS79_PRIORITY_ITEM_IDS)
-    return [row for row in data.get("decisions") or [] if row.get("item_id") not in skip]
+    return [
+        row for row in data.get("decisions") or []
+        if row.get("decision") == "corrected" and row.get("item_id") not in skip
+    ]
 
 
 def verify_protocol_live(protocol_path: Path, root: Path = ROOT) -> dict[str, Any]:
@@ -499,13 +502,23 @@ def verify_protocol_live(protocol_path: Path, root: Path = ROOT) -> dict[str, An
     }
 
 
+SETTLED_POSITION_DECISIONS = frozenset({
+    "corrected",
+    "accepted",
+    "settled",
+    "keep",
+    "dismissed_false_alarm",
+    "verified_print",
+})
+
+
 def _live_unsettled_cv_extra(protocol: dict[str, Any], root: Path = ROOT) -> list[Any]:
     baseline = list(protocol["clean_991"]["ground_truth_prerequisites"]["unsettled_cv_extra_bars"])
     decisions = json.loads((root / "validation" / "remediation" / "band1_position_decisions.json").read_text(encoding="utf-8"))
     settled = {
         (row.get("work_key"), row.get("measure_id"))
         for row in decisions.get("decisions") or []
-        if row.get("decision") in {"corrected", "accepted", "settled", "keep"}
+        if row.get("decision") in SETTLED_POSITION_DECISIONS
     }
     remaining = []
     for item in baseline:

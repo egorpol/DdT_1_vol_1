@@ -181,24 +181,28 @@ def test_op_registry_validation_schema_prompt_and_historical_ops() -> None:
     assert '"right": "end"' in s2c.STANDING_INSTRUCTIONS
     assert s2c.SYSTEM_REPAIR_SCHEMA["properties"]["measures"]["items"]["properties"]["ops"]["items"]["properties"]["op"]["enum"]
     if RUNS.is_dir():
-        s3_ops = []
-        for plan in RUNS.glob("*/stage3/stage3_patch_plan.json"):
-            data = json.loads(plan.read_text(encoding="utf-8"))
-            for ops in (data.get("ops_by_unit") or {}).values():
-                s3_ops.extend(ops)
-        assert len(s3_ops) == 251
-        validate_ops(s3_ops, stage="stage3b")
-        s2_ops = []
-        for edits in RUNS.glob("*/stage2/*_edits.json"):
-            data = json.loads(edits.read_text(encoding="utf-8"))
-            payload = data.get("system_edits") or data.get("systems") or data
-            systems = payload.values() if isinstance(payload, dict) else payload
-            for sysv in systems:
-                if isinstance(sysv, dict):
-                    for measure in sysv.get("measures") or []:
-                        s2_ops.extend(measure.get("ops") or [])
-        assert len(s2_ops) == 7030
-        validate_ops(s2_ops, stage="stage2")
+        s3_plans = list(RUNS.glob("*/stage3/stage3_patch_plan.json"))
+        if s3_plans:
+            s3_ops = []
+            for plan in s3_plans:
+                data = json.loads(plan.read_text(encoding="utf-8"))
+                for ops in (data.get("ops_by_unit") or {}).values():
+                    s3_ops.extend(ops)
+            assert len(s3_ops) == 251
+            validate_ops(s3_ops, stage="stage3b")
+        s2_files = list(RUNS.glob("*/stage2/*_edits.json"))
+        if s2_files:
+            s2_ops = []
+            for edits in s2_files:
+                data = json.loads(edits.read_text(encoding="utf-8"))
+                payload = data.get("system_edits") or data.get("systems") or data
+                systems = payload.values() if isinstance(payload, dict) else payload
+                for sysv in systems:
+                    if isinstance(sysv, dict):
+                        for measure in sysv.get("measures") or []:
+                            s2_ops.extend(measure.get("ops") or [])
+            assert len(s2_ops) == 7030
+            validate_ops(s2_ops, stage="stage2")
 
 
 @pytest.mark.parametrize("dsl", [

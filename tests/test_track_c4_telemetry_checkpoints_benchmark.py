@@ -638,6 +638,8 @@ def test_retry_token_delta_falls_back_to_last_known():
 
 def test_packet_image_map_real_00025():
     packet = ROOT / "validation/runs/pilot_a/stage3/stage3_audit_packet_00025.md"
+    if not packet.is_file():
+        pytest.skip("Local gitignored Band 1 Stage 3 packet not present")
     image_map = extract_packet_image_map(packet.read_text(encoding="utf-8"))
     assert len(image_map["facs_system"]) == 7
     assert len(image_map["verovio_system"]) == 7
@@ -1282,6 +1284,9 @@ def test_render_ruler_crops_rewrites_bundle(tmp_path: Path):
     assert proc.returncode == 0, proc.stderr
     manifest = json.loads((known / "known79_manifest.json").read_text(encoding="utf-8"))
     bar = manifest["error_bars"][0]
+    scan = ROOT / "01_scheidt_tabulatura_nova_bsb00023110" / "img" / f"{bar['bsb_stem']}.jpg"
+    if not scan.is_file():
+        pytest.skip("Local gitignored BSB scan JPEGs not present")
     bundle = tmp_path / "stage0_bundle.json"
     atomic_write_json(bundle, {"systems": [{"measures": [{"measure_id": bar["measure_id"], "crops": {"facs_measure_png": "old.png"}}]}]})
     crops = tmp_path / "crops"
@@ -1637,6 +1642,9 @@ def test_render_ruler_stage0_dir_and_trailing_clef(tmp_path: Path):
     mei = h1._editorial_files()[bar["work_key"]]
     labels, mixed, _entering = h1._staff_clef_plan(mei, bar["measure_id"])
     assert labels
+    scan = ROOT / "01_scheidt_tabulatura_nova_bsb00023110" / "img" / f"{bar['bsb_stem']}.jpg"
+    if not scan.is_file():
+        pytest.skip("Local gitignored BSB scan JPEGs not present")
     stage0 = tmp_path / "src_stage0"
     (stage0 / "bundles").mkdir(parents=True)
     bundle = {"systems": [{"measures": [{"measure_id": bar["measure_id"], "crops": {"facs_measure_png": "old.png"}}]}]}
@@ -1693,3 +1701,100 @@ def test_a3_rejects_manifest_key_mismatch(tmp_path: Path):
     )
     assert proc2.returncode != 0
     assert "mismatch" in (proc2.stderr + proc2.stdout).lower() or "tampered" in (proc2.stderr + proc2.stdout)
+
+
+def test_live_unsettled_cv_extra_accepts_dismissed_and_verified(tmp_path: Path):
+    h1 = _load_h1h5()
+    protocol = load_benchmark_protocol(ROOT / "validation" / "benchmark_protocol.json")
+    baseline = protocol["clean_991"]["ground_truth_prerequisites"]["unsettled_cv_extra_bars"]
+    assert len(baseline) == 10
+    remed = tmp_path / "validation" / "remediation"
+    remed.mkdir(parents=True)
+    decisions = []
+    for idx, (work_key, unit_id, _mn, measure_id) in enumerate(baseline):
+        status = ["corrected", "dismissed_false_alarm", "verified_print"][idx % 3]
+        decisions.append({
+            "unit_id": unit_id,
+            "work_key": work_key,
+            "measure_id": measure_id,
+            "decision": status,
+        })
+    atomic_write_json(remed / "band1_position_decisions.json", {"schema_version": 1, "decisions": decisions})
+    assert h1._live_unsettled_cv_extra(protocol, tmp_path) == []
+
+
+def test_spotcheck_accepts_packet_decisions_wrapper():
+    key = {
+        "expected_count": 2,
+        "sample_size": 2,
+        "clean991_inventory_sha256": "abc",
+        "bars": [
+            {"bar_id": "bar_001", "is_correct": True},
+            {"bar_id": "bar_002", "is_correct": True},
+        ],
+    }
+    wrapped = {
+        "schema_version": 1,
+        "packet": "spotcheck",
+        "decisions": {
+            "bar_001": {"matches_print": True, "note": ""},
+            "bar_002": {"matches_print": True, "note": ""},
+        },
+    }
+    verdict = score_spotcheck_responses(key, wrapped, required_sample_size=2)
+    assert verdict["passed"] is True
+    assert verdict["discrepancies"] == 0
+    wrapped_deferred = {
+        "schema_version": 1,
+        "packet": "spotcheck",
+        "decisions": {
+            "bar_001": {"matches_print": True},
+            "bar_002": {"status": "deferred"},
+        },
+    }
+    verdict2 = score_spotcheck_responses(key, wrapped_deferred, required_sample_size=2)
+    assert verdict2["passed"] is False
+    assert verdict2["invalid_responses"] == 1
+
+
+def test_build_spotcheck_ui_html_spoiler_free_and_sanitizes_svg(tmp_path: Path):
+    import build_spotcheck_ui as bsu
+    spot = tmp_path / "spotcheck"
+    spot.mkdir()
+    atomic_write_json(spot / "spotcheck_packet.json", {
+        "schema_version": 1,
+        "sample_size": 1,
+        "bars": [{"bar_id": "bar_001", "printed_page": 78, "crop": "crops/bar_001.png"}],
+    })
+    atomic_write_json(spot / "spotcheck_key.json", {
+        "schema_version": 1,
+        "sample_size": 1,
+        "expected_count": 1,
+        "bars": [{"bar_id": "bar_001", "work_key": "part1_14_canon_04", "measure_id": "part1_14_canon_04_m9_ph"}],
+    })
+    res = bsu.build_spotcheck_ui(spot, render_assets=False)
+    assert res["ok"] is True
+    html = (spot / "review.html").read_text(encoding="utf-8")
+    assert "part1_14_canon_04" not in html
+    assert "answer_key" not in html.lower()
+    assert "Reveal published encoding" in html
+    assert "/api/packet-state?packet=" in html
+    import re, shutil
+    scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+    assert len(scripts) == 1
+    if shutil.which("node"):
+        js_file = tmp_path / "spotcheck_ui.js"
+        js_file.write_text(scripts[0], encoding="utf-8")
+        chk = subprocess.run(["node", "--check", str(js_file)], capture_output=True, text=True)
+        assert chk.returncode == 0, chk.stderr
+    svg = ET.fromstring(
+        '<g xmlns="http://www.w3.org/2000/svg" class="system" id="sys1">'
+        '<g class="measure" id="part1_14_canon_04_m9_ph">'
+        '<g id="part1_14_canon_04_m9_ph_s1_l1_n1" class="syl id-syl_part1_14_canon_04_9 spanning"/></g></g>'
+    )
+    bsu._sanitize_svg_element(svg, ("part1_14_canon_04",))
+    rendered = ET.tostring(svg, encoding="unicode")
+    assert "part1_14_canon_04" not in rendered
+    assert 'class="syl spanning"' in rendered
+
+

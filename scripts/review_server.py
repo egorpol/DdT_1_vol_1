@@ -296,8 +296,8 @@ class ReviewStateStore:
 
 
 class PacketStateStore:
-    def __init__(self, root: Path, packet: str):
-        runs = root / "validation" / "runs"
+    def __init__(self, root: Path, packet: str, *, packets_dir: Path | None = None):
+        runs = packets_dir if packets_dir is not None else root / "validation" / "runs"
         self.path = runs / packet / "decisions.json"
         if (runs.resolve() != runs or self.path.resolve() != self.path
                 or not self.path.is_relative_to(runs)):
@@ -386,13 +386,18 @@ class CalibrationStateStore(ReviewStateStore):
 
 def _path_contains_calibration_key(path_text: str) -> bool:
     lowered = unquote(path_text).replace("\\", "/").lower()
-    return any("calibration_key" in segment for segment in lowered.split("/") if segment)
+    return any(
+        "calibration_key" in segment or "spotcheck_key" in segment
+        for segment in lowered.split("/")
+        if segment
+    )
 
 
 class ReviewRequestHandler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, root: Path, store: ReviewStateStore, **kwargs):
+    def __init__(self, *args, root: Path, store: ReviewStateStore, packets_dir: Path | None = None, **kwargs):
         self.root = root
         self.store = store
+        self.packets_dir = packets_dir
         super().__init__(*args, directory=str(root), **kwargs)
 
     def _json(self, status: int, data: dict) -> None:
@@ -521,7 +526,7 @@ class ReviewRequestHandler(SimpleHTTPRequestHandler):
             self._api_error(403, "Packet writes require a loopback Origin")
             return
         try:
-            store = PacketStateStore(self.root, packet)
+            store = PacketStateStore(self.root, packet, packets_dir=self.packets_dir)
             if self.command in ("GET", "HEAD"):
                 result = {"state_file": str(store.path), "decisions": store.read()}
             elif self.command == "POST":
@@ -589,13 +594,16 @@ class ReviewRequestHandler(SimpleHTTPRequestHandler):
 
 def create_server(
     *, bind: str = "127.0.0.1", port: int = 8000, root: Path = ROOT,
-    state_file: Path | None = None,
+    state_file: Path | None = None, packets_dir: Path | None = None,
 ) -> ThreadingHTTPServer:
     root = Path(root).resolve()
+    resolved_packets = Path(packets_dir).resolve() if packets_dir is not None else None
+    if resolved_packets is not None and not resolved_packets.is_relative_to(root):
+        raise ValueError("packets_dir must be inside root")
     store = ReviewStateStore(state_file if state_file is not None else root / "validation/runs/local_review_state.json")
 
     def handler(*args, **kwargs):
-        return ReviewRequestHandler(*args, root=root, store=store, **kwargs)
+        return ReviewRequestHandler(*args, root=root, store=store, packets_dir=resolved_packets, **kwargs)
 
     if ":" in bind:
         class IPv6Server(ThreadingHTTPServer):
@@ -611,8 +619,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--bind", default="127.0.0.1")
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--state-file", type=Path)
+    parser.add_argument("--packets-dir", type=Path)
     args = parser.parse_args(argv)
-    with create_server(bind=args.bind, port=args.port, root=args.root, state_file=args.state_file) as server:
+    with create_server(
+        bind=args.bind, port=args.port, root=args.root,
+        state_file=args.state_file, packets_dir=args.packets_dir,
+    ) as server:
         host = f"[{args.bind}]" if ":" in args.bind else args.bind
         print(f"Serving review workbench at http://{host}:{server.server_port}/validation/runs/index.html", flush=True)
         try:

@@ -435,7 +435,12 @@ def score_spotcheck_responses(
                 duplicate_ids.append(bar_id)
             resp_map[bar_id] = item
     elif isinstance(responses, dict):
-        raw = responses.get("responses") if isinstance(responses.get("responses"), (dict, list)) else responses
+        if isinstance(responses.get("responses"), (dict, list)):
+            raw = responses["responses"]
+        elif isinstance(responses.get("decisions"), dict):
+            raw = responses["decisions"]
+        else:
+            raw = responses
         if isinstance(raw, list):
             return score_spotcheck_responses(
                 key, raw,

@@ -105,10 +105,18 @@ def test_print_claim_guard_on_every_band1_encoding_note(pre_remediation_root):
 def test_band1_live_remediation_ledger_and_invariants():
     ledger = json.loads((ROOT / "validation/remediation/band1_a2_ops.json").read_text())
     positions = json.loads((ROOT / "validation/remediation/band1_position_decisions.json").read_text())
-    assert len(ledger["works"]) == 29
+    assert len(ledger["works"]) == 31
     assert sum(len(w["ops"]) for w in ledger["works"]) == 183
-    assert sum(len(w["decisions_applied"]) for w in ledger["works"]) == 82
-    assert len(positions["decisions"]) == 82
+    assert sum(len(w["decisions_applied"]) for w in ledger["works"]) == 92
+    assert len(positions["decisions"]) == 92
+    assert Counter(d["decision"] for d in positions["decisions"]) == {
+        "corrected": 82,
+        "dismissed_false_alarm": 10,
+    }
+    spotcheck_verdict = json.loads((ROOT / "validation/remediation/clean991_spotcheck_verdict.json").read_text())
+    assert spotcheck_verdict["passed"] is True
+    assert spotcheck_verdict["total"] == 120
+    assert spotcheck_verdict["discrepancies"] == 0
     for row in ledger["works"]:
         digest = hashlib.sha256((ROOT / row["mei_file"]).read_bytes()).hexdigest()
         assert row["sha256_after"] == digest, f"Live MEI drifted from ledger sha256_after: {row['work_key']}"
@@ -687,3 +695,21 @@ def test_custom_accidental_and_keep_decisions_have_distinct_resolutions(tmp_path
     assert [position_records[i["bsb_stem"], i["measure_id"]]["decision"] for i, _ in selected] == [
         "corrected", "verified_print", "dismissed_false_alarm",
     ]
+
+
+def test_review_server_packets_dir_and_blocks_spotcheck_key(tmp_path):
+    root = tmp_path / "bench"
+    (root / "cv_extra_packet").mkdir(parents=True)
+    (root / "spotcheck").mkdir(parents=True)
+    (root / "spotcheck" / "spotcheck_key.json").write_text('{"secret": true}\n', encoding="utf-8")
+    (root / "spotcheck" / "review.html").write_text("<html>ok</html>\n", encoding="utf-8")
+    store = review_server.PacketStateStore(root, "cv_extra_packet", packets_dir=root)
+    assert store.path == (root / "cv_extra_packet" / "decisions.json").resolve()
+    result = store.update({"item_id": "bar_1", "decision": {"status": "keep_published"}})
+    assert result["decision_count"] == 1
+    assert store.read() == {"bar_1": {"status": "keep_published"}}
+    assert review_server._path_contains_calibration_key("/spotcheck/spotcheck_key.json") is True
+    assert review_server._path_contains_calibration_key("/spotcheck/review.html") is False
+    with pytest.raises(ValueError, match="packets_dir"):
+        review_server.create_server(root=root, packets_dir=tmp_path, port=0)
+
