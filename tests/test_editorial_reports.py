@@ -110,3 +110,88 @@ def test_export_failing_partway_restores_reports_and_provenance(tmp_path, monkey
     assert seen == [(','.join(m.COLUMNS) + '\n', True)]
     assert {path: path.read_text() for path in previous} == previous
     assert not added.exists()
+
+
+def test_validate_work_retries_only_transient_network_timeouts(tmp_path, monkeypatch):
+    m = module()
+    work = {'key': 'demo', 'file': 'demo.mei'}
+    timeout_finding = {
+        'category': 'resources', 'check': 'graphic_connectivity',
+        'message': 'Image connectivity could not be established: The read operation timed out',
+    }
+    timeout_res = SimpleNamespace(
+        record={'executions': {'image_network': {'status': 'failed'}}},
+        findings=[timeout_finding],
+        passed=True,
+    )
+    ok_res = SimpleNamespace(
+        record={'executions': {'image_network': {'status': 'passed'}}},
+        findings=[],
+        passed=True,
+    )
+    non_retryable = [
+        SimpleNamespace(
+            record={'executions': {'image_network': {'status': 'failed'}}},
+            findings=[{'category': 'resources', 'check': 'graphic_connectivity',
+                       'message': 'Image connectivity could not be established: HTTP Error 404: Not Found'}],
+            passed=True,
+        ),
+        SimpleNamespace(
+            record={'executions': {'image_network': {'status': 'failed'}}},
+            findings=[{'category': 'resources', 'check': 'graphic_connectivity',
+                       'message': 'Image connectivity could not be established: HTTP Error 503: Service Unavailable'}],
+            passed=True,
+        ),
+        SimpleNamespace(
+            record={'executions': {'image_network': {'status': 'failed'}}},
+            findings=[{'category': 'resources', 'check': 'graphic_connectivity',
+                       'message': 'Image connectivity could not be established: <urlopen error [Errno -2] Name or service not known>'}],
+            passed=True,
+        ),
+        SimpleNamespace(
+            record={'executions': {'image_network': {'status': 'failed'}}},
+            findings=[{'category': 'resources', 'check': 'graphic_http_content_type',
+                       'message': 'Remote target did not identify itself as an image.'}],
+            passed=True,
+        ),
+        SimpleNamespace(
+            record={'executions': {'image_network': {'status': 'failed'}}},
+            findings=[timeout_finding, {'category': 'resources', 'check': 'graphic_http_content_type',
+                                        'message': 'Remote target did not identify itself as an image.'}],
+            passed=True,
+        ),
+    ]
+
+    # 1. Transient timeout recovers on retry.
+    calls = []
+    outcomes = [timeout_res, ok_res]
+    monkeypatch.setattr(m, '_validate_work_once', lambda *a, **kw: (calls.append(1), outcomes.pop(0))[1])
+    res = m.validate_work(work, root=tmp_path, manifest=tmp_path / 'm.json',
+                          output=tmp_path / 'out', check_network=True, network_retries=2, retry_delay=0)
+    assert res is ok_res
+    assert len(calls) == 2
+
+    # 2. Persistent timeout exhausts all attempts (1 + network_retries) and returns the last result.
+    calls.clear()
+    monkeypatch.setattr(m, '_validate_work_once', lambda *a, **kw: (calls.append(1), timeout_res)[1])
+    res_exhausted = m.validate_work(work, root=tmp_path, manifest=tmp_path / 'm.json',
+                                    output=tmp_path / 'out', check_network=True, network_retries=2, retry_delay=0)
+    assert res_exhausted is timeout_res
+    assert len(calls) == 3
+
+    # 3. Non-timeout errors (4xx, 5xx, DNS, wrong content-type, mixed) fail fast without retry.
+    for case in non_retryable:
+        calls.clear()
+        monkeypatch.setattr(m, '_validate_work_once', lambda *a, _c=case, **kw: (calls.append(1), _c)[1])
+        got = m.validate_work(work, root=tmp_path, manifest=tmp_path / 'm.json',
+                              output=tmp_path / 'out', check_network=True, network_retries=2, retry_delay=0)
+        assert got is case
+        assert len(calls) == 1
+
+    # 4. check_network=False never retries even if network_retries > 0.
+    calls.clear()
+    monkeypatch.setattr(m, '_validate_work_once', lambda *a, **kw: (calls.append(1), timeout_res)[1])
+    res_offline = m.validate_work(work, root=tmp_path, manifest=tmp_path / 'm.json',
+                                  output=tmp_path / 'out', check_network=False, network_retries=2, retry_delay=0)
+    assert res_offline is timeout_res
+    assert len(calls) == 1

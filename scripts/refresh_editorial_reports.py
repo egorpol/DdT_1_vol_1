@@ -12,6 +12,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import time
 import xml.etree.ElementTree as ET
 from collections import Counter
 from datetime import date, datetime, timezone
@@ -349,8 +350,43 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
-def validate_work(work, *, root, manifest, output, check_network):
+def _is_transient_network_failure(record, findings):
+    """Return True when image_network failed solely due to socket/read timeouts."""
+    net = (record.get('executions') or {}).get('image_network')
+    if not isinstance(net, dict) or net.get('status') in {'passed', 'skipped', 'not-applicable', None}:
+        return False
+    net_findings = [
+        row for row in findings
+        if row.get('category') == 'resources'
+        and row.get('check') in {'graphic_connectivity', 'graphic_http_content_type'}
+    ]
+    if not net_findings:
+        return False
+    for row in net_findings:
+        if row.get('check') != 'graphic_connectivity':
+            return False
+        msg = str(row.get('message') or '').lower()
+        if 'timed out' not in msg and 'timeout' not in msg:
+            return False
+    return True
+
+
+def validate_work(work, *, root, manifest, output, check_network, network_retries=0, retry_delay=2.0):
     """Contain native failures in a worker; retain evidence of a failed consumer."""
+    attempts = 1 + (max(0, int(network_retries)) if check_network else 0)
+    last = None
+    for attempt in range(1, attempts + 1):
+        last = _validate_work_once(work, root=root, manifest=manifest, output=output, check_network=check_network)
+        if attempt >= attempts or not _is_transient_network_failure(last.record, last.findings):
+            return last
+        print(f'  transient image_network timeout on {work["key"]} (attempt {attempt}/{attempts}); retrying...', flush=True)
+        if retry_delay > 0:
+            time.sleep(retry_delay)
+    return last
+
+
+def _validate_work_once(work, *, root, manifest, output, check_network):
+    """Run a single validation worker subprocess."""
     directory = output / work['key']
     directory.mkdir(parents=True, exist_ok=True)
     # A worker failing before its first checkpoint must never reuse old results.
@@ -409,7 +445,7 @@ def validate_work(work, *, root, manifest, output, check_network):
                            passed=record['conformance'] == record['required_checks_status'] == 'passed')
 
 
-def refresh_reports(*, root=ROOT, manifest=None, output_dir=None, check_network=False, full=False):
+def refresh_reports(*, root=ROOT, manifest=None, output_dir=None, check_network=False, full=False, network_retries=0):
     """Validate all editorial selections before replacing the shared report set.
 
     Validation errors remain in refreshed reports and return exit code 1.
@@ -487,7 +523,10 @@ def refresh_reports(*, root=ROOT, manifest=None, output_dir=None, check_network=
                       f'DdT: {entry["ddt_publication_acceptance"]}', flush=True)
                 continue
 
-        result = validate_work(work, root=root, manifest=manifest, output=output, check_network=check_network)
+        validate_kwargs = {'root': root, 'manifest': manifest, 'output': output, 'check_network': check_network}
+        if check_network and network_retries:
+            validate_kwargs['network_retries'] = network_retries
+        result = validate_work(work, **validate_kwargs)
         record = result.record
         last_record = record
         record_camat = record.get('camat') or {}
@@ -606,6 +645,8 @@ def main(argv=None):
     parser.add_argument('--manifest', type=Path, default=ROOT / 'validation/editorial-works.json')
     parser.add_argument('--output-dir', type=Path, default=ROOT / 'validation/runs/editorial')
     parser.add_argument('--network', action='store_true', help='Also fetch/check HTTP image targets.')
+    parser.add_argument('--network-retries', type=int, default=4,
+                        help='Retries per work when --network hits transient graphic_connectivity timeouts (default: 4).')
     parser.add_argument('--full', action='store_true', help='Revalidate every selected work; never reuse cached report entries.')
     parser.add_argument('--no-cache', action='store_true', help='Alias for --full: bypass incremental report reuse.')
     args = parser.parse_args(argv)
@@ -614,6 +655,7 @@ def main(argv=None):
         output_dir=args.output_dir,
         check_network=args.network,
         full=bool(args.full or args.no_cache),
+        network_retries=args.network_retries if args.network else 0,
     )
 
 

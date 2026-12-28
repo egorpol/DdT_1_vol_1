@@ -14,6 +14,7 @@ View it in the browser (with synchronized BSB facsimile and keyboard/organ MIDI 
 | Encoding            | MEI 5.1, Common Music Notation customization (`5.1+CMN`)                                                     |
 | Editorial unit      | One MEI file per complete work                                                                               |
 | Facsimile alignment | IIIF-linked surfaces with measure-level zones                                                                |
+| Latest release      | [`0.1.0` (pre-release)](docs/release-notes/0.1.0.md) — 2026-12-28 (working `*_corr.mei` files, not finalized) |
 | Current state       | All 46 of 46 numbered works (`57` of `57` SSWV works — 100% of Band 1: *Erster*, *Zweiter*, and *Dritter Theil* complete; `215` pages, `7,957` measures) assembled: `SSWV 108–110`, `SSWV 115–120`, and `SSWV 132` (`10` works) human-verified (`corrected`); `SSWV 102`–`107`, `SSWV 111`–`114`, `SSWV 121`–`131`, and `SSWV 133`–`158` (`47` works) AI-audited with gradual human proofreading ongoing. Priority-82 human print remediation applied (`82` bars corrected + `10` false alarms dismissed across `31` works) and pre-registered `120/120` blind spot-check passed on the `Clean 991` subset (`0` discrepancies, nominal 95% upper bound `2.47%`). |
 
 ## Source edition
@@ -134,6 +135,7 @@ The work lists in [`validation/`](validation/README.md) record the same terms in
 - [`docs/editorial-workflow.md`](docs/editorial-workflow.md) records the Stage 0–3 closed-loop AI editorial pipeline, assembly, and review workflow.
 - [`docs/editorial-policy.md`](docs/editorial-policy.md) defines source relationships (`src.ddt1892`), *Kritische Bemerkungen* annotations, and notation conventions.
 - [`docs/templates/mei-header-template.xml`](docs/templates/mei-header-template.xml) is the reusable publication header skeleton.
+- [`docs/release-notes/0.1.0.md`](docs/release-notes/0.1.0.md) holds the `0.1.0` pre-release notes (contents, verification summary, and known limitations).
 - [`validation/`](validation/README.md) holds the DdT 1 vol. 1 validation profile (`profile.json` `0.2.0`, `rules.py`), manifests (`works.json`, `editorial-works.json`, `site-works.json`, `editorial-reports.json`, `review_status.json`), tracked sparse overrides (`zone_overrides.json`, `alignment_overrides.json`), the complete transcription of Max Seiffert's 46 *Kritische Bemerkungen* (`kritische_bemerkungen.json`), the pre-registered H1–H5 benchmark protocol (`benchmark_protocol.json`), the Band 1 print-remediation and spot-check records (`remediation/`), and the tracked editorial provenance archive (`provenance/`).
 - [`schemas/mei-CMN-5.1.rng`](schemas/mei-CMN-5.1.rng) is the pinned MEI 5.1 CMN schema for offline validation.
 - [`scripts/`](scripts/) contains corpus validation and provenance tooling (`validate_corpus.py`, `refresh_editorial_reports.py`, `regenerate_accid_ges.py`, `musical_lint.py`, `export_provenance.py`, `build_review_status.py`), closed-loop AI editorial and finalization tools (`stage0_prepass.py`, `stage2_apply_and_gate.py`, `assemble_work_mei.py`, `finalize_work.py`, `edition_cli.py`, `fix_rest_placements.py`, `gate_check.py`, `render_3pane_review.py`, `review_server.py`, `build_spotcheck_ui.py`, `benchmark_h1_h5.py`, `ai_editorial_loop/`, `edition_pipeline/`, `workflows/`), and viewer build/check tooling (`build_site.py`, `check_site.py`, `update_verovio.py`).
@@ -185,9 +187,9 @@ Work on this corpus is funded by the German Research Foundation (DFG), programme
 
 ## Citation
 
-Cite this repository as a work in progress, and cite the underlying 1892 source edition separately. The same metadata are in [`CITATION.cff`](CITATION.cff); the [changelog](CHANGELOG.md) lists notable changes.
+Cite a versioned release, currently the [0.1.0 pre-release](docs/release-notes/0.1.0.md), and cite the underlying 1892 source edition separately. The same metadata are in [`CITATION.cff`](CITATION.cff); the [changelog](CHANGELOG.md) lists notable changes.
 
-> Polyakov, Egor. *DdT 1, Vol. 1 — Samuel Scheidt, Tabulatura Nova*. Work in progress. CAMAT Corpus Editions, 2026. https://github.com/egorpol/DdT_1_vol_1.
+> Polyakov, Egor. *DdT 1, Vol. 1 — Samuel Scheidt, Tabulatura Nova*. Version 0.1.0 (pre-release). CAMAT Corpus Editions, 2026. https://github.com/egorpol/DdT_1_vol_1/releases/tag/v0.1.0.
 
 > Samuel Scheidt. *Samuel Scheidts Tabulatura Nova*. Edited by Max Seiffert. *Denkmäler deutscher Tonkunst*, first series, vol. 1. Leipzig: Breitkopf & Härtel, 1892. Digitized by the Bayerische Staatsbibliothek as `bsb00023110`.
 

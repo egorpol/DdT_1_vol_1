@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "completed_utc": "2026-12-25T11:29:48.036316+00:00",
+  "completed_utc": "2026-12-28T15:32:52.549341+00:00",
   "purpose": "Shared editorial findings for all assembled works; not publication sign-off.",
   "camat": {
     "module_version": "0.2.12",
@@ -27,20 +27,18 @@
     "validation/profile.json": "899128f4fb36587f17329cffe0711f964d959d05b18386f2b8d21ead6eed1978",
     "validation/rules.py": "42ed9e1143b8bb97e02db02aed537081b6dc316e67c14b4fdb3f9057b689ac3f",
     "scripts/validate_corpus.py": "2d6de190870cf1fa283f1d088e5d8a8368a71db05d5a6675b86afe3b5cbdb0ec",
-    "scripts/refresh_editorial_reports.py": "cf1a9e884db1f9f25339ebd77b181b06b7203b1b8102d800f632b408e5feb031"
+    "scripts/refresh_editorial_reports.py": "f1040f17255af4af6ec12d6cb27b570d22b9a65d6815097dfaa12e1f145195c1"
   },
   "options": {
-    "check_ppq": true,
-    "parsing_backend": "verovio",
-    "check_relaxng": true,
-    "check_schematron": true,
-    "check_resources": true,
-    "check_network": false,
+    "mode": "review",
+    "check_network": true,
     "check_verovio": true,
     "check_camat_parse": true,
-    "verovio_render_pages": true,
-    "editorial_diagnostics": true,
-    "group_diagnostics": true
+    "check_editorial_diagnostics": true,
+    "check_group_diagnostics": true,
+    "check_ppq": true,
+    "check_schematron": true,
+    "parsing_backend": "verovio"
   },
   "works": [
     {
@@ -49,6 +47,7 @@
       "input_sha256": "5c349ca09bd6036a0961e1153e7fefa9fb22a6a28db259ab83a02f2a6396be0d",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_01_wir_glaeuben_all_corr_consistency_report.csv",
       "report_sha256": "863e540d6a4b13a745f961d6c7f3e8c358680e3df178c3f8c9e40231810b05fd",
+      "work_fingerprint": "1c9a3b7eb0f8cfbcb4854e0b029ae5d11de862b41d9dce2b52661ab68fcf25d2",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -89,10 +88,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -120,6 +119,7 @@
       "input_sha256": "161b31746a935bd27087e81ea0ba41219a74b0dabf5b71c4a021cf8b7784908e",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_02_io_son_ferito_corr_consistency_report.csv",
       "report_sha256": "4a45aa580db609aa425ca3787aa918944b9dc67ecff78e68ac9112c7e9c9c281",
+      "work_fingerprint": "7b3cd2038fd8083ef2ec6227abf59f60043aee46808e79fd9101a6a6e9c6dbb8",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -160,10 +160,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -191,6 +191,7 @@
       "input_sha256": "eee7fceb0c4223ecd064feeabc85fd8ad58baadb5cd0474e085f1b670f68f01b",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_03_vater_unser_corr_consistency_report.csv",
       "report_sha256": "a153995bad0c69ff770d3b1990c180830408db58daa997589680b461a1dbcc67",
+      "work_fingerprint": "61536f74cb5d474dd863cc4206f7e227a664d653bd34053497f41171c44ada40",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -231,10 +232,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -262,6 +263,7 @@
       "input_sha256": "b8319c0b9f8e0c7777db46118a0a28cea8a55643645b716709ea5accc46b7009",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_04_ut_re_mi_fa_sol_la_corr_consistency_report.csv",
       "report_sha256": "96aaa7a1ce8ae9b136dfd0f9e90923b055c3d835dd4cb9d1ed71134351eee738",
+      "work_fingerprint": "2d56e4969831e3361dac301ad3a1508f954efd40d9af8893656ac25082f65d03",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -302,10 +304,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -333,6 +335,7 @@
       "input_sha256": "ee5ed236c6ecc1b887e1d4ba3f28289ae1c72417697952adac09f858c98ed3ee",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_05_warum_betruebst_du_dich_corr_consistency_report.csv",
       "report_sha256": "55171c152e3ac68c3c0be2bd969be0f9afb779c41177db67f6e99dd71e2571e2",
+      "work_fingerprint": "169007dc540778428a71da4551eb8af7ab0f5aa996051f3fb4503dfb08c19d2b",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -373,10 +376,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -404,6 +407,7 @@
       "input_sha256": "1aa123433702639a74afca0a18f10c0ff727a88ed4648b31b02c297c441837fc",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_06_passamezzo_corr_consistency_report.csv",
       "report_sha256": "c77768f70ce41ee9e71d23a2350716e88357f36d8883ddb26f1b28a8f6e84d12",
+      "work_fingerprint": "1fe015c2c03295cde26f04278eb741a513dc5cfefd95890de32bc65af547ca16",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -444,10 +448,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -475,6 +479,7 @@
       "input_sha256": "0b6753aaa663ed3aebbf2d998e5e55b28751aa3863657ed97088996d6cde6d57",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_07_wehe_windgen_wehe_corr_consistency_report.csv",
       "report_sha256": "bd78e879e9016fd58b017f6de974d56257c8302cd684b4a6e058f15fabbc961c",
+      "work_fingerprint": "65164b37fc63ca3175b1bae835fd41af71f34b34f61d388286818a09717709c7",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -515,10 +520,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -546,6 +551,7 @@
       "input_sha256": "5618880560a83663d4c314058e8d90b1c1e9ae8a613330fcf770978e7d03d621",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_08_courante_corr_consistency_report.csv",
       "report_sha256": "34726c2ad02ad48a34457fa5d60c653fba3a9dc176638bed538839cbf0fde983",
+      "work_fingerprint": "bb9ed0996ee36e6b39d244f7386413330a267226ed8b75e9adcaa5c62f9c3e33",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -586,10 +592,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -617,6 +623,7 @@
       "input_sha256": "adfc22cf5d3036413e187aaebeff7dd682b0eaabd6c36afd6ad4e23d586f42f6",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_09_courante_corr_consistency_report.csv",
       "report_sha256": "af43ca96f384b3d3bc42f1d2c770eb05ecf956257ad976fee63c6c2fd29a8b36",
+      "work_fingerprint": "7d381be1707fd6376453cc205dfef12173a55430bcb3beb51f0e7134c926e567",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -657,10 +664,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -688,6 +695,7 @@
       "input_sha256": "22b19cd160269226e20a9a73913aa69aba703c2b9102b20cdebaa59e199fa86a",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_10_ach_du_feiner_reiter_corr_consistency_report.csv",
       "report_sha256": "bdcde7f0f8463b0a69af4e6671fb5a7e6418a2b391f08fc20bebb53bde9e449f",
+      "work_fingerprint": "589502ea013ec5f6dd6a65552a9eff099f4c72c1ba1236645d2f3d9631e1550a",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -728,10 +736,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -759,6 +767,7 @@
       "input_sha256": "c1cb81d989b5d855783f9de26555929dddc83459ef68d38a865f9f6701a50e12",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_11_est_ce_mars_corr_consistency_report.csv",
       "report_sha256": "8d7cddfd5f5327ee36e99c2431d8a358cac4e77cad9fe2d685016eebf42645bb",
+      "work_fingerprint": "477dd04dc8372dae5f191d30ee13eb5d86c3d1f005e65c00bb92dd5a3cc69154",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -799,10 +808,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -830,6 +839,7 @@
       "input_sha256": "fe5bf93b01ec3b97155a5a61da17bda561da6866cbca26497471f0647df54d19",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_12_da_jesus_an_dem_kreuze_corr_consistency_report.csv",
       "report_sha256": "78889e88911a9ef16a5cd033fb8267b4e5a8de2b5b1eaef724b439e83fc8d09a",
+      "work_fingerprint": "8d1009c645697f387506524115324b8168d724b4ce074afc6cf40d927bc02296",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -870,10 +880,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -901,6 +911,7 @@
       "input_sha256": "79def07f025136ca27f21a10349f2fcb8f950d843e27ed92039246e04a37780b",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_13_ich_ruf_zu_dir_corr_consistency_report.csv",
       "report_sha256": "5345d84af17878044249a306f5ec6d39723a37578d88cf79f8e8a0b193c329bf",
+      "work_fingerprint": "9fd98901832e63bfdb771c29d6e910bf2b24aef922c52f4ce8c17e08a8ec948c",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -941,10 +952,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -972,6 +983,7 @@
       "input_sha256": "613ffb3c1df6bd5175e6b83444dec7db90d2f1fe9372dd583bd190ae99e4d50e",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_14_canon_01_corr_consistency_report.csv",
       "report_sha256": "5a6c2147c8190f2aa20ba4f379864431a243d8fe9cb66c7bf99b09abbc2b38ab",
+      "work_fingerprint": "0d16f0fe1265c8243b06550be1460bf463865a1cc065496c05312a08fd9fcae7",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -1012,10 +1024,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -1043,6 +1055,7 @@
       "input_sha256": "5d3289a2aa09cf04de38ddde9cf3dfedaa991ba5357c8431ca78928b60baa857",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_14_canon_02_corr_consistency_report.csv",
       "report_sha256": "051ece973273cd44c211183ad626f8e0cc83fa2ac7e648eb7d638b97da5d478e",
+      "work_fingerprint": "3128969fc09475284cc80f39686b388e56a86cca590758a83176a4f7e2bb84c2",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -1083,10 +1096,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -1114,6 +1127,7 @@
       "input_sha256": "03ab3aab514217dd504c8abf08f07182952fd76f1812eb73ff5a5bcd2f7146b2",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_14_canon_03_corr_consistency_report.csv",
       "report_sha256": "845711954be03c01f812f10099c494ed51a74cb4a9b5256e0eb47415e00c5ed2",
+      "work_fingerprint": "7e03f94a9532cbb9ee3ca31367fb71683f4400ae67e2065ee8f070979e9c2eef",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -1154,10 +1168,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -1185,6 +1199,7 @@
       "input_sha256": "dde197bcce9ec9588dc3c221684a32aaa3943f693a5508513062d9409a9e6bfa",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_14_canon_04_corr_consistency_report.csv",
       "report_sha256": "b8f7301df7ab73f627e54179ade01a2a167aa8fcb5572a01a444f5652795976b",
+      "work_fingerprint": "8997f9c4c163b9b63dd1ee7b3bc38acf7cda417809b0638dc8f23b48c6119b46",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -1225,10 +1240,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -1256,6 +1271,7 @@
       "input_sha256": "04178b1a2760e465841cfc81e2ae11869c4f9aadbf9d4f883741a49b0dd01a6b",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_14_canon_05_corr_consistency_report.csv",
       "report_sha256": "eed3a8f14076fcdb8361d569c80b05338185820ed26fc1046089a472f4d00aac",
+      "work_fingerprint": "886334997e697f092c713e3b113e995feb351c10a7aa1bb42d0102434b3bd688",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -1296,10 +1312,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -1327,6 +1343,7 @@
       "input_sha256": "e74850e09f37b8ba704cc0232da3493f5037977c161f9c585976147fb018acd9",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_14_canon_06_corr_consistency_report.csv",
       "report_sha256": "8007cf3e7b914b81a7939031d34d90f1cfcfa3eb7aafd777bd4c419e413ce364",
+      "work_fingerprint": "1668b9a25d946b15612936772fcca1bb2105b2bf0878b14b6673e54730e2e02f",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -1367,10 +1384,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -1398,6 +1415,7 @@
       "input_sha256": "6534197433d0c70e65692e34435780d419dfb0f3d6d27786ccb127be8cab7f54",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_14_canon_07_corr_consistency_report.csv",
       "report_sha256": "11b78364cad4bde85b2268e6954354385fe646008aebb52adcefa3c6e66c4513",
+      "work_fingerprint": "654a62669f4258b4ab62d4af71d9d22fdcabb27886b40f33ccbfcc7a5a434928",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -1438,10 +1456,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -1469,6 +1487,7 @@
       "input_sha256": "568c54ca6ae96e2b4bf73ed39a34035a6700b1e6d446818583c432107775ff40",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_14_canon_08_corr_consistency_report.csv",
       "report_sha256": "06c98ef648534d355f28a4d82b3ff482f7a5534af28402038834c7617c653e01",
+      "work_fingerprint": "68b9349912edebcc9403d9bd2474ce58fda93065e8a7c5a36f34cd2950467af6",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -1509,10 +1528,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -1540,6 +1559,7 @@
       "input_sha256": "2448b7fdee84ea5dde9679f6de4326e55d75b509e7bc0e4a8ce95d1d5bffdcb2",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_14_canon_09_corr_consistency_report.csv",
       "report_sha256": "6d053671ca3bde16d9b7f712dcb129074f33846c1553091685d38c4c42896323",
+      "work_fingerprint": "1af843cbc28c5879ccd46e29fd4c28382678f2c4d2b9b11d3a3f6b2c8fd427d1",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -1580,10 +1600,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -1611,6 +1631,7 @@
       "input_sha256": "bd5c1c815b9a84d33b472bbece0235858e4974c024cc82e46a1fdac02db7c7d1",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_14_canon_10_corr_consistency_report.csv",
       "report_sha256": "f924c046be0b0b7d10226c411467e6f2313d580b8f947908e774174c5112bd0e",
+      "work_fingerprint": "cead2633dad016174a95e2049053cec41f8544823a12164fc2181ccafa75a965",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -1651,10 +1672,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -1682,6 +1703,7 @@
       "input_sha256": "7dd8c843e4e4ceace55beca9b1d20806c689b6221e674acd4f9d7fbefe940799",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_14_canon_11_corr_consistency_report.csv",
       "report_sha256": "d40873ab11e6902d93e77f445e21b2243cd095ed637228839e1a6bb697a33b97",
+      "work_fingerprint": "5d84dcdab530444304edc0b9236ab5e0dd6fc3f86a17b99ff8143c2986322746",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -1722,10 +1744,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -1753,6 +1775,7 @@
       "input_sha256": "9b535c36a511aa3a829ba72ea9094de9b0312b9e5df8fdd9a4b66c779fbd7bdd",
       "report_file": "01_scheidt_tabulatura_nova_final/part1_14_canon_12_corr_consistency_report.csv",
       "report_sha256": "249005323d105fe6b1c18510bfd1d1b00d50f2d252ed51f0361dd21655b36e82",
+      "work_fingerprint": "558ab486cde59480a60329eec29c217360eaa2e01f212bd691f22eb7268893be",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -1793,10 +1816,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -1824,6 +1847,7 @@
       "input_sha256": "8f01df5a47f7ca7a99d857a239950fc9f150abac32c42b174136c02d9fdba86c",
       "report_file": "01_scheidt_tabulatura_nova_final/part2_01_fuga_contraria_corr_consistency_report.csv",
       "report_sha256": "42c5aa4b3a6a6e843c656b937c38c9dd9f549dc29c52e92c0889ef64d90cd6c6",
+      "work_fingerprint": "1f9c1729f6dc39bda1810cdedc994e9887d0c22b852a7237a0c8799c678cd767",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -1864,10 +1888,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -1895,6 +1919,7 @@
       "input_sha256": "f53dc295dff9b99e6f03e07c34e2030e755eaa9632a246750f19be8f22841c47",
       "report_file": "01_scheidt_tabulatura_nova_final/part2_02_echo_ad_manuale_duplex_corr_consistency_report.csv",
       "report_sha256": "0fefb03a52409019f75d43cf6cb0f06665ed512d7b1433ed2cdfc801db7cfad1",
+      "work_fingerprint": "a07db0cb83284b83d7fe66a549007f7a9e398e606e5e144d1b89c9e7369d7f5e",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -1936,10 +1961,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -1967,6 +1992,7 @@
       "input_sha256": "ba8f8e162c84048054237d76d65ddced3d692bd973ce39058272665734bdb31e",
       "report_file": "01_scheidt_tabulatura_nova_final/part2_03_fuga_corr_consistency_report.csv",
       "report_sha256": "faefae693a29ff10372071c404646a7878e425fee8916d28136cb7a59591e860",
+      "work_fingerprint": "a636bb4f1e9d3efbd636ed2eb99264fad3eda45fa26b2df0729ff6161f7356af",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -2007,10 +2033,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -2038,6 +2064,7 @@
       "input_sha256": "7e0b35299432e32dd4f21d21ec90b2a975c4632987b503a7608d36133b686288",
       "report_file": "01_scheidt_tabulatura_nova_final/part2_04_herzlich_lieb_corr_consistency_report.csv",
       "report_sha256": "d1e26253f2b676703d018565687ce3650bc399ba105e92c4500c570895a49df4",
+      "work_fingerprint": "74ca59d9b87f91d82116edc306b50c9e5ad828cefa702cd64b14a8086f10c2b5",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -2078,10 +2105,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -2109,6 +2136,7 @@
       "input_sha256": "10ff5ebae2c4c6ea36b6501f8d5b169481dfac5076ab3dee83229dc7a5391ad9",
       "report_file": "01_scheidt_tabulatura_nova_final/part2_05_christ_lag_in_todesbanden_corr_consistency_report.csv",
       "report_sha256": "7e1e417a09db2d2561096b32f6ee8fafc0ae4839a67dab993390730975f7ee59",
+      "work_fingerprint": "5e01adf5eb779c5286898caf48ca6ff0635d8c8d6a7fbe70b55ed4c0a2f0ae7b",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -2149,10 +2177,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -2180,6 +2208,7 @@
       "input_sha256": "390659be0869656c69cc2a3002a2808b6b0e13139cbcc82d68833eaf9011fb76",
       "report_file": "01_scheidt_tabulatura_nova_final/part2_06_fantasia_corr_consistency_report.csv",
       "report_sha256": "6da6877e7920d85f850d67397817e480761b6b61dc2dc9073b3b42ece8c00fe4",
+      "work_fingerprint": "594818a4015e3de128192be6d413f1f5ea8cc14d00b14bbae4d7cd03f023a2dd",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -2220,10 +2249,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -2251,6 +2280,7 @@
       "input_sha256": "1fdbc20d93b934fe7eb9c7317234ffd35d4b7999c9548676d2e4432890d548af",
       "report_file": "01_scheidt_tabulatura_nova_final/part2_07_christe_qui_lux_es_et_dies_corr_consistency_report.csv",
       "report_sha256": "3b66c4244485e2bdc63c0354fa87dd84946b232ff274d7893e35f9922dd0f261",
+      "work_fingerprint": "bc89dbbbd20b39ce021c2c67100e07bad1dde863a27be108d72ff54214752626",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -2291,10 +2321,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -2322,6 +2352,7 @@
       "input_sha256": "a83d842e923be95717e0e1001a220c0f5eb3e484de560fdcfb7c64f2be4baa96",
       "report_file": "01_scheidt_tabulatura_nova_final/part2_08_cantilena_anglica_fortunae_corr_consistency_report.csv",
       "report_sha256": "d3dfcc30a27b8d63f2cd9a9c9aaf2a56bb58441f3d75e442adfb8382fb8a93b9",
+      "work_fingerprint": "899f445ba8442059d9cc92e3a6d31566a121c1240691dfce8332c96a3c92f8f5",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -2362,10 +2393,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -2393,6 +2424,7 @@
       "input_sha256": "4dee1d726a658117592967ed765c9411e47ab24a2f9ef09877d67f1818050998",
       "report_file": "01_scheidt_tabulatura_nova_final/part2_09_gelobet_seist_du_jesu_christ_corr_consistency_report.csv",
       "report_sha256": "e60505d92af23c7b94a065936b3a1f2bd66a7cff5ee6753d3d96156f39d0aa83",
+      "work_fingerprint": "033629d6ddf290d71aa84877fd1bc464d64f96520477e7070a867e105217d63c",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -2433,10 +2465,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -2464,6 +2496,7 @@
       "input_sha256": "14d3255966799c0243930b2629c81f05fa9302ce4ef4aa0604ed8c400cdb9f37",
       "report_file": "01_scheidt_tabulatura_nova_final/part2_10_allemande_soll_es_sein_corr_consistency_report.csv",
       "report_sha256": "b98e92581e491607969e66723d9c644472d9be5a224f163764055b36052f8d95",
+      "work_fingerprint": "9ba42211d7481e86d0a3ffd6914fc3fd63fa3e74d27a6906f1a7bcf280ebb2ab",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -2504,10 +2537,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -2535,6 +2568,7 @@
       "input_sha256": "2366ddbf11c2d54db396824ad93c037d8c2c8dedd5e9a1159f70cbe5e5e0e04e",
       "report_file": "01_scheidt_tabulatura_nova_final/part2_11_allemande_also_gehts_corr_consistency_report.csv",
       "report_sha256": "f2aef0cff4475ef916ce7630192ffd5b74e972ca2909ceaa7a18cbb4e2bcc85e",
+      "work_fingerprint": "e495dab7d2e2966be0e0a4af54ec67cb153f821b3dccd50bece1509b8f967cb1",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -2575,10 +2609,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -2606,6 +2640,7 @@
       "input_sha256": "4ee50155b2692a6bae7be2fd2448e965ca962cada4a0e2dc15f008d1c278e285",
       "report_file": "01_scheidt_tabulatura_nova_final/part2_12_toccata_in_te_domine_speravi_corr_consistency_report.csv",
       "report_sha256": "394f6e7c5681d891085ac839debd9d5df12c1259f62d37867a52e7f61db56208",
+      "work_fingerprint": "b26151c44ef2014e9d6de42a25e428e83de4be50fc768f1c387499a1c03f6a52",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -2646,10 +2681,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -2677,6 +2712,7 @@
       "input_sha256": "61bce7290e7da76de088bd17e7d1b06b787ddd78e44ea661f1c4f40c52b43b4f",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_01_kyrie_dominicale_corr_consistency_report.csv",
       "report_sha256": "a276fe13a1318c79bbdc3c28ba8f2b174ec953b049f2485870f6c3625beefa80",
+      "work_fingerprint": "6fe505ed8c888965d50191a035c816379a8c71cbd06cdb03eadae5ceca6e000d",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -2717,10 +2753,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -2748,6 +2784,7 @@
       "input_sha256": "e91c9631c9831cead6c55461745b63999d26bccb400761f48f34a2024bfab4c1",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_02_magnificat_1_toni_corr_consistency_report.csv",
       "report_sha256": "6aa47f2df00318e608a61ca92a70beed79504c0a0cd234b7d91b66c72f3f8420",
+      "work_fingerprint": "105d978e6fb0a317a3dc0b64f061c2efae8d49eb36b5ffa2d730e6a4f9474c9f",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -2788,10 +2825,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -2819,6 +2856,7 @@
       "input_sha256": "c94219985fd2b436ad210b5a83604cd3c6557ec113e0dc9fe51384064bdf8c7b",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_03_magnificat_2_toni_corr_consistency_report.csv",
       "report_sha256": "fbf9b9c00dec1780dd10ce121f08e3718d231da70f30ab1e525a4938b362a7c2",
+      "work_fingerprint": "ed9ce155288fb47ea0b4aa237d37dc3d7c9012061bea191ca96129dc52cf06c0",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -2859,10 +2897,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -2890,6 +2928,7 @@
       "input_sha256": "fb4b9ee5817a823aea09e780ea297597493369ada9142e8ffe8220ea417fd6b2",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_04_magnificat_3_toni_corr_consistency_report.csv",
       "report_sha256": "44a38df75f6e9b4f139fa4f7e18b1919f37eeecd22f18170a435c9077fd6cd61",
+      "work_fingerprint": "ee019dfcc10ad015f44fa5cd4d7e455a7e8d90a2d66878146a1d5c3f7b0c70c8",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -2930,10 +2969,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -2961,6 +3000,7 @@
       "input_sha256": "bc3a43acfa979440ebefe9b9d18ffa6fe6463d55bf4b11847201fac7178461db",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_05_magnificat_4_toni_corr_consistency_report.csv",
       "report_sha256": "06b71a0612d1be657bfa2da9c6734795aed7eb328cb69319a76d509ad91b15bb",
+      "work_fingerprint": "bf6b191961d4f3d539c910f31b13c7ad95d7ce16f6fd13bd82dbc7c6936a3f4e",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -3001,10 +3041,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -3032,6 +3072,7 @@
       "input_sha256": "c4427ee7c762959184fccc919cb786366d1791626443fff30bd631811728efd2",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_06_magnificat_5_toni_corr_consistency_report.csv",
       "report_sha256": "2a2d9869e5bc5313efe8bab60c8e307d70cbdf3af7bb133bace8022e61aad82e",
+      "work_fingerprint": "703f6ef1bf92c9d01bb3bab8e19670f345352caad500ef843e6ccdff7ac15484",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -3072,10 +3113,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -3103,6 +3144,7 @@
       "input_sha256": "4fdccfc7a1387b34d0bce75958631946379ad832bd7650756cd1bc56a6f0a2e1",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_07_magnificat_6_toni_corr_consistency_report.csv",
       "report_sha256": "ee985c67dcc6363e34b986a64cd3df00770da57f68bd65f0e7699f52c494896b",
+      "work_fingerprint": "d15c68dd5dce8de2c316dbfd47e70c172b682c150e111494cac565121edfe92d",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -3143,10 +3185,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -3174,6 +3216,7 @@
       "input_sha256": "410247be17e9076ff808c196dac1d4f31401e6bc5f20188e15b93d1eb8a157bb",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_08_magnificat_7_toni_corr_consistency_report.csv",
       "report_sha256": "0a9e94a729e4ddc9e0c8bb5c75379b5091997a83f4d5d98cadd89bb3c4690ef1",
+      "work_fingerprint": "26c14b41a505b25480a46e55f5888b6af0be6b11c652d3f95edc7152ade34405",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -3214,10 +3257,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -3245,6 +3288,7 @@
       "input_sha256": "0a18c3bf14d1536997636e5b9a8f4ca1603dbbeb185403a7b40f78fb14c14d29",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_09_magnificat_8_toni_corr_consistency_report.csv",
       "report_sha256": "51d882eb048752bce4a27481c1bcb5a59ae34675534fc636f3eeb6702d88e0aa",
+      "work_fingerprint": "4a9ad834ab11991167faf752d1634fb2e82ab89c2a944974ff25d1540246faf4",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -3285,10 +3329,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -3316,6 +3360,7 @@
       "input_sha256": "6cd29daac7de3e2c919f9062348e5df69ea86e3ad37ca4982a9106643247d42e",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_10_magnificat_9_toni_corr_consistency_report.csv",
       "report_sha256": "d6cc25551ef4f7742ec5259973b9e72316e3418ee43bdc269d8b61a807058ca5",
+      "work_fingerprint": "8d1ca7b62a7e5f61bae7d54e723ce0310419379da90b48e6070960c9ae167fdb",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -3356,10 +3401,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -3387,6 +3432,7 @@
       "input_sha256": "767de48df6b850f1c723bcfd6ab5e3e063d8ca9f522295e0a47b03eb14ae28ed",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_11_veni_redemptor_gentium_corr_consistency_report.csv",
       "report_sha256": "d2c0febf470bd327fb61ad5e319cefd30b775c23cc5e450ab729e77a380bcba4",
+      "work_fingerprint": "229b516de1969585a775d067fea7fb2b40670777e808dc1910ec4711ed160199",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -3427,10 +3473,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -3458,6 +3504,7 @@
       "input_sha256": "d2bb4a11230e96924ffa7677d45dac5038525a85bc267e3a92974d0ff4e79625",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_12_a_solis_ortus_cardine_corr_consistency_report.csv",
       "report_sha256": "f04819931d62fc8868006de0eb8d2c0953328210d3439170e92ed92eb264161f",
+      "work_fingerprint": "9f1053dbac91ea4523b4147245576e1f496a0038a2b2889ab302778cafce6d66",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -3498,10 +3545,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -3529,6 +3576,7 @@
       "input_sha256": "3eaebf6b7384bcd36e4a24a310d601df0d90e4a6ebee4e7b251ab3c3a20f3b76",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_13_christe_qui_lux_es_et_dies_corr_consistency_report.csv",
       "report_sha256": "53785cb2b25aa1d6def122b26249f44830a67e554a1ef10e66335478f8ccc6f7",
+      "work_fingerprint": "e3258b2ff50621747126b538fd683ee4fd4c9e0c409eb59a518a2e176b6dfec2",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -3569,10 +3617,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -3600,6 +3648,7 @@
       "input_sha256": "332ec1a13ac29361199ba7b23529723425f0d8de84307dae184012e358bb491a",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_14_vita_sanctorum_decus_angelorum_corr_consistency_report.csv",
       "report_sha256": "11418551659315556b672684590a85d52cc8a10daa1480336f563210b49060a3",
+      "work_fingerprint": "46b02d30d164b6dc0f9f39d9c95ccaa237e792628b1f8a8e9330b790e0e2e0f1",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -3640,10 +3689,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -3671,6 +3720,7 @@
       "input_sha256": "b7023b506de6a4ae0bc5b61877e16608968abf24095f406e4402f283f518a6c3",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_15_veni_creator_spiritus_corr_consistency_report.csv",
       "report_sha256": "d38e24a5345fcc70159453b2de67b312a82f09e81e2f671e6406c7cc66926180",
+      "work_fingerprint": "3355352cd5247927891a74cf07a08d3a395c49be232aa63f76ab819a859795a3",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -3711,10 +3761,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -3742,6 +3792,7 @@
       "input_sha256": "82105d3f79e47484f21215b86d7b45e48d45950000d79502f17aec6d364cb34e",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_16_o_lux_beata_trinitas_corr_consistency_report.csv",
       "report_sha256": "42700fcdf89bb48abff9571823cf58596689bdfc5ef1d0e393c1f7dcab072a27",
+      "work_fingerprint": "daf76cbcc45662fdc248babd2b080538a6414c4c22b451f1fe634f9f92ecf3e6",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -3782,10 +3833,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -3813,6 +3864,7 @@
       "input_sha256": "c223c47f49ba0bdeb6473234e900faac1faea440a733d6219e18f3946f4c051b",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_17_credo_in_unum_deum_corr_consistency_report.csv",
       "report_sha256": "33ade1602fc09e591a810c415c2734cc63f6bfcf91a1d49a163f8905e4ccec01",
+      "work_fingerprint": "9d8dd55b9dbba67a615972d795dda894c490196abb69d9f038cdc3ad9353598b",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -3853,10 +3905,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -3884,6 +3936,7 @@
       "input_sha256": "5ff79d373def1fb411e20a09d21c5c9c8fc7c0c666b4030bfcea5ea6a62197d5",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_18_jesus_christus_unser_heiland_corr_consistency_report.csv",
       "report_sha256": "46d0e86d82e697451184f0e9a7003901836fafcb264956989fe235e5b44376ff",
+      "work_fingerprint": "910c83e32e6279299f357319692ea4ceddea41a5de6521e012ff9dc2be54ccb9",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -3924,10 +3977,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -3955,6 +4008,7 @@
       "input_sha256": "c1d72e486f217e1ce9b1de5052c68b99f6aac7c64548d71abf9997e04c1c652d",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_19_modus_ludendi_pleno_organo_pedaliter_corr_consistency_report.csv",
       "report_sha256": "f16a4870afb3609564e48098c8ec53839b0af153237f4e10a4f8503a5e34a98f",
+      "work_fingerprint": "353d9cc599a3b7d9b11bf93143428d64398782d2108b75dba9e1fe266a3daa8a",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -3995,10 +4049,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -4026,6 +4080,7 @@
       "input_sha256": "cff56b25a7ee06a78bce8c72a25994363ba9043168480f631d116387a3f5a23b",
       "report_file": "01_scheidt_tabulatura_nova_final/part3_20_modus_pleno_organo_pedaliter_benedicamus_corr_consistency_report.csv",
       "report_sha256": "7b75614e862490e4c15e3fee2f59e0ef31bfe2e2fcb4a0f394db77e922353434",
+      "work_fingerprint": "e2b490b0f9c9f476bcccee344a59372640d099a717e4e9750376f4e0cea77943",
       "completion_status": "completed",
       "mei_conformance": "passed",
       "consumer_diagnostics": "passed",
@@ -4066,10 +4121,10 @@
           "findings_count": 0
         },
         "image_network": {
-          "requested": false,
+          "requested": true,
           "required": false,
-          "status": "skipped",
-          "reason": "Not requested."
+          "status": "passed",
+          "findings_count": 0
         },
         "verovio": {
           "requested": true,
@@ -4091,5 +4146,12 @@
         }
       }
     }
-  ]
+  ],
+  "cache_version": 1,
+  "toolchain_fingerprint": "9ba39bfedbdc807fc7438860ca9355c11fbaaa4e4159058301bcafbff47b1d13",
+  "cache_stats": {
+    "reused": 0,
+    "validated": 57,
+    "full": true
+  }
 }
