@@ -2,7 +2,7 @@
 
 This repository contains a work-in-progress scholarly MEI 5.1 edition of *Samuel Scheidts Tabulatura Nova* (originally Hamburg, 1624), edited by Max Seiffert and published in 1892 as volume 1 of the first series of *Denkmäler deutscher Tonkunst* (DdT).
 
-The edition is organized as complete work-level MEI files. It begins with page-level optical music recognition (OMR) data from [musiconn.scoresearch](https://www.musiconn.de/services/musiconnscoresearch) and BSB measure-zone annotations (`bsb00023110`), refined against the [Bayerische Staatsbibliothek digital facsimile](https://www.digitale-sammlungen.de/en/view/bsb00023110) through an AI-assisted closed-loop editorial pipeline (deterministic Stage 0 pre-pass, multimodal vision editing, deterministic RELAX NG + Schematron + CAMAT + Verovio gate, independent visual audit, Verovio-guided rest-placement pass, and human 3-pane HTML review).
+The edition is organized as complete work-level MEI files. It begins with page-level optical music recognition (OMR) data from [musiconn.scoresearch](https://www.musiconn.de/services/musiconnscoresearch) and BSB measure-zone annotations (`bsb00023110`), refined against the [Bayerische Staatsbibliothek digital facsimile](https://www.digitale-sammlungen.de/en/view/bsb00023110) through an AI-assisted closed-loop editorial pipeline (deterministic Stage 0 pre-pass with neutral staff-ruler crops, multimodal vision editing, deterministic RELAX NG + Schematron + CAMAT + Verovio + optical notehead-position gates, blind independent visual audit, Verovio-guided rest-placement pass, hash-bound provenance tracking, and human 3-pane HTML review).
 
 View it in the browser (with synchronized BSB facsimile and keyboard/organ MIDI playback): https://egorpol.github.io/DdT_1_vol_1/
 
@@ -14,7 +14,7 @@ View it in the browser (with synchronized BSB facsimile and keyboard/organ MIDI 
 | Encoding            | MEI 5.1, Common Music Notation customization (`5.1+CMN`)                                                     |
 | Editorial unit      | One MEI file per complete work                                                                               |
 | Facsimile alignment | IIIF-linked surfaces with measure-level zones                                                                |
-| Current state       | All 46 of 46 numbered works (`57` of `57` SSWV works — 100% of Band 1: *Erster*, *Zweiter*, and *Dritter Theil* complete) assembled: `SSWV 108–110`, `SSWV 115–120`, and `SSWV 132` human-verified (`corrected`); `SSWV 102`–`107`, `SSWV 111`–`114`, `SSWV 121`–`131`, and `SSWV 133`–`158` AI-audited and under human review |
+| Current state       | All 46 of 46 numbered works (`57` of `57` SSWV works — 100% of Band 1: *Erster*, *Zweiter*, and *Dritter Theil* complete; `215` pages, `7,957` measures) assembled: `SSWV 108–110`, `SSWV 115–120`, and `SSWV 132` (`10` works) human-verified (`corrected`); `SSWV 102`–`107`, `SSWV 111`–`114`, `SSWV 121`–`131`, and `SSWV 133`–`158` (`47` works) AI-audited with gradual human proofreading ongoing. Priority-82 human print remediation applied (`82` bars corrected + `10` false alarms dismissed across `31` works) and pre-registered `120/120` blind spot-check passed on the `Clean 991` subset (`0` discrepancies, nominal 95% upper bound `2.47%`). |
 
 ## Source edition
 
@@ -123,19 +123,20 @@ Status terms are used as follows:
 - `corrected`: human score proofreading and MIDI playback review against DdT 1892 and consistency checks are complete (`SSWV 108–110`, `SSWV 115–120`, `SSWV 132` verified by Egor Polyakov).
 - `finalized`: metadata, editorial review, validation, and publication naming are complete.
 
-The work lists in [`validation/`](validation/README.md) record the same terms in `editorial_status`.
+The work lists in [`validation/`](validation/README.md) record the same terms in `editorial_status`, while [`validation/review_status.json`](validation/review_status.json) tracks hash-bound review tiers (`10` `human-sampled` / `corrected`, `47` `ai-audited`). Targeted optical/human print remediation (`82` verified bar corrections and `10` dismissed false alarms across `31` works, `183` recorded operations) and the pre-registered `120`-bar blind-then-reveal human spot-check on the `Clean 991` subset (`120/120` matching the 1892 print, `0` discrepancies, `0` C-clef discrepancies, nominal Clopper-Pearson upper 95% bound `2.47%`) are archived in [`validation/remediation/`](validation/remediation/) and cross-linked in the offline-verifiable provenance archive under [`validation/provenance/`](validation/provenance/).
 
 ## Repository contents
 
 - [`01_scheidt_tabulatura_nova_final/`](01_scheidt_tabulatura_nova_final/) contains the combined work-level MEI editions (`*_corr.mei` while in editorial review) alongside their tracked `_consistency_report.csv` files.
 - [`01_scheidt_tabulatura_nova_bsb00023110/`](01_scheidt_tabulatura_nova_bsb00023110/) preserves the page-level raw OMR MEI files and `*_measure_annotations.xml` measure-zone files (local `img/*.jpg` scans remain excluded from Git).
+- [`edition.toml`](edition.toml) holds the volume configuration (edition metadata, BSB IIIF/scan prefixes, page offset, corpus paths, default staff roles, and Stage 0 defaults).
 - [`docs/mei-encoding-profile.md`](docs/mei-encoding-profile.md) documents the MEI 5.1 CMN profile, two-staff keyboard MIDI setup, facsimile topology, and rest-placement conventions.
 - [`docs/editorial-workflow.md`](docs/editorial-workflow.md) records the Stage 0–3 closed-loop AI editorial pipeline, assembly, and review workflow.
 - [`docs/editorial-policy.md`](docs/editorial-policy.md) defines source relationships (`src.ddt1892`), *Kritische Bemerkungen* annotations, and notation conventions.
 - [`docs/templates/mei-header-template.xml`](docs/templates/mei-header-template.xml) is the reusable publication header skeleton.
-- [`validation/`](validation/README.md) holds the DdT 1 vol. 1 validation profile (`profile.json`, `rules.py`, `works.json`, `editorial-works.json`, `editorial-reports.json`) and the complete transcription of Max Seiffert's 46 *Kritische Bemerkungen* (`kritische_bemerkungen.json`).
+- [`validation/`](validation/README.md) holds the DdT 1 vol. 1 validation profile (`profile.json` `0.2.0`, `rules.py`), manifests (`works.json`, `editorial-works.json`, `site-works.json`, `editorial-reports.json`, `review_status.json`), tracked sparse overrides (`zone_overrides.json`, `alignment_overrides.json`), the complete transcription of Max Seiffert's 46 *Kritische Bemerkungen* (`kritische_bemerkungen.json`), the pre-registered H1–H5 benchmark protocol (`benchmark_protocol.json`), the Band 1 print-remediation and spot-check records (`remediation/`), and the tracked editorial provenance archive (`provenance/`).
 - [`schemas/mei-CMN-5.1.rng`](schemas/mei-CMN-5.1.rng) is the pinned MEI 5.1 CMN schema for offline validation.
-- [`scripts/`](scripts/) contains corpus validation (`validate_corpus.py`, `refresh_editorial_reports.py`, `regenerate_accid_ges.py`, `musical_lint.py`), closed-loop AI editorial tools (`stage0_prepass.py`, `stage2_apply_and_gate.py`, `assemble_work_mei.py`, `fix_rest_placements.py`, `gate_check.py`, `render_3pane_review.py`, `ai_editorial_loop/`), and viewer build/check tooling (`build_site.py`, `check_site.py`, `update_verovio.py`).
+- [`scripts/`](scripts/) contains corpus validation and provenance tooling (`validate_corpus.py`, `refresh_editorial_reports.py`, `regenerate_accid_ges.py`, `musical_lint.py`, `export_provenance.py`, `build_review_status.py`), closed-loop AI editorial and finalization tools (`stage0_prepass.py`, `stage2_apply_and_gate.py`, `assemble_work_mei.py`, `finalize_work.py`, `edition_cli.py`, `fix_rest_placements.py`, `gate_check.py`, `render_3pane_review.py`, `review_server.py`, `build_spotcheck_ui.py`, `benchmark_h1_h5.py`, `ai_editorial_loop/`, `edition_pipeline/`, `workflows/`), and viewer build/check tooling (`build_site.py`, `check_site.py`, `update_verovio.py`).
 - [`site/`](site/) is the web viewer (ported from `DdT_1_vol_11`): each assembled score rendered with Verovio 6.4.1 page by page beside its BSB facsimile page, with bidirectional measure-zone links, editorial notes, and keyboard/organ MIDI playback. `python scripts/build_site.py` assembles it in `_site/` (preview with `python -m http.server -d _site`); GitHub Pages publishes it from `main` at https://egorpol.github.io/DdT_1_vol_1/ (for example [Part I, No. 1, measure 1](https://egorpol.github.io/DdT_1_vol_1/#part1_01/1) or [Part I, No. 3, measure 22](https://egorpol.github.io/DdT_1_vol_1/#part1_03/22)). `python scripts/check_site.py _site <shot-dir>` verifies every page of every work and the MIDI player in headless Chromium (requires Playwright with Chromium, omitted from `requirements.txt` and CI; set `SITE_URL` to check the live deployed site).
 - The viewer can play each work: tick **Playback** under Settings (off by default). Play starts at the pinned measure, else at the page on show; sounding notes are highlighted in the score and their measure on the facsimile, and both turn with the music. **Parts** provides mute switches, volume sliders, and sound selection per staff (e.g., **Upper staff (R.H.)** and **Lower staff (L.H.)** in two-staff keyboard works, per-voice open-score parts in the 3- and 4-staff canons of Part I, No. 14, and **Upper staff (R.H.)**, **Lower staff (L.H.)**, and **Pedal** in the 3-staff pedaliter works of Part III, Nos. 19–20) plus **All parts**, offering the encoded sound (**Church organ**, GM 19), **Harpsichord** (GM 6), and **Piano** (GM 0); sound choice is a remembered viewer preference only and leaves the MEI unchanged. **Tempo** scales playback from 25 % to 200 % (Space plays/pauses while Playback is enabled). Nothing loads until the first Play; player libraries (Tone.js, `@tonejs/midi`, `smplr`) and General MIDI samples (`FluidR3_GM`) load from jsDelivr on demand (Church organ 1.7 MB on Play; Harpsichord 1.4 MB and Piano 1.7 MB ask before downloading). Notes are scheduled 0.3 s ahead for smooth page turns.
 - [`tests/`](tests/) contains the Python `pytest` suite and Node.js player contract tests (`tests/js/*.test.mjs`).
@@ -151,17 +152,20 @@ Use Python 3.12 or newer (install libxml2's `xmllint` and `librsvg2-bin` separat
 python -m pip install -r requirements.txt
 LC_NUMERIC=C python -m pytest -q tests
 node --test tests/js/*.test.mjs
+python3 -S scripts/edition_cli.py status
+python scripts/export_provenance.py --verify-offline
 LC_NUMERIC=C python scripts/validate_corpus.py --mode review --manifest validation/editorial-works.json
 LC_NUMERIC=C python scripts/refresh_editorial_reports.py
 LC_NUMERIC=C python scripts/build_site.py
 python -m http.server -d _site
 ```
 
-Additional musical and rest-placement checks:
+Additional musical, rest-placement, and local proofreading tools:
 
 - `LC_NUMERIC=C python scripts/musical_lint.py` lists notation suspects across assembled works.
 - `LC_NUMERIC=C python scripts/regenerate_accid_ges.py --check` verifies gestural accidentals against CAMAT's resolution.
 - `LC_NUMERIC=C python scripts/fix_rest_placements.py 01_scheidt_tabulatura_nova_final/*.mei` checks/optimizes vertical (`@loc`) and half-bar horizontal (`@ho`) rest placement.
+- `python3 -S scripts/review_server.py` serves local Review Workbench v3 pages and verification/spot-check packets over `localhost` with autosave and decision persistence.
 
 ## Editorial approach
 
